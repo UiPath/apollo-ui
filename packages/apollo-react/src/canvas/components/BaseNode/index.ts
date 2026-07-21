@@ -4,6 +4,7 @@ export * from './BaseNode.types';
 // no store writes) but want the same card, badges and label editing.
 export type { BaseBadgeSlotProps } from './BaseNodeBadgeSlot';
 export { BaseBadgeSlot } from './BaseNodeBadgeSlot';
+export * from './BaseNodeBarNode';
 export * from './BaseNodeConfigContext';
 export type { BaseContainerProps } from './BaseNodeContainer';
 export { BaseContainer } from './BaseNodeContainer';
