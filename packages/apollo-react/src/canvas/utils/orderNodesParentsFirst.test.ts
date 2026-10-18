@@ -32,8 +32,7 @@ describe('orderNodesParentsFirst', () => {
   });
 
   it('keeps siblings in their original relative order', () => {
-    // Stability matters: array order is the layout's tie-breaker for nodes that
-    // share a rank, so reshuffling siblings would silently change the layout.
+    // Array order is the layout tie-breaker within a rank.
     const nodes = [
       node('c3', 'box'),
       node('c1', 'box'),
@@ -42,7 +41,25 @@ describe('orderNodesParentsFirst', () => {
       node('root'),
     ];
 
-    expect(ids(orderNodesParentsFirst(nodes))).toEqual(['box', 'root', 'c3', 'c1', 'c2']);
+    expect(ids(orderNodesParentsFirst(nodes))).toEqual(['box', 'c3', 'c1', 'c2', 'root']);
+  });
+
+  it('moves only the out-of-order children, leaving unrelated nodes where they were', () => {
+    const nodes = [
+      node('child', 'box'),
+      node('other'),
+      node('otherChild', 'other'),
+      node('box'),
+      node('tail'),
+    ];
+
+    expect(ids(orderNodesParentsFirst(nodes))).toEqual([
+      'other',
+      'otherChild',
+      'box',
+      'child',
+      'tail',
+    ]);
   });
 
   it('treats a parentId pointing at a missing node as a root rather than dropping it', () => {
@@ -51,7 +68,6 @@ describe('orderNodesParentsFirst', () => {
     const result = orderNodesParentsFirst(nodes);
 
     expect(ids(result)).toEqual(['orphan', 'a']);
-    // The dangling parentId is preserved: this helper only reorders.
     expect(result[0]?.parentId).toBe('deleted-container');
   });
 
