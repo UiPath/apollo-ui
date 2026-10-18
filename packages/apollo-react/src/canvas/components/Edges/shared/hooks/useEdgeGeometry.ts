@@ -66,12 +66,7 @@ export type UseEdgeGeometryArgs = {
    * `buildPath` still routes orthogonally, for previewing and writing edits. Waypoint routing only.
    */
   verbatimWaypoints?: boolean;
-  /**
-   * Corner radius (px) for the rounded (smooth-step) waypoint path. Defaults to
-   * `EDGE_CONSTANTS.BORDER_RADIUS`. `createRoundedPath` clamps it to half the
-   * shorter adjacent segment, so an over-large value degrades gracefully on
-   * short segments. Only affects `waypoint` routing.
-   */
+  /** Corner radius for `waypoint` routing; `createRoundedPath` clamps it to half the shorter adjacent segment. */
   borderRadius?: number;
 };
 
