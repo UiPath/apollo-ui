@@ -40,6 +40,7 @@ import type {
   VisibleGridColumn,
 } from './gridTypes';
 import { MarkGlyph } from './MarkGlyph';
+import { RowHeightContext } from './rowHeightContext';
 import {
   bandGeometry,
   buildColumnPreview,
@@ -1127,7 +1128,7 @@ export const DecisionTable = forwardRef<GridHandle, DecisionTableProps>(
           }
         }}
       >
-        {scrollContainer}
+        <RowHeightContext.Provider value={rowHeightPx}>{scrollContainer}</RowHeightContext.Provider>
       </div>
     );
   }

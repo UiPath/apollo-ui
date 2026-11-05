@@ -1,20 +1,28 @@
 import { cn } from '@uipath/apollo-wind';
 import type React from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useContext, useLayoutEffect, useRef } from 'react';
 import { CellTextEditor } from './CellTextEditor';
 import { showTitleIfClipped } from './clippedTitle';
+import { defaultBodyRowHeightPx, EMPTY_VALUE_DASH, TWO_LINE_MIN_ROW_HEIGHT_PX } from './constants';
 import {
   BODY_CELL_CLASS,
+  CELL_CHANGE_CLASS,
   CELL_MARK_CLASS,
+  CELL_NOTE_CLASS,
   CELL_SURFACE_CLASS,
   EMPTY_HINT_CLASS,
   IN_RANGE_CLASS,
+  LINKED_STICKY_CELL_CLASS,
   MONO_CELL_TEXT_CLASS,
   OMIT_BORDER_CLASS,
+  PREVIOUS_CELL_TEXT_CLASS,
+  PREVIOUS_INLINE_CELL_TEXT_CLASS,
+  TWO_LINE_CELL_SURFACE_CLASS,
 } from './gridStyles';
 import type { CellCommitMove, CellEdge, GridCellEditorContext } from './gridTypes';
 import { MarkGlyph } from './MarkGlyph';
 import type { Mark } from './marks';
+import { RowHeightContext } from './rowHeightContext';
 
 export interface GridCellProps {
   value: string;
@@ -112,6 +120,24 @@ export const GridCell: React.FC<GridCellProps> = ({
 }) => {
   const settledByKeyRef = useRef(false);
   const isEditing = editing && !readOnly;
+  const review = mark?.review;
+  // An updated cell's old value, or a note under its text: two lines in the one-line row.
+  const previous = review?.change === 'update' ? review.previous : undefined;
+  const note = review?.change === undefined ? review?.note : undefined;
+  const rowHeightPx = useContext(RowHeightContext) ?? defaultBodyRowHeightPx();
+  // A row too short for two lines keeps one: the old value leads the value, and the note joins the hover message.
+  const fitsTwoLines = rowHeightPx >= TWO_LINE_MIN_ROW_HEIGHT_PX;
+  const twoLines = fitsTwoLines && (previous !== undefined || note !== undefined);
+  const inlinePrevious = previous !== undefined && !twoLines;
+  // A hidden note takes a line of its own in the hover message, as each part of a title does, unless the title already says it.
+  const hiddenNote =
+    fitsTwoLines ||
+    note === undefined ||
+    mark?.title?.split(/\r?\n/).some((line) => line.trim() === note.trim())
+      ? undefined
+      : note;
+  const markTitle =
+    hiddenNote === undefined ? mark?.title : [mark?.title, hiddenNote].filter(Boolean).join('\n');
   // While editing the editor holds focus, so the cell itself leaves the tab order; while resting,
   // only the grid's single roving tab stop is reachable by Tab (the rest are focusable by script).
   const restingTabIndex = isEditing || !tabStop ? -1 : 0;
@@ -144,9 +170,12 @@ export const GridCell: React.FC<GridCellProps> = ({
         // turned it off for the range gesture.
         isEditing && 'select-text',
         inRange && IN_RANGE_CLASS,
-        pinnedLeft !== undefined && 'sticky z-1 bg-background',
+        pinnedLeft !== undefined && cn('sticky z-1 bg-background', LINKED_STICKY_CELL_CLASS),
         className,
-        CELL_MARK_CLASS
+        CELL_MARK_CLASS,
+        CELL_CHANGE_CLASS,
+        // Out of the row's baseline alignment: two lines would set a baseline the one-line cells drop the row to meet.
+        twoLines && 'align-top'
       )}
       style={pinnedLeft !== undefined ? { left: pinnedLeft } : undefined}
       data-menu-target="cell"
@@ -154,8 +183,9 @@ export const GridCell: React.FC<GridCellProps> = ({
       data-col={col}
       data-testid={dataTestId}
       data-tone={mark?.tone}
+      data-change={review?.change}
       // An editing cell drops its hover: the editor lints the draft live, and the title describes the committed text.
-      data-mark-title={isEditing ? undefined : mark?.title}
+      data-mark-title={isEditing ? undefined : markTitle}
       data-mark-group={markGroup}
       data-mark-matched={isEditing ? undefined : mark?.matched}
       data-selected={selected ? 'true' : 'false'}
@@ -200,13 +230,45 @@ export const GridCell: React.FC<GridCellProps> = ({
       }
     >
       {!isEditing && (
-        <div className={cn(CELL_SURFACE_CLASS, 'flex items-center')}>
-          <span className="min-w-0 truncate" onMouseEnter={showTitleIfClipped}>
-            {renderRestingCellContent(restingValue ?? value, placeholder)}
-            {suffix}
-          </span>
-          {/* Trails the text as the header and gutter glyphs do, outside the truncation so clipping never hides it. */}
-          {mark?.glyph && <MarkGlyph tone={mark.tone} className="ml-1" />}
+        <div
+          className={cn(
+            CELL_SURFACE_CLASS,
+            'flex items-center',
+            twoLines && TWO_LINE_CELL_SURFACE_CLASS
+          )}
+        >
+          {previous !== undefined && twoLines && (
+            // An empty old value is the dash: a placeholder such as "Any" is not what the cell held.
+            <del className={PREVIOUS_CELL_TEXT_CLASS} onMouseEnter={showTitleIfClipped}>
+              {previous || EMPTY_VALUE_DASH}
+            </del>
+          )}
+          {/* One line with its glyph, so a second line above or below never pushes the glyph to a third. */}
+          {/* Cell-wide while the old value leads it, so the old value's half-width cap is half the cell, not half the text. */}
+          <div className={cn('flex min-w-0 max-w-full items-center', inlinePrevious && 'w-full')}>
+            {inlinePrevious && (
+              <del className={PREVIOUS_INLINE_CELL_TEXT_CLASS} onMouseEnter={showTitleIfClipped}>
+                {previous || EMPTY_VALUE_DASH}
+              </del>
+            )}
+            <span className="min-w-0 truncate" onMouseEnter={showTitleIfClipped}>
+              {renderRestingCellContent(restingValue ?? value, placeholder)}
+              {suffix}
+            </span>
+            {/* Trails the text as the header and gutter glyphs do, outside the truncation so clipping never hides it. */}
+            {mark?.glyph && <MarkGlyph tone={mark.tone} className="ml-1" />}
+          </div>
+          {note !== undefined && twoLines && (
+            <span className={CELL_NOTE_CLASS}>
+              {/* Inline-block, so a deleted row's strike-through does not reach it: the note is about the change, not old content. */}
+              <span
+                className="inline-block max-w-full truncate align-top"
+                onMouseEnter={showTitleIfClipped}
+              >
+                {note}
+              </span>
+            </span>
+          )}
         </div>
       )}
       {isEditing &&

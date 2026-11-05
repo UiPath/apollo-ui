@@ -23,6 +23,12 @@ export const defaultBodyRowHeightPx = (): number =>
   typeof document !== 'undefined' && document.body?.getAttribute('data-density') === 'compact'
     ? COMPACT_BODY_ROW_HEIGHT_PX
     : BODY_ROW_HEIGHT_PX;
+/**
+ * The shortest body row a cell under review draws on two lines: its old value or note above or below
+ * its value, two 17px lines and the 1px bottom border. A shorter row, such as the compact host's,
+ * keeps the cell on one line (see `GridCell`).
+ */
+export const TWO_LINE_MIN_ROW_HEIGHT_PX = 35;
 /** The inert band drawn between two column groups */
 export const GROUP_SEPARATOR_WIDTH_PX = 30;
 /** Assumed column width for window fill estimates before real offsets resolve. */
