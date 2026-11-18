@@ -3,6 +3,8 @@
   "modelPicker.badge.costBasic.label": "Basic",
   "modelPicker.badge.costPremium.label": "Premium",
   "modelPicker.badge.costStandard.label": "Standard",
+  "modelPicker.badge.uipathModel.label": "By UiPath",
+  "modelPicker.badge.uipathModel.tooltip": "A model built and trained by UiPath",
   "modelPicker.community.addAlias": "Add",
   "modelPicker.community.addCustomAlias": "Add custom alias",
   "modelPicker.community.aliasNoMatch": "No UiPath model matches \"{query}\".",
