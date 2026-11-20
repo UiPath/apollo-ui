@@ -36,6 +36,8 @@ function serializeOptions(options: FieldOption[]): JsonArray {
     label: opt.label,
     value: opt.value as JsonValue,
     ...(opt.disabled !== undefined && { disabled: opt.disabled }),
+    ...(opt.description && { description: opt.description }),
+    ...(opt.tag && { tag: opt.tag }),
   }));
 }
 
@@ -239,6 +241,13 @@ function serializeField(field: FieldMetadata): JsonObject {
   if ('max' in field && field.max !== undefined) result.max = field.max;
   if ('step' in field && field.step !== undefined) result.step = field.step;
   if ('maxSelected' in field && field.maxSelected) result.maxSelected = field.maxSelected;
+  if ('variant' in field && field.variant) result.variant = field.variant;
+  if ('labelHidden' in field && field.labelHidden) result.labelHidden = field.labelHidden;
+  if ('format' in field && field.format) result.format = field.format;
+  if ('callout' in field && field.callout) result.callout = field.callout;
+  if ('emptyText' in field && field.emptyText) result.emptyText = field.emptyText;
+  if ('emphasis' in field && field.emphasis) result.emphasis = field.emphasis;
+  if ('trailingHint' in field && field.trailingHint) result.trailingHint = field.trailingHint;
   if ('accept' in field && field.accept) result.accept = field.accept;
   if ('multiple' in field && field.multiple) result.multiple = field.multiple;
   if ('maxSize' in field && field.maxSize) result.maxSize = field.maxSize;
@@ -275,6 +284,7 @@ function serializeSection(section: FormSection): JsonObject {
 
   if (section.title) result.title = section.title;
   if (section.description) result.description = section.description;
+  if (section.titleStyle) result.titleStyle = section.titleStyle;
   if (section.collapsible !== undefined) result.collapsible = section.collapsible;
   if (section.defaultExpanded !== undefined) result.defaultExpanded = section.defaultExpanded;
   if (section.conditions && section.conditions.length > 0) {

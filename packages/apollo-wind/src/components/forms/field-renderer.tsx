@@ -10,6 +10,7 @@ import {
 import { deepEqual } from '@/lib';
 import { joinIds, useFieldIds } from './aria-ids';
 import { DataFetcher } from './data-fetcher';
+import { DisplayValue } from './display-value';
 import {
   clampSliderValue,
   FieldControl,
@@ -287,7 +288,10 @@ export function FormFieldRenderer({
   ) : null;
 
   // Value modes or field actions: the field anatomy, custom fields included.
-  if (field.valueModes || field.headerActions || field.menuActions || field.badge) {
+  if (
+    field.type !== 'display' &&
+    (field.valueModes || field.headerActions || field.menuActions || field.badge)
+  ) {
     return (
       <div {...wrapperProps}>
         {changedNote}
@@ -482,6 +486,40 @@ function BuiltInField({
         />
       );
 
+    case 'display':
+      if (field.callout) {
+        return (
+          <FormField>
+            <DisplayValue
+              field={field}
+              value={formField.value}
+              labelId={ids.labelId}
+              options={options}
+            />
+            <FormFieldDescription>{field.description}</FormFieldDescription>
+          </FormField>
+        );
+      }
+      return (
+        <FormField>
+          <FormFieldLabel
+            id={ids.labelId}
+            tooltip={field.tooltip}
+            tooltipAriaLabel={field.tooltipAriaLabel}
+            className="text-xs font-semibold uppercase tracking-wide text-foreground-muted"
+          >
+            {field.label}
+          </FormFieldLabel>
+          <DisplayValue
+            field={field}
+            value={formField.value}
+            labelId={ids.labelId}
+            options={options}
+          />
+          <FormFieldDescription>{field.description}</FormFieldDescription>
+        </FormField>
+      );
+
     case 'custom':
       return null;
 
@@ -492,12 +530,16 @@ function BuiltInField({
               name themselves from the label's id instead. The option labels name individual radios;
               without this the group itself has no accessible name. */}
           <FormFieldLabel
-            {...(field.type === 'radio' || field.type === 'boolean' || field.type === 'datetime'
+            {...(field.type === 'radio' ||
+            field.type === 'boolean' ||
+            field.type === 'datetime' ||
+            (field.type === 'multiselect' && field.variant === 'chips')
               ? { id: ids.labelId }
               : { htmlFor: ids.controlId })}
             required={required}
             tooltip={field.tooltip}
             tooltipAriaLabel={field.tooltipAriaLabel}
+            className={field.type === 'radio' && field.labelHidden ? 'sr-only' : undefined}
           >
             {field.label}
           </FormFieldLabel>

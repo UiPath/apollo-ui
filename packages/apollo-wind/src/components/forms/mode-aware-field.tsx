@@ -418,6 +418,7 @@ function FieldAnatomy({
       <FormFieldHeader
         label={field.label}
         labelId={labelId}
+        labelClassName={field.type === 'radio' && field.labelHidden ? 'sr-only' : undefined}
         htmlFor={resolved.geometry.labelTarget === 'control' ? controlId : undefined}
         required={required}
         tooltip={field.tooltip}

@@ -329,6 +329,53 @@ describe('serializeSchema', () => {
     });
   });
 
+  describe('choice variants and display fields', () => {
+    it('round-trips variants, option annotations, display settings and title style', () => {
+      const schema: FormSchema = {
+        id: 'form',
+        title: 'Form',
+        sections: [
+          {
+            id: 's1',
+            title: 'Decision',
+            titleStyle: 'overline',
+            fields: [
+              {
+                name: 'decision',
+                type: 'radio',
+                label: 'Decision',
+                variant: 'cards',
+                labelHidden: true,
+                options: [
+                  { label: 'Approve', value: 'approve', description: 'Send it on', tag: 'Agent' },
+                ],
+              },
+              {
+                name: 'tags',
+                type: 'multiselect',
+                label: 'Tags',
+                variant: 'chips',
+                dataSource: { type: 'static', options: [{ label: 'A', value: 'a', tag: 'New' }] },
+              },
+              {
+                name: 'amount',
+                type: 'display',
+                label: 'Amount',
+                format: 'markdown',
+                callout: true,
+                emptyText: 'None',
+                emphasis: 'strong',
+                trailingHint: true,
+              },
+            ],
+          },
+        ],
+      };
+
+      expect(JSON.parse(schemaToJson(schema))).toEqual(schema);
+    });
+  });
+
   describe('section serialization', () => {
     it('serializes section with optional properties', () => {
       const schema: FormSchema = {
