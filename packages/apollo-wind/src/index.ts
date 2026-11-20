@@ -71,6 +71,7 @@ export type {
   CustomFieldComponentProps,
   CustomValueType,
   DataSource,
+  DisplayFieldMetadata,
   FieldCondition,
   FieldMetadata,
   FieldOption,
@@ -337,6 +338,11 @@ export {
 } from './components/ui/chat-hero';
 export type { CheckboxProps } from './components/ui/checkbox';
 export { Checkbox } from './components/ui/checkbox';
+export type {
+  ChoiceToggleGroupProps,
+  ChoiceToggleOption,
+} from './components/ui/choice-toggle-group';
+export { ChoiceToggleGroup } from './components/ui/choice-toggle-group';
 export type { CitationData, CitationProps, CitationStrings } from './components/ui/citation';
 export { Citation, citationVariants, DEFAULT_CITATION_STRINGS } from './components/ui/citation';
 export type {
@@ -459,6 +465,8 @@ export {
 } from './components/ui/dialog';
 export type { DisclosureTreeItem, DisclosureTreeProps } from './components/ui/disclosure-tree';
 export { DisclosureTree } from './components/ui/disclosure-tree';
+export type { DisplayValueProps } from './components/ui/display-value';
+export { DisplayValue } from './components/ui/display-value';
 export {
   Drawer,
   DrawerClose,
@@ -1006,7 +1014,8 @@ export {
   QuickFormFieldTypePicker,
   useQuickFormFieldHeader,
 } from './components/ui/quick-form-field';
-export { RadioGroup, RadioGroupItem } from './components/ui/radio-group';
+export type { RadioGroupCardProps } from './components/ui/radio-group';
+export { RadioGroup, RadioGroupCard, RadioGroupItem } from './components/ui/radio-group';
 export { ReferenceChip, type ReferenceChipProps } from './components/ui/reference-chip';
 export {
   getReferenceChipColors,
@@ -1071,8 +1080,8 @@ export {
   createRule,
   DEFAULT_RULES_EDITOR_STRINGS,
   findRuleIssues,
-  issueIds,
   isRuleComplete,
+  issueIds,
   RulesEditor,
 } from './components/ui/rules-editor';
 export { ScrollArea, ScrollBar } from './components/ui/scroll-area';
