@@ -25,6 +25,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   renderEmptyState,
   renderItemTooltip,
   getSearchEmptySuggestions,
+  renderBelowSearch,
   searchPlaceholder,
 }: AddNodePanelProps) {
   const { _ } = useSafeLingui();
@@ -96,6 +97,7 @@ export const AddNodePanel = memo(function AddNodePanel({
       renderEmptyState={renderEmptyState}
       renderItemTooltip={renderItemTooltip}
       getSearchEmptySuggestions={getSearchEmptySuggestions}
+      renderBelowSearch={renderBelowSearch}
       searchPlaceholder={
         searchPlaceholder ??
         _({ id: 'add-node-panel.search-all-nodes', message: 'Search all nodes' })

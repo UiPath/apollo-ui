@@ -1,5 +1,6 @@
 import type {
   ListItem,
+  ToolboxBelowSearchRenderer,
   ToolboxEmptyStateRenderer,
   ToolboxHeaderVariant,
   ToolboxItemTooltipRenderer,
@@ -62,6 +63,13 @@ export interface AddNodePanelProps {
    * `onNodeSelect`. Return `null` or no items to show the message alone.
    */
   getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<NodeItemData>;
+  /**
+   * Custom content between the search field and the list, such as suggested
+   * nodes. Receives the search query, the current category and the path of
+   * categories drilled into, so it can adapt or hide itself (return null).
+   * Takes its height from the list.
+   */
+  renderBelowSearch?: ToolboxBelowSearchRenderer<NodeItemData>;
   /**
    * Placeholder for the search input at the top level. Should describe what
    * will be searched, such as "Search all agents". Defaults to "Search all
