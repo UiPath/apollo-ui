@@ -171,6 +171,21 @@ export type ToolboxEmptyStateRenderer<T = any> = (ctx: {
   currentCategory?: ListItem<T>;
 }) => React.ReactElement | null;
 
+export type ToolboxBelowSearchRenderer<T = unknown> = (ctx: {
+  /** The text in the search field; empty when no search is active. */
+  query: string;
+  /** True while the search field holds a query. */
+  isSearching: boolean;
+  /** The category the user has drilled into; undefined at the root. */
+  currentCategory?: ListItem<T>;
+  /**
+   * The categories drilled into, from the root down to `currentCategory`
+   * inclusive; empty at the root. A category listed under several parents
+   * keeps the route the user took.
+   */
+  categoryPath: ListItem<T>[];
+}) => React.ReactNode;
+
 export type ToolboxSearchHandler<T = any> = (
   query: string,
   isTopLevelSearch: boolean,
@@ -282,6 +297,13 @@ export interface ToolboxProps<T> {
    */
   getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<T>;
   /**
+   * Custom content rendered between the search field and the list, such as a
+   * row of suggested items. Re-invoked as the search query and the category
+   * path change, so it can adapt to them or hide itself while searching or after
+   * drilling in (return null). It takes its height from the list, so the toolbox keeps its size.
+   */
+  renderBelowSearch?: ToolboxBelowSearchRenderer<T>;
+  /**
    * Id of a category to open already drilled into, such as the one holding the
    * current selection. The root stays on the navigation stack, so the back
    * button returns to it. Applied once, as soon as `initialItems` contains the
@@ -354,6 +376,7 @@ export function Toolbox<T>({
   renderEmptyState,
   renderItemTooltip,
   getSearchEmptySuggestions,
+  renderBelowSearch,
   searchPlaceholder: searchPlaceholderProp,
   initialCategoryId,
 }: ToolboxProps<T>) {
@@ -1121,6 +1144,13 @@ export function Toolbox<T>({
           pendingLabel={searchPendingLabel}
           readOnly={!!detailsItem}
         />
+
+        {renderBelowSearch?.({
+          query: search,
+          isSearching,
+          currentCategory: currentParentItem ?? undefined,
+          categoryPath,
+        })}
 
         <div className="relative flex min-h-[50px] flex-1 flex-col overflow-hidden">
           <div
