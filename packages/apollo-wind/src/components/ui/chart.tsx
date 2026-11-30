@@ -2,13 +2,7 @@ import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
 import { cn } from '@/lib';
-
-// Format: { THEME_NAME: CSS_SELECTOR }
-// Matches ALL light themes and ALL dark themes using :is() selector
-const THEMES = {
-  light: ':is(.light, .light-hc, .future-light)',
-  dark: ':is(.dark, .dark-hc, .future-dark, .wireframe, .vertex, .canvas)',
-} as const;
+import { THEMES } from '@/lib/theme';
 
 export type ChartConfig = {
   [k in string]: {
