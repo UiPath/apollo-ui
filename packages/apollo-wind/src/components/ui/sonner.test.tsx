@@ -1,14 +1,60 @@
-import { render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { describe, expect, it, vi } from 'vitest';
-import { Toaster } from './sonner';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Toaster, toast } from './sonner';
 
-// Mock next-themes
-vi.mock('next-themes', () => ({
-  useTheme: () => ({ theme: 'light' }),
-}));
+// Sonner only renders its list (which carries the theme) once a toast exists.
+const sonnerTheme = async () => {
+  act(() => {
+    toast('Saved');
+  });
+  const list = await waitFor(() => {
+    const el = document.querySelector('[data-sonner-toaster]');
+    expect(el).not.toBeNull();
+    return el;
+  });
+  return list?.getAttribute('data-sonner-theme');
+};
 
 describe('Toaster', () => {
+  afterEach(() => {
+    act(() => {
+      toast.dismiss();
+    });
+    document.documentElement.className = '';
+    document.body.className = '';
+  });
+
+  // Theme tests
+  describe('theme', () => {
+    it('follows a dark Apollo theme class on <body>', async () => {
+      document.body.classList.add('future-dark');
+      render(<Toaster />);
+      expect(await sonnerTheme()).toBe('dark');
+    });
+
+    it('follows a light Apollo theme class on <html>', async () => {
+      document.documentElement.classList.add('future-light');
+      render(<Toaster />);
+      expect(await sonnerTheme()).toBe('light');
+    });
+
+    it('updates when the theme class changes', async () => {
+      document.body.classList.add('future-light');
+      render(<Toaster />);
+      await act(async () => {
+        document.body.classList.replace('future-light', 'dark-hc');
+      });
+      expect(await sonnerTheme()).toBe('dark');
+    });
+
+    it('lets an explicit theme prop win', async () => {
+      document.body.classList.add('future-dark');
+      render(<Toaster theme="light" />);
+      expect(await sonnerTheme()).toBe('light');
+    });
+  });
+
   // Rendering tests
   describe('rendering', () => {
     it('renders without crashing', () => {

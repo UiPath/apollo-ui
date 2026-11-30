@@ -1308,9 +1308,6 @@ importers:
       marked:
         specifier: ^17.0.6
         version: 17.0.6
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
       react-day-picker:
         specifier: ^9.13.0
         version: 9.14.0(react@19.2.3)
@@ -7532,15 +7529,15 @@ packages:
       typescript: '*'
 
   '@uipath/core-telemetry@1.0.0-beta.3':
-    resolution: {integrity: sha512-e/IHHJ77tygw/LvFRSEQ/bxFlmTivrk0ApeRIsPqTpwxXNEryGxLzSjWCRflAKs3EYj+jiwEYRWINpodMjmrqw==}
+    resolution: {integrity: sha512-e/IHHJ77tygw/LvFRSEQ/bxFlmTivrk0ApeRIsPqTpwxXNEryGxLzSjWCRflAKs3EYj+jiwEYRWINpodMjmrqw==, tarball: https://npm.pkg.github.com/download/@uipath/core-telemetry/1.0.0-beta.3/32d88184e5f8256cae61eaef80fe79e581a9b134}
 
   '@uipath/uipath-typescript@1.8.0':
-    resolution: {integrity: sha512-KG11KsOzKNgLmFXtkIXpWPdg8egyhstNWbRQk42d7fM530BH28np4DodB6tcrsqJmPR9YBJyxkilmSxpvBHZeQ==}
+    resolution: {integrity: sha512-KG11KsOzKNgLmFXtkIXpWPdg8egyhstNWbRQk42d7fM530BH28np4DodB6tcrsqJmPR9YBJyxkilmSxpvBHZeQ==, tarball: https://npm.pkg.github.com/download/@uipath/uipath-typescript/1.8.0/7bf645acefa9ac4059a4dbf6fb8a4e14ffa6b5ea}
     peerDependencies:
       zod: ^4.2.1
 
   '@uipath/vs-core@4.5.1':
-    resolution: {integrity: sha512-FkRz51r9KCtAhbcyLoD4fiemrjSHIvYH23AX0DPbPzH9sT9zPsfF00CMXr9e+wc8i5Yx/cR0J88M8yNRg4WtSA==}
+    resolution: {integrity: sha512-FkRz51r9KCtAhbcyLoD4fiemrjSHIvYH23AX0DPbPzH9sT9zPsfF00CMXr9e+wc8i5Yx/cR0J88M8yNRg4WtSA==, tarball: https://npm.pkg.github.com/download/@uipath/vs-core/4.5.1/bde6e5a552be62d82d6361d3cd270d8019faea93}
     peerDependencies:
       '@tanstack/db': ^0.6.5
       '@tanstack/query-db-collection': ^1.0.31
