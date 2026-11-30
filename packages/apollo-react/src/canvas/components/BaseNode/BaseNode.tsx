@@ -40,6 +40,7 @@ import { useConnectedHandles } from '../BaseCanvas/ConnectedHandlesContext';
 import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
 import { useSelectionState } from '../BaseCanvas/SelectionStateContext';
 import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
+import { getStaggeredLabelIds } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
 import { InitialsBadge } from '../shared/InitialsBadge';
@@ -243,6 +244,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         constraints: h.constraints,
       })),
       visible: group.visible,
+      stackLabels: group.stackLabels,
     }));
   }, [handleConfigurationsProp, manifest, data, id]);
 
@@ -500,27 +502,41 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   const toolbarSideHandleAffordances = useMemo(() => {
     let hasButton = false;
     let hasLabel = false;
+    let hasStackedLabels = false;
     if (!toolbarPosition || !handleConfigurations?.length) {
-      return { hasButton, hasLabel };
+      return { hasButton, hasLabel, hasStackedLabels };
     }
-    for (const config of handleConfigurations) {
+    // Read as each renderer reads them: ButtonHandles resolve the groups, so a repeated handle
+    // counts once per item; smart handles render them as given.
+    const groups = useSmartHandles
+      ? handleConfigurations
+      : resolveHandles(handleConfigurations, { ...data, nodeId: id });
+    for (const config of groups) {
       if (config.position !== toolbarPosition || config.visible === false) continue;
+      const besideLabelIds: string[] = [];
       for (const handle of config.handles) {
         if (handle.visible === false) continue;
         const showButton = useSmartHandles ? handle.showButton : handle.showButton !== false;
         if (handle.type === 'source' && showButton) hasButton = true;
         if (handle.label) hasLabel = true;
+        // Every source here gets the node's add action, which draws its label under the "+".
+        if (handle.label && handle.type === 'target') besideLabelIds.push(handle.id);
+      }
+      // Smart handles move between sides and never stack their labels.
+      const stackLabels = config.stackLabels && !useSmartHandles;
+      if (getStaggeredLabelIds(besideLabelIds, config.position, stackLabels).size > 0) {
+        hasStackedLabels = true;
       }
     }
-    return { hasButton, hasLabel };
-  }, [toolbarPosition, handleConfigurations]);
+    return { hasButton, hasLabel, hasStackedLabels };
+  }, [toolbarPosition, handleConfigurations, useSmartHandles, data, id]);
 
   // Offset the toolbar to clear whichever handle affordance is actually rendered
   // at its side — not merely configured. A shown add button stacks button + label
   // and needs the larger offset; a label alone needs only a small one.
-  const offsetToolbar = useMemo<'button' | 'label' | false>(() => {
+  const offsetToolbar = useMemo<'button' | 'label' | 'stackedLabels' | false>(() => {
     if (multipleNodesSelected) return false;
-    const { hasButton, hasLabel } = toolbarSideHandleAffordances;
+    const { hasButton, hasLabel, hasStackedLabels } = toolbarSideHandleAffordances;
 
     // Mirror the gating that actually renders an add button (see `useButtonHandles`
     // / `smartHandleElements`), so the larger 'button' offset only applies when one
@@ -538,6 +554,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     };
 
     if (hasButton && isAddButtonShown()) return 'button';
+    if (hasStackedLabels) return 'stackedLabels';
     // Labels render whenever their handle is visible — on hover or selection, in
     // any mode (including readonly) — which is exactly when the toolbar is shown,
     // so a configured label always coincides with it.

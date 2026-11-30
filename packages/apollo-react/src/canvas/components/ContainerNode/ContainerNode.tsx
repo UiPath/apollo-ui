@@ -34,6 +34,7 @@ import { getStatusBorder } from '../BaseNode/BaseNodeContainer';
 import { MissingManifestNode } from '../BaseNode/BaseNodeMissingManifest';
 import type { InlineLabelValues } from '../BaseNode/useInlineLabelEditing';
 import type { HandleActionEvent } from '../ButtonHandle';
+import { getStaggeredLabelIds } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { NodeToolbar } from '../Toolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
@@ -249,6 +250,27 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
 
   useContainerNodeInternalsRefresh(id, containerHandleGroups, containerWidth, containerHeight);
 
+  // Clears an outer group's second label row on the toolbar's side. Every outer source gets the
+  // node's add action, which draws its label under the "+", so only targets label beside the handle.
+  const toolbarPosition = effectiveToolbarConfig?.position ?? 'top';
+  const clearsStackedLabels = useMemo(
+    () =>
+      containerHandleGroups.some(
+        (group) =>
+          group.boundary === 'outer' &&
+          group.position === toolbarPosition &&
+          group.visible !== false &&
+          getStaggeredLabelIds(
+            group.handles
+              .filter((h) => h.visible !== false && h.label && h.type === 'target')
+              .map((h) => h.id),
+            group.position,
+            group.stackLabels
+          ).size > 0
+      ),
+    [containerHandleGroups, toolbarPosition]
+  );
+
   const handleResize = useCallback(
     (_event: unknown, params: { width: number; height: number }) => {
       onResize?.({
@@ -429,6 +451,7 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           config={effectiveToolbarConfig}
           expanded={selected || isHovered}
           hidden={dragging || multipleNodesSelected}
+          offsetToolbar={clearsStackedLabels ? 'stackedLabels' : undefined}
           portalToNodeOverlay
         />
       )}

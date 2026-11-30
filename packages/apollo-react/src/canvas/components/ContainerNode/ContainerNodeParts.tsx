@@ -240,6 +240,7 @@ function HandleGroup({
       nodeWidth={nodeWidth}
       nodeHeight={nodeHeight}
       portalActions={group.boundary === 'outer'}
+      stackLabels={group.stackLabels}
     />
   );
 }

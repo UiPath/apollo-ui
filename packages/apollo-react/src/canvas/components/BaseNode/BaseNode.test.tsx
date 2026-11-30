@@ -146,7 +146,9 @@ vi.mock('../../utils/icon-registry', () => ({
   getIcon: () => () => <div data-testid="node-icon">Icon</div>,
   CanvasIcon: ({ icon }: { icon: string }) => <span data-testid={`canvas-icon-${icon}`} />,
 }));
-vi.mock('../../utils/manifest-resolver', () => ({
+vi.mock('../../utils/manifest-resolver', async (importOriginal) => ({
+  resolveHandles: (await importOriginal<typeof import('../../utils/manifest-resolver')>())
+    .resolveHandles,
   resolveDisplay: (display: Record<string, unknown> | undefined) => ({
     label: 'Test Node',
     subLabel: 'Test SubLabel',
@@ -154,7 +156,6 @@ vi.mock('../../utils/manifest-resolver', () => ({
     icon: 'test-icon',
     ...display,
   }),
-  resolveHandles: () => [],
 }));
 
 vi.mock('./NodeLabel', () => ({
@@ -724,6 +725,109 @@ describe('BaseNode', () => {
       mockHandleConfigs.current = topHandles(buttonHandle);
       renderNode({ selected: true });
       expect(offset()).toBe(false);
+    });
+
+    const stackedTopTargets = (...labels: string[]): HandleGroupManifest[] => [
+      {
+        position: Position.Top,
+        stackLabels: true,
+        handles: labels.map((label) => ({ id: label, type: 'target', handleType: 'input', label })),
+      },
+    ];
+
+    it("keeps a manifest group's stackLabels and offsets for 'stackedLabels'", () => {
+      mockHandleConfigs.current = undefined;
+      mockManifest.current = {
+        ...DEFAULT_MANIFEST,
+        handleConfiguration: stackedTopTargets('Model', 'Source'),
+      };
+      renderNode({ selected: true });
+
+      const opts = mockUseButtonHandles.mock.calls.at(-1)?.[0] as {
+        handleConfigurations: HandleGroupManifest[];
+      };
+      expect(opts.handleConfigurations[0]?.stackLabels).toBe(true);
+      expect(offset()).toBe('stackedLabels');
+    });
+
+    it("offsets for 'stackedLabels' when one repeated target resolves into two labels", () => {
+      mockHandleConfigs.current = [
+        {
+          position: Position.Top,
+          stackLabels: true,
+          handles: [
+            {
+              id: 'in-{index}',
+              type: 'target',
+              handleType: 'input',
+              label: '{item}',
+              repeat: 'inputs.ports',
+            },
+          ],
+        },
+      ];
+      renderNode({ selected: true, data: { inputs: { ports: ['Model', 'Source'] } } });
+      expect(offset()).toBe('stackedLabels');
+    });
+
+    it("keeps 'label' in smart-handle mode for a label whose visibility is an expression", () => {
+      mockHandleConfigs.current = [
+        {
+          position: Position.Top,
+          handles: [
+            {
+              id: 'in',
+              type: 'target',
+              handleType: 'input',
+              label: 'Model',
+              visible: 'inputs.showPort',
+            },
+          ],
+        },
+      ];
+      renderNode({ selected: true, data: { useSmartHandles: true, inputs: { showPort: false } } });
+      expect(offset()).toBe('label');
+    });
+
+    it("keeps 'label' for a stackLabels group in smart-handle mode, which never stacks", () => {
+      mockHandleConfigs.current = [
+        {
+          position: Position.Top,
+          stackLabels: true,
+          handles: ['Model', 'Source'].map((label) => ({
+            id: label,
+            type: 'target' as const,
+            handleType: 'input' as const,
+            label,
+          })),
+        },
+      ];
+      renderNode({ selected: true, data: { useSmartHandles: true } });
+      expect(offset()).toBe('label');
+    });
+
+    it("keeps 'label' for a stackLabels group on the left, which never stacks", () => {
+      mockOverrideConfig.current = { toolbarConfig: { ...TOP_TOOLBAR, position: 'left' } };
+      mockHandleConfigs.current = [
+        {
+          position: Position.Left,
+          stackLabels: true,
+          handles: ['Model', 'Source'].map((label) => ({
+            id: label,
+            type: 'target' as const,
+            handleType: 'input' as const,
+            label,
+          })),
+        },
+      ];
+      render(<BaseNode {...defaultProps} selected />);
+      expect(offset()).toBe('label');
+    });
+
+    it("offsets for 'label' when a stackLabels group has only one label to stack", () => {
+      mockHandleConfigs.current = stackedTopTargets('Model');
+      renderNode({ selected: true });
+      expect(offset()).toBe('label');
     });
 
     it("offsets for 'label' when a labeled handle has no visible button", () => {

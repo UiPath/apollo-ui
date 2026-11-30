@@ -12,6 +12,7 @@ import {
   getHandleActionPortal,
   getHandleHitRegionClipPath,
   getInwardHandleLayout,
+  getStaggeredLabelIds,
   type InwardHandleLayout,
 } from './ButtonHandleLayoutUtils';
 import { pixelToPercent } from './ButtonHandleStyleUtils';
@@ -130,6 +131,8 @@ type ButtonHandleProps = {
    * `onMouseLeave` only cover the "+" button.
    */
   handleProps?: ButtonHandleHandleProps;
+  /** Draw the label one row further out; see `HandleLabel`. */
+  labelStaggered?: boolean;
 };
 
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
@@ -183,6 +186,7 @@ const ButtonHandleBase = ({
   hitRegion = 'strip',
   visualsContainer: hostVisualsContainer,
   handleProps,
+  labelStaggered = false,
 }: ButtonHandleProps) => {
   // A node-anchored handle always connects on its own side, as documented.
   const connectionPosition = anchor === 'node' ? position : requestedConnectionPosition;
@@ -472,6 +476,7 @@ const ButtonHandleBase = ({
             label={label}
             labelIcon={labelIcon}
             visible={resolvedLabelVisible}
+            staggered={labelStaggered}
           />
         )
       )}
@@ -683,6 +688,7 @@ const ButtonHandlesBase = ({
   nodeHeight,
   portalActions = false,
   addButtonTitle,
+  stackLabels = false,
 }: {
   nodeId: string;
   handles: ButtonHandleConfig[];
@@ -701,6 +707,8 @@ const ButtonHandlesBase = ({
   portalActions?: boolean;
   /** Native tooltip for the source handles' add buttons. */
   addButtonTitle?: string;
+  /** Alternate labelled handles between two label rows; see `stackLabels` on the handle group manifest. */
+  stackLabels?: boolean;
 
   /**
    * Allows for consumers to control the predicate for showing the add button from the props that's passed in
@@ -730,6 +738,12 @@ const ButtonHandlesBase = ({
   // Show the hover bridge when any source handle in this group can show an add button.
   const hasSourceButtons = visibleHandles.some(
     (h) => h.type === 'source' && h.onAction && h.showButton !== false
+  );
+
+  const staggeredLabelIds = getStaggeredLabelIds(
+    visibleHandles.filter((h) => h.label && !(h.type === 'source' && h.onAction)).map((h) => h.id),
+    position,
+    stackLabels
   );
 
   return (
@@ -774,6 +788,7 @@ const ButtonHandlesBase = ({
             nodeHeight={nodeHeight}
             portalAction={portalActions && handle.type === 'source'}
             addButtonTitle={addButtonTitle}
+            labelStaggered={staggeredLabelIds.has(handle.id)}
           />
         );
       })}

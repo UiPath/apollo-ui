@@ -34,10 +34,11 @@ const POSITIONER_POSITION_CLASS: Record<'top' | 'bottom' | 'left' | 'right', str
 };
 
 /** Extra displacement (px) applied to clear a colliding handle affordance. */
-const TOOLBAR_OFFSET: Record<'button' | 'button-only' | 'label', number> = {
+const TOOLBAR_OFFSET: Record<'button' | 'button-only' | 'label' | 'stackedLabels', number> = {
   button: 48, // Clears the add button + its label + gaps
   'button-only': 36, // Clears an add button that has no label
   label: 24, // 1.5rem — clears a label-only handle
+  stackedLabels: 48, // Clears the two label rows of a `stackLabels` group
 };
 
 const POSITIONER_ALIGN_CLASS: Record<'start' | 'center' | 'end', string> = {
@@ -160,7 +161,7 @@ const NodeToolbarComponent = ({
   const align = config.align || 'center';
 
   // Normalize the offset prop: `true` is a back-compat alias for 'button'.
-  const offsetMode: 'button' | 'button-only' | 'label' | number | undefined =
+  const offsetMode: 'button' | 'button-only' | 'label' | 'stackedLabels' | number | undefined =
     offsetToolbar === true ? 'button' : offsetToolbar || undefined;
 
   const positionerClassName = useMemo(
