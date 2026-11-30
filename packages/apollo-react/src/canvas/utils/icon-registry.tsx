@@ -23,6 +23,7 @@ import {
   MaestroCaseFlat,
   MaestroFlowFlat,
   RpaGlyph,
+  UiPathGlyph,
 } from '../../icons';
 import * as Icons from '../icons';
 
@@ -116,6 +117,8 @@ const iconRegistry: Record<string, IconComponent> = {
   'maestro-case': sizedIcon(MaestroCaseFlat),
   'maestro-flow': sizedIcon(MaestroFlowFlat),
   rpa: sizedIcon(RpaGlyph),
+  // The mark without its orange square, for lists where the brand colour would single it out.
+  'uipath-glyph': sizedIcon(UiPathGlyph),
   // DMN decision requirements diagram elements, sized for a node's icon tile.
   'dmn-decision-table': dmnTileIcon(icons.Table2),
   'dmn-decision-expression': dmnTileIcon(icons.SquareFunction),

@@ -9,6 +9,7 @@ import {
   MaestroCaseFlat,
   MaestroFlowFlat,
   RpaGlyph,
+  UiPathGlyph,
 } from '../../icons';
 // Path matches the existing convention used by adjacent tests in this folder.
 import { getIcon } from './icon-registry';
@@ -112,6 +113,7 @@ describe('getIcon', () => {
     ['maestro-case', MaestroCaseFlat],
     ['maestro-flow', MaestroFlowFlat],
     ['rpa', RpaGlyph],
+    ['uipath-glyph', UiPathGlyph],
   ])('resolves %s to its product icon', (id, Expected) => {
     const Icon = getIcon(id);
     const { container } = render(<Icon w={20} h={20} />);
@@ -123,5 +125,24 @@ describe('getIcon', () => {
     const Icon = getIcon('file-sparkles-corner');
     const { container } = render(<Icon w={24} h={24} color="rgb(1, 2, 3)" />);
     expect(container.querySelector('svg')).toHaveAttribute('stroke', 'rgb(1, 2, 3)');
+  });
+
+  it('draws the uipath-glyph mark in the color prop without the brand square', () => {
+    const Icon = getIcon('uipath-glyph');
+    const { container } = render(<Icon w={20} h={20} color="rgb(1, 2, 3)" />);
+    const svg = container.querySelector('svg');
+    expect(svg).toHaveAttribute('color', 'rgb(1, 2, 3)');
+    expect(svg?.querySelector('rect')).not.toBeInTheDocument();
+    const paths = svg?.querySelectorAll('path') ?? [];
+    expect(paths).toHaveLength(4);
+    for (const path of paths) {
+      expect(path).toHaveAttribute('fill', 'currentColor');
+    }
+  });
+
+  it('keeps the uipath icon on its brand square', () => {
+    const Icon = getIcon('uipath');
+    const { container } = render(<Icon />);
+    expect(container.querySelector('rect')).toHaveAttribute('fill', 'var(--color-brand-primary)');
   });
 });
