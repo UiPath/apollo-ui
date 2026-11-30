@@ -1,5 +1,6 @@
 import { type Edge, type Position, useReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useMemo } from 'react';
+import { useSafeLingui } from '../../../../i18n';
 import { DEFAULT_SOURCE_HANDLE_ID } from '../../../constants';
 import { useCanvasNodeLayout } from '../../../hooks/useCanvasNodeLayout';
 import { showPreviewGraph } from '../../../utils/createPreviewGraph';
@@ -145,14 +146,16 @@ export function useEdgeToolbarState({
     ]
   );
 
-  // Define toolbar actions
+  const { _ } = useSafeLingui();
+  const addNodeLabel = _({ id: 'canvas.toolbar.add_node', message: 'Add node' });
+
   const config: EdgeToolbarConfig = useMemo(
     () => ({
       actions: [
         {
           id: 'add-node',
           icon: 'plus',
-          label: 'Add node',
+          label: addNodeLabel,
           disabled: false,
           onAction: (_edgeId: string, position: { x: number; y: number }) => {
             handleAddNodeOnEdge(position);
@@ -160,7 +163,7 @@ export function useEdgeToolbarState({
         },
       ],
     }),
-    [handleAddNodeOnEdge]
+    [handleAddNodeOnEdge, addNodeLabel]
   );
 
   // Show toolbar when hovering, in design mode, have a valid mouse position, and not a preview edge.

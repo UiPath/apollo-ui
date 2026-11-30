@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@uipath/apollo-wind';
 import { memo, useLayoutEffect, useMemo, useRef } from 'react';
+import { useSafeLingui } from '../../../../i18n';
 import { CanvasIcon } from '../../../utils/icon-registry';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { type ExtendedToolbarAction, ToolbarButton, ToolbarIconButton } from '../shared';
@@ -44,9 +45,13 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
   nodeIds,
   actions,
   overflowActions = [],
-  ariaLabel = 'Actions for the selected nodes',
-  overflowLabel = 'More options',
+  ariaLabel: ariaLabelProp,
+  overflowLabel: overflowLabelProp,
 }: SelectionToolbarProps) {
+  const { _ } = useSafeLingui();
+  const ariaLabel =
+    ariaLabelProp ?? _({ id: 'canvas.toolbar.selection_actions', message: 'Actions for the selected nodes' });
+  const overflowLabel = overflowLabelProp ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
   // Read at click time, so a new `nodeIds` array on every drag frame does not rebuild the buttons.
   const nodeIdsRef = useRef(nodeIds);
   useLayoutEffect(() => {
