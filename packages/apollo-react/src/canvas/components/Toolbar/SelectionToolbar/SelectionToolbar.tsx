@@ -50,8 +50,10 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
 }: SelectionToolbarProps) {
   const { _ } = useSafeLingui();
   const ariaLabel =
-    ariaLabelProp ?? _({ id: 'canvas.toolbar.selection_actions', message: 'Actions for the selected nodes' });
-  const overflowLabel = overflowLabelProp ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
+    ariaLabelProp ??
+    _({ id: 'canvas.toolbar.selection_actions', message: 'Actions for the selected nodes' });
+  const overflowLabel =
+    overflowLabelProp ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
   // Read at click time, so a new `nodeIds` array on every drag frame does not rebuild the buttons.
   const nodeIdsRef = useRef(nodeIds);
   useLayoutEffect(() => {
