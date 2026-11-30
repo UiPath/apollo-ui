@@ -1,5 +1,6 @@
 export * from './ArrayUtil';
 export * from './animate-nodes';
+export * from './arrange-nodes';
 export * from './auto-layout';
 export * from './CanvasEventBus';
 export * from './CssUtil';

@@ -5,13 +5,22 @@ import { CanvasIcon } from '../../../utils/icon-registry';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { NodeViewportOverlay } from '../../NodeViewportOverlay';
 import { ToolbarButton, ToolbarIconButton } from '../shared';
+import {
+  TOOLBAR_CONTAINER_CLASS,
+  TOOLBAR_CONTAINER_DIRECTION_CLASS,
+  TOOLBAR_MENU_CLASS,
+  TOOLBAR_MENU_ITEM_CLASS,
+  TOOLBAR_SEPARATOR_CLASS,
+  TOOLBAR_SEPARATOR_HORIZONTAL_CLASS,
+  TOOLBAR_SEPARATOR_VERTICAL_CLASS,
+} from '../shared/toolbarStyles';
 import type { NodeToolbarProps } from './NodeToolbar.types';
 import { isSeparator } from './NodeToolbar.utils';
 import { useToolbarState } from './useToolbarState';
 
 const POSITIONER_BASE_CLASS = 'absolute flex pointer-events-none z-10';
 
-// Container has a 40px cross-axis minimum (see CONTAINER_DIRECTION_CLASS), so
+// Container has a 40px cross-axis minimum (see TOOLBAR_CONTAINER_DIRECTION_CLASS), so
 // this offset produces a consistent ~12px gap on every side: 40 + 12 = 52.
 // Main-axis is content-driven, letting a single-action toolbar shrink to fit.
 // `--toolbar-offset` (default 0) adds extra displacement to clear handle buttons.
@@ -48,32 +57,16 @@ const POSITIONER_BRIDGE_CLASS: Record<'top' | 'bottom' | 'left' | 'right', strin
   right: 'right-full top-0 bottom-0 w-[calc(12px+var(--toolbar-offset,0px))]',
 };
 
-const CONTAINER_BASE_CLASS =
-  'flex items-center gap-1 p-1 shrink-0 bg-(--canvas-background-raised) ' +
-  'border border-(--canvas-background-overlay) rounded-xl shadow-[0_2px_6px_rgba(0,0,0,0.08)] ' +
-  'pointer-events-auto';
+const DROPDOWN_MENU_CLASS = cn(
+  TOOLBAR_MENU_CLASS,
+  'absolute top-[-2px] left-[calc(100%+4px)] pointer-events-auto'
+);
 
-const CONTAINER_DIRECTION_CLASS: Record<'top' | 'bottom' | 'left' | 'right', string> = {
-  top: 'flex-row min-h-10',
-  bottom: 'flex-row min-h-10',
-  left: 'flex-col min-w-10',
-  right: 'flex-col min-w-10',
-};
-
-const SEPARATOR_BASE_CLASS = 'flex-[0_0_auto] bg-(--canvas-background-overlay) self-center';
-const SEPARATOR_VERTICAL_CLASS = 'w-px h-5';
-const SEPARATOR_HORIZONTAL_CLASS = 'w-full h-px';
-
-const DROPDOWN_MENU_CLASS =
-  'absolute top-[-2px] left-[calc(100%+4px)] min-w-[180px] ' +
-  'bg-(--canvas-background-raised) border border-(--canvas-background-overlay) rounded-md ' +
-  'shadow-[0_4px_12px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.04)] p-1 pointer-events-auto';
-
-const DROPDOWN_ITEM_BASE_CLASS =
-  'flex items-center gap-3 w-full py-2 px-3 bg-transparent border-none rounded-[4px] ' +
-  'text-sm text-(--canvas-foreground) text-left [transition:background_0.15s_ease] ' +
-  'enabled:hover:bg-(--canvas-background-hover) future:enabled:hover:bg-(--canvas-background-overlay) ' +
-  '[&>svg]:shrink-0 [&>svg]:text-(--canvas-foreground)';
+const DROPDOWN_ITEM_BASE_CLASS = cn(
+  TOOLBAR_MENU_ITEM_CLASS,
+  'bg-transparent border-none [transition:background_0.15s_ease] ' +
+    'enabled:hover:bg-(--canvas-background-hover) future:enabled:hover:bg-(--canvas-background-overlay)'
+);
 
 const DROPDOWN_ITEM_DISABLED_CLASS = 'cursor-not-allowed opacity-40 pointer-events-none';
 const DROPDOWN_ITEM_ENABLED_CLASS = 'cursor-pointer opacity-100';
@@ -113,17 +106,17 @@ const NodeToolbarComponent = ({
   );
 
   const containerClassName = useMemo(
-    () => cn(CONTAINER_BASE_CLASS, CONTAINER_DIRECTION_CLASS[position]),
+    () => cn(TOOLBAR_CONTAINER_CLASS, TOOLBAR_CONTAINER_DIRECTION_CLASS[position]),
     [position]
   );
 
   const separatorClassName = useMemo(
     () =>
       cn(
-        SEPARATOR_BASE_CLASS,
+        TOOLBAR_SEPARATOR_CLASS,
         separatorOrientation === 'horizontal'
-          ? SEPARATOR_HORIZONTAL_CLASS
-          : SEPARATOR_VERTICAL_CLASS
+          ? TOOLBAR_SEPARATOR_HORIZONTAL_CLASS
+          : TOOLBAR_SEPARATOR_VERTICAL_CLASS
       ),
     [separatorOrientation]
   );
@@ -226,7 +219,10 @@ const NodeToolbarComponent = ({
                             return (
                               <div
                                 key={`separator-${i}`}
-                                className={cn(SEPARATOR_BASE_CLASS, SEPARATOR_HORIZONTAL_CLASS)}
+                                className={cn(
+                                  TOOLBAR_SEPARATOR_CLASS,
+                                  TOOLBAR_SEPARATOR_HORIZONTAL_CLASS
+                                )}
                               />
                             );
                           }
