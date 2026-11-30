@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.58.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.57.0...@uipath/apollo-react@7.58.0) (2026-11-30)
+
+### Features
+
+* **apollo-react:** add a selection toolbar and node align and distribute utilities ([f4c03e3](https://github.com/UiPath/apollo-ui/commit/f4c03e334be01e00dd07c88bd2b8418581409d98))
+* **apollo-react:** add formatShortcut and share the canvas's macOS check ([da36c10](https://github.com/UiPath/apollo-ui/commit/da36c109ecd1e31c535660481225a5dfe4f48f1d))
+
 ## [@uipath/apollo-react-v7.57.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.56.0...@uipath/apollo-react@7.57.0) (2026-11-30)
 
 ### Features
