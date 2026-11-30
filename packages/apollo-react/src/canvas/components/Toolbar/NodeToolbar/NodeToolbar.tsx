@@ -1,6 +1,7 @@
 import { cn } from '@uipath/apollo-wind';
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useMemo } from 'react';
+import { useSafeLingui } from '../../../../i18n';
 import { CanvasIcon } from '../../../utils/icon-registry';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { NodeViewportOverlay } from '../../NodeViewportOverlay';
@@ -92,6 +93,8 @@ const NodeToolbarComponent = ({
     toggleDropdown,
   } = useToolbarState({ config, expanded, nodeId, hidden });
 
+  const { _ } = useSafeLingui();
+  const overflowLabel = config.overflowLabel ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
   const position = config.position || 'top';
   const align = config.align || 'center';
 
@@ -189,13 +192,13 @@ const NodeToolbarComponent = ({
               <>
                 {actionsToDisplay.length > 0 && <div className={separatorClassName} />}
                 <div className="relative">
-                  <CanvasTooltip content={config.overflowLabel ?? 'More options'} placement="top">
+                  <CanvasTooltip content={overflowLabel} placement="top">
                     <ToolbarIconButton
                       ref={buttonRef}
                       type="button"
                       className="nodrag nopan"
                       onClick={toggleDropdown}
-                      aria-label={config.overflowLabel ?? 'More options'}
+                      aria-label={overflowLabel}
                       aria-expanded={isDropdownOpen}
                       aria-haspopup="menu"
                     >
@@ -212,7 +215,7 @@ const NodeToolbarComponent = ({
                         exit={{ opacity: 0, x: -8 }}
                         transition={{ duration: 0.15 }}
                         role="menu"
-                        aria-label={config.overflowLabel ?? 'More options'}
+                        aria-label={overflowLabel}
                       >
                         {overflowActionsToDisplay.map((item, i) => {
                           if (isSeparator(item)) {
