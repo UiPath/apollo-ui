@@ -12,7 +12,7 @@ describe('formatShortcut', () => {
     ['Windows', ['Mod', 'B'], 'Ctrl+B'],
     ['Windows', ['Mod', 'Shift', 'X'], 'Ctrl+Shift+X'],
     ['Windows', ['Mod', 'Alt', 'L'], 'Ctrl+Alt+L'],
-    ['Windows', ['Delete'], '⌫'],
+    ['Windows', ['Delete'], 'Del'],
   ] as [string, ShortcutKeys, string][])('on %s formats %j as %s', (platform, keys, expected) => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(platform);
     expect(formatShortcut(keys)).toBe(expected);
