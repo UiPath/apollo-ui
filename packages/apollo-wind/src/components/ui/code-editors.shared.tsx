@@ -2,7 +2,7 @@
 // Kept in one module because the TypeScript-defaults ref count below is global state:
 // two copies would each restore defaults the other still depends on.
 import MonacoEditor, { type EditorProps } from '@monaco-editor/react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import {
   apolloCoreDarkCodeMirror,
   apolloCoreDarkHCCodeMirror,
@@ -17,6 +17,7 @@ import {
   apolloFutureLightCodeMirror,
   apolloFutureLightMonaco,
 } from '../../editor-themes';
+import { useThemeClass } from '../../lib/theme';
 
 // ============================================================================
 // Theme registry — all Apollo editor themes in one place
@@ -330,13 +331,5 @@ function getStorybookThemeConfig(): ThemeConfig {
 }
 
 export function useEditorThemeConfig(): ThemeConfig {
-  const [themeConfig, setThemeConfig] = useState<ThemeConfig>(getStorybookThemeConfig);
-
-  useEffect(() => {
-    const observer = new MutationObserver(() => setThemeConfig(getStorybookThemeConfig()));
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, []);
-
-  return themeConfig;
+  return useThemeClass(getStorybookThemeConfig, futureDarkConfig);
 }

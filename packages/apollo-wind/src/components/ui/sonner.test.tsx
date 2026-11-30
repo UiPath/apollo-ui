@@ -39,6 +39,12 @@ describe('Toaster', () => {
       expect(await sonnerTheme()).toBe('light');
     });
 
+    it('treats prototype palettes like .vertex as dark', async () => {
+      document.body.classList.add('vertex');
+      render(<Toaster />);
+      expect(await sonnerTheme()).toBe('dark');
+    });
+
     it('updates when the theme class changes', async () => {
       document.body.classList.add('future-light');
       render(<Toaster />);
