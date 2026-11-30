@@ -551,6 +551,7 @@ export { default as RpaGlyph } from './svg/product-logo/rpa-glyph.svg';
 export { default as StudioIcon } from './svg/product-logo/studio-icon.svg';
 export { default as TaskMining } from './svg/product-logo/task-mining.svg';
 export { default as TestManager } from './svg/product-logo/test-manager.svg';
+export { default as UiPathGlyph } from './svg/product-logo/uipath-glyph.svg';
 
 // social
 export { default as AccountSwitch } from './svg/social/account-switch.svg';
