@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.57.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.56.0...@uipath/apollo-react@7.57.0) (2026-11-30)
+
+### Features
+
+* **apollo-react:** split ProbeCard into a reusable ProbeCardFrame [MST-18906] ([be7102e](https://github.com/UiPath/apollo-ui/commit/be7102e945b1940d258e577df2931bcac32c2ab1))
+
 ## [@uipath/apollo-react-v7.56.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.55.0...@uipath/apollo-react@7.56.0) (2026-11-27)
 
 ### Features
