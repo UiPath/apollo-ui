@@ -94,7 +94,8 @@ const NodeToolbarComponent = ({
   } = useToolbarState({ config, expanded, nodeId, hidden });
 
   const { _ } = useSafeLingui();
-  const overflowLabel = config.overflowLabel ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
+  const overflowLabel =
+    config.overflowLabel ?? _({ id: 'canvas.toolbar.more_options', message: 'More options' });
   const position = config.position || 'top';
   const align = config.align || 'center';
 
