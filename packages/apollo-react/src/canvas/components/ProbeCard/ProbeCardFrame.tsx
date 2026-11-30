@@ -1,3 +1,4 @@
+import { isMacOs } from '@uipath/apollo-react/canvas/xyflow/system';
 import { Button } from '@uipath/apollo-wind';
 import { X } from 'lucide-react';
 import { memo, type ReactNode, useEffect, useId, useRef, useState } from 'react';
@@ -253,7 +254,7 @@ function ProbeCardFrameComponent({
         return;
       }
       // Shift + wheel is a horizontal pan on Windows and Linux, so it never scrolls the body.
-      const horizontalPan = !isMac() && e.shiftKey;
+      const horizontalPan = !isMacOs() && e.shiftKey;
       const target = e.target instanceof Node ? e.target : null;
       // The body, or anything between the wheel and the card with a scrollbar of its own (a tree that
       // scrolls inside the body), keeps the gesture while it can still scroll in that direction.
@@ -368,10 +369,6 @@ function isInteractiveTarget(target: Element | null): boolean {
   return !!target?.closest(
     'input, textarea, select, button, a, [contenteditable], [role="button"], [role="menuitem"]'
   );
-}
-
-function isMac(): boolean {
-  return typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac');
 }
 
 /** Whether `element` can still scroll along one axis in the direction of `delta`. */
