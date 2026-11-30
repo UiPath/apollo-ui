@@ -1,3 +1,5 @@
+import { setupI18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent } from '../../../utils/testing';
 import { SelectionToolbar, SelectionToolbarContent } from './SelectionToolbar';
@@ -117,5 +119,37 @@ describe('SelectionToolbarContent', () => {
     const item = screen.getByTestId('selection-toolbar-copy');
     expect(item.className).toContain('focus:text-(--canvas-foreground)');
     expect(item.className).not.toContain('focus:text-accent-foreground');
+  });
+
+  it('names the toolbar and its overflow from the catalog, and lets the props override them', () => {
+    const i18n = setupI18n({
+      locale: 'es',
+      messages: {
+        es: {
+          'canvas.toolbar.selection_actions': 'Acciones de la selección',
+          'canvas.toolbar.more_options': 'Más opciones',
+        },
+      },
+    });
+    const props: SelectionToolbarProps = {
+      nodeIds: ['a', 'b'],
+      actions: [],
+      overflowActions: [action('copy', 'Copy')],
+    };
+    const { rerender } = render(
+      <I18nProvider i18n={i18n}>
+        <SelectionToolbarContent {...props} />
+      </I18nProvider>
+    );
+    expect(screen.getByRole('toolbar', { name: 'Acciones de la selección' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Más opciones' })).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider i18n={i18n}>
+        <SelectionToolbarContent {...props} ariaLabel="Group actions" overflowLabel="More" />
+      </I18nProvider>
+    );
+    expect(screen.getByRole('toolbar', { name: 'Group actions' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
   });
 });

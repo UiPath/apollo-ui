@@ -1,3 +1,5 @@
+import { setupI18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { act, renderHook } from '@testing-library/react';
 import {
   type Edge,
@@ -301,6 +303,23 @@ describe('useEdgeToolbarState', () => {
   });
 
   describe('add node action', () => {
+    it('labels the action from the catalog, and relabels it when the locale changes', () => {
+      const i18n = setupI18n({
+        locale: 'es',
+        messages: {
+          es: { 'canvas.toolbar.add_node': 'Agregar nodo' },
+          fr: { 'canvas.toolbar.add_node': 'Ajouter un nœud' },
+        },
+      });
+      const wrapper = ({ children }: { children: ReactNode }) =>
+        createElement(I18nProvider, { i18n }, children);
+      const { result } = renderHook(() => useEdgeToolbarState(defaultProps), { wrapper });
+      expect(result.current.config.actions[0]?.label).toBe('Agregar nodo');
+
+      act(() => i18n.activate('fr'));
+      expect(result.current.config.actions[0]?.label).toBe('Ajouter un nœud');
+    });
+
     // The action and the preview it requests are checked at two different
     // moments: `showPreviewGraph` defers the graph edit, so the hook also hands
     // it a `canApply` guard that re-checks the edge just before it lands.

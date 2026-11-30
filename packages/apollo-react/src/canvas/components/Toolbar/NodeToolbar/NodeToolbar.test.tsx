@@ -1,3 +1,5 @@
+import { setupI18n } from '@lingui/core';
+import { I18nProvider } from '@lingui/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, type UserEvent, userEvent, waitFor } from '../../../utils/testing';
 import type { ToolbarActionItem } from '../shared';
@@ -189,6 +191,33 @@ describe('NodeToolbar', () => {
     beforeEach(() => {
       user = userEvent.setup();
       vi.clearAllMocks();
+    });
+
+    it('names the overflow button and menu from the catalog, and lets the config override them', async () => {
+      const i18n = setupI18n({
+        locale: 'es',
+        messages: { es: { 'canvas.toolbar.more_options': 'Más opciones' } },
+      });
+      const config: NodeToolbarConfig = {
+        actions: [mockAction1],
+        overflowActions: [overflowAction1],
+        position: 'top',
+      };
+      const { rerender } = render(
+        <I18nProvider i18n={i18n}>
+          <NodeToolbar {...defaultProps} config={config} />
+        </I18nProvider>
+      );
+      await user.click(screen.getByRole('button', { name: 'Más opciones' }));
+      expect(screen.getByRole('menu', { name: 'Más opciones' })).toBeInTheDocument();
+
+      rerender(
+        <I18nProvider i18n={i18n}>
+          <NodeToolbar {...defaultProps} config={{ ...config, overflowLabel: 'More' }} />
+        </I18nProvider>
+      );
+      expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
+      expect(screen.getByRole('menu', { name: 'More' })).toBeInTheDocument();
     });
 
     it('should render overflow button when overflowActions are provided and expanded', () => {
