@@ -1,6 +1,7 @@
 import { CanvasIcon } from '@uipath/apollo-react/canvas';
 import { type FocusEvent, memo, type RefObject, useCallback } from 'react';
 import { useSafeLingui } from '../../../i18n';
+import { formatShortcut } from '../../utils/shortcuts';
 import { CanvasTooltip } from '../CanvasTooltip';
 import type { ActiveFormats } from './markdown-formatting';
 import {
@@ -16,7 +17,7 @@ import {
   ToolbarSeparator,
 } from './StickyNoteNode.styles';
 import type { StickyNoteFormattingAction, TextSelection } from './StickyNoteNode.types';
-import { getModifierKey, isMac, readTextSelection } from './StickyNoteNode.utils';
+import { readTextSelection } from './StickyNoteNode.utils';
 
 interface FormattingToolbarProps {
   containerRef?: RefObject<HTMLDivElement | null>;
@@ -40,8 +41,6 @@ const FormattingToolbarComponent = ({
   onAction,
 }: FormattingToolbarProps) => {
   const { _ } = useSafeLingui();
-  const mod = getModifierKey();
-  const shift = isMac() ? '⇧' : '+Shift+';
 
   const applyFormat = useCallback(
     (formatFn: (input: TextSelection) => TextSelection) => {
@@ -67,17 +66,17 @@ const FormattingToolbarComponent = ({
   const boldLabel = _({
     id: 'sticky-note.formatting.bold',
     message: 'Bold ({boldShortcut})',
-    values: { boldShortcut: `${mod}+B` },
+    values: { boldShortcut: formatShortcut(['Mod', 'B']) },
   });
   const italicLabel = _({
     id: 'sticky-note.formatting.italic',
     message: 'Italic ({italicShortcut})',
-    values: { italicShortcut: `${mod}+I` },
+    values: { italicShortcut: formatShortcut(['Mod', 'I']) },
   });
   const strikethroughLabel = _({
     id: 'sticky-note.formatting.strikethrough',
     message: 'Strikethrough ({strikethroughShortcut})',
-    values: { strikethroughShortcut: `${mod}${shift}X` },
+    values: { strikethroughShortcut: formatShortcut(['Mod', 'Shift', 'X']) },
   });
   const bulletListLabel = _({
     id: 'sticky-note.formatting.bullet-list',
