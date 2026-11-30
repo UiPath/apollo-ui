@@ -1,3 +1,11 @@
+## [@uipath/apollo-react-v7.58.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.58.0...@uipath/apollo-react@7.58.1) (2026-11-30)
+
+### Bug Fixes
+
+* **apollo-react:** add the toolbar labels to the canvas English catalog ([6c6b7db](https://github.com/UiPath/apollo-ui/commit/6c6b7dba611905792358f5fc2bd776f852721493))
+* **apollo-react:** label the Delete shortcut Del outside macOS ([2531ce0](https://github.com/UiPath/apollo-ui/commit/2531ce06a7fb03dec19d0544a8a9f5b4165f4ffa))
+* **apollo-react:** localize the canvas toolbars' default labels ([bb7a857](https://github.com/UiPath/apollo-ui/commit/bb7a857455a98ba50f33098354aca3ce4ab2e9e4))
+
 ## [@uipath/apollo-react-v7.58.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.57.0...@uipath/apollo-react@7.58.0) (2026-11-30)
 
 ### Features
