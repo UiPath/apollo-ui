@@ -1248,6 +1248,7 @@ export { UiPathAutopilotLogo, default as UiPathAutopilotLogoIcon } from './UiPat
 export { UiPathFavicon, default as UiPathFaviconIcon } from './UiPathFavicon';
 export { UiPathFullDark, default as UiPathFullDarkIcon } from './UiPathFullDark';
 export { UiPathFullLight, default as UiPathFullLightIcon } from './UiPathFullLight';
+export { UiPathGlyph, default as UiPathGlyphIcon } from './UiPathGlyph';
 export { UiPathIconDark, default as UiPathIconDarkIcon } from './UiPathIconDark';
 export { Unarchive, default as UnarchiveIcon } from './Unarchive';
 export { Undo, default as UndoIcon } from './Undo';

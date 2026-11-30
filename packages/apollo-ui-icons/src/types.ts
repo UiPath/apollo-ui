@@ -1250,6 +1250,7 @@ export type IconName =
   | 'UiPathFavicon'
   | 'UiPathFullDark'
   | 'UiPathFullLight'
+  | 'UiPathGlyph'
   | 'UiPathIconDark'
   | 'Unarchive'
   | 'Undo'
@@ -2590,6 +2591,7 @@ export const iconNames: readonly IconName[] = [
   'UiPathFavicon',
   'UiPathFullDark',
   'UiPathFullLight',
+  'UiPathGlyph',
   'UiPathIconDark',
   'Unarchive',
   'Undo',
