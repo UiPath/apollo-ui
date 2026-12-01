@@ -21,11 +21,15 @@ import {
   BAND_COLUMNS_CLASS,
   BAND_MORE_DOT_CLASS,
   BAND_MORE_LINK_CLASS,
+  BAND_MEASURE_CLASS,
+  BAND_MEASURE_ROW_CLASS,
   BAND_MORE_LIST_CLASS,
+  MEASURE_LABEL_CLASS,
 } from './sentenceStyles';
 import type { BandColumnView, SentenceBand, SentenceNameToken } from './sentenceTypes';
+import { useBandFit } from './useBandFit';
 
-/** How many of a band's columns show before the rest fold into "+N more". */
+/** How many of a band's columns show before the rest fold into "+N more" where the row cannot be measured. */
 export const BAND_VISIBLE_COLUMNS = 3;
 
 export interface BandOverflowLabels extends Pick<LineTextLabels, 'moreValues'> {
@@ -64,6 +68,11 @@ export type BandMode =
       editorId: string;
     };
 
+const columnIdOf = (row: Element, target: EventTarget | null): string | null =>
+  target instanceof Element && row.contains(target)
+    ? (target.closest<HTMLElement>('[data-column-id]')?.dataset.columnId ?? null)
+    : null;
+
 /** A band's first columns, then a "+N more" link opening a searchable list of all of them; a diff shows every column. */
 export const BandList: React.FC<BandListProps> = ({
   band,
@@ -76,10 +85,59 @@ export const BandList: React.FC<BandListProps> = ({
   const [query, setQuery] = useState('');
   const moreRef = useRef<HTMLDivElement>(null);
   const moreContainer = useCallback(() => moreRef.current, []);
-  const visible = mode.kind === 'diff' ? band.columns.length : BAND_VISIBLE_COLUMNS;
+  const fit = useBandFit();
+  const fitted = fit.count ?? BAND_VISIBLE_COLUMNS;
+  const [more, setMore] = useState({ open: false, focused: false, count: fitted });
+  const moreOpen = more.open && mode.kind !== 'diff';
+  const holding = (more.open || more.focused) && mode.kind !== 'diff';
+  const visible = mode.kind === 'diff' ? band.columns.length : holding ? more.count : fitted;
+  const holdMore = (next: { open?: boolean; focused?: boolean }) =>
+    setMore((was) => ({
+      ...was,
+      ...next,
+      count: was.open || was.focused ? was.count : visible,
+    }));
+  const rowElement = useRef<HTMLUListElement | null>(null);
+  const { rowRef } = fit;
+  const attachRow = useCallback(
+    (element: HTMLUListElement | null) => {
+      rowElement.current = element;
+      rowRef(element);
+    },
+    [rowRef]
+  );
+  const interactedOutside = useRef(false);
+  const onCloseAutoFocus = (event: Event) => {
+    const outside = interactedOutside.current;
+    interactedOutside.current = false;
+    const row = rowElement.current;
+    const active = row?.ownerDocument.activeElement;
+    const movedAway =
+      active instanceof Element &&
+      active !== row?.ownerDocument.body &&
+      !row?.contains(active) &&
+      !moreRef.current?.contains(active);
+    if (outside || movedAway || fitted < band.columns.length) return;
+    const chips = row?.querySelectorAll<HTMLElement>(':scope > li[data-column-id]');
+    const last = chips?.[chips.length - 1];
+    const fallback =
+      row?.querySelector<HTMLElement>(':scope > [data-band-add] button') ??
+      last?.querySelector<HTMLElement>('button') ??
+      last;
+    if (!fallback) return;
+    event.preventDefault();
+    if (!fallback.matches('button')) fallback.tabIndex = -1;
+    fallback.focus();
+  };
   const openId = mode.kind === 'edit' ? mode.openColumnId : null;
-  const shown = band.columns.filter((column, index) => index < visible || column.id === openId);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const shown = band.columns.filter(
+    (column, index) => index < visible || column.id === openId || column.id === focusedId
+  );
   const hidden = band.columns.filter((column) => !shown.includes(column));
+  if ((more.open || more.focused) && (mode.kind === 'diff' || hidden.length === 0)) {
+    setMore({ open: false, focused: false, count: fitted });
+  }
   const hiddenError = hidden.some((column) => marks.get(column.id)?.tone === 'error');
   const needle = query.trim().toLocaleLowerCase();
   const found = band.columns.flatMap((column, index) =>
@@ -108,13 +166,22 @@ export const BandList: React.FC<BandListProps> = ({
     />
   );
   return (
-    <ul className={BAND_COLUMNS_CLASS} aria-label={band.label}>
+    <ul
+      ref={attachRow}
+      className={BAND_COLUMNS_CLASS}
+      aria-label={band.label}
+      data-diff={mode.kind === 'diff' || undefined}
+      onFocus={(event) => setFocusedId(columnIdOf(event.currentTarget, event.target))}
+      onBlur={(event) => setFocusedId(columnIdOf(event.currentTarget, event.relatedTarget))}
+    >
       {shown.map((column, columnIndex) => chip(column, `${badgeIdPrefix}-${columnIndex}`))}
       {hidden.length > 0 && (
-        <li className="flex">
+        <li className="flex min-w-0 shrink" data-band-more-item>
           <Popover
+            open={moreOpen}
             onOpenChange={(open) => {
               if (!open) setQuery('');
+              holdMore({ open });
             }}
           >
             <PopoverTrigger asChild>
@@ -123,14 +190,22 @@ export const BandList: React.FC<BandListProps> = ({
                 className={BAND_MORE_LINK_CLASS}
                 data-band-more
                 data-error={hiddenError}
+                onFocus={() => holdMore({ focused: true })}
+                onBlur={() => holdMore({ focused: false })}
                 aria-label={hiddenError ? labels.moreWithErrors(hidden.length) : undefined}
               >
                 {hiddenError && <span aria-hidden className={BAND_MORE_DOT_CLASS} />}
-                {labels.moreValues(hidden.length)}
+                <span className="min-w-0 truncate" title={labels.moreValues(hidden.length)}>
+                  {labels.moreValues(hidden.length)}
+                </span>
               </button>
             </PopoverTrigger>
             <PopoverContent
               ref={moreRef}
+              onInteractOutside={() => {
+                interactedOutside.current = true;
+              }}
+              onCloseAutoFocus={onCloseAutoFocus}
               align="start"
               className="flex max-h-[var(--radix-popover-content-available-height)] w-72 flex-col p-0"
               aria-label={band.label}
@@ -159,7 +234,7 @@ export const BandList: React.FC<BandListProps> = ({
         </li>
       )}
       {onAddColumn && (
-        <li className="flex">
+        <li className="ml-auto flex shrink-0" data-band-add>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -177,6 +252,37 @@ export const BandList: React.FC<BandListProps> = ({
               </TooltipPortal>
             </Tooltip>
           </TooltipProvider>
+        </li>
+      )}
+      {mode.kind !== 'diff' && (
+        <li aria-hidden className={BAND_MEASURE_CLASS} data-band-measure>
+          <ul ref={fit.measureRef} className={BAND_MEASURE_ROW_CLASS}>
+            {band.columns.map((column, index) => (
+              <BandColumn
+                key={column.id}
+                column={column}
+                mark={marks.get(column.id)}
+                badgeId={`${badgeIdPrefix}-measure-${index}`}
+                change={undefined}
+                labels={labels}
+                pill={{ kind: 'measure' }}
+              />
+            ))}
+            {band.columns.slice(1).map((column, index) => {
+              const left = band.columns.slice(index + 1);
+              const error = left.some((each) => marks.get(each.id)?.tone === 'error');
+              return (
+                <li key={column.id} className={BAND_MORE_LINK_CLASS} data-more-for={index + 1}>
+                  {error && <span className={BAND_MORE_DOT_CLASS} />}
+                  <span
+                    className={MEASURE_LABEL_CLASS}
+                    data-measure-label={labels.moreValues(left.length)}
+                  />
+                </li>
+              );
+            })}
+            {onAddColumn && <li className={BAND_ADD_BUTTON_CLASS} data-band-add />}
+          </ul>
         </li>
       )}
     </ul>

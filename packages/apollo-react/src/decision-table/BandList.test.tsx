@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { BAND_VISIBLE_COLUMNS, BandList, type BandListProps } from './BandList';
 import type { Mark } from './marks';
+import type { BandColumnView } from './sentenceTypes';
 
 vi.unmock('@uipath/apollo-wind/components/ui/tooltip');
 
@@ -185,5 +186,405 @@ describe('BandList', () => {
       within(items[items.length - 1] as HTMLElement).getByRole('button', { name })
     );
     expect(onAddColumn).toHaveBeenCalledWith(kind);
+  });
+});
+
+describe('BandList fitting', () => {
+  const observers: { callback: ResizeObserverCallback; disconnect: () => void }[] = [];
+  let row = 400;
+  const glyph = 20;
+
+  beforeEach(() => {
+    observers.length = 0;
+    row = 400;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        callback: ResizeObserverCallback;
+        disconnect = vi.fn();
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+          observers.push(this);
+        }
+        observe() {}
+      }
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.matches('ul[aria-label]') ? row : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      const label = this.querySelector('[data-measure-label]')?.getAttribute('data-measure-label');
+      const text = label?.length ?? 0;
+      if (this.matches('[data-band-measure-chip]')) {
+        return text * 10 + (this.querySelector('[data-measure-icon]') ? glyph : 0);
+      }
+      return this.matches('[data-more-for]') ? text * 8 : 0;
+    });
+    const computed = window.getComputedStyle;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+      element.matches('ul[aria-label]')
+        ? new Proxy(computed(element), {
+            get: (style, property) => {
+              if (property === 'columnGap') return '6px';
+              const value = Reflect.get(style, property, style);
+              return typeof value === 'function' ? value.bind(style) : value;
+            },
+          })
+        : computed(element)
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const resize = () =>
+    act(() => {
+      for (const { callback } of observers) callback([], {} as ResizeObserver);
+    });
+
+  const bandOf = (columns: BandColumnView[]) => (
+    <BandList
+      band={{ id: 'inputs', label: 'Inputs', columns }}
+      marks={new Map()}
+      badgeIdPrefix="band"
+      labels={labels}
+      mode={{ kind: 'read' }}
+      onAddColumn={null}
+    />
+  );
+
+  const named = (...names: string[]): BandColumnView[] =>
+    names.map((name, index) => ({ id: `c${index}`, name, icon: null }));
+
+  const shownChips = () =>
+    screen
+      .getAllByRole('list', { name: 'Inputs' })[0]
+      ?.querySelectorAll(':scope > li[data-column-id]') ?? [];
+
+  const moreLink = () =>
+    within(screen.getByRole('list', { name: 'Inputs' })).queryByRole('button', { name: /more/ });
+
+  it('fits four 80px chips and the "+6 more" link it measures for them in 400px', () => {
+    render(bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8)))));
+    expect(shownChips()).toHaveLength(4);
+    expect(moreLink()).toHaveTextContent('+6 more');
+  });
+
+  it('shows every chip with no link when they fit exactly', () => {
+    row = 5 * 80 + 4 * 6;
+    render(bandOf(named(...Array.from({ length: 5 }, () => 'x'.repeat(8)))));
+    expect(shownChips()).toHaveLength(5);
+    expect(moreLink()).toBeNull();
+  });
+
+  it('refits when the columns gain a glyph', () => {
+    row = 140;
+    const plain = named('aaaa', 'bbbb', 'cccc');
+    const { rerender } = render(bandOf(plain));
+    expect(shownChips()).toHaveLength(3);
+    rerender(bandOf(plain.map((column) => ({ ...column, icon: <svg /> }))));
+    resize();
+    expect(shownChips()).toHaveLength(1);
+  });
+
+  it('refits when a column is renamed longer or shorter under the same id', () => {
+    row = 140;
+    const { rerender } = render(bandOf(named('aaaa', 'bbbb', 'cccc')));
+    expect(shownChips()).toHaveLength(3);
+    rerender(bandOf(named('a'.repeat(10), 'bbbb', 'cccc')));
+    resize();
+    expect(shownChips()).toHaveLength(1);
+    rerender(bandOf(named('aaaa', 'bbbb', 'cccc')));
+    resize();
+    expect(shownChips()).toHaveLength(3);
+  });
+
+  it('fits once a diff band returns to reading', () => {
+    const columns = named(...Array.from({ length: 10 }, () => 'x'.repeat(8)));
+    const band = (mode: BandListProps['mode']) => (
+      <BandList
+        band={{ id: 'inputs', label: 'Inputs', columns }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={mode}
+        onAddColumn={null}
+      />
+    );
+    const { rerender } = render(band({ kind: 'diff', changes: new Map() }));
+    rerender(band({ kind: 'read' }));
+    resize();
+    expect(shownChips()).toHaveLength(4);
+  });
+
+  it('adds no text of its own for the chips and links it measures', () => {
+    render(bandOf(named('Age', 'Income')));
+    expect(screen.getAllByText('Age')).toHaveLength(1);
+    expect(screen.queryAllByText(/more/)).toEqual([]);
+  });
+
+  it('refits after a reorder with no resize', () => {
+    row = 300;
+    const wide = { id: 'w', name: 'w'.repeat(20), icon: null };
+    const [a, b] = named('x'.repeat(8), 'y'.repeat(8));
+    if (!a || !b) throw new Error('columns');
+    const { rerender } = render(bandOf([wide, a, b]));
+    expect(shownChips()).toHaveLength(1);
+    rerender(bandOf([a, b, wide]));
+    expect(shownChips()).toHaveLength(2);
+  });
+
+  it('renders no copy of a host icon in its measure row', () => {
+    render(bandOf([{ id: 'c0', name: 'Age', icon: <svg data-testid="ico" /> }]));
+    expect(screen.getAllByTestId('ico')).toHaveLength(1);
+  });
+
+  it.each([
+    54, 30,
+  ])('keeps one row at %ipx, the chip and "+N more" truncating and "+" in the row', (width) => {
+    row = width;
+    render(
+      <BandList
+        band={{ id: 'inputs', label: 'Inputs', columns: named('x'.repeat(8), 'y'.repeat(8)) }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={{ kind: 'read' }}
+        onAddColumn={vi.fn()}
+      />
+    );
+    const list = screen.getByRole('list', { name: 'Inputs' });
+    expect(list).toHaveClass('flex-nowrap');
+    expect(list).not.toHaveClass('flex-wrap');
+    const [chip] = shownChips();
+    expect(chip).toHaveClass('min-w-0');
+    expect(list.className).toContain('[&>li[data-column-id]]:shrink');
+    expect(chip?.querySelector('[title]')).toHaveClass('min-w-0', 'truncate');
+    const more = within(list).getByRole('button', { name: '+1 more' });
+    expect(more.closest('li')).toHaveClass('min-w-0', 'shrink');
+    expect(more.querySelector('span')).toHaveClass('min-w-0', 'truncate');
+    expect(
+      within(list).getByRole('button', { name: 'Add input' }).closest('li')?.parentElement
+    ).toBe(list);
+  });
+
+  it('keeps a focused chip in the row when the row narrows past it', () => {
+    const band = (
+      <BandList
+        band={{
+          id: 'inputs',
+          label: 'Inputs',
+          columns: named(...Array.from({ length: 6 }, () => 'x'.repeat(8))),
+        }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={{ kind: 'edit', onToggle: vi.fn(), openColumnId: null, editorId: 'editor' }}
+        onAddColumn={null}
+      />
+    );
+    const { rerender } = render(band);
+    expect(shownChips()).toHaveLength(4);
+    const fourth = shownChips()[3]?.querySelector('button');
+    if (!fourth) throw new Error('no fourth chip');
+    act(() => fourth.focus());
+    row = 200;
+    resize();
+    rerender(band);
+    expect(fourth.isConnected).toBe(true);
+    expect(document.activeElement).toBe(fourth);
+    expect([...shownChips()].map((chip) => chip.getAttribute('data-column-id'))).toEqual([
+      'c0',
+      'c3',
+    ]);
+  });
+
+  it('holds the fitted count while +N more is open, then refits with focus on the add button', async () => {
+    const user = userEvent.setup();
+    render(
+      <BandList
+        band={{
+          id: 'inputs',
+          label: 'Inputs',
+          columns: named(...Array.from({ length: 10 }, () => 'x'.repeat(8))),
+        }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={{ kind: 'read' }}
+        onAddColumn={vi.fn()}
+      />
+    );
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    const search = screen.getByLabelText('Search 10 inputs');
+    await user.type(search, 'x');
+    row = 2000;
+    resize();
+    expect(shownChips()).toHaveLength(4);
+    expect(screen.getByLabelText('Search 10 inputs')).toHaveValue('x');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(shownChips()).toHaveLength(10);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add input' }));
+  });
+
+  it('moves focus to the last chip when +N more closes in a read-only band that now fits', async () => {
+    const user = userEvent.setup();
+    render(bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8)))));
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    row = 2000;
+    resize();
+    await user.keyboard('{Escape}');
+    const chips = shownChips();
+    expect(chips).toHaveLength(10);
+    expect(document.activeElement).toBe(chips[9]);
+  });
+
+  it('sizes a non-SVG icon in the same fixed slot as its measured copy', () => {
+    render(bandOf([{ id: 'c0', name: 'Age', icon: <span>#</span> }]));
+    const shown = shownChips()[0]?.querySelector('[data-icon-slot]');
+    const measured = document.querySelector('[data-measure-icon]');
+    expect(shown?.className).toBe(measured?.className);
+    expect(shown).toHaveClass('size-3.5');
+  });
+
+  it('drops the hold when a diff closes +N more, refitting once it reads again', async () => {
+    const columns = named(...Array.from({ length: 10 }, () => 'x'.repeat(8)));
+    const band = (mode: BandListProps['mode']) => (
+      <BandList
+        band={{ id: 'inputs', label: 'Inputs', columns }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={mode}
+        onAddColumn={null}
+      />
+    );
+    const { rerender } = render(band({ kind: 'read' }));
+    await userEvent.setup().click(screen.getByRole('button', { name: '+6 more' }));
+    rerender(band({ kind: 'diff', changes: new Map() }));
+    rerender(band({ kind: 'read' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    row = 2000;
+    resize();
+    expect(shownChips()).toHaveLength(10);
+  });
+
+  it('leaves focus on the control Tab moves to when +N more closes with every chip fitting', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        {bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8))))}
+        <button type="button">Outside</button>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    row = 2000;
+    resize();
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    act(() => outside.focus());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('leaves focus on the control a click outside +N more lands on with every chip fitting', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        {bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8))))}
+        <button type="button">After</button>
+      </>
+    );
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    row = 2000;
+    resize();
+    const after = screen.getByRole('button', { name: 'After' });
+    await user.click(after);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(after);
+  });
+
+  it('keeps a focused, closed +N more mounted while the row widens, then refits on blur', () => {
+    render(bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8)))));
+    const trigger = screen.getByRole('button', { name: '+6 more' });
+    act(() => trigger.focus());
+    row = 2000;
+    resize();
+    expect(trigger.isConnected).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(shownChips()).toHaveLength(4);
+    act(() => trigger.blur());
+    expect(shownChips()).toHaveLength(10);
+  });
+
+  it('stops observing once the band unmounts', () => {
+    const { unmount } = render(bandOf(named('aaaa', 'bbbb')));
+    unmount();
+    expect(observers.map(({ disconnect }) => vi.mocked(disconnect).mock.calls.length)).toEqual([1]);
+  });
+
+  it('falls back to the first columns while the row has no width', () => {
+    row = 0;
+    render(bandOf(named(...Array.from({ length: 10 }, () => 'x'.repeat(8)))));
+    expect(shownChips()).toHaveLength(BAND_VISIBLE_COLUMNS);
+    expect(moreLink()).toHaveTextContent('+7 more');
+  });
+
+  it('truncates a long column name in its chip instead of overflowing the row', () => {
+    render(
+      <BandList
+        band={{
+          id: 'inputs',
+          label: 'Inputs',
+          columns: [{ id: 'long', name: 'A'.repeat(200), icon: null }],
+        }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={{ kind: 'read' }}
+        onAddColumn={null}
+      />
+    );
+    const chip = screen.getByRole('listitem');
+    expect(chip).toHaveClass('min-w-0');
+    expect(chip.parentElement?.className).toContain('[&>li[data-column-id]]:shrink');
+    const name = within(chip).getByTitle('A'.repeat(200));
+    expect(name).toHaveClass('min-w-0', 'truncate');
+  });
+});
+
+describe('BandList in a diff', () => {
+  it('wraps every column of a diff band instead of overflowing the row', () => {
+    render(
+      <BandList
+        band={{ id: 'inputs', label: 'Inputs', columns: columnsOf(20) }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={{ kind: 'diff', changes: new Map() }}
+        onAddColumn={null}
+      />
+    );
+    const list = screen.getByRole('list', { name: 'Inputs' });
+    expect(list.querySelectorAll(':scope > li[data-column-id]')).toHaveLength(20);
+    expect(list).toHaveAttribute('data-diff', 'true');
+    expect(list.className).toContain('data-[diff=true]:flex-wrap');
+  });
+});
+
+describe('BandList +N more list', () => {
+  it('keeps the chips of the +N more list at their full size', async () => {
+    renderBand(5);
+    await userEvent.setup().click(screen.getByRole('button', { name: '+2 more' }));
+    const list = within(screen.getByRole('dialog', { name: 'Inputs' })).getByRole('list');
+    const [chip] = within(list).getAllByRole('listitem');
+    expect(chip).toHaveClass('shrink-0', 'h-6');
+    expect(list.className).not.toContain(':shrink');
   });
 });

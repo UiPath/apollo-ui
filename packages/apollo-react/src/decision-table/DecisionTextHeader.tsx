@@ -1,15 +1,9 @@
 import { cn } from '@uipath/apollo-wind';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 import type React from 'react';
 import { forwardRef, useId } from 'react';
 import { CitationButtons, type CitationLabels } from './CitationButton';
 import { type DecisionGraphCardActions, NameField, NodeMenu } from './DecisionGraphCard';
-import {
-  GRAPH_NAME_CLASS,
-  GRAPH_TOGGLE_CLASS,
-  MENU_BUTTON_CLASS,
-  RULE_COUNT_CLASS,
-} from './decisionGraphStyles';
+import { GRAPH_NAME_CLASS, MENU_BUTTON_CLASS, RULE_COUNT_CLASS } from './decisionGraphStyles';
 import type { DiffLabels } from './decisionTextDiff';
 import { MarkBadge, type MarkBadgeProps, markIds } from './MarkBadge';
 import type { Mark } from './marks';
@@ -45,8 +39,6 @@ const PolicyText = ({ policy }: { policy: PolicyShown }) =>
 export interface DecisionTextHeaderProps {
   /** The decision's name, before the hit policy. */
   name: string;
-  /** Whether the rules show, and the toggle that shows or hides them. */
-  fold: { open: boolean; bodyId: string; onToggle: () => void };
   /** The hit policy: its label, the picker in its place, or its change in a diff. */
   title:
     | { kind: 'label'; code: string; label: string }
@@ -116,10 +108,7 @@ export const HitPolicyChip: React.FC<HitPolicyChipProps> = ({
 
 /** The sticky line above the rules: its label, or the picker in its place, then its mark; its hint describes the policy. */
 export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderProps>(
-  (
-    { name, fold, title, hint, mark, citations, ruleCount, actions, labels, sticky, dataTestId },
-    ref
-  ) => {
+  ({ name, title, hint, mark, citations, ruleCount, actions, labels, sticky, dataTestId }, ref) => {
     const badgeId = useId();
     const hintId = useId();
     const marks: LineMarks | null = isLineMark(mark) ? [mark] : null;
@@ -129,26 +118,13 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
         ref={ref}
         className={sticky ? DECISION_TEXT_HEADER_CLASS : cn(DECISION_TEXT_HEADER_CLASS, 'static')}
         data-testid={`${dataTestId}-header`}
+        data-text-header
       >
-        <button
-          type="button"
-          className={GRAPH_TOGGLE_CLASS}
-          aria-expanded={fold.open}
-          aria-controls={fold.open ? fold.bodyId : undefined}
-          onClick={fold.onToggle}
-          onKeyDown={actions?.onKeyDown}
-          aria-keyshortcuts={actions?.keyShortcuts.join(' ') || undefined}
-          aria-label={actions?.rename ? name : undefined}
-          data-text-toggle
-          data-testid={`${dataTestId}-toggle`}
-        >
-          {fold.open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
-          {!actions?.rename && (
-            <span className={GRAPH_NAME_CLASS} data-testid={`${dataTestId}-name`}>
-              {name}
-            </span>
-          )}
-        </button>
+        {!actions?.rename && (
+          <span className={GRAPH_NAME_CLASS} data-testid={`${dataTestId}-name`}>
+            {name}
+          </span>
+        )}
         {actions?.rename && (
           <NameField
             field={actions.rename}
@@ -184,11 +160,13 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
           </span>
         )}
         {actions && (
-          <NodeMenu
-            actions={actions}
-            className={MENU_BUTTON_CLASS}
-            dataTestId={`${dataTestId}-menu`}
-          />
+          <span className="contents" data-text-toggle onKeyDown={actions.onKeyDown}>
+            <NodeMenu
+              actions={actions}
+              className={MENU_BUTTON_CLASS}
+              dataTestId={`${dataTestId}-menu`}
+            />
+          </span>
         )}
       </div>
     );

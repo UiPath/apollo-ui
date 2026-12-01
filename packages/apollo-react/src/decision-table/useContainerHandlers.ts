@@ -39,6 +39,9 @@ const clickedCitationOf = (
   };
 };
 
+const HEADER_CONTROL =
+  '[data-text-header] :is(button, input, [tabindex="0"]):not(:disabled, [tabindex="-1"])';
+
 /** The scroll container's props a host may add; the view names the region and owns its tab stop. */
 export type DecisionTextContainerProps = Omit<
   React.HTMLAttributes<HTMLElement>,
@@ -292,8 +295,8 @@ export const useContainerHandlers = ({
     setFocusInside(true);
     focusRow(rowIdOf(event.target));
     if (entered && stopTabbable && !pressedRef.current) {
-      const toggle = event.currentTarget.querySelector<HTMLElement>('[data-text-toggle]');
-      if (toggle && forwardTabRef.current) toggle.focus();
+      const first = event.currentTarget.querySelector<HTMLElement>(HEADER_CONTROL);
+      if (first && forwardTabRef.current) first.focus();
       else navigation.refocus();
     }
     consumerFocus?.(event);

@@ -27,8 +27,8 @@ import {
   DECISION_TEXT_FRAME_CLASS,
   DECISION_TEXT_INLINE_FRAME_CLASS,
   NUMBER_MARGIN_CLASS,
-  RULE_DRAG_PREVIEW_CLASS,
   TEXT_COLUMN_CLASS,
+  RULE_DRAG_PREVIEW_CLASS,
 } from './sentenceStyles';
 import type {
   DecisionTextCitations,
@@ -89,7 +89,11 @@ export const policyTitleOf = <Op, Policy, Total, Type, Refusal>(
     return policy.value === ''
       ? {
           kind: 'picker',
-          policy: { ...policy, value: fallback, label: labels.policyName(fallback) },
+          policy: {
+            ...policy,
+            value: fallback,
+            label: labels.policyName(fallback),
+          },
         }
       : { kind: 'picker', policy };
   }
@@ -106,7 +110,11 @@ export const policyTitleOf = <Op, Policy, Total, Type, Refusal>(
 /** How the view is used: read, select rules and cells the host keeps, edit them in the host's operators, hit policies, column types and refusals, or read what changed. */
 export type DecisionTextMode<Op, Policy, Total, Type, Refusal> =
   | { kind: 'read'; selected: SentenceSelection | null }
-  | { kind: 'select'; selected: SentenceSelection | null; onSelect: SelectHandler }
+  | {
+      kind: 'select';
+      selected: SentenceSelection | null;
+      onSelect: SelectHandler;
+    }
   | (TextHistory & {
       kind: 'edit';
       selected: SentenceSelection | null;
@@ -166,7 +174,11 @@ const nameTokensOf = (bands: readonly SentenceBand[]) => {
     bands.flatMap(({ id, columns }) =>
       columns.map((column): [string, SentenceNameToken] => [
         column.id,
-        { kind: id === 'outputs' ? 'output' : 'input', columnId: column.id, text: column.name },
+        {
+          kind: id === 'outputs' ? 'output' : 'input',
+          columnId: column.id,
+          text: column.name,
+        },
       ])
     )
   );
@@ -200,8 +212,6 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
   const onSelect = mode.kind === 'select' || mode.kind === 'edit' ? mode.onSelect : undefined;
   const diff = mode.kind === 'diff' ? mode.diff : undefined;
   const idPrefix = useId();
-  const bodyId = useId();
-  const [open, setOpen] = useState(true);
   const labels = useDecisionTextLabels();
   const graphLabels = useDecisionGraphLabels();
   const announcements = useTextAnnouncements(labels, dataTestId);
@@ -227,7 +237,8 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     labels,
     graphLabels,
     toggle: () =>
-      ruleWindow.headerRef.current?.querySelector<HTMLElement>('[data-text-toggle]') ?? null,
+      ruleWindow.headerRef.current?.querySelector<HTMLElement>('[data-text-toggle] > button') ??
+      null,
     dataTestId,
   });
   const columns = useMemo(
@@ -281,8 +292,17 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     [citations, listed]
   );
   const selectable = onSelect !== undefined;
-  const addRuleAction = useAddRule({ ...ruleWindow, addRule, ruleCount: rules.length });
-  const navigation = useSentenceNavigation({ ...ruleWindow, rules, selected, onSelect });
+  const addRuleAction = useAddRule({
+    ...ruleWindow,
+    addRule,
+    ruleCount: rules.length,
+  });
+  const navigation = useSentenceNavigation({
+    ...ruleWindow,
+    rules,
+    selected,
+    onSelect,
+  });
   const valueEditing = useValueEditing({
     edit,
     rules,
@@ -342,7 +362,9 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     [diff]
   );
 
-  const digits: SentenceListStyle = { '--sentence-number-digits': String(rules.length).length };
+  const digits: SentenceListStyle = {
+    '--sentence-number-digits': String(rules.length).length,
+  };
   const frameStyle = numbered ? { ...sectionProps.style, ...digits } : sectionProps.style;
 
   return (
@@ -377,13 +399,15 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
           <DecisionTextHeader
             ref={ruleWindow.headerRef}
             name={header.name}
-            fold={{ open, bodyId, onToggle: () => setOpen((was) => !was) }}
             title={title}
             hint={policyHeader.hint}
             mark={headerMark}
             citations={
               citations.kind === 'cited' && citations.decision.length > 0
-                ? { citations: citations.decision, onOpen: citations.onOpenCitation }
+                ? {
+                    citations: citations.decision,
+                    onOpen: citations.onOpenCitation,
+                  }
                 : null
             }
             ruleCount={graphLabels.ruleCount(rules.length)}
@@ -393,68 +417,64 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             dataTestId={dataTestId}
           />
         )}
-        {open && (
-          <div id={bodyId} className="contents">
-            {bands.length > 0 && (
-              <SentenceBands
-                bands={bands}
-                marks={bandMarks}
-                style={SENTENCE_LIST_STYLE}
-                idPrefix={idPrefix}
-                dataTestId={dataTestId}
-                labels={labels}
-                onAddColumn={mode.kind === 'edit' ? (mode.onAddColumn ?? null) : null}
-                mode={
-                  columns
-                    ? { kind: 'diff', changes: columns.changes }
-                    : columnEditing.kind === 'edit'
-                      ? { kind: 'edit', ...columnEditing.pills, editorId: columnEditorId }
-                      : { kind: 'read' }
-                }
-              />
-            )}
-            {listed.length === 0 ? (
-              <EmptyRules
-                title={labels.emptyRules}
-                addRule={addRuleAction}
-                dataTestId={dataTestId}
-              />
-            ) : (
-              <RuleList
-                ref={ruleWindow.attachList}
-                rules={listed}
-                mode={
-                  diffRows
-                    ? { kind: 'diff', diffRows: diffRows.rows, onExpandFold }
-                    : edit
-                      ? {
-                          kind: 'edit',
-                          editLabels: edit.labels,
-                          onRenameRule: edit.onRenameRule,
-                          reorder: edit.onMoveRule ? { drag: ruleDrag.drag } : null,
-                          openMenu: ruleMenus.state,
-                          pending: shown.pending,
-                        }
-                      : { kind: 'read' }
-                }
-                segments={ruleWindow.segments}
-                numbered={numbered}
-                marks={rowMarks}
-                selectedRow={ruleWindow.selectedRow}
-                selectedColumnId={navigation.selectedColumnId}
-                selectable={selectable}
-                decisionLinks={onOpenDecision !== undefined}
-                citations={citations}
-                style={SENTENCE_LIST_STYLE}
-                idPrefix={idPrefix}
-                dataTestId={dataTestId}
-                labels={labels}
-              />
-            )}
-            {addRuleAction && rules.length > 0 && (
-              <AddRuleFooter addRule={addRuleAction} style={SENTENCE_LIST_STYLE} />
-            )}
-          </div>
+        {bands.length > 0 && (
+          <SentenceBands
+            bands={bands}
+            marks={bandMarks}
+            style={SENTENCE_LIST_STYLE}
+            idPrefix={idPrefix}
+            dataTestId={dataTestId}
+            labels={labels}
+            onAddColumn={mode.kind === 'edit' ? (mode.onAddColumn ?? null) : null}
+            mode={
+              columns
+                ? { kind: 'diff', changes: columns.changes }
+                : columnEditing.kind === 'edit'
+                  ? {
+                      kind: 'edit',
+                      ...columnEditing.pills,
+                      editorId: columnEditorId,
+                    }
+                  : { kind: 'read' }
+            }
+          />
+        )}
+        {listed.length === 0 ? (
+          <EmptyRules title={labels.emptyRules} addRule={addRuleAction} dataTestId={dataTestId} />
+        ) : (
+          <RuleList
+            ref={ruleWindow.attachList}
+            rules={listed}
+            mode={
+              diffRows
+                ? { kind: 'diff', diffRows: diffRows.rows, onExpandFold }
+                : edit
+                  ? {
+                      kind: 'edit',
+                      editLabels: edit.labels,
+                      onRenameRule: edit.onRenameRule,
+                      reorder: edit.onMoveRule ? { drag: ruleDrag.drag } : null,
+                      openMenu: ruleMenus.state,
+                      pending: shown.pending,
+                    }
+                  : { kind: 'read' }
+            }
+            segments={ruleWindow.segments}
+            numbered={numbered}
+            marks={rowMarks}
+            selectedRow={ruleWindow.selectedRow}
+            selectedColumnId={navigation.selectedColumnId}
+            selectable={selectable}
+            decisionLinks={onOpenDecision !== undefined}
+            citations={citations}
+            style={SENTENCE_LIST_STYLE}
+            idPrefix={idPrefix}
+            dataTestId={dataTestId}
+            labels={labels}
+          />
+        )}
+        {addRuleAction && rules.length > 0 && (
+          <AddRuleFooter addRule={addRuleAction} style={SENTENCE_LIST_STYLE} />
         )}
       </div>
       {valueEditing.editor && edit && (

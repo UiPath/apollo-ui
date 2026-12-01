@@ -107,7 +107,7 @@ describe('focus recovery from a decision link inside a body', () => {
   it('returns focus to the card whose body held it when the host folds that card', () => {
     const { Host, handle } = setup();
     render(<Host />);
-    screen.getByTestId('body-a').querySelector<HTMLElement>('button')?.focus();
+    screen.getByTestId('body-a').querySelector<HTMLElement>('[role="button"]')?.focus();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Open X');
     act(() => handle.fold());
     expect(focusedId()).toBe('graph-toggle-a');
@@ -116,7 +116,7 @@ describe('focus recovery from a decision link inside a body', () => {
   it('returns focus to the card whose body held it when the body drops the focused link', () => {
     const { Host, handle } = setup();
     render(<Host />);
-    screen.getByTestId('body-a').querySelector<HTMLElement>('button')?.focus();
+    screen.getByTestId('body-a').querySelector<HTMLElement>('[role="button"]')?.focus();
     act(() => handle.dropLink());
     expect(focusedId()).toBe('graph-toggle-a');
   });

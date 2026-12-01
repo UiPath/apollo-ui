@@ -51,7 +51,7 @@ export interface DecisionLink {
 
 const linkTabIndex = (link: DecisionLink, stop: CellStop | undefined, selected: boolean) => {
   if (stop) return selected ? 0 : -1;
-  return link.tabbable ? undefined : -1;
+  return link.tabbable ? 0 : -1;
 };
 
 export interface TokenChipProps {
@@ -66,6 +66,14 @@ export interface TokenChipProps {
   /** The value's change in a diff. */
   change?: TokenDiff['change'];
 }
+
+const onLinkKeyDown = (event: React.KeyboardEvent<HTMLElement>, entersEdit: boolean) => {
+  if (event.key !== ' ' && (event.key !== 'Enter' || entersEdit)) return;
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+    return;
+  event.preventDefault();
+  if (!event.repeat) event.currentTarget.click();
+};
 
 /** One token of a line, painted by its cell's mark. */
 export const TokenChip: React.FC<TokenChipProps> = ({
@@ -82,9 +90,11 @@ export const TokenChip: React.FC<TokenChipProps> = ({
   const { tone, title, matched } = chipMark(mark);
   if (link) {
     return (
-      <button
-        type="button"
+      // biome-ignore lint/a11y/useSemanticElements: a button box cannot wrap across lines inside a sentence
+      <span
+        role="button"
         tabIndex={linkTabIndex(link, stop, selected)}
+        onKeyDown={(event) => onLinkKeyDown(event, stop?.editable === true)}
         aria-label={link.label}
         aria-describedby={stop?.labelId}
         aria-current={(stop && selected) || undefined}
@@ -102,7 +112,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
         data-column-id={token.columnId}
       >
         {output ? tokenText(token, emptyText) : tokenText(token)}
-      </button>
+      </span>
     );
   }
   return (

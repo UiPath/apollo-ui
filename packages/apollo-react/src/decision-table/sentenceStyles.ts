@@ -37,13 +37,23 @@ export const DECISION_TEXT_BANDS_CLASS = cn(
 export const BAND_CAPTION_CLASS =
   'pt-1 text-[10px] leading-4 font-bold tracking-[0.4px] whitespace-nowrap text-foreground-de-emp uppercase';
 
-export const BAND_COLUMNS_CLASS = 'flex min-h-6 min-w-0 flex-wrap items-start gap-1.5';
+export const BAND_COLUMNS_CLASS =
+  'relative flex min-h-6 min-w-0 flex-nowrap items-start gap-1.5 data-[diff=true]:flex-wrap [&>li[data-column-id]]:shrink';
 
 export const BAND_MORE_LINK_CLASS =
-  'inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-md px-1 text-xs leading-4 font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary';
+  'inline-flex h-6 min-w-0 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-1 text-xs leading-4 font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary';
 
 export const BAND_ADD_BUTTON_CLASS =
   'inline-flex size-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-foreground-de-emp hover:bg-background-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary';
+
+/** Holds the measure row at no size of its own, so it adds no scroll to the view. */
+export const BAND_MEASURE_CLASS =
+  'pointer-events-none invisible absolute top-0 left-0 size-0 overflow-hidden';
+
+/** Shows `data-measure-label` as generated content, so a measured copy adds no text to the page. */
+export const MEASURE_LABEL_CLASS = 'before:content-[attr(data-measure-label)]';
+
+export const BAND_MEASURE_ROW_CLASS = 'flex w-max items-start [&>li]:shrink-0';
 
 export const BAND_MORE_DOT_CLASS = 'size-1.5 rounded-full bg-[var(--color-error-icon)]';
 
@@ -76,7 +86,7 @@ const STOP_RING_CLASS = '-outline-offset-2 outline-primary';
 
 export const DECISION_LINK_CLASS = cn(
   STOP_RING_CLASS,
-  'cursor-pointer rounded hover:bg-background-hover focus-visible:outline-2'
+  'cursor-pointer rounded [box-decoration-break:clone] hover:bg-background-hover focus-visible:outline-2'
 );
 
 export const BAND_COLUMN_BUTTON_CLASS = cn(
@@ -223,6 +233,12 @@ export const POPOVER_CLASS = 'flex min-w-0 flex-col gap-3';
 export const POPOVER_HEADER_CLASS = 'flex min-w-0 items-center gap-1.5';
 
 export const POPOVER_ICON_CLASS = 'flex shrink-0 text-foreground-de-emp [&_svg]:size-3.5';
+
+/** A band chip's icon slot, one fixed size whatever the host's icon, so a measured chip matches its shown copy. */
+export const BAND_ICON_SLOT_CLASS = cn(
+  POPOVER_ICON_CLASS,
+  'size-3.5 items-center justify-center overflow-hidden'
+);
 
 export const POPOVER_TITLE_CLASS =
   'min-w-0 truncate text-sm leading-5 font-semibold text-foreground';
