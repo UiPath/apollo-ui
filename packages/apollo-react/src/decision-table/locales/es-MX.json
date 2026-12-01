@@ -21,7 +21,7 @@
   "decision-graph.minimap_decision": "{name}, {count, plural, one {# rule} other {# rules}}",
   "decision-graph.minimap_no_match": "No hay coincidencias para \"{query}\".",
   "decision-graph.minimap_reference": "{name}, enumerados en su totalidad en otra parte de este mapa",
-  "decision-graph.minimap_results": "{count, plural, one {# result} otro {# results}}",
+  "decision-graph.minimap_results": "{count, plural, one {# result} other {# results}}",
   "decision-graph.minimap_search": "Buscar reglas y decisiones",
   "decision-graph.move_down": "Mover hacia abajo",
   "decision-graph.move_out_of": "Salir de {name}",
@@ -32,7 +32,7 @@
   "decision-graph.note_title": "Nota sobre {name}",
   "decision-graph.open_decision": "Abrir decisión",
   "decision-graph.rename": "Renombrar",
-  "decision-graph.rule_count": "{count, plural, one {# rule} otro {# rules}}",
+  "decision-graph.rule_count": "{count, plural, one {# rule} other {# rules}}",
   "decision-graph.save": "Guardar",
   "decision-graph.see_above": "Ver {name} arriba",
   "decision-graph.show_problem": "{status}. Mostrar",
@@ -110,5 +110,5 @@
   "decision-text.rule_moved": "Se movió la regla de la posición {from} a {to}",
   "decision-text.set_value": "Establecer un valor",
   "decision-text.show_rules": "Mostrar reglas {from}–{to}",
-  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} otro {# unchanged rules}}"
+  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} other {# unchanged rules}}"
 }
