@@ -17,6 +17,12 @@ describe('CanvasAutopilotStatus', () => {
     expect(screen.getByRole('status', { name: 'Editing Process.bpmn' })).toBeInTheDocument();
   });
 
+  it("shows the host's icon in place of the Autopilot logo", () => {
+    render(<CanvasAutopilotStatus icon={<svg data-testid="host-mark" />} />);
+
+    expect(screen.getByTestId('host-mark')).toBeInTheDocument();
+  });
+
   it('keeps the status when a description adds a tooltip', () => {
     render(<CanvasAutopilotStatus description="To cancel, use Stop in the Autopilot panel." />);
 
