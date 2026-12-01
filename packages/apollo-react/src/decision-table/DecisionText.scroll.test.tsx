@@ -219,7 +219,7 @@ describe('DecisionText scroll', () => {
     page.scrollTop = 0;
   });
 
-  it('watches the reopened rule cards for height changes after a collapse', () => {
+  it('watches the rule cards for height changes', () => {
     const watched = new Set<Element>();
     vi.stubGlobal(
       'ResizeObserver',
@@ -240,9 +240,6 @@ describe('DecisionText scroll', () => {
       }
     );
     render(text({}));
-    const toggle = screen.getByTestId('nl-toggle');
-    fireEvent.click(toggle);
-    fireEvent.click(toggle);
     expect(watched.has(screen.getByTestId('nl-row-row-0'))).toBe(true);
   });
 

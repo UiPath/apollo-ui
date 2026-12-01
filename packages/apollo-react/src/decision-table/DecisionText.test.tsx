@@ -485,10 +485,8 @@ describe('DecisionText', () => {
 
     it('shows the decision name before the hit policy on the header line', () => {
       renderView();
-      const toggle = screen.getByTestId('nl-toggle');
       expect(screen.getByTestId('nl-name')).toHaveTextContent('Discount');
-      expect(toggle).toContainElement(screen.getByTestId('nl-name'));
-      expect(screen.getByTestId('nl-header').firstElementChild).toBe(toggle);
+      expect(screen.getByTestId('nl-header').firstElementChild).toBe(screen.getByTestId('nl-name'));
     });
 
     it('shows the header label and hint, then each band caption followed by its column names', () => {
@@ -649,6 +647,58 @@ describe('DecisionText', () => {
       return { onRenameDecision, onDeleteDecision };
     };
 
+    it('lands Tab into a selected, editable view on the hit policy picker, the first header control', async () => {
+      const [first] = MULTI_SENTENCE_RULES;
+      if (!first) throw new Error('no rules');
+      const props = textPropsOf({
+        rules: MULTI_SENTENCE_RULES,
+        ...MULTI_SENTENCE_COLUMNS,
+        hitPolicy: MULTI_SENTENCE_POLICY,
+        ariaLabel: 'Rules',
+        dataTestId: 'nl',
+        selected: { kind: 'rule', rowId: first.rowId },
+        onSelect: vi.fn(),
+        edit: editWith(),
+      });
+      if (props.mode.kind !== 'edit') throw new Error('expected edit mode');
+      render(
+        <DecisionText
+          name="Discount"
+          {...props}
+          mode={{
+            ...props.mode,
+            decisionActions: {
+              onRenameDecision: vi.fn(),
+              onDeleteDecision: vi.fn(),
+              wordRefusal: wordNote,
+            },
+          }}
+        />
+      );
+      const picker = within(screen.getByTestId('nl-header')).getByRole('button', {
+        name: /Hit policy/,
+      });
+      expect(picker).toBeEnabled();
+      await userEvent.setup().tab();
+      expect(document.activeElement).toBe(picker);
+    });
+
+    it('shows the decision name as text while editing, with Tab reaching its actions', async () => {
+      renderNamed();
+      const header = screen.getByTestId('nl-header');
+      expect(screen.getByTestId('nl-name').closest('button')).toBeNull();
+      const buttons = within(header).getAllByRole('button');
+      expect(buttons).toContain(screen.getByTestId('nl-menu'));
+      expect(buttons.some((button) => button.contains(screen.getByTestId('nl-name')))).toBe(false);
+      const user = userEvent.setup();
+      const reached: Element[] = [];
+      for (let step = 0; step < 6; step++) {
+        await user.tab();
+        if (document.activeElement) reached.push(document.activeElement);
+      }
+      expect(reached).toContain(screen.getByTestId('nl-menu'));
+    });
+
     it('renames the decision from its header menu or F2, back on the toggle after Enter, and not on Escape', async () => {
       const { onRenameDecision } = renderNamed();
       const user = userEvent.setup();
@@ -658,12 +708,12 @@ describe('DecisionText', () => {
       await user.clear(field);
       await user.type(field, 'Loan{Enter}');
       expect(onRenameDecision.mock.calls).toEqual([['Loan']]);
-      expect(document.activeElement).toBe(screen.getByTestId('nl-toggle'));
+      expect(document.activeElement).toBe(screen.getByTestId('nl-menu'));
       await user.keyboard('{F2}');
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('textbox', { name: 'Name of Discount' })).toBeNull();
       expect(onRenameDecision).toHaveBeenCalledTimes(1);
-      expect(document.activeElement).toBe(screen.getByTestId('nl-toggle'));
+      expect(document.activeElement).toBe(screen.getByTestId('nl-menu'));
     });
 
     it('drops an open rename field or delete dialog when the host withdraws its action, and does not reopen it', async () => {
@@ -686,13 +736,13 @@ describe('DecisionText', () => {
       };
       const { rerender } = render(<DecisionText name="Discount" {...props} mode={offered} />);
       const user = userEvent.setup();
-      act(() => screen.getByTestId('nl-toggle').focus());
+      act(() => screen.getByTestId('nl-menu').focus());
       await user.keyboard('{F2}');
       expect(screen.getByRole('textbox', { name: 'Name of Discount' })).toBeInTheDocument();
       rerender(<DecisionText name="Discount" {...props} mode={{ kind: 'read', selected: null }} />);
       rerender(<DecisionText name="Discount" {...props} mode={offered} />);
       expect(screen.queryByRole('textbox', { name: 'Name of Discount' })).toBeNull();
-      act(() => screen.getByTestId('nl-toggle').focus());
+      act(() => screen.getByTestId('nl-menu').focus());
       await user.keyboard('{Delete}');
       expect(await screen.findByTestId('nl-delete-dialog')).toBeInTheDocument();
       rerender(
@@ -715,7 +765,7 @@ describe('DecisionText', () => {
         vi.fn(() => ({ reason: 'note' as const, text: 'In use' }))
       );
       const user = userEvent.setup();
-      act(() => screen.getByTestId('nl-toggle').focus());
+      act(() => screen.getByTestId('nl-menu').focus());
       await user.keyboard('{F2}');
       const field = screen.getByRole('textbox', { name: 'Name of Discount' });
       await user.clear(field);
@@ -733,7 +783,7 @@ describe('DecisionText', () => {
     it('announces a rename the host refuses when focus leaves the field', async () => {
       renderNamed(vi.fn(() => ({ reason: 'note' as const, text: 'Name taken' })));
       const user = userEvent.setup();
-      act(() => screen.getByTestId('nl-toggle').focus());
+      act(() => screen.getByTestId('nl-menu').focus());
       await user.keyboard('{F2}');
       const field = screen.getByRole('textbox', { name: 'Name of Discount' });
       await user.clear(field);
@@ -750,7 +800,7 @@ describe('DecisionText', () => {
       await user.click(await screen.findByRole('menuitem', { name: /Delete decision/ }));
       await user.click(await screen.findByTestId('nl-delete-dialog-cancel'));
       expect(onDeleteDecision).not.toHaveBeenCalled();
-      act(() => screen.getByTestId('nl-toggle').focus());
+      act(() => screen.getByTestId('nl-menu').focus());
       await user.keyboard('{Delete}');
       expect(await screen.findByText('Delete Discount?')).toBeInTheDocument();
       expect(screen.getByTestId('nl-delete-dialog')).not.toHaveTextContent(/No decision uses/i);
@@ -781,6 +831,8 @@ describe('DecisionText', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Discount actions' }));
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Add output' }));
       expect(onAddColumn.mock.calls).toEqual([['input'], ['output']]);
+      const add = screen.getByRole('button', { name: 'Add input' }).closest('li');
+      expect(add).toHaveClass('ml-auto', 'shrink-0');
       rerender(<DecisionText name="Discount" {...props} mode={{ kind: 'read', selected: null }} />);
       expect(screen.queryByTestId('nl-menu')).toBeNull();
       expect(screen.getByTestId('nl-rule-count')).toBeInTheDocument();
@@ -804,6 +856,8 @@ describe('DecisionText', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add input' }));
       await userEvent.click(screen.getByRole('button', { name: 'Add output' }));
       expect(onAddColumn.mock.calls).toEqual([['input'], ['output']]);
+      const add = screen.getByRole('button', { name: 'Add input' }).closest('li');
+      expect(add).toHaveClass('ml-auto', 'shrink-0');
       rerender(<DecisionText name="Discount" {...props} mode={{ kind: 'read', selected: null }} />);
       expect(screen.queryByRole('button', { name: /^Add (input|output)$/ })).toBeNull();
     });
@@ -885,7 +939,7 @@ describe('DecisionText', () => {
         hiddenStopLabels: count('li[data-row-id] [hidden]'),
         painted: count('[data-selected]') > 0,
       }).toEqual({
-        buttons: 1,
+        buttons: 0,
         valuesWithTabindex: 0,
         valuesWithLabel: 0,
         rulesWithTabindex: 0,
@@ -1875,17 +1929,16 @@ describe('DecisionText', () => {
       expect(within(pill).getByTitle(name)).toHaveClass('min-w-0', 'truncate');
     });
 
-    it('wraps 50 band columns with no scroll of their own, each band\'s "+N more" its only tab stop', async () => {
+    it('keeps 50 band columns on one row with no scroll of their own, each band\'s "+N more" its only tab stop', async () => {
       renderView({ ...manyColumns(50) });
       const inputs = screen.getByRole('list', { name: 'Inputs' });
-      expect(inputs).toHaveClass('flex-wrap');
+      expect(inputs).toHaveClass('flex-nowrap');
+      expect(inputs).not.toHaveClass('flex-wrap');
       expect(inputs).not.toHaveClass('overflow-x-auto');
       expect(inputs).not.toHaveAttribute('tabindex');
       const user = userEvent.setup();
       await user.tab();
       expect(document.activeElement).toBe(screen.getByTestId('nl'));
-      await user.tab();
-      expect(document.activeElement).toBe(screen.getByTestId('nl-toggle'));
       await user.tab();
       expect(document.activeElement).toBe(within(inputs).getByRole('button', { name: '+47 more' }));
     });
@@ -1989,7 +2042,7 @@ describe('DecisionText', () => {
       });
       expect(valueChip('r2', 'age')).toHaveAttribute('role', 'group');
       expect(valueChip('r2', 'age')).toHaveAccessibleName('age 25 and 60, rule 2');
-      expect(screen.queryAllByRole('button')).toEqual([screen.getByTestId('nl-toggle')]);
+      expect(screen.queryAllByRole('button')).toEqual([]);
       act(() => valueChip('r2', 'age').focus());
       expect([press('Enter'), press(' ')]).toEqual([true, true]);
       expect(onKeyDown.mock.calls.map(([event]) => event.key)).toEqual(['Enter', ' ']);
@@ -2300,26 +2353,22 @@ describe('DecisionText', () => {
     ])('lands Tab into the view on the selected stop with %s selected, and Tab or Shift+Tab from it leaves the view', async (_, initial, stop) => {
       const { onSelect } = renderSelectable({ initial, ...NO_COLUMNS });
       const { before, after } = aroundView();
-      const toggle = screen.getByTestId('nl-toggle');
       act(() => before.focus());
-      expect(await tabs(1)).toEqual([toggle]);
       await tabs(1);
       expect(focusedStop()).toBe(stop);
       expect(await tabs(1)).toEqual([after]);
       await tabs(1, true);
       expect(focusedStop()).toBe(stop);
-      expect(await tabs(2, true)).toEqual([toggle, before]);
+      expect(await tabs(1, true)).toEqual([before]);
       expect(onSelect).not.toHaveBeenCalled();
     });
 
-    it('reaches the toggle and leaves by Tab and Shift+Tab with the rules collapsed under a selection', async () => {
+    it('shows the decision name as text with no collapse control when the host offers no action on it', () => {
       renderSelectable({ initial: { kind: 'rule', rowId: 'r2' }, ...NO_COLUMNS });
-      const { before, after } = aroundView();
-      const toggle = screen.getByTestId('nl-toggle');
-      fireEvent.click(toggle);
-      act(() => before.focus());
-      expect(await tabs(2)).toEqual([toggle, after]);
-      expect(await tabs(2, true)).toEqual([toggle, before]);
+      expect(screen.queryByTestId('nl-toggle')).toBeNull();
+      expect(within(screen.getByTestId('nl-header')).queryByRole('button')).toBeNull();
+      expect(screen.getByTestId('nl-name')).toHaveTextContent('Discount');
+      expect(card('r2')).toBeInTheDocument();
     });
 
     it('leaves focus on the view a pointer gives it with a stop selected', () => {
@@ -2398,7 +2447,6 @@ describe('DecisionText', () => {
       const { before } = aroundView();
       gesture(screen.getByTestId('nl'), screen.getByTestId('nl-header'));
       act(() => before.focus());
-      expect(await tabs(1)).toEqual([screen.getByTestId('nl-toggle')]);
       await tabs(1);
       expect(focusedStop()).toBe('r2:age');
       expect(onSelect).not.toHaveBeenCalled();
@@ -2473,9 +2521,8 @@ describe('DecisionText', () => {
       const { onSelect } = renderSelectable({ ...NO_COLUMNS });
       const { before, after } = aroundView();
       act(() => before.focus());
-      const toggle = screen.getByTestId('nl-toggle');
-      expect(await tabs(3)).toEqual([screen.getByTestId('nl'), toggle, after]);
-      expect(await tabs(3, true)).toEqual([toggle, screen.getByTestId('nl'), before]);
+      expect(await tabs(2)).toEqual([screen.getByTestId('nl'), after]);
+      expect(await tabs(2, true)).toEqual([screen.getByTestId('nl'), before]);
       expect(onSelect).not.toHaveBeenCalled();
     });
 
@@ -5649,8 +5696,7 @@ describe('DecisionText', () => {
         });
       const expanded = () =>
         screen
-          .getAllByRole('button', { expanded: true })
-          .filter((button) => button !== screen.getByTestId('nl-toggle'))
+          .queryAllByRole('button', { expanded: true })
           .map((button) => button.getAttribute('aria-label'));
       fireEvent.click(add('r2'));
       expect(expanded()).toEqual(['Add condition to rule 2']);
@@ -6212,6 +6258,68 @@ describe('DecisionText', () => {
       ],
     }));
 
+    it('reaches a read-only link by Tab and opens it by Space without scrolling the page', async () => {
+      const onOpenDecision = vi.fn();
+      renderView({ rules: linkedRules, onOpenDecision });
+      const token = link('r1');
+      expect(token).toHaveAttribute('tabindex', '0');
+      const user = userEvent.setup();
+      const reached: Element[] = [];
+      for (let step = 0; step < 8 && document.activeElement !== token; step++) {
+        await user.tab();
+        if (document.activeElement) reached.push(document.activeElement);
+      }
+      expect(reached).toContain(token);
+      expect(fireEvent.keyDown(token, { key: ' ' })).toBe(false);
+      expect(onOpenDecision).toHaveBeenCalledTimes(1);
+      expect(fireEvent.keyDown(token, { key: ' ', repeat: true })).toBe(false);
+      expect(onOpenDecision).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens no link when the host cancels Enter or Space in the capture phase', async () => {
+      const onOpenDecision = vi.fn();
+      const cancel = (event: React.SyntheticEvent) => event.preventDefault();
+      render(
+        <section aria-label="Host" onKeyDownCapture={cancel}>
+          {view({ rules: linkedRules, onOpenDecision })}
+        </section>
+      );
+      act(() => link('r1').focus());
+      await userEvent.setup().keyboard('{Enter} ');
+      expect(onOpenDecision).not.toHaveBeenCalled();
+    });
+
+    it('opens a link by Enter and Space under a container that stops their propagation, adding no window listener', async () => {
+      const onOpenDecision = vi.fn();
+      const added = vi.spyOn(window, 'addEventListener');
+      const stop = (event: React.SyntheticEvent) => event.stopPropagation();
+      render(
+        <section aria-label="Host" onKeyDown={stop} onKeyUp={stop}>
+          {view({ rules: linkedRules, onOpenDecision })}
+        </section>
+      );
+      const user = userEvent.setup();
+      act(() => link('r1').focus());
+      added.mockClear();
+      await user.keyboard('{Enter}');
+      await user.keyboard(' ');
+      expect(onOpenDecision).toHaveBeenCalledTimes(2);
+      expect(added.mock.calls.filter(([type]) => String(type).startsWith('key'))).toEqual([]);
+      added.mockRestore();
+    });
+
+    it('wraps a linked input as inline text, left-aligned, its box cloned onto each line', async () => {
+      const onOpenDecision = vi.fn();
+      renderSelectable({ rules: linkedRules, onOpenDecision });
+      const token = link('r1');
+      expect(token.tagName).toBe('SPAN');
+      expect(token).not.toHaveClass('text-center', 'inline-block', 'inline-flex', 'block');
+      expect(token).toHaveClass('[box-decoration-break:clone]');
+      act(() => token.focus());
+      await userEvent.keyboard('{Enter}');
+      expect(onOpenDecision).toHaveBeenCalledTimes(1);
+    });
+
     it('opens the decision by a click on the input or Alt+Enter on its cell, without selecting or editing', () => {
       const onOpenDecision = vi.fn();
       const edit = editWith();
@@ -6274,8 +6382,6 @@ describe('DecisionText', () => {
         initial: { kind: 'cell', rowId: 'r1', columnId: 'income' } satisfies SentenceSelection,
       });
       const user = userEvent.setup();
-      await user.tab();
-      expect(document.activeElement).toBe(screen.getByTestId('nl-toggle'));
       await user.tab();
       expect(document.activeElement).toBe(link('r1'));
       await user.keyboard('{Enter}');
@@ -6365,7 +6471,7 @@ describe('DecisionText', () => {
     it('keeps a read-only link in the tab order, and the input plain without onOpenDecision', () => {
       const props = { rules: linkedRules, onOpenDecision: vi.fn() };
       const { rerender } = renderView(props);
-      expect(link('r1')).not.toHaveAttribute('tabindex');
+      expect(link('r1')).toHaveAttribute('tabindex', '0');
       rerender(view({ ...props, onOpenDecision: undefined }));
       expect(screen.queryByRole('button', { name: "Open income's decision" })).toBeNull();
     });
