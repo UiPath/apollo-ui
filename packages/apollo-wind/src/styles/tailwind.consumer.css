@@ -704,6 +704,9 @@ body.canvas, .canvas {
   --color-warning-background: var(--status-warning-bg);
   --surface-overlay: var(--bg-secondary);
   --color-curtain: var(--overlay-bg);
+  --foreground-accent: var(--ui-accent);
+  --foreground-inverse: var(--button-primary-text);
+  --border-hover: var(--border-emphasized);
   --sentence-output-hue: var(--chart-purple);
   --sentence-surface: var(--bg-secondary);
 }

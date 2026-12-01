@@ -422,11 +422,17 @@ describe('decision text tokens follow the nearest theme boundary', () => {
     'vertex',
     'canvas',
     'cartographer',
-  ])('the %s theme sets both decision text tokens itself', (theme) => {
+  ])('the %s theme sets the decision text and checkbox tokens itself', (theme) => {
     document.body.className = '';
     document.body.innerHTML = `<span id="target" class="${theme}"></span>`;
     const target = document.querySelector('#target');
-    for (const token of ['--sentence-output-hue', '--sentence-surface']) {
+    for (const token of [
+      '--sentence-output-hue',
+      '--sentence-surface',
+      '--foreground-accent',
+      '--foreground-inverse',
+      '--border-hover',
+    ]) {
       const own = blocks.filter(
         ({ selector, body }) =>
           body.includes(`${token}:`) &&
@@ -437,6 +443,19 @@ describe('decision text tokens follow the nearest theme boundary', () => {
       );
       expect(own.length).toBeGreaterThan(0);
     }
+  });
+
+  it.each([
+    ['--foreground-accent', 'var(--ui-accent)'],
+    ['--foreground-inverse', 'var(--button-primary-text)'],
+    ['--border-hover', 'var(--border-emphasized)'],
+  ])("a cartographer view in a future-dark host checks boxes with Cartographer's %s", (token, value) => {
+    expect(
+      resolve(
+        '<body class="future-dark"><div class="cartographer"><span id="target"></span></div>',
+        token
+      )
+    ).toBe(value);
   });
 
   it("a cartographer-only host backs dialogs with Cartographer's overlay", () => {

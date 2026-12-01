@@ -31,6 +31,8 @@ const CARTOGRAPHER_DARK = {
   '--bg-select': 'color-mix(in srgb, #f4f4f4 8%, transparent)',
   '--status-warning-bg': 'rgba(249, 115, 22, 0.15)',
   '--overlay-bg': 'rgba(0, 0, 0, 0.5)',
+  '--button-primary-text': '#ffffff',
+  '--border-emphasized': '#3a3a3a',
 };
 
 const CARTOGRAPHER_LIGHT: typeof CARTOGRAPHER_DARK = {
@@ -63,6 +65,8 @@ const CARTOGRAPHER_LIGHT: typeof CARTOGRAPHER_DARK = {
   '--bg-select': 'color-mix(in srgb, #1a2b3c 8%, transparent)',
   '--status-warning-bg': '#fff7ed',
   '--overlay-bg': 'rgba(0, 0, 0, 0.5)',
+  '--button-primary-text': '#ffffff',
+  '--border-emphasized': '#cfd8dd',
 };
 
 const STORY_THEME_OF = {
