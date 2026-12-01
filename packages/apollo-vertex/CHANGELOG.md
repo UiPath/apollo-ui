@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v3.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.0.0...@uipath/apollo-vertex@3.1.0) (2026-12-01)
+
+### Features
+
+* **apollo-vertex:** let ShellLayout mount with the sidebar collapsed ([15ca2e7](https://github.com/UiPath/apollo-ui/commit/15ca2e7144f3c206b258d604d41fb92ea3ed8337))
+
 ## [@uipath/apollo-vertex-v2.9.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@2.8.1...@uipath/apollo-vertex@2.9.0) (2026-11-17)
 
 ### Features
