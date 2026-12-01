@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.96.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.2...@uipath/apollo-wind@2.96.3) (2026-12-01)
+
+### Bug Fixes
+
+* **apollo-wind:** follow the Apollo theme class in Toaster ([22b3ac3](https://github.com/UiPath/apollo-ui/commit/22b3ac3a4d9ec5bca4609444426db2588c06e5e7))
+
 ## [@uipath/apollo-wind-v2.96.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.1...@uipath/apollo-wind@2.96.2) (2026-11-26)
 
 ### Bug Fixes

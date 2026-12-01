@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.59.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.58.1...@uipath/apollo-react@7.59.0) (2026-12-01)
+
+### Features
+
+* **apollo-react:** add a uipath-glyph canvas icon ([56d493e](https://github.com/UiPath/apollo-ui/commit/56d493ee224b52ea5c1558590f90c32e58833305))
+
 ## [@uipath/apollo-react-v7.58.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.58.0...@uipath/apollo-react@7.58.1) (2026-11-30)
 
 ### Bug Fixes

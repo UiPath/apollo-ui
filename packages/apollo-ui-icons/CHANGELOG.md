@@ -1,3 +1,10 @@
+## [@uipath/apollo-ui-icons-v1.4.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-ui-icons@1.3.0...@uipath/apollo-ui-icons@1.4.0) (2026-12-01)
+
+### Features
+
+* **apollo-ui-icons:** add a single-colour UiPathGlyph ([02fb51e](https://github.com/UiPath/apollo-ui/commit/02fb51eee06ca948dbf7053ca780c90fe3372c4d))
+* **apollo-ui-icons:** add BPMN glyph icons for events, gateways, tasks and markers [MST-17835] ([9c3feda](https://github.com/UiPath/apollo-ui/commit/9c3fedab92031aa3d570ce95ba7d6f49f4fbc865))
+
 ## [@uipath/apollo-ui-icons-v1.2.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-ui-icons@1.2.0...@uipath/apollo-ui-icons@1.2.1) (2026-10-28)
 
 ### Bug Fixes
