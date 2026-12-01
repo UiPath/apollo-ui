@@ -25,6 +25,7 @@ interface ShellLayoutProps {
   variant?: "minimal";
   companyLogo?: CompanyLogo;
   navItems: ShellNavItem[];
+  defaultSidebarOpen?: boolean;
 }
 
 function DarkGradientBackground() {
@@ -179,6 +180,7 @@ export function ShellLayout({
   variant,
   companyLogo,
   navItems,
+  defaultSidebarOpen = true,
 }: PropsWithChildren<ShellLayoutProps>) {
   if (variant === "minimal") {
     return (
@@ -202,7 +204,7 @@ export function ShellLayout({
 
   return (
     <SidebarProvider
-      defaultOpen
+      defaultOpen={defaultSidebarOpen}
       style={SIDEBAR_WIDTHS}
       className="relative isolate h-screen overflow-hidden bg-background dark:bg-sidebar"
     >
