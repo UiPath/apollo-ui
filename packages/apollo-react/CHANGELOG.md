@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.59.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.59.0...@uipath/apollo-react@7.59.1) (2026-12-01)
+
+### Bug Fixes
+
+* **apollo-react:** fit band chips to one row, drop text card collapse, wrap links inline [ECS-2241] ([9841a57](https://github.com/UiPath/apollo-ui/commit/9841a574eb12468e0718946cc268c03df12b3707))
+* **apollo-react:** keep the Wind thinking row clear of the action bar in compact mode ([0a8d342](https://github.com/UiPath/apollo-ui/commit/0a8d34225ee34d185b147cccfd0f86be65edc26e))
+
 ## [@uipath/apollo-react-v7.59.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.58.1...@uipath/apollo-react@7.59.0) (2026-12-01)
 
 ### Features
