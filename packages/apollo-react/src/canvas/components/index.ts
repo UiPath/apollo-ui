@@ -4,6 +4,7 @@ export * from './AlignmentGuides';
 export * from './BaseCanvas';
 export * from './BaseNode';
 export * from './ButtonHandle';
+export * from './CanvasAutopilotStatus';
 export * from './CanvasBottomPanel';
 export * from './CanvasDiffView';
 export * from './CanvasLeftSidebar';
