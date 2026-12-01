@@ -1,4 +1,3 @@
-import { AutopilotIcon } from '@uipath/apollo-react/icons';
 import {
   cn,
   ThinkingIndicator,
@@ -9,7 +8,7 @@ import {
 } from '@uipath/apollo-wind';
 import { useReducedMotion } from 'motion/react';
 import { memo, type ReactNode } from 'react';
-import { AutopilotThinkingMark } from './AutopilotThinkingMark';
+import { AutopilotSparkMark } from './AutopilotSparkMark';
 
 export const DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL = 'Autopilot is working';
 
@@ -26,12 +25,12 @@ export interface CanvasAutopilotStatusProps {
 }
 
 /**
- * Says in a canvas toolbar that Autopilot is working: the animated Autopilot mark and a label.
+ * Says in a canvas toolbar that Autopilot is working: the Autopilot Spark mark, drawing itself in a
+ * loop, and a label.
  *
  * Show it in place of the toolbar's other tools while Autopilot holds the canvas read-only, so the
  * user can still pan, zoom and inspect nodes. The host decides when to show it and passes
- * translated text. Under `prefers-reduced-motion` the mark is the static Autopilot icon and the label
- * does not shimmer.
+ * translated text. Under `prefers-reduced-motion` the mark and the label are static.
  */
 export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   label = DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL,
@@ -40,10 +39,8 @@ export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   className,
 }: CanvasAutopilotStatusProps) {
   const reducedMotion = useReducedMotion();
-  const defaultIcon = reducedMotion ? (
-    <AutopilotIcon className="text-primary" />
-  ) : (
-    <AutopilotThinkingMark size={MARK_SIZE} />
+  const defaultIcon = (
+    <AutopilotSparkMark size={MARK_SIZE} running={!reducedMotion} className="text-primary" />
   );
   const status = (
     <ThinkingIndicator
