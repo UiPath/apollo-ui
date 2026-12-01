@@ -208,8 +208,15 @@ function Transcript({
                   />
                 ))}
                 {showLoading && isLastGroup && (
-                  // Where Material puts it: one message spacing below the group's margin.
-                  <div className="mt-[calc(14px+var(--chat-message-spacing))]">
+                  // Where Material puts it: one message spacing below the group's margin. Under an
+                  // action bar, at least its 28px plus 8px, which compact spacing doesn't reach.
+                  <div
+                    className={
+                      actionsDisabled
+                        ? 'mt-[calc(14px+var(--chat-message-spacing))]'
+                        : 'mt-[max(36px,calc(14px+var(--chat-message-spacing)))]'
+                    }
+                  >
                     <ThinkingRow />
                   </div>
                 )}
