@@ -16,6 +16,25 @@ describe('DecisionGraphText theme', () => {
     expect(minimap.closest('[data-slot="decision-theme-overlays"]')).toHaveClass('future-dark');
   });
 
+  it('lets the graph and its embedded tables take hue and surface from the nearest theme class', async () => {
+    render(
+      <div className="future-dark">
+        <Default theme="future-light" />
+      </div>
+    );
+    const graph = screen.getByTestId('graph');
+    const [toggle] = screen.getAllByTestId(/^graph-toggle-/);
+    if (!toggle) throw new Error('no decision toggle');
+    await userEvent.click(toggle);
+    await screen.findByTestId(/^graph-body-/);
+    const themed = [graph, ...graph.querySelectorAll('[class*="sentence-surface"]')];
+    expect(themed.length).toBeGreaterThan(1);
+    for (const node of themed) {
+      expect(node.className).not.toMatch(/(^|\s)(dark|future):/);
+      expect(node.className).not.toContain('--sentence-output-hue:');
+    }
+  });
+
   it("leaves the graph and its minimap to the host's theme when none is given", async () => {
     render(<Default theme="host" />);
     const { classList } = screen.getByTestId('graph');

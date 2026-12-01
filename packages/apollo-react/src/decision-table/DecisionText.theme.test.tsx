@@ -18,6 +18,18 @@ describe('DecisionText theme', () => {
     expect(menu.closest('[data-slot="decision-theme-overlays"]')).toHaveClass('cartographer');
   });
 
+  it('takes its output hue and surface from the nearest theme class, never a host dark: or future: variant', () => {
+    render(
+      <div className="dark">
+        <Default theme="future-light" />
+      </div>
+    );
+    const { className } = screen.getByTestId('decision-text');
+    expect(className).not.toMatch(/(^|\s)(dark|future):/);
+    expect(className).not.toContain('--sentence-output-hue:');
+    expect(className).toContain('bg-[var(--sentence-surface');
+  });
+
   it("leaves the view and its menu to the host's theme when none is given", async () => {
     render(<Default theme="host" />);
     const { classList } = screen.getByTestId('decision-text');

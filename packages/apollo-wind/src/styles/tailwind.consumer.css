@@ -617,6 +617,31 @@ body.canvas, .canvas {
   --color-gradient-human-end: var(--color-gradient-human-end-dark);
 }
 
+:root,
+body.light, .light:not(.react-flow),
+body.light-hc, .light-hc,
+body.future-light, .future-light {
+  --sentence-output-hue: var(--color-purple-600);
+}
+
+body.dark, .dark:not(.react-flow),
+body.dark-hc, .dark-hc,
+body.future-dark, .future-dark {
+  --sentence-output-hue: var(--color-purple-300);
+}
+
+body.light, .light:not(.react-flow),
+body.light-hc, .light-hc,
+body.dark, .dark:not(.react-flow),
+body.dark-hc, .dark-hc {
+  --sentence-surface: var(--color-background-secondary);
+}
+
+body.future-light, .future-light,
+body.future-dark, .future-dark {
+  --sentence-surface: var(--color-background);
+}
+
 /* ============================================================================
  * Cartographer (Autopilot) — aliases only
  *
@@ -666,6 +691,10 @@ body.canvas, .canvas {
   --color-background-selected: var(--bg-select);
   --warning-background: var(--status-warning-bg);
   --color-warning-background: var(--status-warning-bg);
+  --surface-overlay: var(--bg-secondary);
+  --color-curtain: var(--overlay-bg);
+  --sentence-output-hue: var(--chart-purple);
+  --sentence-surface: var(--bg-secondary);
 }
 
 /**

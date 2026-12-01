@@ -30,7 +30,6 @@ import {
   GRAPH_FRAME_CLASS,
   GRAPH_MINIMAP_GAP_PX,
   GRAPH_NEST_CLASS,
-  GRAPH_OUTPUT_HUE_CLASS,
   GRAPH_SCROLLER_CLASS,
   graphColumnInsetOf,
 } from './decisionGraphStyles';
@@ -539,11 +538,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   };
 
   return (
-    <div
-      className={cn(GRAPH_FRAME_CLASS, GRAPH_OUTPUT_HUE_CLASS, theme)}
-      data-testid={dataTestId}
-      {...actions.focusWithin}
-    >
+    <div className={cn(GRAPH_FRAME_CLASS, theme)} data-testid={dataTestId} {...actions.focusWithin}>
       <DecisionTheme theme={theme}>
         {nodes.length > 0 && (
           <DecisionGraphMinimapSlot
