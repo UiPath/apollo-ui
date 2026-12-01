@@ -246,6 +246,20 @@ describe('Wind message list', () => {
     expect(document.querySelector('[data-slot="wind-chat-messages-skeleton"]')).not.toBeNull();
   });
 
+  it('keeps the thinking row clear of the action bar under the last group', () => {
+    const service = createService();
+    render(<ApChat chatServiceInstance={service} />);
+    const thinkingRow = () =>
+      document.querySelector('[data-slot="wind-chat-thinking"]')?.parentElement as HTMLElement;
+
+    act(() => service.sendResponse(reply({ id: 'r1', content: 'Answer' })));
+    act(() => service.setShowLoading(true));
+    expect(thinkingRow()).toHaveClass('mt-[max(36px,calc(14px+var(--chat-message-spacing)))]');
+
+    act(() => service.sendResponse(reply({ id: 'r2', content: 'quiet', disableActions: true })));
+    expect(thinkingRow()).toHaveClass('mt-[calc(14px+var(--chat-message-spacing))]');
+  });
+
   it('keeps the initial skeleton in the full-screen column', () => {
     const service = createService();
     render(<ApChat chatServiceInstance={service} />);
