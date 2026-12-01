@@ -1,4 +1,4 @@
-import { PortalContainerProvider, type Theme } from '@uipath/apollo-wind';
+import { cn, PortalContainerProvider, type Theme } from '@uipath/apollo-wind';
 import { useResolvedPortalContainer } from '@uipath/apollo-wind/components/ui/portal-container';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -21,7 +21,11 @@ export const DecisionTheme = ({
       <PortalContainerProvider container={overlayNode}>{children}</PortalContainerProvider>
       {mounted &&
         createPortal(
-          <div ref={setOverlayNode} data-slot="decision-theme-overlays" className={theme} />,
+          <div
+            ref={setOverlayNode}
+            data-slot="decision-theme-overlays"
+            className={cn('absolute', theme)}
+          />,
           portalContainer ?? document.body
         )}
     </>

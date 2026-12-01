@@ -44,8 +44,9 @@ describe('DecisionGraphText theme', () => {
     ).toEqual([]);
     await userEvent.click(screen.getByTestId('graph-minimap-trigger'));
     await screen.findByTestId('graph-minimap-content');
-    expect(document.querySelector('[data-slot="decision-theme-overlays"]')).not.toHaveAttribute(
-      'class'
+    expect(document.querySelector('[data-slot="decision-theme-overlays"]')).toHaveClass(
+      'absolute',
+      { exact: true }
     );
   });
 });

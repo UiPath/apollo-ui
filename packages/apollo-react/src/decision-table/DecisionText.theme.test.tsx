@@ -18,6 +18,11 @@ describe('DecisionText theme', () => {
     expect(menu.closest('[data-slot="decision-theme-overlays"]')).toHaveClass('cartographer');
   });
 
+  it('keeps its overlay node out of the host layout flow', () => {
+    render(<Default theme="future-dark" />);
+    expect(document.querySelector('[data-slot="decision-theme-overlays"]')).toHaveClass('absolute');
+  });
+
   it('takes its output hue and surface from the nearest theme class, never a host dark: or future: variant', () => {
     render(
       <div className="dark">
@@ -38,8 +43,9 @@ describe('DecisionText theme', () => {
     ).toEqual([]);
     await userEvent.click(screen.getByTestId('decision-text-policy'));
     await screen.findByTestId('decision-text-policy-menu');
-    expect(document.querySelector('[data-slot="decision-theme-overlays"]')).not.toHaveAttribute(
-      'class'
+    expect(document.querySelector('[data-slot="decision-theme-overlays"]')).toHaveClass(
+      'absolute',
+      { exact: true }
     );
   });
 
