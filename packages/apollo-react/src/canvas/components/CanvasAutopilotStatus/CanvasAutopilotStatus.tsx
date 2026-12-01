@@ -7,7 +7,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@uipath/apollo-wind';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 
 export const DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL = 'Autopilot is working';
 
@@ -16,6 +16,8 @@ export interface CanvasAutopilotStatusProps {
   label?: string;
   /** Extra detail shown in a tooltip, like how to stop Autopilot. */
   description?: string;
+  /** Replaces the Autopilot logo, for a host with its own mark. It brings its own colour and animation. */
+  icon?: ReactNode;
   className?: string;
 }
 
@@ -29,15 +31,18 @@ export interface CanvasAutopilotStatusProps {
 export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   label = DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL,
   description,
+  icon,
   className,
 }: CanvasAutopilotStatusProps) {
   const status = (
     <ThinkingIndicator
       data-testid="canvas-autopilot-status"
-      size="sm"
+      size="md"
       label={label}
-      icon={<AutopilotIcon className="text-primary animate-pulse motion-reduce:animate-none" />}
-      className={cn('whitespace-nowrap px-1 text-foreground', className)}
+      icon={
+        icon ?? <AutopilotIcon className="text-primary animate-pulse motion-reduce:animate-none" />
+      }
+      className={cn('whitespace-nowrap px-1 font-medium text-foreground', className)}
     />
   );
 
