@@ -642,6 +642,17 @@ body.future-dark, .future-dark {
   --sentence-surface: var(--color-background);
 }
 
+body.wireframe, .wireframe {
+  --sentence-output-hue: var(--color-purple-600);
+  --sentence-surface: var(--color-background-secondary);
+}
+
+body.vertex, .vertex,
+body.canvas, .canvas {
+  --sentence-output-hue: var(--color-purple-300);
+  --sentence-surface: var(--color-background-secondary);
+}
+
 /* ============================================================================
  * Cartographer (Autopilot) — aliases only
  *

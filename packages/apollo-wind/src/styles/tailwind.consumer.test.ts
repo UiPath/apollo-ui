@@ -411,6 +411,34 @@ describe('decision text tokens follow the nearest theme boundary', () => {
     ).toBe('var(--bg-secondary)');
   });
 
+  it.each([
+    'light',
+    'light-hc',
+    'dark',
+    'dark-hc',
+    'future-light',
+    'future-dark',
+    'wireframe',
+    'vertex',
+    'canvas',
+    'cartographer',
+  ])('the %s theme sets both decision text tokens itself', (theme) => {
+    document.body.className = '';
+    document.body.innerHTML = `<span id="target" class="${theme}"></span>`;
+    const target = document.querySelector('#target');
+    for (const token of ['--sentence-output-hue', '--sentence-surface']) {
+      const own = blocks.filter(
+        ({ selector, body }) =>
+          body.includes(`${token}:`) &&
+          selector
+            .split(',')
+            .map((part) => part.trim())
+            .some((part) => part !== ':root' && target?.matches(part))
+      );
+      expect(own.length).toBeGreaterThan(0);
+    }
+  });
+
   it("a cartographer-only host backs dialogs with Cartographer's overlay", () => {
     expect(
       resolve('<body><div class="cartographer"><span id="target"></span></div>', '--color-curtain')

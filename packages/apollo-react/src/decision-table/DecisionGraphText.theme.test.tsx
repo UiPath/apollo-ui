@@ -26,9 +26,10 @@ describe('DecisionGraphText theme', () => {
     const [toggle] = screen.getAllByTestId(/^graph-toggle-/);
     if (!toggle) throw new Error('no decision toggle');
     await userEvent.click(toggle);
-    await screen.findByTestId(/^graph-body-/);
+    const body = await screen.findByTestId(/^graph-body-/);
     const themed = [graph, ...graph.querySelectorAll('[class*="sentence-surface"]')];
-    expect(themed.length).toBeGreaterThan(1);
+    expect(themed).toContain(body);
+    expect(themed.length).toBeGreaterThan(2);
     for (const node of themed) {
       expect(node.className).not.toMatch(/(^|\s)(dark|future):/);
       expect(node.className).not.toContain('--sentence-output-hue:');
