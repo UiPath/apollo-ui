@@ -23,9 +23,13 @@ describe('CanvasAutopilotStatus', () => {
     expect(screen.getByTestId('host-mark')).toBeInTheDocument();
   });
 
-  it('keeps the status when a description adds a tooltip', () => {
-    render(<CanvasAutopilotStatus description="To cancel, use Stop in the Autopilot panel." />);
+  it('is focusable only when a description gives it a tooltip to open', () => {
+    const { rerender } = render(<CanvasAutopilotStatus />);
+    expect(screen.getByTestId('canvas-autopilot-status')).not.toHaveAttribute('tabindex');
 
-    expect(screen.getByTestId('canvas-autopilot-status')).toHaveAttribute('role', 'status');
+    rerender(<CanvasAutopilotStatus description="To cancel, use Stop in the Autopilot panel." />);
+    const status = screen.getByTestId('canvas-autopilot-status');
+    expect(status).toHaveAttribute('role', 'status');
+    expect(status).toHaveAttribute('tabindex', '0');
   });
 });
