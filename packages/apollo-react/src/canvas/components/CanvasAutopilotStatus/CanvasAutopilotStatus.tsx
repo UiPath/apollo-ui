@@ -45,11 +45,13 @@ export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   const status = (
     <ThinkingIndicator
       data-testid="canvas-autopilot-status"
+      // Focusable only with a description, so keyboard users can open its tooltip.
+      tabIndex={description ? 0 : undefined}
       size="md"
       label={label}
       icon={icon ?? defaultIcon}
       className={cn(
-        'whitespace-nowrap px-1 font-medium text-foreground [&_[data-slot=thinking-indicator-icon]]:size-5',
+        'whitespace-nowrap rounded-sm px-1 font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_[data-slot=thinking-indicator-icon]]:size-5',
         className
       )}
     />
