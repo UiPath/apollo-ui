@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildJsonTree } from './buildJsonTree';
-import { JsonTreeView } from './JsonTree';
+import { JsonTreeView, type JsonTreeViewHandle } from './JsonTree';
 import type { JsonTreeRowWrapperProps, PathSegment } from './JsonTree.types';
 import { ROW_MIN_HEIGHT_PX } from './JsonTreeRow';
 
@@ -879,6 +879,129 @@ describe('JsonTreeView keyboard (treegrid)', () => {
   });
 });
 
+describe('JsonTreeView host navigation', () => {
+  const nodes = buildJsonTree({ value: { config: { region: 'us-east' }, mode: 'fast' } });
+  const row = (path: string) =>
+    screen.getAllByRole('row').find((element) => element.dataset.path === path) as HTMLElement;
+
+  it('reports Up, Down, and Left that would leave the tree', async () => {
+    const user = userEvent.setup();
+    const onNavigateOut = vi.fn();
+    render(
+      <JsonTreeView
+        nodes={nodes}
+        collapsed={{ config: true }}
+        onToggleCollapsed={() => {}}
+        onNavigateOut={onNavigateOut}
+      />
+    );
+
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    expect(onNavigateOut).toHaveBeenLastCalledWith('before');
+    await user.keyboard('{ArrowLeft}');
+    expect(onNavigateOut).toHaveBeenLastCalledWith('parent');
+    await user.keyboard('{End}{ArrowDown}');
+    expect(onNavigateOut).toHaveBeenLastCalledWith('after');
+    expect(row('mode')).toHaveFocus();
+  });
+
+  it('keeps focus in the tree at its edges without onNavigateOut', async () => {
+    const user = userEvent.setup();
+    render(<JsonTreeView nodes={nodes} readOnly />);
+
+    await user.tab();
+    await user.keyboard('{ArrowUp}');
+    expect(row('config')).toHaveFocus();
+  });
+
+  it('leaves every row out of the Tab order while not tabbable', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<JsonTreeView nodes={nodes} readOnly tabbable={false} />);
+    for (const element of screen.getAllByRole('row')) {
+      expect(element).toHaveAttribute('tabindex', '-1');
+    }
+
+    rerender(<JsonTreeView nodes={nodes} readOnly />);
+    await user.tab();
+    expect(row('config')).toHaveFocus();
+  });
+
+  it('moves focus and the Tab stop through its ref', () => {
+    const ref = createRef<JsonTreeViewHandle>();
+    render(<JsonTreeView ref={ref} nodes={nodes} readOnly />);
+
+    act(() => ref.current?.focusLast());
+    expect(row('mode')).toHaveFocus();
+    act(() => ref.current?.focusFirst());
+    expect(row('config')).toHaveFocus();
+
+    let found = false;
+    act(() => {
+      found = ref.current?.focusPath('mode', { focus: false }) ?? false;
+    });
+    expect(found).toBe(true);
+    expect(row('config')).toHaveFocus();
+    expect(row('mode')).toHaveAttribute('tabindex', '0');
+    expect(ref.current?.focusPath('missing')).toBe(false);
+  });
+
+  it('moves the Tab stop back to a row that already has focus', () => {
+    const ref = createRef<JsonTreeViewHandle>();
+    render(<JsonTreeView ref={ref} nodes={nodes} readOnly />);
+
+    act(() => ref.current?.focusFirst());
+    act(() => {
+      ref.current?.focusPath('mode', { focus: false });
+    });
+    act(() => {
+      ref.current?.focusPath('config');
+    });
+    expect(row('config')).toHaveFocus();
+    expect(row('config')).toHaveAttribute('tabindex', '0');
+    expect(row('mode')).toHaveAttribute('tabindex', '-1');
+  });
+
+  it("finds a row's parent under a base path, to climb to it or recover focus to it", async () => {
+    const user = userEvent.setup();
+    const based = buildJsonTree({
+      basePath: 'node',
+      value: { config: { region: 'us-east' }, mode: 'fast' },
+    });
+    const { rerender } = render(<JsonTreeView nodes={based} onToggleCollapsed={() => {}} />);
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}{ArrowLeft}');
+    expect(row('node.config')).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}');
+    rerender(
+      <JsonTreeView
+        nodes={based}
+        collapsed={{ 'node.config': true }}
+        onToggleCollapsed={() => {}}
+      />
+    );
+    expect(row('node.config')).toHaveFocus();
+  });
+
+  it('hands focus to the row that takes the place of a removed one', async () => {
+    const user = userEvent.setup();
+    const three = buildJsonTree({ value: { a: 1, b: 2, c: 3 } });
+    const { rerender } = render(<JsonTreeView nodes={three} readOnly />);
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    expect(row('b')).toHaveFocus();
+
+    rerender(<JsonTreeView nodes={buildJsonTree({ value: { a: 1, c: 3 } })} readOnly />);
+    expect(row('c')).toHaveFocus();
+
+    rerender(<JsonTreeView nodes={buildJsonTree({ value: { a: 1 } })} readOnly />);
+    expect(row('a')).toHaveFocus();
+  });
+});
+
 describe('JsonTreeView tab order', () => {
   const rowIn = (scope: HTMLElement, path: string) =>
     within(scope)
@@ -979,6 +1102,40 @@ describe('JsonTreeView tab order', () => {
     expect(rowIn(document.body, 'field2')).toHaveFocus();
   });
 
+  it('keeps the focused row mounted when only the Tab stop moves away from it', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<JsonTreeViewHandle>();
+    const { rerender } = render(<JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />);
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    windowStart = 20;
+    rerender(<JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />);
+    act(() => {
+      ref.current?.focusPath('field21', { focus: false });
+    });
+
+    expect(rowIn(document.body, 'field1')).toHaveFocus();
+    expect(rowIn(document.body, 'field21')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('renders rows pinned outside the window in row order', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<JsonTreeViewHandle>();
+    const { rerender } = render(<JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />);
+
+    await user.tab();
+    await user.keyboard('{ArrowDown}');
+    windowStart = 20;
+    rerender(<JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />);
+    act(() => {
+      ref.current?.focusPath('field10', { focus: false });
+    });
+
+    const paths = screen.getAllByRole('row').map((element) => element.dataset.path);
+    expect(paths.slice(0, 3)).toEqual(['field1', 'field10', 'field20']);
+  });
+
   it('keeps the Tab stop row mounted and tabbable after it scrolls out of the window', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<JsonTreeView nodes={nodes} readOnly virtualized />);
@@ -990,6 +1147,62 @@ describe('JsonTreeView tab order', () => {
 
     expect(screen.queryByText('field2')).not.toBeInTheDocument();
     expect(rowIn(document.body, 'field1')).toHaveAttribute('tabindex', '0');
+  });
+
+  describe('revealPath', () => {
+    // jsdom implements neither.
+    const scrollIntoView = vi.fn();
+    const animate = vi.fn();
+    beforeEach(() => {
+      scrollIntoView.mockClear();
+      animate.mockClear();
+      Object.assign(HTMLElement.prototype, { scrollIntoView, animate });
+      return () => {
+        const prototype = HTMLElement.prototype as Partial<HTMLElement>;
+        delete prototype.scrollIntoView;
+        delete prototype.animate;
+      };
+    });
+
+    it('scrolls to and highlights a row outside the window, without taking focus', () => {
+      const ref = createRef<JsonTreeViewHandle>();
+      render(
+        <>
+          <button type="button">Outside</button>
+          <JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />
+        </>
+      );
+      const outside = screen.getByRole('button', { name: 'Outside' });
+      act(() => outside.focus());
+
+      let found = false;
+      act(() => {
+        found = ref.current?.revealPath('field30') ?? false;
+      });
+
+      expect(found).toBe(true);
+      const revealed = rowIn(document.body, 'field30');
+      expect(revealed).toHaveAttribute('tabindex', '0');
+      expect(scrollIntoView.mock.contexts).toEqual([revealed]);
+      expect(animate.mock.contexts).toEqual([revealed]);
+      expect(outside).toHaveFocus();
+      expect(ref.current?.revealPath('missing')).toBe(false);
+    });
+
+    it('focuses the revealed row when asked, and highlights it again on a repeat', () => {
+      const ref = createRef<JsonTreeViewHandle>();
+      render(<JsonTreeView ref={ref} nodes={nodes} readOnly virtualized />);
+
+      act(() => {
+        ref.current?.revealPath('field30', { focus: true });
+      });
+      act(() => {
+        ref.current?.revealPath('field30', { focus: true });
+      });
+
+      expect(rowIn(document.body, 'field30')).toHaveFocus();
+      expect(animate).toHaveBeenCalledTimes(2);
+    });
   });
 
   // Nested trees aren't supported, but the outer tree must not take the inner one's keys or rows.

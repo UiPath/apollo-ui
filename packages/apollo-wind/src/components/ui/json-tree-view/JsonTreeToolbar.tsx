@@ -1,5 +1,5 @@
 import { ChevronsDownUp, ChevronsUpDown, Filter, Search, X } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib';
+import { useIsomorphicLayoutEffect } from '@/lib/use-isomorphic-layout-effect';
 import type { JsonTreeFilterOption } from './JsonTree.types';
 import { JsonTreeTooltip, useMenuTooltip } from './JsonTreeTooltip';
 import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings } from './strings';
@@ -21,6 +22,8 @@ export interface JsonTreeToolbarProps {
   /** Current search query (controlled). */
   query: string;
   onQueryChange: (query: string) => void;
+  /** Called on ArrowDown in the search field, e.g. to move focus into the tree below. */
+  onSearchArrowDown?: () => void;
   searchPlaceholder?: string;
   /** Consumer-provided filter options. Omit or pass empty to hide the filter control. */
   filters?: JsonTreeFilterOption[];
@@ -69,6 +72,7 @@ export function JsonTreeToolbar({
 function JsonTreeToolbarContent({
   query,
   onQueryChange,
+  onSearchArrowDown,
   searchPlaceholder,
   filters,
   activeFilterId = null,
@@ -89,9 +93,19 @@ function JsonTreeToolbarContent({
   const searchActionLabel = strings.searchFieldsAction;
   const toggleAllLabel = allCollapsed ? strings.expandAll : strings.collapseAll;
 
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  // Closing the field unmounts it, which would drop focus to the page.
+  const refocusSearchRef = useRef(false);
+  useIsomorphicLayoutEffect(() => {
+    if (searchOpen || !refocusSearchRef.current) return;
+    refocusSearchRef.current = false;
+    searchButtonRef.current?.focus();
+  }, [searchOpen]);
+
   const closeSearch = () => {
     onQueryChange('');
     setSearchOpen(false);
+    refocusSearchRef.current = true;
   };
 
   return (
@@ -116,6 +130,11 @@ function JsonTreeToolbarContent({
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown' && onSearchArrowDown) {
+                    e.preventDefault();
+                    onSearchArrowDown();
+                    return;
+                  }
                   if (e.key !== 'Escape') return;
                   // Escape is a common host shortcut (e.g. the canvas deselects on it);
                   // closing the search shouldn't also trigger it.
@@ -149,6 +168,7 @@ function JsonTreeToolbarContent({
               <div className="flex-1" />
               <JsonTreeTooltip content={searchActionLabel} placement="top" delay>
                 <Button
+                  ref={searchButtonRef}
                   variant="ghost"
                   size="4xs"
                   icon
