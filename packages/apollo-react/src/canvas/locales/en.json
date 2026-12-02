@@ -117,6 +117,7 @@
   "canvas.node_variables_panel.node_output_count": "Outputs: {count}",
   "canvas.node_variables_panel.node_type": "Node",
   "canvas.node_variables_panel.search_placeholder": "Search variables",
+  "canvas.node_variables_panel.search_results": "Results: {count}",
   "canvas.node_variables_panel.section_assets": "Assets",
   "canvas.node_variables_panel.section_inputs": "Inputs",
   "canvas.node_variables_panel.section_nodes": "Nodes",

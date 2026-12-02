@@ -167,6 +167,8 @@ export interface NodeVariablesPanelStrings {
   matchCount: (shown: number, total: number) => string;
   /** A node row's type badge, its tooltip and accessible name. */
   nodeType: string;
+  /** Announced once a search or filter settles: how many entries it leaves. */
+  searchResults: (count: number) => string;
   searchPlaceholder: string;
   noMatches: string;
   /** Shown when a filter leaves nothing and has no `emptyMessage`. */
@@ -181,6 +183,12 @@ export interface NodeVariablesRevealOptions {
    * reveals the row once it appears. Default 5000; 0 doesn't wait.
    */
   timeoutMs?: number;
+  /**
+   * Moves focus to the row. Default: only when focus is already in the
+   * panel's sections, so a reveal never takes it from a host dialog. Either
+   * way the row becomes the sections' Tab stop.
+   */
+  focus?: boolean;
 }
 
 /** Imperative controls, through the panel's `ref`. */

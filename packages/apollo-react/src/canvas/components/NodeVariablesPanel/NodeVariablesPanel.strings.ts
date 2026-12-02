@@ -94,6 +94,12 @@ export function useNodeVariablesPanelStrings(
           message: '{shown} of {total}',
           values: { shown, total },
         }),
+      searchResults: (count) =>
+        _({
+          id: 'canvas.node_variables_panel.search_results',
+          message: 'Results: {count}',
+          values: { count },
+        }),
       nodeType: _({ id: 'canvas.node_variables_panel.node_type', message: 'Node' }),
       searchPlaceholder: _({
         id: 'canvas.node_variables_panel.search_placeholder',
