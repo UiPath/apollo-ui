@@ -110,4 +110,45 @@ describe('JsonTreeToolbar', () => {
     await user.keyboard('{ArrowDown}');
     expect(onSearchArrowDown).toHaveBeenCalledTimes(1);
   });
+
+  const LABEL_FILTERS = [{ id: 'strings', label: 'Strings', predicate: () => true }];
+  function Filtered(props: { showFilterLabel?: boolean; active?: boolean }) {
+    const [query, setQuery] = useState('');
+    return (
+      <JsonTreeToolbar
+        query={query}
+        onQueryChange={setQuery}
+        filters={LABEL_FILTERS}
+        activeFilterId={props.active ? 'strings' : null}
+        onFilterChange={() => {}}
+        showFilterLabel={props.showFilterLabel}
+      />
+    );
+  }
+
+  it('names the active filter in the trigger while the controls have room', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Filtered />);
+    // Collapses with its container, a class happy-dom can't apply.
+    expect(screen.getByText('Filter')).toHaveClass('@max-[139px]:hidden');
+    rerender(<Filtered active />);
+    expect(screen.getByRole('button', { name: 'Filter: Strings' })).toHaveTextContent('Strings');
+
+    // Beside an open search it gives way.
+    await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
+    expect(screen.getByText('Strings')).toHaveClass('hidden');
+  });
+
+  it('always or never names the filter when showFilterLabel says so', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Filtered active showFilterLabel />);
+    await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
+    const text = screen.getByText('Strings');
+    expect(text).not.toHaveClass('hidden');
+    expect(text).not.toHaveClass('@max-[139px]:hidden');
+
+    rerender(<Filtered active showFilterLabel={false} />);
+    await user.keyboard('{Escape}');
+    expect(screen.getByText('Strings')).toHaveClass('hidden');
+  });
 });
