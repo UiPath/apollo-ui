@@ -1,5 +1,12 @@
 import { ChevronsDownUp, ChevronsUpDown, Filter, Search, X } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import {
+  type ForwardedRef,
+  forwardRef,
+  type ReactNode,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -18,6 +25,11 @@ import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings 
 // Radio values must be strings; this stands in for the "no filter" (null) state.
 const ALL_FILTER_VALUE = '__all__';
 
+// The filter trigger drops its text once the controls' `@container` is narrower than 140px, where
+// it would crowd the search and collapse buttons. Tailwind reads class names whole, so the
+// breakpoint lives in the name rather than in a number.
+const FILTER_LABEL_COLLAPSED = '@max-[139px]:hidden';
+
 export interface JsonTreeToolbarProps {
   /** Current search query (controlled). */
   query: string;
@@ -30,6 +42,12 @@ export interface JsonTreeToolbarProps {
   /** Id of the active filter, or null for "All". */
   activeFilterId?: string | null;
   onFilterChange?: (id: string | null) => void;
+  /**
+   * Shows the active filter's name (or "Filter") beside the filter icon. By default it shows
+   * while the controls have room for it, beside a closed search; true always shows it, false
+   * never does.
+   */
+  showFilterLabel?: boolean;
   /** Collapse-all toggle state. Omit `onToggleAll` to hide the control. */
   allCollapsed?: boolean;
   onToggleAll?: () => void;
@@ -57,17 +75,22 @@ export interface JsonTreeToolbarProps {
 }
 
 /** Leading slot + search, filter, and collapse-all controls for a `JsonTreeView`. */
-export function JsonTreeToolbar({
-  strings,
-  tooltipContentClassName,
-  ...props
-}: JsonTreeToolbarProps) {
+/** Moves focus into the toolbar from outside it, through `JsonTreeToolbar`'s `ref`. */
+export interface JsonTreeToolbarHandle {
+  /** Focuses the search field when it is open, else the button that opens it. */
+  focusSearch: () => void;
+}
+
+export const JsonTreeToolbar = forwardRef(function JsonTreeToolbar(
+  { strings, tooltipContentClassName, ...props }: JsonTreeToolbarProps,
+  ref: ForwardedRef<JsonTreeToolbarHandle>
+) {
   return (
     <JsonTreeViewProvider strings={strings} tooltipContentClassName={tooltipContentClassName}>
-      <JsonTreeToolbarContent {...props} />
+      <JsonTreeToolbarContent {...props} handleRef={ref} />
     </JsonTreeViewProvider>
   );
-}
+});
 
 function JsonTreeToolbarContent({
   query,
@@ -77,13 +100,17 @@ function JsonTreeToolbarContent({
   filters,
   activeFilterId = null,
   onFilterChange,
+  showFilterLabel,
   allCollapsed = false,
   onToggleAll,
   leading,
   trailing,
   controlsHidden = false,
   className,
-}: Omit<JsonTreeToolbarProps, 'strings' | 'tooltipContentClassName'>) {
+  handleRef,
+}: Omit<JsonTreeToolbarProps, 'strings' | 'tooltipContentClassName'> & {
+  handleRef: ForwardedRef<JsonTreeToolbarHandle>;
+}) {
   const strings = useJsonTreeViewStrings();
   const [searchOpen, setSearchOpen] = useState(false);
   const filterMenu = useMenuTooltip();
@@ -92,8 +119,18 @@ function JsonTreeToolbarContent({
   const filterLabel = activeFilter ? strings.filterActive(activeFilter.label) : strings.filter;
   const searchActionLabel = strings.searchFieldsAction;
   const toggleAllLabel = allCollapsed ? strings.expandAll : strings.collapseAll;
+  const filterTextClass =
+    showFilterLabel === true
+      ? undefined
+      : showFilterLabel === false || searchOpen
+        ? 'hidden'
+        : FILTER_LABEL_COLLAPSED;
 
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useImperativeHandle(handleRef, () => ({
+    focusSearch: () => (searchInputRef.current ?? searchButtonRef.current)?.focus(),
+  }));
   // Closing the field unmounts it, which would drop focus to the page.
   const refocusSearchRef = useRef(false);
   useIsomorphicLayoutEffect(() => {
@@ -112,7 +149,9 @@ function JsonTreeToolbarContent({
     <div className={cn('flex items-center gap-1.5', className)}>
       {leading}
       {!controlsHidden && (
-        <>
+        // Its own `@container`, so the filter text follows the room the controls have beside
+        // `leading`, not the toolbar's whole width.
+        <div className="@container flex min-w-0 flex-1 items-center gap-1.5">
           {searchOpen ? (
             // Expanded search flexes to fill the row and shrinks with the
             // container (min-w-0) instead of taking a fixed width, so it never
@@ -123,6 +162,7 @@ function JsonTreeToolbarContent({
                 className="pointer-events-none absolute left-2 text-foreground-muted"
               />
               <Input
+                ref={searchInputRef}
                 autoFocus
                 type="text"
                 variant="ghost"
@@ -183,8 +223,8 @@ function JsonTreeToolbarContent({
           )}
           {!!filters?.length && onFilterChange && (
             <DropdownMenu open={filterMenu.menuOpen} onOpenChange={filterMenu.onMenuOpenChange}>
-              {/* The active filter is surfaced as a dot on the icon rather than
-                  an inline label; the tooltip carries "Filter: <label>". */}
+              {/* The active filter is a dot on the icon, and its name beside it when there's
+                  room; the tooltip carries "Filter: <label>". */}
               <JsonTreeTooltip
                 content={filterLabel}
                 placement="top"
@@ -196,14 +236,19 @@ function JsonTreeToolbarContent({
                     {...filterMenu.triggerProps}
                     variant="ghost"
                     size="4xs"
-                    icon
                     aria-label={filterLabel}
-                    className="relative rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
+                    // Not an `icon` button: without its text it is the same 20px square.
+                    className="min-w-0 shrink gap-1 rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
                   >
-                    <Filter size={12} />
-                    {activeFilter && (
-                      <span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-primary ring-1 ring-surface" />
-                    )}
+                    <span className="relative grid shrink-0 place-items-center">
+                      <Filter size={12} />
+                      {activeFilter && (
+                        <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-1 ring-surface" />
+                      )}
+                    </span>
+                    <span className={cn('min-w-0 max-w-28 truncate text-[11px]', filterTextClass)}>
+                      {activeFilter?.label ?? strings.filter}
+                    </span>
                   </Button>
                 </DropdownMenuTrigger>
               </JsonTreeTooltip>
@@ -254,7 +299,7 @@ function JsonTreeToolbarContent({
               </Button>
             </JsonTreeTooltip>
           )}
-        </>
+        </div>
       )}
       {trailing && (
         <>

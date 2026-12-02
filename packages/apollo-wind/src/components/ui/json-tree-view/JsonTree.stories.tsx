@@ -158,6 +158,46 @@ export const Basic: StoryFn = () => {
   );
 };
 
+const STRING_FILTERS = [
+  {
+    id: 'strings',
+    label: 'Text fields',
+    predicate: (node: JsonTreeNode) => node.type === 'string',
+  },
+];
+
+/**
+ * The filter trigger names the active filter while the toolbar's controls have room, and drops
+ * to its icon when they do not. Drag the width to see it; `showFilterLabel` forces either.
+ */
+export const ToolbarFilterLabel: StoryFn<{ width: number }> = ({ width }) => {
+  const [query, setQuery] = useState('');
+  const [filterId, setFilterId] = useState<string | null>('strings');
+  const nodes = useMemo(() => buildJsonTree({ schema: customerSchema, value: customerValue }), []);
+  const filter = STRING_FILTERS.find((option) => option.id === filterId);
+
+  return (
+    <div className={frame}>
+      <div className="rounded-lg border border-border" style={{ width }}>
+        <JsonTreeToolbar
+          className="border-b border-border px-2 py-1"
+          leading={<span className="text-xs font-medium">customer</span>}
+          query={query}
+          onQueryChange={setQuery}
+          filters={STRING_FILTERS}
+          activeFilterId={filterId}
+          onFilterChange={setFilterId}
+        />
+        <JsonTreeView nodes={nodes} query={query} filterPredicate={filter?.predicate} readOnly />
+      </div>
+    </div>
+  );
+};
+ToolbarFilterLabel.args = { width: 320 };
+ToolbarFilterLabel.argTypes = {
+  width: { control: { type: 'range', min: 160, max: 560, step: 10 } },
+};
+
 const SPANISH_STRINGS: Partial<JsonTreeViewStrings> = {
   unsetValue: 'sin valor',
   itemCount: (count) => (count === 1 ? '1 elemento' : `${count} elementos`),
