@@ -12,15 +12,15 @@ const SPARK_STAR_PATH =
 export interface AutopilotSparkMarkProps {
   /** Pixel size of the square mark. */
   size?: number;
-  /** Draws the stroke on and off in a loop while true. The whole mark stays still when false. */
+  /** Draws the stroke on and off, back and forth, while true. The whole mark stays still when false. */
   running?: boolean;
   className?: string;
 }
 
 /**
  * The Autopilot Spark mark, in `currentColor`. While `running`, the "A" draws itself on from its
- * tail and then off again, every 2.5 seconds, and the star stays still: the loop Autopilot shows
- * while it loads in Studio Web.
+ * tail and then off again over 2.5 seconds, then plays that backwards, so the loop has no jump.
+ * The star stays still. The draw is the one Autopilot shows while it loads in Studio Web.
  */
 export function AutopilotSparkMark({
   size = 16,
@@ -56,6 +56,7 @@ export function AutopilotSparkMark({
                 ease: 'easeInOut',
                 times: [0, 0.5, 1],
                 repeat: Number.POSITIVE_INFINITY,
+                repeatType: 'reverse',
               }
             : { duration: 0 }
         }

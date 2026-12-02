@@ -6,8 +6,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@uipath/apollo-wind';
-import { useReducedMotion } from 'motion/react';
 import { memo, type ReactNode } from 'react';
+import { usePrefersReducedMotion } from '../../utils/reduced-motion';
 import { AutopilotSparkMark } from './AutopilotSparkMark';
 
 export const DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL = 'Autopilot is working';
@@ -30,7 +30,8 @@ export interface CanvasAutopilotStatusProps {
  *
  * Show it in place of the toolbar's other tools while Autopilot holds the canvas read-only, so the
  * user can still pan, zoom and inspect nodes. The host decides when to show it and passes
- * translated text. Under `prefers-reduced-motion` the mark and the label are static.
+ * translated text. Under `prefers-reduced-motion` the mark and the label are static, also when the
+ * setting changes while it is showing.
  */
 export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   label = DEFAULT_CANVAS_AUTOPILOT_STATUS_LABEL,
@@ -38,7 +39,7 @@ export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
   icon,
   className,
 }: CanvasAutopilotStatusProps) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const defaultIcon = (
     <AutopilotSparkMark size={MARK_SIZE} running={!reducedMotion} className="text-primary" />
   );
