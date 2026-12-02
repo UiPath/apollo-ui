@@ -1,3 +1,18 @@
+## [@uipath/apollo-react-v7.60.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.59.1...@uipath/apollo-react@7.60.0) (2026-12-02)
+
+### Features
+
+* **apollo-react:** add CanvasAutopilotStatus for canvas toolbars ([93d0677](https://github.com/UiPath/apollo-ui/commit/93d0677ad2ebc75de17a91b5619ec6d8239562af))
+* **apollo-react:** animate the Autopilot mark in CanvasAutopilotStatus ([e53aca6](https://github.com/UiPath/apollo-ui/commit/e53aca681957b9c5ec07a12dfb09763dff942e1e))
+* **apollo-react:** draw the Autopilot Spark mark in CanvasAutopilotStatus ([ff4e169](https://github.com/UiPath/apollo-ui/commit/ff4e169674a70074af32a76134d16ab2745ad875))
+* **apollo-react:** enlarge CanvasAutopilotStatus and accept a custom icon ([029061e](https://github.com/UiPath/apollo-ui/commit/029061e7cb225aa09f1373a03dfbaeff56d69def))
+
+### Bug Fixes
+
+* **apollo-react:** keep the Autopilot draw loop and clear the stroke before it restarts ([0af0910](https://github.com/UiPath/apollo-ui/commit/0af0910423f3228db02d5cb739e5274409aef4d8))
+* **apollo-react:** loop the Autopilot mark without a jump and follow reduced-motion changes ([eba1215](https://github.com/UiPath/apollo-ui/commit/eba12156986d71528029053ade00c6399e4934c1))
+* **apollo-react:** make CanvasAutopilotStatus focusable when it has a description ([33a1543](https://github.com/UiPath/apollo-ui/commit/33a15438023ece3c5478a6a4c8469478b7dbe978))
+
 ## [@uipath/apollo-react-v7.59.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.59.0...@uipath/apollo-react@7.59.1) (2026-12-01)
 
 ### Bug Fixes
