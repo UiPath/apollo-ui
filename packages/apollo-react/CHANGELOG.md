@@ -1,3 +1,14 @@
+## [@uipath/apollo-react-v7.61.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.2...@uipath/apollo-react@7.61.0) (2026-12-02)
+
+### Features
+
+* **apollo-react:** add executionStartPointVariant for secondary triggers [MST-11943] ([d4c9d7b](https://github.com/UiPath/apollo-ui/commit/d4c9d7b6d2ce6038e35297ce8ad743360dec0649))
+* **apollo-react:** swap start point adornment to a lightning bolt [MST-11943] ([8b563af](https://github.com/UiPath/apollo-ui/commit/8b563af5ef3c948174c41931593213adb7029c82))
+
+### Bug Fixes
+
+* **apollo-react:** fill filled bolt with the stroke token [MST-11943] ([3c9f5d9](https://github.com/UiPath/apollo-ui/commit/3c9f5d9cfb25117c02ea9257f5c29ea8cec8b313))
+
 ## [@uipath/apollo-react-v7.60.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.1...@uipath/apollo-react@7.60.2) (2026-12-02)
 
 ### Bug Fixes
