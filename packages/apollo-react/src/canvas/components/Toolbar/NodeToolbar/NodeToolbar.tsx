@@ -58,16 +58,13 @@ const POSITIONER_BRIDGE_CLASS: Record<'top' | 'bottom' | 'left' | 'right', strin
   right: 'right-full top-0 bottom-0 w-[calc(12px+var(--toolbar-offset,0px))]',
 };
 
-const DROPDOWN_MENU_CLASS = cn(
-  TOOLBAR_MENU_CLASS,
-  'absolute top-[-2px] left-[calc(100%+4px)] pointer-events-auto'
-);
+// Plain joins, not `cn`: these run at import, and importing the canvas should not need apollo-wind's
+// runtime. None of their parts conflict, so there is nothing to merge.
+const DROPDOWN_MENU_CLASS = `${TOOLBAR_MENU_CLASS} absolute top-[-2px] left-[calc(100%+4px)] pointer-events-auto`;
 
-const DROPDOWN_ITEM_BASE_CLASS = cn(
-  TOOLBAR_MENU_ITEM_CLASS,
-  'bg-transparent border-none [transition:background_0.15s_ease] ' +
-    'enabled:hover:bg-(--canvas-background-hover) future:enabled:hover:bg-(--canvas-background-overlay)'
-);
+const DROPDOWN_ITEM_BASE_CLASS =
+  `${TOOLBAR_MENU_ITEM_CLASS} bg-transparent border-none [transition:background_0.15s_ease] ` +
+  'enabled:hover:bg-(--canvas-background-hover) future:enabled:hover:bg-(--canvas-background-overlay)';
 
 const DROPDOWN_ITEM_DISABLED_CLASS = 'cursor-not-allowed opacity-40 pointer-events-none';
 const DROPDOWN_ITEM_ENABLED_CLASS = 'cursor-pointer opacity-100';
