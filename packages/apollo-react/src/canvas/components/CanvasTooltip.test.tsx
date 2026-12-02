@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '../utils/testing';
-import { CanvasTooltip, CanvasTooltipProviderMarker } from './CanvasTooltip';
+import { CanvasTooltip, CanvasTooltipProviderMarker, getElementRef } from './CanvasTooltip';
 
 vi.mock('@uipath/apollo-wind/components/ui/tooltip', () => ({
   Tooltip: ({ children, open }: PropsWithChildren<{ open?: boolean }>) => (
@@ -115,5 +115,26 @@ describe('CanvasTooltip', () => {
     expect(screen.getByTestId('tooltip')).toBeInTheDocument();
     expect(screen.getByTestId('tooltip-content')).toHaveTextContent('Tooltip text');
     expect(screen.getByTestId('tooltip-provider')).toBeInTheDocument();
+  });
+});
+
+describe('getElementRef', () => {
+  const ref = () => {};
+  const warning = Object.assign(() => undefined, { isReactWarning: true });
+  const withWarning = <T extends object>(target: T) =>
+    Object.defineProperty(target, 'ref', { get: warning, enumerable: false });
+
+  it("reads element.ref where props.ref is React 18's warning getter", () => {
+    const element = { type: 'div', key: null, ref, props: withWarning({}) };
+    expect(getElementRef(element as never)).toBe(ref);
+  });
+
+  it("reads props.ref where element.ref is React 19's warning getter", () => {
+    const element = withWarning({ type: 'div', key: null, props: { ref } });
+    expect(getElementRef(element as never)).toBe(ref);
+  });
+
+  it("reads a rendered element's ref on this React", () => {
+    expect(getElementRef(<div ref={ref} />)).toBe(ref);
   });
 });
