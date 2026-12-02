@@ -1550,4 +1550,107 @@ describe('NodeVariablesPanel', () => {
     expect(screen.getByRole('img', { name: '3 globals' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open everything' })).toBeInTheDocument();
   });
+
+  it('counts what a search or filter leaves in each section header', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPanel();
+
+    await openSearch(user, 'channel');
+    // A nested match counts the node output it sits in.
+    expect(screen.getByRole('img', { name: '1 of 2' })).toHaveTextContent('(1/2)');
+
+    await user.clear(screen.getByRole('textbox', { name: 'Search variables' }));
+    await user.type(screen.getByRole('textbox', { name: 'Search variables' }), 'flow');
+    expect(screen.getByRole('img', { name: '3 of 3' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    rerender(
+      <NodeVariablesPanel
+        inputs={[
+          { id: 'manualTrigger1', label: 'Manual trigger', outputCount: 2 },
+          { id: 'httpWebhook1', label: 'HTTP webhook', outputCount: 3 },
+        ]}
+        nodes={NODES}
+        filters={[nodeFilter('httpWebhook1')]}
+        activeFilterId="selected-node"
+      />
+    );
+    // A node row the filter keeps counts every output the host gives it.
+    expect(screen.getByRole('img', { name: '3 of 5' })).toBeInTheDocument();
+  });
+
+  it('names the type badge of a node row Node, with no tooltip override needed', () => {
+    renderPanel();
+
+    const nodeRow = within(section('Nodes')).getAllByRole('row')[0]!;
+    expect(within(nodeRow).getByRole('img', { name: 'Node' })).toBeInTheDocument();
+  });
+
+  it('waits for a row that is not there yet, then reveals it', () => {
+    const ref = createRef<NodeVariablesPanelHandle>();
+    const { rerender } = render(<NodeVariablesPanel ref={ref} variables={VARIABLES} />);
+
+    let revealed = true;
+    act(() => {
+      revealed = ref.current?.revealPath('$vars.added') ?? true;
+    });
+    expect(revealed).toBe(false);
+
+    rerender(
+      <NodeVariablesPanel ref={ref} variables={{ value: { ...VARIABLES.value, added: 'new' } }} />
+    );
+    expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'true');
+    const row = screen
+      .getAllByRole('row')
+      .find((element) => element.dataset.reference === '$vars.added');
+    expect(row).toHaveAttribute('data-revealed');
+  });
+
+  it('stops waiting for a row once the timeout passes or a new reveal replaces it', () => {
+    const ref = createRef<NodeVariablesPanelHandle>();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const { rerender } = render(<NodeVariablesPanel ref={ref} variables={VARIABLES} />);
+    const withVariable = (key: string) => ({ value: { ...VARIABLES.value, [key]: 'new' } });
+
+    act(() => {
+      ref.current?.revealPath('$vars.late', { timeoutMs: 1000 });
+    });
+    now.mockReturnValue(1001);
+    rerender(<NodeVariablesPanel ref={ref} variables={withVariable('late')} />);
+    expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'false');
+
+    act(() => {
+      ref.current?.revealPath('$vars.first');
+      ref.current?.revealPath('$vars.flowTest', { timeoutMs: 0 });
+    });
+    rerender(<NodeVariablesPanel ref={ref} variables={withVariable('first')} />);
+    const first = screen
+      .getAllByRole('row')
+      .find((element) => element.dataset.reference === '$vars.first');
+    expect(first).not.toHaveAttribute('data-revealed');
+    now.mockRestore();
+  });
+
+  it('marks required fields unless showRequired is off', () => {
+    const variables = {
+      schema: {
+        type: 'object' as const,
+        required: ['flowTest'],
+        properties: { flowTest: { type: 'string' as const } },
+      },
+    };
+    const { rerender } = render(
+      <NodeVariablesPanel variables={variables} expandedSections={['variables']} />
+    );
+    expect(screen.getByText('required')).toBeInTheDocument();
+
+    rerender(
+      <NodeVariablesPanel
+        variables={variables}
+        expandedSections={['variables']}
+        showRequired={false}
+      />
+    );
+    expect(screen.queryByText('required')).toBeNull();
+  });
 });

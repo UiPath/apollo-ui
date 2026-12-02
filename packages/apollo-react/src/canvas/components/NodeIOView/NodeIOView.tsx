@@ -69,6 +69,7 @@ export function NodeIOView({
   onValueChange,
   basePath,
   readOnly = false,
+  showRequired,
   title,
   titleIcon,
   titleBadge,
@@ -282,6 +283,7 @@ export function NodeIOView({
               query={query}
               filterPredicate={activeFilter?.predicate}
               readOnly={readOnly || !onValueChange}
+              showRequired={showRequired}
               onEdit={handleEdit}
               rowWrapper={rowWrapper}
               decorateNode={decorateNode}

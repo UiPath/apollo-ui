@@ -88,6 +88,13 @@ export function useNodeVariablesPanelStrings(
           message: 'Delete {name}',
           values: { name },
         }),
+      matchCount: (shown, total) =>
+        _({
+          id: 'canvas.node_variables_panel.match_count',
+          message: '{shown} of {total}',
+          values: { shown, total },
+        }),
+      nodeType: _({ id: 'canvas.node_variables_panel.node_type', message: 'Node' }),
       searchPlaceholder: _({
         id: 'canvas.node_variables_panel.search_placeholder',
         message: 'Search variables',

@@ -33,6 +33,7 @@ import {
   appendPathSegment,
   buildJsonTree,
   collectContainerPaths,
+  type FlattenOptions,
   flattenJsonTree,
   hasVisibleRows,
   isArrayItemTemplateRoot,
@@ -61,6 +62,7 @@ import {
   type NodeVariablesPanelHandle,
   type NodeVariablesPanelProps,
   type NodeVariablesPanelStrings,
+  type NodeVariablesRevealOptions,
   type NodeVariablesRow,
   type NodeVariablesSection,
   type NodeVariablesSource,
@@ -100,6 +102,8 @@ const DEFAULT_EXPANDED_SECTIONS: NodeVariablesSection[] = ['nodes'];
 
 /** How long a revealed row stays highlighted. */
 const REVEAL_HIGHLIGHT_MS = 1500;
+/** How long `revealPath` waits for a row that isn't there yet. */
+const REVEAL_WAIT_MS = 5000;
 
 type PerSection<T> = Record<NodeVariablesSection, T>;
 
@@ -173,6 +177,49 @@ const countEntries = (nodes: JsonTreeNode[] | undefined) =>
 /** A node row's output count: the host's, else its output's top-level fields. */
 const outputCountOf = (source: NodeVariablesSource | undefined, node: JsonTreeNode) =>
   source?.outputCount ?? countEntries(node.children);
+
+/** Every path at `depth`, collapsed, so flattening stops above it. */
+function collapsedAtDepth(nodes: JsonTreeNode[], depth: number): Record<string, boolean> {
+  let level = nodes;
+  for (let current = 0; current < depth; current += 1) {
+    level = level.flatMap((node) => node.children ?? []);
+  }
+  return Object.fromEntries(level.map((node) => [node.path, true]));
+}
+
+/**
+ * The entries a search or filter leaves in a section: top-level entries, or in
+ * Inputs each node's outputs (all of them when the node row matches itself).
+ */
+function countMatches(
+  section: NodeVariablesSection,
+  tree: JsonTreeNode[],
+  options: Omit<FlattenOptions, 'collapsed'>,
+  sources: Map<string, NodeVariablesSource>
+): number {
+  const nested = section === 'inputs';
+  const rows = flattenJsonTree(tree, {
+    ...options,
+    collapsed: collapsedAtDepth(tree, nested ? 1 : 0),
+  });
+  if (!nested) return rows.filter(({ node }) => !isArrayItemTemplateRoot(node)).length;
+  // Rows come in tree order: each node row, then those of its outputs that show.
+  const shownOutputs = new Map<JsonTreeNode, JsonTreeNode[]>();
+  let current: JsonTreeNode[] = [];
+  for (const { node, depth } of rows) {
+    if (depth === 0) shownOutputs.set(node, (current = []));
+    else current.push(node);
+  }
+  let count = 0;
+  for (const [root, outputs] of shownOutputs) {
+    // A node row that matches by itself shows every output, including any the host counts.
+    const matchesItself = hasVisibleRows([{ ...root, children: undefined }], options);
+    count += matchesItself
+      ? outputCountOf(sources.get(String(root.segments[0])), root)
+      : countEntries(outputs);
+  }
+  return count;
+}
 
 /** Above this many nodes a section windows its rows against the panel scroller. */
 const VIRTUALIZE_THRESHOLD = 500;
@@ -364,7 +411,7 @@ function sourceDecorator(
       // The id shows on hover; the name's tooltip has both in full.
       sublabel: source.id,
       sublabelOnHover: true,
-      badge: { icon: source.icon },
+      badge: { icon: source.icon, tooltip: strings.nodeType },
       hideCount: true,
       // A node with no output yet is a null scalar; the row names the node,
       // so it shows no "= null".
@@ -520,6 +567,7 @@ function NodeVariablesPanelRender(
     nodeActions,
     leading,
     rowWrapper,
+    showRequired,
     deriveTypeIcon,
     deriveTypeLabel,
     strings: stringOverrides,
@@ -709,6 +757,25 @@ function NodeVariablesPanelRender(
     assets: countEntries(trees.assets),
     nodes: nodes?.length ?? 0,
   };
+  // While narrowed, what each section's search or filter leaves of that total.
+  const matchCounts = useMemo(
+    () =>
+      narrowing
+        ? mapSections((section) =>
+            countMatches(
+              section,
+              trees[section],
+              {
+                query: search,
+                filterPredicate: filterPredicates?.[section],
+                displayTexts: decorators[section],
+              },
+              section === 'inputs' ? inputsById : nodesById
+            )
+          )
+        : undefined,
+    [narrowing, trees, search, filterPredicates, decorators, inputsById, nodesById]
+  );
 
   // While narrowed, the sections with matches open over the host's expansion,
   // which is left as it was, and a search also opens every matching row. Each
@@ -964,7 +1031,7 @@ function NodeVariablesPanelRender(
     };
   }, [pendingReveal, contentRef]);
 
-  const revealPath = (reference: string) => {
+  const revealNow = (reference: string) => {
     for (const section of present) {
       const toReference = referenceFor(section);
       const found = findByReference(
@@ -1013,6 +1080,26 @@ function NodeVariablesPanelRender(
     }
     return false;
   };
+
+  // A row the host is still adding can land a render or more after the call,
+  // so a reveal that found nothing retries after every render until it expires.
+  const waitingRevealRef = useRef<{ reference: string; expires: number } | null>(null);
+  const revealPath = (
+    reference: string,
+    { timeoutMs = REVEAL_WAIT_MS }: NodeVariablesRevealOptions = {}
+  ) => {
+    waitingRevealRef.current = null;
+    if (revealNow(reference)) return true;
+    if (timeoutMs > 0) waitingRevealRef.current = { reference, expires: Date.now() + timeoutMs };
+    return false;
+  };
+  useEffect(() => {
+    const waiting = waitingRevealRef.current;
+    if (!waiting) return;
+    if (Date.now() > waiting.expires || revealNow(waiting.reference)) {
+      waitingRevealRef.current = null;
+    }
+  });
   useImperativeHandle(ref, () => ({ revealPath }));
 
   const renderTree = (section: NodeVariablesSection) => (
@@ -1023,6 +1110,7 @@ function NodeVariablesPanelRender(
       query={search}
       filterPredicate={filterPredicates?.[section]}
       readOnly
+      showRequired={showRequired}
       decorateNode={decorators[section]}
       deriveTypeIcon={deriveTypeIcon}
       deriveTypeLabel={deriveTypeLabel}
@@ -1075,6 +1163,9 @@ function NodeVariablesPanelRender(
     const open = openSections.includes(section);
     const name = sectionName[section];
     const count = totalCount[section];
+    const shown = matchCounts?.[section];
+    const countLabel =
+      shown === undefined ? sectionCountLabel(section, count) : strings.matchCount(shown, count);
     const { Icon, className: iconClassName } = SECTION_ICONS[section];
     // Inputs and Nodes add per node row instead (see sourceActions).
     const addable = isAddableSection(section) && onAdd ? section : null;
@@ -1119,14 +1210,14 @@ function NodeVariablesPanelRender(
                 {name}
               </span>
             </CollapsibleTrigger>
-            <CanvasTooltip content={sectionCountLabel(section, count)} placement="top" delay>
+            <CanvasTooltip content={countLabel} placement="top" delay>
               <span
                 role="img"
-                aria-label={sectionCountLabel(section, count)}
+                aria-label={countLabel}
                 // Offsets the + slot's -2px, so the count lines up with node-row counts.
                 className={COUNT_CLASS}
               >
-                ({count})
+                {shown === undefined ? `(${count})` : `(${shown}/${count})`}
               </span>
             </CanvasTooltip>
             {addable && renderAddButton(addable)}
