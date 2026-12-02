@@ -1,5 +1,5 @@
 import { axe } from 'jest-axe';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '../../utils/testing';
 import type { JsonObject } from '../JsonTree';
@@ -63,7 +63,7 @@ function renderPanel(props: Partial<NodeVariablesPanelProps> = {}) {
   );
 }
 
-const section = (name: string) => screen.getByRole('region', { name });
+const section = (name: string) => screen.getByRole('group', { name });
 
 /** Matches the row a variable callback receives. */
 const variableRow = (key: string, rowSection = 'variables') =>
@@ -76,6 +76,9 @@ const nodeFilter = (nodeId: string): NodeVariablesFilter => ({
   predicate: (row) => row.nodeId === nodeId,
 });
 const sectionToggle = (name: string) => within(section(name)).getAllByRole('button')[0]!;
+/** A section group's name, from the header that labels it. */
+const accessibleNameOf = (group: HTMLElement) =>
+  document.getElementById(group.getAttribute('aria-labelledby') ?? '')?.textContent;
 
 async function openSearch(user: ReturnType<typeof userEvent.setup>, text: string) {
   await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
@@ -123,10 +126,8 @@ describe('NodeVariablesPanel', () => {
   it('shows only the sections whose data is passed', () => {
     render(<NodeVariablesPanel variables={VARIABLES} assets={{}} />);
 
-    const regions = screen
-      .getAllByRole('region')
-      .map((region) => region.getAttribute('aria-label'));
-    expect(regions).toEqual(['Variables', 'Assets']);
+    const groups = screen.getAllByRole('group').map(accessibleNameOf);
+    expect(groups).toEqual(['Variables', 'Assets']);
   });
 
   it("sums the inputs' output counts in the Inputs header", () => {
@@ -139,7 +140,7 @@ describe('NodeVariablesPanel', () => {
       />
     );
 
-    expect(screen.getByRole('img', { name: 'Inputs: 5' })).toBeInTheDocument();
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('Inputs: 5');
   });
 
   it('opens Inputs on Expand all when its triggers have no outputs yet', async () => {
@@ -148,7 +149,7 @@ describe('NodeVariablesPanel', () => {
       <NodeVariablesPanel inputs={[{ id: 'manualTrigger1', label: 'Manual trigger' }]} nodes={[]} />
     );
 
-    expect(screen.getByRole('img', { name: 'Inputs: 0' })).toBeInTheDocument();
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('Inputs: 0');
     await user.click(screen.getByRole('button', { name: 'Expand all' }));
     expect(sectionToggle('Inputs')).toHaveAttribute('aria-expanded', 'true');
   });
@@ -157,10 +158,10 @@ describe('NodeVariablesPanel', () => {
     renderPanel();
 
     // Inputs count their triggers' outputs: one each for Slack and the webhook.
-    expect(screen.getByRole('img', { name: 'Inputs: 2' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Outputs: 0' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Variables: 3' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Nodes: 1' })).toBeInTheDocument();
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('Inputs: 2');
+    expect(sectionToggle('Outputs')).toHaveAccessibleDescription('Outputs: 0');
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('Variables: 3');
+    expect(sectionToggle('Nodes')).toHaveAccessibleDescription('Nodes: 1');
   });
 
   it('shows each node by name and icon, with its id as the copied reference', async () => {
@@ -197,7 +198,8 @@ describe('NodeVariablesPanel', () => {
     // The schema's top-level fields, or the consumer's outputCount.
     expect(screen.getAllByRole('img', { name: 'Outputs: 1' })).toHaveLength(3);
     // Manual trigger has none, like the empty Outputs section.
-    expect(screen.getAllByRole('img', { name: 'Outputs: 0' })).toHaveLength(2);
+    expect(screen.getAllByRole('img', { name: 'Outputs: 0' })).toHaveLength(1);
+    expect(sectionToggle('Outputs')).toHaveAccessibleDescription('Outputs: 0');
 
     await user.click(screen.getByTitle('Expand messageReceivedInSlack1'));
     await user.click(screen.getByTitle('Expand output'));
@@ -361,7 +363,7 @@ describe('NodeVariablesPanel', () => {
       />
     );
 
-    expect(screen.getByRole('img', { name: 'Outputs: 0' })).toBeInTheDocument();
+    expect(sectionToggle('Outputs')).toHaveAccessibleDescription('Outputs: 0');
     expect(within(section('Outputs')).getByText('item')).toBeInTheDocument();
   });
 
@@ -412,8 +414,9 @@ describe('NodeVariablesPanel', () => {
     );
 
     // The Outputs section and the List input node both have no real entries.
-    expect(screen.getAllByRole('img', { name: 'Outputs: 0' })).toHaveLength(2);
-    expect(screen.getByRole('img', { name: 'Variables: 0' })).toBeInTheDocument();
+    expect(sectionToggle('Outputs')).toHaveAccessibleDescription('Outputs: 0');
+    expect(within(section('Inputs')).getByRole('img', { name: 'Outputs: 0' })).toBeInTheDocument();
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('Variables: 0');
   });
 
   it('edits a variable in a dialog, reading its details from the schema', async () => {
@@ -726,7 +729,7 @@ describe('NodeVariablesPanel', () => {
 
     expect(screen.getByText('region')).toBeInTheDocument();
     expect(section('Variables')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Inputs' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Inputs' })).not.toBeInTheDocument();
   });
 
   it('matches node names and ids while searching', async () => {
@@ -759,8 +762,8 @@ describe('NodeVariablesPanel', () => {
 
     await waitFor(() => expect(screen.getByText('HTTP webhook')).toBeInTheDocument());
     expect(screen.queryByText('Message received in Slack')).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Variables' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Nodes' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Variables' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Nodes' })).not.toBeInTheDocument();
   });
 
   it('keeps Expand all while the selected-node filter is on, expanding its containers', async () => {
@@ -823,7 +826,7 @@ describe('NodeVariablesPanel', () => {
       activeFilterId: 'upstream',
     });
 
-    expect(await screen.findByRole('region', { name: 'Variables' })).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: 'Variables' })).toBeInTheDocument();
     expect(screen.getByText('Manual trigger')).toBeInTheDocument();
     expect(screen.queryByText('HTTP webhook')).not.toBeInTheDocument();
     expect(predicate).toHaveBeenCalledWith(
@@ -844,13 +847,13 @@ describe('NodeVariablesPanel', () => {
         onActiveFilterChange={onActiveFilterChange}
       />
     );
-    expect(screen.getByRole('region', { name: 'Variables' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Variables' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Filter' }));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Selected node' }));
     expect(onActiveFilterChange).toHaveBeenCalledWith('selected-node');
     // Controlled: nothing narrows until the host passes the new id.
-    expect(screen.getByRole('region', { name: 'Variables' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Variables' })).toBeInTheDocument();
 
     rerender(
       <NodeVariablesPanel
@@ -862,7 +865,7 @@ describe('NodeVariablesPanel', () => {
         onActiveFilterChange={onActiveFilterChange}
       />
     );
-    expect(screen.queryByRole('region', { name: 'Variables' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Variables' })).not.toBeInTheDocument();
   });
 
   it("shows the filter's empty message when it leaves nothing", () => {
@@ -1196,10 +1199,10 @@ describe('NodeVariablesPanel', () => {
   it('places Assets between Variables and Nodes, collapsed by default', () => {
     renderPanel({ assets: ASSETS });
 
-    const names = screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'));
+    const names = screen.getAllByRole('group').map(accessibleNameOf);
     expect(names).toEqual(['Inputs', 'Outputs', 'Variables', 'Assets', 'Nodes']);
     expect(sectionToggle('Assets')).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('img', { name: 'Assets: 2' })).toBeInTheDocument();
+    expect(sectionToggle('Assets')).toHaveAccessibleDescription('Assets: 2');
     expect(screen.queryByText('invoiceApiKey')).not.toBeInTheDocument();
   });
 
@@ -1537,7 +1540,7 @@ describe('NodeVariablesPanel', () => {
     renderPanel({ strings: { sectionVariables: undefined, variablesCount: undefined } });
 
     expect(section('Variables')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Variables: 3' })).toBeInTheDocument();
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('Variables: 3');
   });
 
   it("takes overrides for the panel's copy and its trees'", () => {
@@ -1547,7 +1550,7 @@ describe('NodeVariablesPanel', () => {
     });
 
     expect(section('Globals')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: '3 globals' })).toBeInTheDocument();
+    expect(sectionToggle('Globals')).toHaveAccessibleDescription('3 globals');
     expect(screen.getByRole('button', { name: 'Open everything' })).toBeInTheDocument();
   });
 
@@ -1557,11 +1560,12 @@ describe('NodeVariablesPanel', () => {
 
     await openSearch(user, 'channel');
     // A nested match counts the node output it sits in.
-    expect(screen.getByRole('img', { name: '1 of 2' })).toHaveTextContent('(1/2)');
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('1 of 2');
+    expect(within(section('Inputs')).getByText('(1/2)')).toBeInTheDocument();
 
     await user.clear(screen.getByRole('textbox', { name: 'Search variables' }));
     await user.type(screen.getByRole('textbox', { name: 'Search variables' }), 'flow');
-    expect(screen.getByRole('img', { name: '3 of 3' })).toBeInTheDocument();
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('3 of 3');
 
     await user.keyboard('{Escape}');
     rerender(
@@ -1576,7 +1580,7 @@ describe('NodeVariablesPanel', () => {
       />
     );
     // A node row the filter keeps counts every output the host gives it.
-    expect(screen.getByRole('img', { name: '3 of 5' })).toBeInTheDocument();
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('3 of 5');
   });
 
   it('names the type badge of a node row Node, with no tooltip override needed', () => {
@@ -1652,5 +1656,232 @@ describe('NodeVariablesPanel', () => {
       />
     );
     expect(screen.queryByText('required')).toBeNull();
+  });
+});
+
+describe('NodeVariablesPanel keyboard', () => {
+  const rowOf = (reference: string) =>
+    screen.getAllByRole('row').find((element) => element.dataset.reference === reference)!;
+
+  /** Variables the host keeps in state, applying the panel's deletes and renames. */
+  function Host(props: Partial<NodeVariablesPanelProps>) {
+    const [value, setValue] = useState<JsonObject>(VARIABLES.value);
+    return (
+      <NodeVariablesPanel
+        variables={{ value }}
+        nodes={NODES}
+        expandedSections={['variables', 'nodes']}
+        onDeleteVariable={({ node }) => setValue(({ [node.key]: _removed, ...rest }) => rest)}
+        onEditVariable={({ node }, next) =>
+          setValue(({ [node.key]: kept, ...rest }) => ({ ...rest, [next.id]: kept ?? null }))
+        }
+        {...props}
+      />
+    );
+  }
+
+  it('is one Tab stop across the sections, a header and its + forming one row', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <NodeVariablesPanel inputs={INPUTS} variables={VARIABLES} nodes={NODES} onAdd={() => {}} />
+        <button type="button">After</button>
+      </>
+    );
+    act(() => screen.getByRole('button', { name: 'Expand all' }).focus());
+
+    await user.tab();
+    expect(sectionToggle('Inputs')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(sectionToggle('Inputs')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(sectionToggle('Variables')).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Add variables' })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+    for (const toggle of [sectionToggle('Inputs'), sectionToggle('Nodes')]) {
+      expect(toggle).toHaveAttribute('tabindex', '-1');
+    }
+    for (const row of screen.getAllByRole('row')) expect(row).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('moves between headers and rows with Up and Down, across sections', async () => {
+    const user = userEvent.setup();
+    renderPanel({ expandedSections: ['variables', 'nodes'] });
+    act(() => sectionToggle('Inputs').focus());
+
+    await user.keyboard('{ArrowDown}');
+    expect(sectionToggle('Outputs')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(sectionToggle('Variables')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(rowOf('$vars.flowTest')).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(rowOf('$vars.flowArray')).toHaveFocus();
+    await user.keyboard('{ArrowDown}');
+    expect(sectionToggle('Assets')).toHaveFocus();
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(rowOf('$vars.autonomousAgent1')).toHaveFocus();
+    // The last row of the last section is the end of the list.
+    await user.keyboard('{ArrowDown}');
+    expect(rowOf('$vars.autonomousAgent1')).toHaveFocus();
+
+    await user.keyboard('{ArrowUp}');
+    expect(sectionToggle('Nodes')).toHaveFocus();
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    expect(rowOf('$vars.flowArray')).toHaveFocus();
+    await user.keyboard('{Home}{ArrowUp}');
+    expect(sectionToggle('Variables')).toHaveFocus();
+  });
+
+  it('jumps with Home and End among headers, and Ctrl+Home and Ctrl+End across the list', async () => {
+    const user = userEvent.setup();
+    renderPanel({ expandedSections: ['variables', 'nodes'] });
+    act(() => sectionToggle('Variables').focus());
+
+    await user.keyboard('{End}');
+    expect(sectionToggle('Nodes')).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(sectionToggle('Inputs')).toHaveFocus();
+
+    await user.keyboard('{Control>}{End}{/Control}');
+    expect(rowOf('$vars.autonomousAgent1')).toHaveFocus();
+    await user.keyboard('{Control>}{Home}{/Control}');
+    expect(sectionToggle('Inputs')).toHaveFocus();
+  });
+
+  it('opens and closes a section with Right and Left, and reaches its +', async () => {
+    const user = userEvent.setup();
+    renderPanel({ onAdd: () => {} });
+    act(() => sectionToggle('Variables').focus());
+
+    await user.keyboard('{ArrowRight}');
+    expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'true');
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Add variables' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(sectionToggle('Variables')).toHaveFocus();
+
+    await user.keyboard('{ArrowDown}{ArrowLeft}');
+    // Left on a top-level row climbs to its header.
+    expect(sectionToggle('Variables')).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('names each tree by its header', () => {
+    renderPanel({ expandedSections: ['variables'] });
+
+    expect(screen.getByRole('treegrid', { name: 'Variables' })).toBeInTheDocument();
+  });
+
+  it('keeps the Tab stop on the row last focused when Tab comes back', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Before</button>
+        <Host />
+      </>
+    );
+    act(() => sectionToggle('Variables').focus());
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+    expect(rowOf('$vars.flowConfig')).toHaveFocus();
+
+    act(() => screen.getByRole('button', { name: 'Before' }).focus());
+    expect(sectionToggle('Variables')).toHaveAttribute('tabindex', '-1');
+    expect(rowOf('$vars.flowConfig')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('moves focus to the next row after a delete, and to the header once the section empties', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete flowConfig' }));
+    expect(rowOf('$vars.flowArray')).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Delete flowArray' }));
+    expect(rowOf('$vars.flowTest')).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Delete flowTest' }));
+    expect(sectionToggle('Variables')).toHaveFocus();
+  });
+
+  it('follows a renamed variable to its new row', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit flowTest' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit variable' });
+    await user.click(within(dialog).getByRole('button', { name: 'Edit ID' }));
+    const id = within(dialog).getByRole('textbox', { name: 'ID' });
+    await user.clear(id);
+    await user.type(id, 'invoiceStatus');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(rowOf('$vars.invoiceStatus')).toHaveFocus());
+  });
+
+  it('moves the Tab stop to the header of a section that Collapse all closes', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(screen.getByRole('button', { name: 'Expand all' }));
+    act(() => rowOf('$vars.flowTest').focus());
+
+    await user.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(screen.getByRole('button', { name: 'Expand all' })).toHaveFocus();
+    expect(sectionToggle('Variables')).toHaveAttribute('tabindex', '0');
+  });
+
+  it('focuses a revealed row only when focus is already in the sections', () => {
+    const ref = createRef<NodeVariablesPanelHandle>();
+    render(
+      <>
+        <button type="button">Outside</button>
+        <NodeVariablesPanel ref={ref} variables={VARIABLES} nodes={NODES} />
+      </>
+    );
+
+    act(() => sectionToggle('Nodes').focus());
+    act(() => {
+      ref.current?.revealPath('$vars.flowConfig');
+    });
+    expect(rowOf('$vars.flowConfig')).toHaveFocus();
+
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    act(() => outside.focus());
+    act(() => {
+      ref.current?.revealPath('$vars.flowTest');
+    });
+    expect(outside).toHaveFocus();
+    expect(rowOf('$vars.flowTest')).toHaveAttribute('tabindex', '0');
+
+    act(() => {
+      ref.current?.revealPath('$vars.flowArray', { focus: true });
+    });
+    expect(rowOf('$vars.flowArray')).toHaveFocus();
+  });
+
+  it('returns focus to the search button on Escape, and enters the list on ArrowDown', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await openSearch(user, 'flow');
+    await user.keyboard('{ArrowDown}');
+    expect(sectionToggle('Variables')).toHaveFocus();
+
+    await user.click(screen.getByRole('textbox', { name: 'Search variables' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Search fields and values' })).toHaveFocus();
+  });
+
+  it('announces how many entries a search leaves once typing settles', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await openSearch(user, 'flow');
+    expect(await screen.findByText('Results: 3')).toHaveAttribute('role', 'status');
   });
 });
