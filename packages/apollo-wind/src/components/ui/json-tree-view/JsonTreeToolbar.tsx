@@ -120,7 +120,7 @@ function JsonTreeToolbarContent({
             <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
               <Search
                 size={12}
-                className="pointer-events-none absolute left-2 text-foreground-subtle"
+                className="pointer-events-none absolute left-2 text-foreground-muted"
               />
               <Input
                 autoFocus
@@ -150,13 +150,13 @@ function JsonTreeToolbarContent({
                 // button: the `xs` variant's `px-2` outranks a `pl-*` class
                 // under Tailwind v4's utility ordering, so a class would lose.
                 style={{ paddingLeft: '1.75rem', paddingRight: '1.5rem' }}
-                className="h-5 w-full text-foreground placeholder:text-foreground-subtle focus-visible:ring-0"
+                className="h-5 w-full text-foreground placeholder:text-foreground-muted focus-visible:ring-0"
               />
               <button
                 type="button"
                 onClick={closeSearch}
                 aria-label={strings.clearSearch}
-                className="absolute right-1.5 grid size-4 place-items-center text-foreground-subtle transition hover:text-foreground"
+                className="absolute right-1.5 grid size-4 place-items-center text-foreground-muted transition hover:text-foreground"
               >
                 <X size={12} />
               </button>
@@ -174,7 +174,7 @@ function JsonTreeToolbarContent({
                   icon
                   onClick={() => setSearchOpen(true)}
                   aria-label={searchActionLabel}
-                  className="rounded text-foreground-subtle hover:bg-surface-overlay hover:text-foreground"
+                  className="rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
                 >
                   <Search size={12} />
                 </Button>
@@ -198,7 +198,7 @@ function JsonTreeToolbarContent({
                     size="4xs"
                     icon
                     aria-label={filterLabel}
-                    className="relative rounded text-foreground-subtle hover:bg-surface-overlay hover:text-foreground"
+                    className="relative rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
                   >
                     <Filter size={12} />
                     {activeFilter && (
@@ -248,7 +248,7 @@ function JsonTreeToolbarContent({
                 icon
                 onClick={onToggleAll}
                 aria-label={toggleAllLabel}
-                className="rounded text-foreground-subtle hover:bg-surface-overlay hover:text-foreground"
+                className="rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
               >
                 {allCollapsed ? <ChevronsUpDown size={12} /> : <ChevronsDownUp size={12} />}
               </Button>
