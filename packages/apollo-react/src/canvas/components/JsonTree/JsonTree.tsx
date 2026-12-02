@@ -2,6 +2,7 @@ import {
   type JsonContainerEditorProps,
   type JsonLeafValueEditorProps,
   type JsonMultilineLeafEditorProps,
+  type JsonTreeToolbarHandle,
   type JsonTreeToolbarProps,
   type JsonTreeViewHandle,
   type JsonTreeViewProps,
@@ -223,13 +224,15 @@ export const JsonTreeView = forwardRef<JsonTreeViewHandle, JsonTreeViewProps>(
   }
 );
 
-export function JsonTreeToolbar(props: JsonTreeToolbarProps) {
-  return (
-    <CanvasStrings>
-      <WindJsonTreeToolbar {...props} />
-    </CanvasStrings>
-  );
-}
+export const JsonTreeToolbar = forwardRef<JsonTreeToolbarHandle, JsonTreeToolbarProps>(
+  function JsonTreeToolbar(props, ref) {
+    return (
+      <CanvasStrings>
+        <WindJsonTreeToolbar {...props} ref={ref} />
+      </CanvasStrings>
+    );
+  }
+);
 
 export function JsonContainerEditor(props: JsonContainerEditorProps) {
   return (

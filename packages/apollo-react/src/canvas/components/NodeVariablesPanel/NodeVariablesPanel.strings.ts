@@ -101,6 +101,18 @@ export function useNodeVariablesPanelStrings(
           values: { count },
         }),
       nodeType: _({ id: 'canvas.node_variables_panel.node_type', message: 'Node' }),
+      emptyInputs: _({ id: 'canvas.node_variables_panel.empty_inputs', message: 'No inputs yet.' }),
+      emptyOutputs: _({
+        id: 'canvas.node_variables_panel.empty_outputs',
+        message: 'No outputs yet.',
+      }),
+      emptyVariables: _({
+        id: 'canvas.node_variables_panel.empty_variables',
+        message: 'No variables yet.',
+      }),
+      emptyAssets: _({ id: 'canvas.node_variables_panel.empty_assets', message: 'No assets yet.' }),
+      emptyNodes: _({ id: 'canvas.node_variables_panel.empty_nodes', message: 'No nodes yet.' }),
+      loading: _({ id: 'canvas.node_variables_panel.loading', message: 'Loading' }),
       searchPlaceholder: _({
         id: 'canvas.node_variables_panel.search_placeholder',
         message: 'Search variables',

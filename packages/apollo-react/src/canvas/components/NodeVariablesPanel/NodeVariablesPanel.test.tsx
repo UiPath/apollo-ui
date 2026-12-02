@@ -1,6 +1,6 @@
 import { axe } from 'jest-axe';
 import { createRef, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, userEvent, waitFor, within } from '../../utils/testing';
 import type { JsonObject } from '../JsonTree';
 import { NodeVariablesPanel } from './NodeVariablesPanel';
@@ -92,7 +92,19 @@ const ASSETS = {
   },
 };
 
+/** The rows a reveal highlighted, in order. happy-dom has no `animate`, so it's stubbed. */
+const highlighted = () => animate.mock.contexts as HTMLElement[];
+const animate = vi.fn();
+
 describe('NodeVariablesPanel', () => {
+  beforeEach(() => {
+    animate.mockClear();
+    Object.assign(HTMLElement.prototype, { animate });
+    return () => {
+      delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    };
+  });
+
   it('renders every section, with only Nodes open by default', () => {
     renderPanel();
 
@@ -877,16 +889,18 @@ describe('NodeVariablesPanel', () => {
     expect(screen.getByText('Nothing upstream.')).toBeInTheDocument();
   });
 
-  it('expands objects but leaves empty sections and arrays alone with expand all', async () => {
+  it('expands every section and object, but not arrays, with expand all', async () => {
     const user = userEvent.setup();
     renderPanel();
 
     await user.click(screen.getByRole('button', { name: 'Expand all' }));
 
-    for (const name of ['Inputs', 'Variables', 'Nodes']) {
+    for (const name of ['Inputs', 'Outputs', 'Variables', 'Assets', 'Nodes']) {
       expect(sectionToggle(name)).toHaveAttribute('aria-expanded', 'true');
     }
-    expect(sectionToggle('Outputs')).toHaveAttribute('aria-expanded', 'false');
+    // An empty section says so.
+    expect(within(section('Outputs')).getByText('No outputs yet.')).toBeInTheDocument();
+    expect(within(section('Assets')).getByText('No assets yet.')).toBeInTheDocument();
     expect(screen.getByText('channel_name')).toBeInTheDocument();
     expect(screen.getByText('region')).toBeInTheDocument();
     expect(screen.queryByText('"INV-2041"')).not.toBeInTheDocument();
@@ -1491,7 +1505,7 @@ describe('NodeVariablesPanel', () => {
     const row = screen
       .getAllByRole('row')
       .find((element) => element.dataset.reference === reference);
-    expect(row).toHaveAttribute('data-revealed');
+    expect(highlighted()).toEqual([row]);
     expect(ref.current?.revealPath('$vars.missing')).toBe(false);
   });
 
@@ -1565,7 +1579,9 @@ describe('NodeVariablesPanel', () => {
 
     await user.clear(screen.getByRole('textbox', { name: 'Search variables' }));
     await user.type(screen.getByRole('textbox', { name: 'Search variables' }), 'flow');
-    expect(sectionToggle('Variables')).toHaveAccessibleDescription('3 of 3');
+    // Every entry still shows, so the count stays whole.
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('Variables: 3');
+    expect(within(section('Variables')).getByText('(3)')).toBeInTheDocument();
 
     await user.keyboard('{Escape}');
     rerender(
@@ -1581,6 +1597,37 @@ describe('NodeVariablesPanel', () => {
     );
     // A node row the filter keeps counts every output the host gives it.
     expect(sectionToggle('Inputs')).toHaveAccessibleDescription('3 of 5');
+  });
+
+  it('counts every output of a node row the filter keeps for its children', () => {
+    renderPanel({
+      inputs: [{ ...INPUTS[1]!, outputCount: 12 }],
+      filters: [
+        {
+          id: 'with-outputs',
+          label: 'With outputs',
+          predicate: ({ node }) => node.segments.length === 1 && !!node.children?.length,
+        },
+      ],
+      activeFilterId: 'with-outputs',
+    });
+
+    // The node row matches itself, so its host count stands, and nothing is narrowed away.
+    expect(sectionToggle('Inputs')).toHaveAccessibleDescription('Inputs: 12');
+  });
+
+  it('goes back to whole counts when a search clears under a filter that keeps every row', async () => {
+    const user = userEvent.setup();
+    renderPanel({
+      filters: [{ id: 'all', label: 'All rows', predicate: () => true }],
+      activeFilterId: 'all',
+    });
+
+    await openSearch(user, 'flowTest');
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('1 of 3');
+    await user.keyboard('{Escape}');
+    expect(sectionToggle('Variables')).toHaveAccessibleDescription('Variables: 3');
+    expect(within(section('Variables')).getByText('(3)')).toBeInTheDocument();
   });
 
   it('names the type badge of a node row Node, with no tooltip override needed', () => {
@@ -1607,54 +1654,52 @@ describe('NodeVariablesPanel', () => {
     const row = screen
       .getAllByRole('row')
       .find((element) => element.dataset.reference === '$vars.added');
-    expect(row).toHaveAttribute('data-revealed');
+    expect(highlighted()).toEqual([row]);
   });
 
   it('stops waiting for a row once the timeout passes or a new reveal replaces it', () => {
     const ref = createRef<NodeVariablesPanelHandle>();
     const now = vi.spyOn(Date, 'now').mockReturnValue(0);
-    const { rerender } = render(<NodeVariablesPanel ref={ref} variables={VARIABLES} />);
-    const withVariable = (key: string) => ({ value: { ...VARIABLES.value, [key]: 'new' } });
+    try {
+      const { rerender } = render(<NodeVariablesPanel ref={ref} variables={VARIABLES} />);
+      const withVariable = (key: string) => ({ value: { ...VARIABLES.value, [key]: 'new' } });
 
-    act(() => {
-      ref.current?.revealPath('$vars.late', { timeoutMs: 1000 });
-    });
-    now.mockReturnValue(1001);
-    rerender(<NodeVariablesPanel ref={ref} variables={withVariable('late')} />);
-    expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'false');
+      act(() => {
+        ref.current?.revealPath('$vars.late', { timeoutMs: 1000 });
+      });
+      now.mockReturnValue(1001);
+      rerender(<NodeVariablesPanel ref={ref} variables={withVariable('late')} />);
+      expect(sectionToggle('Variables')).toHaveAttribute('aria-expanded', 'false');
 
-    act(() => {
-      ref.current?.revealPath('$vars.first');
-      ref.current?.revealPath('$vars.flowTest', { timeoutMs: 0 });
-    });
-    rerender(<NodeVariablesPanel ref={ref} variables={withVariable('first')} />);
-    const first = screen
-      .getAllByRole('row')
-      .find((element) => element.dataset.reference === '$vars.first');
-    expect(first).not.toHaveAttribute('data-revealed');
-    now.mockRestore();
+      act(() => {
+        ref.current?.revealPath('$vars.first');
+        ref.current?.revealPath('$vars.flowTest', { timeoutMs: 0 });
+      });
+      rerender(<NodeVariablesPanel ref={ref} variables={withVariable('first')} />);
+      const first = screen
+        .getAllByRole('row')
+        .find((element) => element.dataset.reference === '$vars.first');
+      expect(highlighted()).not.toContain(first);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('marks required fields unless showRequired is off', () => {
-    const variables = {
-      schema: {
-        type: 'object' as const,
-        required: ['flowTest'],
-        properties: { flowTest: { type: 'string' as const } },
+    const props: NodeVariablesPanelProps = {
+      variables: {
+        schema: {
+          type: 'object',
+          required: ['flowTest'],
+          properties: { flowTest: { type: 'string' } },
+        },
       },
+      expandedSections: ['variables'],
     };
-    const { rerender } = render(
-      <NodeVariablesPanel variables={variables} expandedSections={['variables']} />
-    );
+    const { rerender } = render(<NodeVariablesPanel {...props} />);
     expect(screen.getByText('required')).toBeInTheDocument();
 
-    rerender(
-      <NodeVariablesPanel
-        variables={variables}
-        expandedSections={['variables']}
-        showRequired={false}
-      />
-    );
+    rerender(<NodeVariablesPanel {...props} showRequired={false} />);
     expect(screen.queryByText('required')).toBeNull();
   });
 });
@@ -1882,6 +1927,152 @@ describe('NodeVariablesPanel keyboard', () => {
     renderPanel();
 
     await openSearch(user, 'flow');
-    expect(await screen.findByText('Results: 3')).toHaveAttribute('role', 'status');
+    expect((await screen.findByText('Results: 3')).closest('[role="status"]')).not.toBeNull();
+  });
+
+  it('shows placeholder rows and marks a section busy while it loads', () => {
+    const props: NodeVariablesPanelProps = { nodes: [], expandedSections: ['variables', 'nodes'] };
+    const { rerender } = render(
+      <NodeVariablesPanel {...props} variables={{}} loading={{ variables: true }} />
+    );
+
+    expect(section('Variables')).toHaveAttribute('aria-busy', 'true');
+    expect(within(section('Variables')).getByText('Loading')).toBeInTheDocument();
+    expect(within(section('Variables')).queryByText('No variables yet.')).toBeNull();
+    expect(section('Nodes')).not.toHaveAttribute('aria-busy');
+    expect(within(section('Nodes')).getByText('No nodes yet.')).toBeInTheDocument();
+
+    // Rows that arrive replace the placeholders, even before loading clears.
+    rerender(<NodeVariablesPanel {...props} variables={VARIABLES} loading />);
+    expect(within(section('Variables')).queryByText('Loading')).toBeNull();
+    expect(screen.getByText('flowTest')).toBeInTheDocument();
+    expect(within(section('Nodes')).getByText('Loading')).toBeInTheDocument();
+  });
+
+  it('passes showFilterLabel to the toolbar', () => {
+    renderPanel({ filters: [nodeFilter('httpWebhook1')], showFilterLabel: false });
+
+    expect(screen.getByText('Filter')).toHaveClass('hidden');
+  });
+
+  it('keeps a renamed variable in its own section when Outputs has the same name', async () => {
+    const user = userEvent.setup();
+    render(<Host outputs={{ value: { invoiceStatus: 'sent' } }} />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit flowTest' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Edit variable' });
+    await user.click(within(dialog).getByRole('button', { name: 'Edit ID' }));
+    const id = within(dialog).getByRole('textbox', { name: 'ID' });
+    await user.clear(id);
+    await user.type(id, 'invoiceStatus');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    const renamed = () =>
+      within(section('Variables'))
+        .getAllByRole('row')
+        .find((element) => element.dataset.reference === '$vars.invoiceStatus');
+    await waitFor(() => expect(renamed()).toHaveFocus());
+  });
+
+  it('announces a new search even when it leaves the same count', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await openSearch(user, 'flowTest');
+    const first = await screen.findByText('Results: 1');
+    await waitFor(() => expect(first).not.toBeInTheDocument(), { timeout: 2000 });
+
+    // One edit, so the count never changes on the way (a paste, say).
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search variables' }), {
+      target: { value: 'flowArray' },
+    });
+    expect(await screen.findByText('Results: 1')).toBeInTheDocument();
+  });
+
+  it('leaves Ctrl+Home and Ctrl+End to an open row menu', async () => {
+    const user = userEvent.setup();
+    const extra = (id: string) => ({ id, icon: <span />, label: id, onSelect: () => {} });
+    renderPanel({
+      expandedSections: ['variables', 'nodes'],
+      // More actions than fit inline, so they collapse into the row's menu.
+      nodeActions: ({ node }, { defaultActions }) =>
+        node.key === 'flowTest'
+          ? [...defaultActions, extra('one'), extra('two'), extra('three'), extra('four')]
+          : undefined,
+    });
+
+    await user.click(within(rowOf('$vars.flowTest')).getByRole('button', { name: 'More actions' }));
+    const menu = await screen.findByRole('menu');
+    const item = within(menu).getAllByRole('menuitem')[0]!;
+    // The list leaves the key alone: not handled (a false return means prevented), focus stays.
+    expect(fireEvent.keyDown(item, { key: 'End', ctrlKey: true })).toBe(true);
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it("moves focus to the header when a row menu deletes the section's last variable", async () => {
+    const user = userEvent.setup();
+    const extra = (id: string) => ({ id, icon: <span />, label: id, onSelect: () => {} });
+    render(
+      <Host
+        // More actions than fit inline, so Delete sits in each row's menu.
+        nodeActions={(_row, { defaultActions }) => [
+          ...defaultActions,
+          extra('one'),
+          extra('two'),
+          extra('three'),
+        ]}
+      />
+    );
+
+    for (const name of ['flowTest', 'flowConfig', 'flowArray']) {
+      await user.click(
+        within(rowOf(`$vars.${name}`)).getByRole('button', { name: 'More actions' })
+      );
+      await user.click(await screen.findByRole('menuitem', { name: `Delete ${name}` }));
+    }
+    await waitFor(() => expect(sectionToggle('Variables')).toHaveFocus());
+  });
+
+  it('moves focus to the search when deleting its last match leaves no section', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+
+    await openSearch(user, 'flowConfig');
+    await user.click(screen.getByRole('button', { name: 'Delete flowConfig' }));
+    expect(screen.getByRole('textbox', { name: 'Search variables' })).toHaveFocus();
+  });
+
+  it('leaves focus where the user put it when the last match goes after focus left', async () => {
+    const user = userEvent.setup();
+    function Removable() {
+      const [value, setValue] = useState<JsonObject>(VARIABLES.value);
+      return (
+        <>
+          <button type="button" onClick={() => setValue(({ flowConfig: _r, ...rest }) => rest)}>
+            Remove flowConfig
+          </button>
+          <NodeVariablesPanel variables={{ value }} nodes={NODES} />
+        </>
+      );
+    }
+    render(<Removable />);
+    await openSearch(user, 'flowConfig');
+    const search = screen.getByRole('textbox', { name: 'Search variables' });
+    const remove = screen.getByRole('button', { name: 'Remove flowConfig' });
+
+    // Focus moved to another control, which then removes the match.
+    act(() => rowOf('$vars.flowConfig').focus());
+    await user.click(remove);
+    expect(remove).toHaveFocus();
+
+    // Focus dropped to the page (a click on nothing focusable), then nothing matches.
+    await user.clear(search);
+    await user.type(search, 'flowArray');
+    act(() => rowOf('$vars.flowArray').focus());
+    act(() => rowOf('$vars.flowArray').blur());
+    fireEvent.change(search, { target: { value: 'no such variable' } });
+    expect(screen.queryByRole('row')).toBeNull();
+    expect(search).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
   });
 });

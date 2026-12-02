@@ -4,6 +4,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   cn,
+  LiveRegion,
+  type LiveRegionHandle,
+  Skeleton,
 } from '@uipath/apollo-wind';
 import {
   ArrowDown,
@@ -18,15 +21,11 @@ import {
 } from 'lucide-react';
 import {
   type ComponentType,
-  type FocusEvent,
   type ForwardedRef,
   forwardRef,
-  type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useImperativeHandle,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -39,22 +38,21 @@ import {
   collectContainerPaths,
   type FlattenOptions,
   flattenJsonTree,
-  hasVisibleRows,
   isArrayItemTemplateRoot,
   isPathCollapsed,
   type JsonObject,
   type JsonSchema,
   type JsonTreeFilterOption,
-  type JsonTreeNavigateEdge,
   type JsonTreeNode,
   type JsonTreeRowWrapper,
   JsonTreeToolbar,
+  type JsonTreeToolbarHandle,
   JsonTreeView,
-  type JsonTreeViewHandle,
   type JsonValue,
   type NodeAction,
   type NodeActionsResolver,
   type NodeDecoration,
+  nodeMatchesItself,
   type PathForCopy,
   type PathSegment,
   schemaDisplayType,
@@ -74,6 +72,7 @@ import {
   type NodeVariablesSource,
   type NodeVariableType,
 } from './NodeVariablesPanel.types';
+import { useSectionsKeyboard } from './useSectionsKeyboard';
 
 const SECTIONS: readonly NodeVariablesSection[] = [
   'inputs',
@@ -101,28 +100,25 @@ const SECTION_ICONS: Record<
 };
 
 const COUNT_CLASS = 'ml-auto shrink-0 font-mono text-[10px] text-foreground-muted';
+const SECTION_EMPTY_CLASS = 'px-3 py-2.5 text-xs text-foreground-muted';
+/** Placeholder rows while a section loads, at the rows' indents. */
+const LOADING_ROW_WIDTHS = ['w-2/5', 'w-3/5', 'w-1/2'];
 const EMPTY_MESSAGE_CLASS = 'px-3 py-6 text-center text-xs text-foreground-muted';
 
 /** Open on first render when the host doesn't control `expandedSections`. */
 const DEFAULT_EXPANDED_SECTIONS: NodeVariablesSection[] = ['nodes'];
 
-/** How long a revealed row stays highlighted. */
-const REVEAL_HIGHLIGHT_MS = 1500;
 /** How long `revealPath` waits for a row that isn't there yet. */
 const REVEAL_WAIT_MS = 5000;
-
-type PerSection<T> = Record<NodeVariablesSection, T>;
-
-/** The one element of the sections list in the Tab order: a section header, or a row of its tree. */
-interface TabStop {
-  kind: 'header' | 'tree';
-  section: NodeVariablesSection;
-}
-
 /** How long typing must pause before the search result count is announced. */
 const ANNOUNCE_DELAY_MS = 500;
 
-const TEXT_ENTRY_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+type PerSection<T> = Record<NodeVariablesSection, T>;
+
+/** `revealPath`'s options, plus the section to look in, for the panel's own reveals. */
+interface InternalRevealOptions extends NodeVariablesRevealOptions {
+  section?: NodeVariablesSection;
+}
 
 /** One value per section, built by `fn`. */
 const mapSections = <T,>(fn: (section: NodeVariablesSection) => T): PerSection<T> =>
@@ -205,37 +201,36 @@ function collapsedAtDepth(nodes: JsonTreeNode[], depth: number): Record<string, 
 }
 
 /**
- * The entries a search or filter leaves in a section: top-level entries, or in
- * Inputs each node's outputs (all of them when the node row matches itself).
+ * What a search or filter leaves of a section: whether it shows any row, and its entries, which
+ * are top-level entries, or in Inputs each node's outputs (all of them when the node row matches
+ * itself).
  */
-function countMatches(
+function narrowSection(
   section: NodeVariablesSection,
   tree: JsonTreeNode[],
   options: Omit<FlattenOptions, 'collapsed'>,
   sources: Map<string, NodeVariablesSource>
-): number {
+): { shows: boolean; count: number } {
   const nested = section === 'inputs';
   const rows = flattenJsonTree(tree, {
     ...options,
     collapsed: collapsedAtDepth(tree, nested ? 1 : 0),
   });
-  if (!nested) return rows.filter(({ node }) => !isArrayItemTemplateRoot(node)).length;
+  const shows = rows.length > 0;
+  if (!nested) return { shows, count: countEntries(rows.map(({ node }) => node)) };
   // Rows come in tree order: each node row, then those of its outputs that show.
-  const shownOutputs = new Map<JsonTreeNode, JsonTreeNode[]>();
-  let current: JsonTreeNode[] = [];
-  for (const { node, depth } of rows) {
-    if (depth === 0) shownOutputs.set(node, (current = []));
-    else current.push(node);
-  }
   let count = 0;
-  for (const [root, outputs] of shownOutputs) {
-    // A node row that matches by itself shows every output, including any the host counts.
-    const matchesItself = hasVisibleRows([{ ...root, children: undefined }], options);
-    count += matchesItself
-      ? outputCountOf(sources.get(String(root.segments[0])), root)
-      : countEntries(outputs);
+  let countingOutputs = false;
+  for (const { node, depth } of rows) {
+    if (depth === 0) {
+      // A node row that matches by itself shows every output, including any the host counts.
+      countingOutputs = !nodeMatchesItself(node, options);
+      if (!countingOutputs) count += outputCountOf(sources.get(String(node.segments[0])), node);
+    } else if (countingOutputs && !isArrayItemTemplateRoot(node)) {
+      count += 1;
+    }
   }
-  return count;
+  return { shows, count };
 }
 
 /** Above this many nodes a section windows its rows against the panel scroller. */
@@ -569,6 +564,8 @@ function NodeVariablesPanelRender(
     filters,
     activeFilterId: activeFilterIdProp,
     onActiveFilterChange,
+    showFilterLabel,
+    loading,
     onFocusNode,
     onAdd,
     addState,
@@ -748,38 +745,13 @@ function NodeVariablesPanelRender(
     ]
   );
 
-  // Whether each section shows rows while narrowed; a section without is hidden.
-  // Only asks for one match, since the section's own view flattens its rows anyway.
-  const hasMatches = useMemo(
-    () =>
-      mapSections(
-        (section) =>
-          !narrowing ||
-          hasVisibleRows(trees[section], {
-            query: search,
-            filterPredicate: filterPredicates?.[section],
-            displayTexts: decorators[section],
-          })
-      ),
-    [narrowing, trees, search, filterPredicates, decorators]
-  );
-  // Inputs count the triggers' outputs, the fields an author references; Nodes count nodes.
-  const totalCount: PerSection<number> = {
-    inputs: trees.inputs.reduce(
-      (sum, node) => sum + outputCountOf(sourcesById.inputs.get(String(node.segments[0])), node),
-      0
-    ),
-    outputs: countEntries(trees.outputs),
-    variables: countEntries(trees.variables),
-    assets: countEntries(trees.assets),
-    nodes: nodes?.length ?? 0,
-  };
-  // While narrowed, what each section's search or filter leaves of that total.
-  const matchCounts = useMemo(
+  // While narrowed, whether each section shows rows (a section without is hidden) and what it
+  // leaves of its total.
+  const narrowedSections = useMemo(
     () =>
       narrowing
         ? mapSections((section) =>
-            countMatches(
+            narrowSection(
               section,
               trees[section],
               {
@@ -793,7 +765,20 @@ function NodeVariablesPanelRender(
         : undefined,
     [narrowing, trees, search, filterPredicates, decorators, inputsById, nodesById]
   );
-
+  const visibleSections = narrowedSections
+    ? present.filter((section) => narrowedSections[section].shows)
+    : present;
+  // Inputs count the triggers' outputs, the fields an author references; Nodes count nodes.
+  const totalCount: PerSection<number> = {
+    inputs: trees.inputs.reduce(
+      (sum, node) => sum + outputCountOf(sourcesById.inputs.get(String(node.segments[0])), node),
+      0
+    ),
+    outputs: countEntries(trees.outputs),
+    variables: countEntries(trees.variables),
+    assets: countEntries(trees.assets),
+    nodes: nodes?.length ?? 0,
+  };
   // While narrowed, the sections with matches open over the host's expansion,
   // which is left as it was, and a search also opens every matching row. Each
   // new search or filter starts over: only what was closed since then stays closed.
@@ -811,7 +796,7 @@ function NodeVariablesPanelRender(
     });
   };
   const openSections = narrowKey
-    ? present.filter((section) => hasMatches[section] && !overlay.closedSections.includes(section))
+    ? visibleSections.filter((section) => !overlay.closedSections.includes(section))
     : baseSections;
   const setOpenSections = (next: NodeVariablesSection[]) => {
     if (!narrowKey) return setBaseSections(inSectionOrder(next));
@@ -848,22 +833,17 @@ function NodeVariablesPanelRender(
     }));
   };
 
-  // "Expand all" opens every section with content and every object. Empty
-  // sections and arrays (which can be long) stay as they are. A node row counts
-  // as content even with no outputs, since its + adds them.
-  const expandableSections = present.filter((section) => {
-    if (narrowing) return hasMatches[section];
-    return isSourceSection(section) ? trees[section].length > 0 : totalCount[section] > 0;
-  });
+  // "Expand all" opens every shown section, an empty one showing that it is empty (and its +),
+  // and every object. Arrays, which can be long, stay as they are.
   const allExpanded =
-    expandableSections.length > 0 &&
-    expandableSections.every((section) => openSections.includes(section)) &&
+    visibleSections.length > 0 &&
+    visibleSections.every((section) => openSections.includes(section)) &&
     present.every((section) =>
       shapes[section].expandablePaths.every((path) => !isPathCollapsed(collapsedIn(section), path))
     );
   const toggleAll = () => {
     const open = !allExpanded;
-    setOpenSections(open ? expandableSections : []);
+    setOpenSections(open ? visibleSections : []);
     const pathsFor = (section: NodeVariablesSection, collapse: boolean) =>
       Object.fromEntries(shapes[section].expandablePaths.map((path) => [path, collapse]));
     if (search) {
@@ -1000,6 +980,16 @@ function NodeVariablesPanelRender(
       return referenceFor(section)(path, [...parentSegments, id]);
     };
 
+  const sectionEmptyText: PerSection<string> = {
+    inputs: strings.emptyInputs,
+    outputs: strings.emptyOutputs,
+    variables: strings.emptyVariables,
+    assets: strings.emptyAssets,
+    nodes: strings.emptyNodes,
+  };
+  const isLoading = (section: NodeVariablesSection) =>
+    typeof loading === 'boolean' ? loading : !!loading?.[section];
+
   const sectionName: PerSection<string> = {
     inputs: strings.sectionInputs,
     outputs: strings.sectionOutputs,
@@ -1023,157 +1013,31 @@ function NodeVariablesPanelRender(
 
   const { ref: scrollRef, contentRef, edges, onScroll } = useScrollEdges();
 
-  // The section headers and every tree's rows form one list with one Tab stop (APG treegrid),
-  // headers acting as its top-level rows. Arrow keys cross from section to section.
-  const baseId = useId();
-  const headerId = (section: NodeVariablesSection) => `${baseId}-${section}-header`;
-  const countId = (section: NodeVariablesSection) => `${baseId}-${section}-count`;
-  const sectionsRef = useRef<HTMLDivElement>(null);
-  const treeHandles = useRef<Partial<PerSection<JsonTreeViewHandle | null>>>({});
-  const treeRefs = useMemo(
-    () =>
-      mapSections((section) => (handle: JsonTreeViewHandle | null) => {
-        treeHandles.current[section] = handle;
-      }),
-    []
-  );
-  const visibleSections = present.filter((section) => hasMatches[section]);
-  const showsRows = (section: NodeVariablesSection) =>
-    openSections.includes(section) && trees[section].length > 0;
-  const [tabStop, setTabStop] = useState<TabStop | null>(null);
-  // A stop whose rows closed or emptied falls back to its header; a hidden section's, to the first.
-  const resolvedStop = ((): TabStop | null => {
-    if (tabStop && visibleSections.includes(tabStop.section)) {
-      return tabStop.kind === 'tree' && !showsRows(tabStop.section)
-        ? { kind: 'header', section: tabStop.section }
-        : tabStop;
-    }
-    const first = visibleSections[0];
-    return first ? { kind: 'header', section: first } : null;
-  })();
-  const isStop = (kind: TabStop['kind'], section: NodeVariablesSection) =>
-    resolvedStop?.kind === kind && resolvedStop.section === section;
-
-  const focusHeader = (section: NodeVariablesSection | undefined) => {
-    if (section) document.getElementById(headerId(section))?.focus();
-  };
-  /** A section's last row when it shows rows, else its header. */
-  const focusSectionEnd = (section: NodeVariablesSection | undefined) => {
-    if (!section) return;
-    if (showsRows(section)) treeHandles.current[section]?.focusLast();
-    else focusHeader(section);
-  };
-  const neighbor = (section: NodeVariablesSection, step: 1 | -1) =>
-    visibleSections[visibleSections.indexOf(section) + step];
-
-  const navigateOut = (section: NodeVariablesSection) => (edge: JsonTreeNavigateEdge) =>
-    focusHeader(edge === 'after' ? neighbor(section, 1) : section);
-
-  const onHeaderKeyDown =
-    (section: NodeVariablesSection) => (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const onTrigger =
-        event.target instanceof HTMLElement && event.target.id === headerId(section);
-      const open = openSections.includes(section);
-      switch (event.key) {
-        case 'ArrowDown':
-          if (showsRows(section)) treeHandles.current[section]?.focusFirst();
-          else focusHeader(neighbor(section, 1));
-          break;
-        case 'ArrowUp':
-          focusSectionEnd(neighbor(section, -1));
-          break;
-        case 'ArrowRight':
-          if (!onTrigger) return;
-          if (!open) setSectionOpen(section, true);
-          else event.currentTarget.querySelector<HTMLElement>('[data-section-add]')?.focus();
-          break;
-        case 'ArrowLeft':
-          if (!onTrigger) focusHeader(section);
-          else if (open) setSectionOpen(section, false);
-          break;
-        case 'Home':
-          focusHeader(visibleSections[0]);
-          break;
-        case 'End':
-          focusHeader(visibleSections[visibleSections.length - 1]);
-          break;
-        default:
-          return;
-      }
-      event.preventDefault();
-    };
-
-  // Ctrl+Home and Ctrl+End span the whole list, so they're taken before a tree handles them.
-  const onSectionsKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-    if (event.key !== 'Home' && event.key !== 'End') return;
-    if (event.target instanceof HTMLElement && event.target.closest(TEXT_ENTRY_SELECTOR)) return;
-    if (visibleSections.length === 0) return;
-    if (event.key === 'Home') focusHeader(visibleSections[0]);
-    else focusSectionEnd(visibleSections[visibleSections.length - 1]);
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
-  const lastFocusedRef = useRef<HTMLElement | null>(null);
-  const onSectionsFocus = (event: FocusEvent<HTMLDivElement>) => {
-    const { target } = event;
-    const section = target.closest<HTMLElement>('[data-section]')?.dataset.section as
-      | NodeVariablesSection
-      | undefined;
-    if (!section) return;
-    lastFocusedRef.current = target;
-    const kind = target.closest('[role="treegrid"]') ? 'tree' : 'header';
-    if (tabStop?.kind !== kind || tabStop.section !== section) setTabStop({ kind, section });
-  };
-  const onSectionsBlur = (event: FocusEvent<HTMLDivElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) lastFocusedRef.current = null;
-  };
-  // A section that closes or empties under focus (its last variable deleted) unmounts its tree,
-  // dropping focus to the page. A tree that stays recovers its own focus first.
-  useLayoutEffect(() => {
-    const lost = lastFocusedRef.current;
-    if (!lost || lost.isConnected) return;
-    lastFocusedRef.current = null;
-    if (document.activeElement && document.activeElement !== document.body) return;
-    if (resolvedStop?.kind === 'tree') treeHandles.current[resolvedStop.section]?.focusFirst();
-    else focusHeader(resolvedStop?.section);
+  const toolbarRef = useRef<JsonTreeToolbarHandle>(null);
+  const keyboard = useSectionsKeyboard({
+    sections: visibleSections,
+    isOpen: (section) => openSections.includes(section),
+    setOpen: setSectionOpen,
+    showsRows: (section) => openSections.includes(section) && trees[section].length > 0,
+    // The search, where the user narrowed the list away.
+    focusOutside: () => toolbarRef.current?.focusSearch(),
   });
+  const { revealRow } = keyboard;
 
-  // A reveal waits for the render that opens its section and rows, then scrolls
-  // to the row and highlights it. A windowed section may not have mounted it.
-  // A new object per call, so revealing the same row twice runs again.
+  // A reveal waits for the render that opens its section and rows, then hands the row to its
+  // tree to scroll to and highlight. A new object per call, so revealing the same row twice runs again.
   const [pendingReveal, setPendingReveal] = useState<{
     section: NodeVariablesSection;
     path: string;
     focus: boolean;
   } | null>(null);
   useEffect(() => {
-    if (!pendingReveal) return;
-    const sectionElement = contentRef.current?.querySelector<HTMLElement>(
-      `[data-section="${pendingReveal.section}"]`
-    );
-    const row = Array.from(
-      sectionElement?.querySelectorAll<HTMLElement>('[role="row"]') ?? []
-    ).find((element) => element.dataset.path === pendingReveal.path);
-    (row ?? sectionElement)?.scrollIntoView?.({ block: 'nearest' });
-    // The revealed row becomes the list's Tab stop, focused only when asked.
-    setTabStop({ kind: 'tree', section: pendingReveal.section });
-    treeHandles.current[pendingReveal.section]?.focusPath(pendingReveal.path, {
-      focus: pendingReveal.focus,
-    });
-    if (!row) return;
-    row.setAttribute('data-revealed', '');
-    const timer = setTimeout(() => row.removeAttribute('data-revealed'), REVEAL_HIGHLIGHT_MS);
-    return () => {
-      clearTimeout(timer);
-      row.removeAttribute('data-revealed');
-    };
-  }, [pendingReveal, contentRef]);
+    if (pendingReveal) revealRow(pendingReveal.section, pendingReveal.path, pendingReveal.focus);
+  }, [pendingReveal, revealRow]);
 
-  const revealNow = (reference: string, focus: boolean) => {
-    for (const section of present) {
+  /** Reveals the first row with `reference`, in `only` when given, else in display order. */
+  const revealNow = (reference: string, focus: boolean, only?: NodeVariablesSection) => {
+    for (const section of only ? present.filter((item) => item === only) : present) {
       const toReference = referenceFor(section);
       const found = findByReference(
         trees[section],
@@ -1223,36 +1087,39 @@ function NodeVariablesPanelRender(
   };
 
   // A row the host is still adding can land a render or more after the call,
-  // so a reveal that found nothing retries after every render until it expires.
-  const waitingRevealRef = useRef<{ reference: string; expires: number; focus?: boolean } | null>(
-    null
-  );
+  // so a reveal that found nothing retries as the data changes until it expires.
+  const waitingRevealRef = useRef<
+    (InternalRevealOptions & { reference: string; expires: number }) | null
+  >(null);
   // Focus moves to the row only from inside the list, so a reveal never pulls it out of a host dialog.
-  const focusFor = (focus: boolean | undefined) =>
-    focus ?? !!sectionsRef.current?.contains(document.activeElement);
-  const revealPath = (
+  const focusFor = (focus: boolean | undefined) => focus ?? keyboard.hasFocus();
+  const reveal = (
     reference: string,
-    { timeoutMs = REVEAL_WAIT_MS, focus }: NodeVariablesRevealOptions = {}
+    { timeoutMs = REVEAL_WAIT_MS, focus, section }: InternalRevealOptions = {}
   ) => {
     waitingRevealRef.current = null;
-    if (revealNow(reference, focusFor(focus))) return true;
+    if (revealNow(reference, focusFor(focus), section)) return true;
     if (timeoutMs > 0) {
-      waitingRevealRef.current = { reference, expires: Date.now() + timeoutMs, focus };
+      waitingRevealRef.current = { reference, expires: Date.now() + timeoutMs, focus, section };
     }
     return false;
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: retries only when the trees change, with this render's revealNow.
   useEffect(() => {
     const waiting = waitingRevealRef.current;
     if (!waiting) return;
-    if (Date.now() > waiting.expires || revealNow(waiting.reference, focusFor(waiting.focus))) {
+    if (
+      Date.now() > waiting.expires ||
+      revealNow(waiting.reference, focusFor(waiting.focus), waiting.section)
+    ) {
       waitingRevealRef.current = null;
     }
-  });
-  useImperativeHandle(ref, () => ({ revealPath }));
+  }, [trees]);
+  useImperativeHandle(ref, () => ({ revealPath: reveal }));
 
   const renderTree = (section: NodeVariablesSection) => (
     <JsonTreeView
-      ref={treeRefs[section]}
+      {...keyboard.treeProps(section)}
       nodes={trees[section]}
       collapsed={collapsedIn(section)}
       onToggleCollapsed={toggleCollapsed(section)}
@@ -1275,9 +1142,6 @@ function NodeVariablesPanelRender(
       virtualized={shapes[section].virtualize}
       scrollElement={shapes[section].virtualize ? scroller : undefined}
       strings={treeStrings}
-      tabbable={isStop('tree', section)}
-      onNavigateOut={navigateOut(section)}
-      aria-labelledby={headerId(section)}
       className="h-auto py-1"
     />
   );
@@ -1291,9 +1155,7 @@ function NodeVariablesPanelRender(
         variant="ghost"
         size="4xs"
         icon
-        data-section-add=""
-        // In the Tab order with its header, the two forming one row of the list.
-        tabIndex={isStop('header', section) ? 0 : -1}
+        {...keyboard.addProps(section)}
         aria-label={addLabel[section]}
         aria-disabled={disabled || undefined}
         onClick={() => {
@@ -1313,12 +1175,22 @@ function NodeVariablesPanelRender(
     );
   };
 
+  const renderLoading = () => (
+    <div className="flex flex-col gap-2.5 py-2.5 pr-3 pl-7">
+      <span className="sr-only">{strings.loading}</span>
+      {LOADING_ROW_WIDTHS.map((width) => (
+        <Skeleton key={width} aria-hidden="true" className={cn('h-3 bg-surface-hover', width)} />
+      ))}
+    </div>
+  );
+
   const renderSection = (section: NodeVariablesSection) => {
-    if (!hasMatches[section]) return null;
     const open = openSections.includes(section);
     const name = sectionName[section];
     const count = totalCount[section];
-    const shown = matchCounts?.[section];
+    // A fraction only while a search or filter leaves fewer than all of them.
+    const narrowedCount = narrowedSections?.[section].count;
+    const shown = narrowedCount === count ? undefined : narrowedCount;
     const countLabel =
       shown === undefined ? sectionCountLabel(section, count) : strings.matchCount(shown, count);
     const { Icon, className: iconClassName } = SECTION_ICONS[section];
@@ -1333,29 +1205,28 @@ function NodeVariablesPanelRender(
         asChild
       >
         {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this groups a header and its tree. */}
-        <section
+        <div
           role="group"
-          aria-labelledby={headerId(section)}
-          data-section={section}
+          {...keyboard.sectionProps(section)}
+          aria-busy={isLoading(section) || undefined}
           className="mb-2 overflow-hidden rounded-lg border border-border-subtle bg-surface-overlay/40"
         >
           {/* 8px left puts the chevron in line with the row chevrons below; 4px right
               matches the rows, so the header's count and + share their columns. The
-              divider shows only over content: on a collapsed card it would sit on the
+              divider shows only on an open card: on a collapsed one it would sit on the
               card's bottom border and double it. */}
           <div
-            onKeyDown={onHeaderKeyDown(section)}
+            {...keyboard.headerRowProps(section)}
             className={cn(
-              'flex h-9 items-center gap-2 pr-1 pl-2',
-              open && trees[section].length > 0 && 'border-b border-border-subtle'
+              // The toggle's focus ring goes around the whole header, inset like the rows' and
+              // rounded to the card's inner corners. The + keeps its own.
+              'flex h-9 items-center gap-2 pr-1 pl-2 has-[[data-section-toggle]:focus-visible]:ring-2 has-[[data-section-toggle]:focus-visible]:ring-ring has-[[data-section-toggle]:focus-visible]:ring-inset',
+              open ? 'rounded-t-[7px] border-b border-border-subtle' : 'rounded-[7px]'
             )}
           >
             <CollapsibleTrigger
-              id={headerId(section)}
-              tabIndex={isStop('header', section) ? 0 : -1}
-              aria-describedby={countId(section)}
-              // The rows' inset ring, so focus reads the same on a header and a row.
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              {...keyboard.toggleProps(section)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch text-left outline-none"
             >
               <ChevronDown
                 size={10}
@@ -1375,7 +1246,7 @@ function NodeVariablesPanelRender(
               </span>
             </CollapsibleTrigger>
             {/* Read with the header, as its description; the visible count is for sight only. */}
-            <span id={countId(section)} hidden>
+            <span id={keyboard.countId(section)} hidden>
               {countLabel}
             </span>
             <CanvasTooltip content={countLabel} placement="top" delay>
@@ -1390,9 +1261,15 @@ function NodeVariablesPanelRender(
           {/* Always mounted, so the trigger's aria-controls names a real element. */}
           <CollapsibleContent className="bg-surface/30">
             {/* Rows, not real entries: a schema-only array still shows its item shape. */}
-            {trees[section].length > 0 && renderTree(section)}
+            {trees[section].length > 0 ? (
+              renderTree(section)
+            ) : isLoading(section) ? (
+              renderLoading()
+            ) : (
+              <p className={SECTION_EMPTY_CLASS}>{sectionEmptyText[section]}</p>
+            )}
           </CollapsibleContent>
-        </section>
+        </div>
       </Collapsible>
     );
   };
@@ -1405,35 +1282,32 @@ function NodeVariablesPanelRender(
     },
     [scrollRef]
   );
-  const nothingVisible = narrowing && !present.some((section) => hasMatches[section]);
+  const nothingVisible = narrowing && visibleSections.length === 0;
 
-  // Announced once typing settles, so a screen reader isn't read every keystroke's count.
-  const resultCount = matchCounts
-    ? visibleSections.reduce((sum, section) => sum + matchCounts[section], 0)
+  // Announced once typing settles, so a screen reader isn't read every keystroke's count. Keyed
+  // on the search and filter too, so a new search with the same count is still announced.
+  const resultCount = narrowedSections
+    ? visibleSections.reduce((sum, section) => sum + narrowedSections[section].count, 0)
     : undefined;
-  const [announcement, setAnnouncement] = useState('');
+  const announcerRef = useRef<LiveRegionHandle>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: narrowKey restarts the announcement for each new search or filter.
   useEffect(() => {
-    if (resultCount === undefined) {
-      setAnnouncement('');
-      return;
-    }
-    const timer = setTimeout(
-      () => setAnnouncement(strings.searchResults(resultCount)),
-      ANNOUNCE_DELAY_MS
-    );
-    return () => clearTimeout(timer);
-  }, [resultCount, strings]);
+    if (resultCount === undefined) announcerRef.current?.clear();
+    else announcerRef.current?.announce(strings.searchResults(resultCount));
+  }, [narrowKey, resultCount, strings]);
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
       <JsonTreeToolbar
+        ref={toolbarRef}
         query={query}
         onQueryChange={setQuery}
         searchPlaceholder={strings.searchPlaceholder}
         filters={toolbarFilters}
         activeFilterId={activeFilter ? activeFilterId : null}
         onFilterChange={changeFilter}
-        onSearchArrowDown={() => focusHeader(visibleSections[0])}
+        showFilterLabel={showFilterLabel}
+        onSearchArrowDown={keyboard.focusFirstHeader}
         allCollapsed={!allExpanded}
         onToggleAll={toggleAll}
         leading={leading}
@@ -1465,23 +1339,9 @@ function NodeVariablesPanelRender(
             onScroll={onScroll}
             className="h-full min-h-0 overflow-y-auto rounded-lg pb-1"
           >
-            {/* A revealed row fades in a highlight (set by revealPath). */}
-            <div
-              ref={contentRef}
-              className="[&_[role=row]]:transition-colors [&_[role=row][data-revealed]]:bg-brand/15"
-            >
-              <div
-                ref={sectionsRef}
-                onKeyDownCapture={onSectionsKeyDownCapture}
-                onFocus={onSectionsFocus}
-                onBlur={onSectionsBlur}
-              >
-                {present.map(renderSection)}
-              </div>
-              {/* biome-ignore lint/a11y/useSemanticElements: Screen readers announce <output> less reliably than role="status". */}
-              <span role="status" className="sr-only">
-                {announcement}
-              </span>
+            <div ref={contentRef}>
+              <div {...keyboard.listProps}>{visibleSections.map(renderSection)}</div>
+              <LiveRegion ref={announcerRef} debounce={ANNOUNCE_DELAY_MS} />
               {nothingVisible && (
                 <p className={EMPTY_MESSAGE_CLASS}>
                   {search ? strings.noMatches : (activeFilter?.emptyMessage ?? strings.filterEmpty)}
@@ -1504,7 +1364,11 @@ function NodeVariablesPanelRender(
             setEditing(null);
             // A rename remounts the row under its new path; focus follows it there.
             if (next.id !== editing.row.node.key) {
-              revealPath(renamedReference(editing.row)(next.id), { focus: true });
+              // Outputs and Variables share `$vars.`, so the reveal stays in the row's section.
+              reveal(renamedReference(editing.row)(next.id), {
+                focus: true,
+                section: editing.row.section,
+              });
             }
           }}
           onClose={() => setEditing(null)}
