@@ -21,7 +21,7 @@
   "decision-graph.minimap_decision": "{name}, {count, plural, one {# rule} other {# rules}}",
   "decision-graph.minimap_no_match": "Keine Übereinstimmung für „{query}“.",
   "decision-graph.minimap_reference": "{name}, an anderer Stelle in dieser Übersicht vollständig aufgeführt",
-  "decision-graph.minimap_results": "{count, plural, one {# result} weitere {# results}}",
+  "decision-graph.minimap_results": "{count, plural, one {# result} other {# results}}",
   "decision-graph.minimap_search": "Regeln und Entscheidungen durchsuchen",
   "decision-graph.move_down": "Nach unten",
   "decision-graph.move_out_of": "Aus {name} verschieben",
@@ -32,7 +32,7 @@
   "decision-graph.note_title": "Hinweis zu {name}",
   "decision-graph.open_decision": "Entscheidung öffnen",
   "decision-graph.rename": "Umbenennen",
-  "decision-graph.rule_count": "{count, plural, one {# rule} weitere {# rules}}",
+  "decision-graph.rule_count": "{count, plural, one {# rule} other {# rules}}",
   "decision-graph.save": "Speichern",
   "decision-graph.see_above": "Siehe {name} oben",
   "decision-graph.show_problem": "{status}. Anzeigen",
@@ -110,5 +110,5 @@
   "decision-text.rule_moved": "Regel von Position {from} nach {to} verschoben",
   "decision-text.set_value": "Einen Wert festlegen",
   "decision-text.show_rules": "Regeln {from}–{to} anzeigen",
-  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} weitere {# unchanged rules}}"
+  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} other {# unchanged rules}}"
 }
