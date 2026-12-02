@@ -368,7 +368,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
               }}
               title={collapsedHere ? strings.expandKey(node.key) : strings.collapseKey(node.key)}
               className={cn(
-                'grid size-2.5 shrink-0 place-items-center text-foreground-subtle transition',
+                'grid size-2.5 shrink-0 place-items-center text-foreground-muted transition',
                 rowClickable && 'hover:text-foreground'
               )}
             >
@@ -393,7 +393,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
             label={isTemplateItem ? templateItemLabel : decoration?.label}
             displayPath={displayPath}
             onCopyPath={canCopyPath?.(node) === false ? undefined : copyPath}
-            className={isTemplateItem ? 'font-normal italic text-foreground-subtle' : undefined}
+            className={isTemplateItem ? 'font-normal italic text-foreground-muted' : undefined}
           />
           {/* Explicit color: the row establishes none, so an inherited indicator would fall back to black. */}
           {showRequired && node.required && (
@@ -411,7 +411,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
           {decoration?.sublabel && (
             <span
               className={cn(
-                'min-w-0 truncate font-mono text-[10px] text-foreground-subtle leading-4',
+                'min-w-0 truncate font-mono text-[10px] text-foreground-muted leading-4',
                 decoration.sublabelOnHover &&
                   'hidden group-hover:block group-focus-within/row:block'
               )}
@@ -431,7 +431,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
             )}
           >
             {showsCount && !decoration?.hideCount && (
-              <span className="shrink-0 whitespace-nowrap font-mono italic text-[10px] text-foreground-subtle">
+              <span className="shrink-0 whitespace-nowrap font-mono italic text-[10px] text-foreground-muted">
                 {node.type === 'array'
                   ? strings.itemCount(childCount)
                   : strings.keyCount(childCount)}
@@ -456,7 +456,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
                 customCell
               ) : (
                 <>
-                  <span className="shrink-0 font-mono text-xs text-foreground-subtle">=</span>
+                  <span className="shrink-0 font-mono text-xs text-foreground-muted">=</span>
                   <ScalarValueCell
                     node={node}
                     readOnly={readOnly}

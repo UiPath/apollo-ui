@@ -1,18 +1,18 @@
-import { cn } from '@/lib';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useJsonTreeViewStrings } from './strings';
+import { cn } from '@/lib';
 import { formatLeafValue, inferValueType } from './buildJsonTree';
 import { JsonLeafValueEditor } from './JsonLeafValueEditor';
 import type { JsonTreeNode, JsonTreeNodeType, JsonValue } from './JsonTree.types';
+import { useJsonTreeViewStrings } from './strings';
 
 /** Semantic color for a rendered leaf value (also used by the wrapped-row view). */
 export function valueColorClass(type: JsonTreeNodeType, value: JsonValue | undefined): string {
-  if (value === null || value === undefined) return 'text-foreground-subtle';
+  if (value === null || value === undefined) return 'text-foreground-muted';
   if (type === 'string') return 'text-success';
   if (type === 'number') return 'text-info';
   if (type === 'boolean') return value ? 'text-success' : 'text-error';
@@ -53,7 +53,7 @@ export function ScalarValueCell({
   const missing = node.value === undefined;
   const display = missing ? strings.unsetValue : formatLeafValue(node.type, node.value);
   const colorClass = missing
-    ? 'italic text-foreground-subtle'
+    ? 'italic text-foreground-muted'
     : valueColorClass(node.type, node.value);
   const enumOptions = node.schema?.enum;
   // Unset nodes already display as their schema type, so this also covers

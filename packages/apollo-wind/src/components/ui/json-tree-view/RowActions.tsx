@@ -15,7 +15,7 @@ import { useJsonTreeViewStrings } from './strings';
 // Revealed on hover and while focus is anywhere in the row, the row element
 // itself included, so a keyboard user sees the actions Tab and the arrows reach.
 const ACTION_BUTTON_CLASS =
-  'shrink-0 rounded text-foreground-subtle opacity-0 hover:text-foreground hover:bg-surface-raised group-hover:opacity-100 group-focus-within/row:opacity-100';
+  'shrink-0 rounded text-foreground-muted opacity-0 hover:text-foreground hover:bg-surface-raised group-hover:opacity-100 group-focus-within/row:opacity-100';
 
 const ACTION_TONE_CLASS: Record<NodeDecorationTone, string> = {
   neutral: '',

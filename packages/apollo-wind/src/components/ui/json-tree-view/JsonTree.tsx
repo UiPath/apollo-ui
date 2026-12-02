@@ -542,7 +542,7 @@ function JsonTreeViewContent({
               </div>
             ))}
           {rows.length === 0 && (
-            <span className="p-4 text-center text-xs text-foreground-subtle">
+            <span className="p-4 text-center text-xs text-foreground-muted">
               {resolvedEmptyMessage}
             </span>
           )}
