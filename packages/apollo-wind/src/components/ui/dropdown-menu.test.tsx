@@ -13,6 +13,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from './dropdown-menu';
 import { PortalContainerProvider } from './portal-container';
@@ -422,6 +425,31 @@ describe('DropdownMenu', () => {
         const item = screen.getByText('Disabled Action');
         expect(item).toHaveAttribute('data-disabled');
       });
+    });
+
+    it('dims a disabled sub-menu trigger', async () => {
+      const user = userEvent.setup();
+      render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Open</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger disabled>More</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem>Nested Action</DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      );
+
+      await user.click(screen.getByText('Open'));
+      const subTrigger = await screen.findByText('More');
+      expect(subTrigger).toHaveAttribute('data-disabled');
+      expect(subTrigger).toHaveClass(
+        'data-[disabled]:opacity-50',
+        'data-[disabled]:pointer-events-none'
+      );
     });
   });
 
