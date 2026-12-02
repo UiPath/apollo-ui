@@ -163,10 +163,24 @@ export interface NodeVariablesPanelStrings {
   focusNodeLabel: (label: string) => string;
   editVariable: (name: string) => string;
   deleteVariable: (name: string) => string;
+  /** A section's count while a search or filter narrows it, e.g. "3 of 12". */
+  matchCount: (shown: number, total: number) => string;
+  /** A node row's type badge, its tooltip and accessible name. */
+  nodeType: string;
   searchPlaceholder: string;
   noMatches: string;
   /** Shown when a filter leaves nothing and has no `emptyMessage`. */
   filterEmpty: string;
+}
+
+/** Options for `NodeVariablesPanelHandle.revealPath`. */
+export interface NodeVariablesRevealOptions {
+  /**
+   * How long to wait for a row that isn't there yet (e.g. one the host is
+   * still adding), in milliseconds. The panel retries as its data changes and
+   * reveals the row once it appears. Default 5000; 0 doesn't wait.
+   */
+  timeoutMs?: number;
 }
 
 /** Imperative controls, through the panel's `ref`. */
@@ -179,12 +193,14 @@ export interface NodeVariablesPanelHandle {
    * changes go through `onExpandedSectionsChange` and `onActiveFilterChange`.
    * Apply them synchronously in those callbacks: the reveal scrolls and
    * highlights in the render they trigger, so a change applied later (e.g.
-   * after an async store update) opens the row without either. Returns false
-   * when no row has that reference. In a section large enough to window its
-   * rows, the row is opened but may not be scrolled to. A node in both Inputs
-   * and Nodes has the same reference there; the first section in display order wins.
+   * after an async store update) opens the row without either. Returns whether
+   * the row was there to reveal. When it isn't, the reveal waits for it (see
+   * `timeoutMs`); a later call replaces a waiting one. In a section large enough
+   * to window its rows, the row is opened but may not be scrolled to. A node in
+   * both Inputs and Nodes has the same reference there; the first section in
+   * display order wins.
    */
-  revealPath: (reference: string) => boolean;
+  revealPath: (reference: string, options?: NodeVariablesRevealOptions) => boolean;
 }
 
 /**
@@ -309,6 +325,8 @@ export interface NodeVariablesPanelProps {
   leading?: ReactNode;
   /** Custom row container for every section's tree (e.g. to make rows drag sources). */
   rowWrapper?: NodeVariablesRowWrapper;
+  /** Marks fields the schemas list as `required`. Default true. */
+  showRequired?: boolean;
   /** Custom type-badge icons for every section's tree (e.g. File or Secret icons). */
   deriveTypeIcon?: DeriveTypeIcon;
   /** Custom type names for every section's badge tooltips (e.g. File or Secret). */

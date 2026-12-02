@@ -42,6 +42,8 @@ export interface NodeIOViewProps {
   basePath?: string;
   /** Hides all editing affordances. */
   readOnly?: boolean;
+  /** Marks fields the schema lists as `required`. Default true. */
+  showRequired?: boolean;
   /** Title in the panel's title bar. Omit to hide the bar. */
   title?: string;
   /** Optional icon rendered before the title. */

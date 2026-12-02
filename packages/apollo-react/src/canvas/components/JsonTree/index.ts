@@ -59,6 +59,7 @@ export {
   isArrayItemTemplateRoot,
   isJsonObject,
   isPathCollapsed,
+  nodeMatchesItself,
   removeValueAtPath,
   schemaDisplayType,
   setValueAtPath,
