@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.96.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.3...@uipath/apollo-wind@2.96.4) (2026-12-02)
+
+### Bug Fixes
+
+* **apollo-wind:** dim disabled dropdown sub-menu triggers ([fd2a0c9](https://github.com/UiPath/apollo-ui/commit/fd2a0c99ef7e7b0c70440f6dc82ab87b087c4da7))
+
 ## [@uipath/apollo-wind-v2.96.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.2...@uipath/apollo-wind@2.96.3) (2026-12-01)
 
 ### Bug Fixes
