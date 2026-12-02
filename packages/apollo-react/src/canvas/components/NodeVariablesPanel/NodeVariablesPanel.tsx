@@ -1299,7 +1299,7 @@ function NodeVariablesPanelRender(
         onClick={() => {
           if (!disabled) onAdd?.(section);
         }}
-        className="shrink-0 rounded text-foreground-subtle hover:bg-surface-raised hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-subtle [&_svg]:size-2.75"
+        className="shrink-0 rounded text-foreground-muted hover:bg-surface-raised hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted [&_svg]:size-2.75"
       >
         <Plus />
       </Button>
@@ -1337,7 +1337,7 @@ function NodeVariablesPanelRender(
           role="group"
           aria-labelledby={headerId(section)}
           data-section={section}
-          className="mb-2 overflow-hidden rounded-lg border border-surface-overlay bg-surface-overlay/40"
+          className="mb-2 overflow-hidden rounded-lg border border-border-subtle bg-surface-overlay/40"
         >
           {/* 8px left puts the chevron in line with the row chevrons below; 4px right
               matches the rows, so the header's count and + share their columns. The
@@ -1347,19 +1347,20 @@ function NodeVariablesPanelRender(
             onKeyDown={onHeaderKeyDown(section)}
             className={cn(
               'flex h-9 items-center gap-2 pr-1 pl-2',
-              open && trees[section].length > 0 && 'border-b border-surface-overlay/80'
+              open && trees[section].length > 0 && 'border-b border-border-subtle'
             )}
           >
             <CollapsibleTrigger
               id={headerId(section)}
               tabIndex={isStop('header', section) ? 0 : -1}
               aria-describedby={countId(section)}
-              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+              // The rows' inset ring, so focus reads the same on a header and a row.
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 self-stretch rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <ChevronDown
                 size={10}
                 className={cn(
-                  'shrink-0 text-foreground-subtle transition-transform',
+                  'shrink-0 text-foreground-muted transition-transform',
                   !open && '-rotate-90'
                 )}
               />
@@ -1449,14 +1450,14 @@ function NodeVariablesPanelRender(
             <div
               aria-hidden="true"
               data-edge="top"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-2 rounded-t-lg border-t border-surface-overlay"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-2 rounded-t-lg border-t border-border-subtle"
             />
           )}
           {edges.bottom && (
             <div
               aria-hidden="true"
               data-edge="bottom"
-              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-2 rounded-b-lg border-b border-surface-overlay"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-2 rounded-b-lg border-b border-border-subtle"
             />
           )}
           <div
