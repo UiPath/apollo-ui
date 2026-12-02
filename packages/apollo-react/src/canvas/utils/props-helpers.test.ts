@@ -1,7 +1,8 @@
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import { vi } from 'vitest';
+import type { IRawSpan } from '../../types/TraceModels';
 import { ResourceNodeType } from '../components/AgentCanvas';
-import type { AgentFlowProps } from '../types';
+import type { AgentFlowProps, AgentFlowResourceNodeData } from '../types';
 import {
   computeNodesAndEdges,
   createResourceEdge,
@@ -149,6 +150,33 @@ describe('props-helpers', () => {
       expect(result.edges.length).toBeGreaterThan(0);
     });
 
+    it('creates a subagent node carrying model and mode, wired to the subagent handle', () => {
+      const { nodes, edges } = computeNodesAndEdges({
+        ...mockAgentFlowProps,
+        resources: [
+          {
+            id: 'subagent-1',
+            name: 'general-purpose',
+            description: 'Delegates research',
+            type: 'subagent' as const,
+            model: 'gpt-4o',
+            mode: 'fork' as const,
+          },
+        ],
+      });
+
+      const subagentNode = nodes.find(
+        (node) => node.type === 'resource' && node.data.type === 'subagent'
+      );
+      expect(subagentNode?.data).toMatchObject({
+        type: 'subagent',
+        name: 'general-purpose',
+        model: 'gpt-4o',
+        mode: 'fork',
+      });
+      expect(edges.map((edge) => edge.sourceHandle)).toContain(ResourceNodeType.Subagent);
+    });
+
     it('handles parent node ID correctly', () => {
       const parentNodeId = 'parent-node';
       const result = computeNodesAndEdges(mockAgentFlowProps, parentNodeId);
@@ -226,6 +254,27 @@ describe('props-helpers', () => {
       },
       draggable: true,
     } as any;
+
+    const mockSubagentNode = {
+      id: 'subagent-1',
+      type: 'resource' as const,
+      position: { x: 0, y: 0 },
+      data: {
+        type: 'subagent' as const,
+        name: 'general-purpose',
+        description: 'Delegates research',
+        isActive: false,
+      },
+      draggable: true,
+    } as any;
+
+    it('creates subagent edge from the subagent handle', () => {
+      const edge = createResourceEdge(mockAgentNode, mockSubagentNode, mockAgentFlowProps);
+
+      expect(edge.source).toBe(mockAgentNode.id);
+      expect(edge.target).toBe(mockSubagentNode.id);
+      expect(edge.sourceHandle).toBe(ResourceNodeType.Subagent);
+    });
 
     it('creates tool edge correctly', () => {
       const edge = createResourceEdge(mockAgentNode, mockToolNode, mockAgentFlowProps);
@@ -345,6 +394,72 @@ describe('props-helpers', () => {
       expect((toolNode?.data as any).hasError).toBe(false);
       expect((toolNode?.data as any).hasSuccess).toBe(false);
       expect((toolNode?.data as any).hasRunning).toBe(true);
+    });
+
+    describe('subagent run status', () => {
+      const subagentStatus = (spans: Array<Pick<IRawSpan, 'Attributes' | 'Status'>>) => {
+        const { nodes } = computeNodesAndEdges({
+          ...mockAgentFlowProps,
+          resources: [
+            { id: 'sub-1', name: 'researcher', description: 'Reads', type: 'subagent' as const },
+            { id: 'sub-2', name: 'writer', description: 'Writes', type: 'subagent' as const },
+          ],
+          spans: spans as IRawSpan[],
+        });
+        return Object.fromEntries(
+          nodes
+            .filter((node) => node.type === 'resource' && node.data.type === 'subagent')
+            .map((node) => {
+              const data = node.data as AgentFlowResourceNodeData;
+              return [
+                data.name,
+                { running: data.hasRunning, error: data.hasError, success: data.hasSuccess },
+              ];
+            })
+        );
+      };
+
+      const subAgentRun = (agentName: string, Status: number) => ({
+        Attributes: JSON.stringify({ type: 'subAgentRun', agentName }),
+        Status,
+      });
+
+      it('lights only the subagent the run span names', () => {
+        expect(subagentStatus([subAgentRun('researcher', 0)])).toEqual({
+          researcher: { running: true, error: false, success: false },
+          writer: { running: false, error: false, success: false },
+        });
+      });
+
+      it('shows a failed and a finished subagent run', () => {
+        expect(subagentStatus([subAgentRun('researcher', 2), subAgentRun('writer', 1)])).toEqual({
+          researcher: { running: false, error: true, success: false },
+          writer: { running: false, error: false, success: true },
+        });
+      });
+
+      it('ignores the parent agent run span even when it names a subagent', () => {
+        expect(
+          subagentStatus([
+            {
+              Attributes: JSON.stringify({ type: 'agentRun', agentName: 'researcher' }),
+              Status: 0,
+            },
+          ])
+        ).toEqual({
+          researcher: { running: false, error: false, success: false },
+          writer: { running: false, error: false, success: false },
+        });
+      });
+
+      it('ignores a tool span that happens to share a subagent name', () => {
+        expect(
+          subagentStatus([{ Attributes: JSON.stringify({ toolName: 'researcher' }), Status: 0 }])
+        ).toEqual({
+          researcher: { running: false, error: false, success: false },
+          writer: { running: false, error: false, success: false },
+        });
+      });
     });
 
     it('handles escalation tool name normalization', () => {

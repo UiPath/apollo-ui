@@ -88,6 +88,15 @@ const hasResourceStatus = (
         return true;
       }
     }
+
+    if (
+      resource.type === 'subagent' &&
+      attributes.type === 'subAgentRun' &&
+      attributes.agentName === resource.name &&
+      spanStatus(span) === targetStatus
+    ) {
+      return true;
+    }
   }
   return false;
 };
@@ -277,6 +286,14 @@ const createResourceNode = (
         projectId: resource.projectId,
         parentNodeId,
       });
+    case 'subagent':
+      return createBaseNode({
+        ...baseData,
+        type: 'subagent',
+        model: resource.model,
+        mode: resource.mode,
+        parentNodeId,
+      });
     case 'escalation':
     default:
       return createBaseNode({
@@ -323,6 +340,9 @@ const calculateOptimalHandles = (
       break;
     case 'memorySpace':
       sourceHandle = ResourceNodeType.MemorySpace;
+      break;
+    case 'subagent':
+      sourceHandle = ResourceNodeType.Subagent;
       break;
     default:
       sourceHandle = resourceType;
