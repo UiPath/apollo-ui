@@ -415,6 +415,17 @@ describe('JsonTreeView row decorations and actions', () => {
     expect(screen.queryByText('null')).toBeNull();
   });
 
+  it('marks required fields unless showRequired is off', () => {
+    const required = buildJsonTree({
+      schema: { type: 'object', required: ['id'], properties: { id: { type: 'string' } } },
+    });
+    const { rerender } = render(<JsonTreeView nodes={required} readOnly />);
+    expect(screen.getByText('required')).toBeInTheDocument();
+
+    rerender(<JsonTreeView nodes={required} readOnly showRequired={false} />);
+    expect(screen.queryByText('required')).toBeNull();
+  });
+
   it('reveals a hover-only sublabel on row hover or focus', () => {
     render(
       <JsonTreeView

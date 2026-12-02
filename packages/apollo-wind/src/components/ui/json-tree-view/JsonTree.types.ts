@@ -148,7 +148,8 @@ export interface NodeDecorationBadge {
   reference?: NodeBadgeReference;
   /**
    * Replaces the badge's hover content (wins over `deriveTypeLabel`), on a
-   * reference badge too. Keep it non-interactive, like chip tooltips.
+   * reference badge too. Keep it non-interactive, like chip tooltips. `null`
+   * shows no tooltip; the badge keeps the type name as its accessible name.
    */
   tooltip?: ReactNode;
 }

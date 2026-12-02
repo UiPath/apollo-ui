@@ -1,5 +1,6 @@
+import { ChevronsDownUp, ChevronsUpDown, Filter, Search, X } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,11 +9,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { ChevronsDownUp, ChevronsUpDown, Filter, Search, X } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
-import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings } from './strings';
-import { JsonTreeTooltip } from './JsonTreeTooltip';
+import { cn } from '@/lib';
 import type { JsonTreeFilterOption } from './JsonTree.types';
+import { JsonTreeTooltip, useMenuTooltip } from './JsonTreeTooltip';
+import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings } from './strings';
 
 // Radio values must be strings; this stands in for the "no filter" (null) state.
 const ALL_FILTER_VALUE = '__all__';
@@ -82,6 +82,7 @@ function JsonTreeToolbarContent({
 }: Omit<JsonTreeToolbarProps, 'strings' | 'tooltipContentClassName'>) {
   const strings = useJsonTreeViewStrings();
   const [searchOpen, setSearchOpen] = useState(false);
+  const filterMenu = useMenuTooltip();
   const activeFilter = filters?.find((f) => f.id === activeFilterId);
   const resolvedSearchPlaceholder = searchPlaceholder ?? strings.searchFields;
   const filterLabel = activeFilter ? strings.filterActive(activeFilter.label) : strings.filter;
@@ -161,12 +162,18 @@ function JsonTreeToolbarContent({
             </>
           )}
           {!!filters?.length && onFilterChange && (
-            <DropdownMenu>
+            <DropdownMenu open={filterMenu.menuOpen} onOpenChange={filterMenu.onMenuOpenChange}>
               {/* The active filter is surfaced as a dot on the icon rather than
                   an inline label; the tooltip carries "Filter: <label>". */}
-              <JsonTreeTooltip content={filterLabel} placement="top" delay>
+              <JsonTreeTooltip
+                content={filterLabel}
+                placement="top"
+                delay
+                hide={filterMenu.tooltipHidden}
+              >
                 <DropdownMenuTrigger asChild>
                   <Button
+                    {...filterMenu.triggerProps}
                     variant="ghost"
                     size="4xs"
                     icon

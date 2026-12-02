@@ -1,4 +1,11 @@
-import { createContext, type ReactElement, type ReactNode, useContext, useState } from 'react';
+import {
+  createContext,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useRef,
+  useState,
+} from 'react';
 import {
   Tooltip,
   TooltipContent,
@@ -74,4 +81,30 @@ export function JsonTreeTooltip({
       {tooltip}
     </TooltipProvider>
   );
+}
+
+/**
+ * Open state for a menu whose trigger has a tooltip. The tooltip stays hidden while the menu is
+ * open, and after it closes until the pointer or focus leaves the trigger: closing hands focus
+ * back to the trigger, which would otherwise reopen the tooltip.
+ */
+export function useMenuTooltip() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [suppressed, setSuppressed] = useState(false);
+  // Read by the trigger's handlers, which can run before the open state re-renders them.
+  const menuOpenRef = useRef(false);
+  const onMenuOpenChange = (open: boolean) => {
+    menuOpenRef.current = open;
+    setMenuOpen(open);
+    if (open) setSuppressed(true);
+  };
+  const release = () => {
+    if (!menuOpenRef.current) setSuppressed(false);
+  };
+  return {
+    menuOpen,
+    onMenuOpenChange,
+    tooltipHidden: menuOpen || suppressed,
+    triggerProps: { onPointerLeave: release, onBlur: release },
+  };
 }

@@ -1,5 +1,5 @@
 import { MoreHorizontal } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib';
 import type { JsonTreeNode, NodeAction, NodeDecorationTone } from './JsonTree.types';
-import { JsonTreeTooltip } from './JsonTreeTooltip';
+import { JsonTreeTooltip, useMenuTooltip } from './JsonTreeTooltip';
 import { useJsonTreeViewStrings } from './strings';
 
 // Revealed on hover and while focus is anywhere in the row, the row element
@@ -42,7 +42,7 @@ export interface RowActionsProps {
  */
 export function RowActions({ node, actions, maxInline, meta }: RowActionsProps) {
   const strings = useJsonTreeViewStrings();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { menuOpen, onMenuOpenChange, tooltipHidden, triggerProps } = useMenuTooltip();
   if (actions.length === 0 && meta == null) return null;
 
   const overflowing = actions.length > maxInline;
@@ -83,10 +83,11 @@ export function RowActions({ node, actions, maxInline, meta }: RowActionsProps) 
       {meta != null && <span className="mx-1.5 flex shrink-0 items-center">{meta}</span>}
       {inline.filter((action) => action.placement !== 'start').map(renderInline)}
       {overflow.length > 0 && (
-        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-          <JsonTreeTooltip content={moreLabel} placement="top" delay hide={menuOpen}>
+        <DropdownMenu open={menuOpen} onOpenChange={onMenuOpenChange}>
+          <JsonTreeTooltip content={moreLabel} placement="top" delay hide={tooltipHidden}>
             <DropdownMenuTrigger asChild>
               <Button
+                {...triggerProps}
                 variant="ghost"
                 size="4xs"
                 icon
