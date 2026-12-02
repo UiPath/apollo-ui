@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.60.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.0...@uipath/apollo-react@7.60.1) (2026-12-02)
+
+### Bug Fixes
+
+* **apollo-react:** restore the plural and select keywords in de, fr and es-MX [ECS-2241] ([f5677db](https://github.com/UiPath/apollo-ui/commit/f5677dbc8d81d84de2d7e2ed438d480a066b6323))
+* **apollo-react:** tell Smartling the decision-table catalog is ICU [ECS-2241] ([ee63386](https://github.com/UiPath/apollo-ui/commit/ee63386367ca7ca338167427bbacc2d74a37f034))
+
 ## [@uipath/apollo-react-v7.60.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.59.1...@uipath/apollo-react@7.60.0) (2026-12-02)
 
 ### Features
