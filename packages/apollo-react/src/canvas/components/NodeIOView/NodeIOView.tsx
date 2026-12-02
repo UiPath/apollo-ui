@@ -86,6 +86,7 @@ export function NodeIOView({
   filters,
   activeFilterId: controlledFilterId,
   onFilterChange,
+  showFilterLabel,
   decorateNode,
   deriveTypeIcon,
   deriveTypeLabel,
@@ -259,6 +260,7 @@ export function NodeIOView({
           // The resolved option's id, so an unknown id shows "All" as checked.
           activeFilterId={activeFilter?.id ?? null}
           onFilterChange={handleFilterChange}
+          showFilterLabel={showFilterLabel}
           allCollapsed={allCollapsed}
           onToggleAll={containerPaths.length > 0 ? toggleAll : undefined}
           leading={tabSwitcher}

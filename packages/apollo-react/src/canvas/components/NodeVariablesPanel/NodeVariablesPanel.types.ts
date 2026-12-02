@@ -169,6 +169,14 @@ export interface NodeVariablesPanelStrings {
   nodeType: string;
   /** Announced once a search or filter settles: how many entries it leaves. */
   searchResults: (count: number) => string;
+  /** An open section with nothing in it. */
+  emptyInputs: string;
+  emptyOutputs: string;
+  emptyVariables: string;
+  emptyAssets: string;
+  emptyNodes: string;
+  /** Read in place of a loading section's placeholder rows. */
+  loading: string;
   searchPlaceholder: string;
   noMatches: string;
   /** Shown when a filter leaves nothing and has no `emptyMessage`. */
@@ -268,6 +276,17 @@ export interface NodeVariablesPanelProps {
   activeFilterId?: string | null;
   /** Called when a filter is picked or cleared from the menu. */
   onActiveFilterChange?: (id: string | null) => void;
+  /**
+   * Shows the active filter's name beside the filter icon. By default it shows
+   * while the toolbar's controls have room for it, beside a closed search; true
+   * always shows it, false never does.
+   */
+  showFilterLabel?: boolean;
+  /**
+   * Sections still loading their data, or true for all: each shows placeholder
+   * rows while it has none, and is marked busy.
+   */
+  loading?: boolean | Partial<Record<NodeVariablesSection, boolean>>;
   /** Called from a node row's "Focus on node" action, shown on every node row. Omit to hide it. */
   onFocusNode?: (nodeId: string) => void;
   /**

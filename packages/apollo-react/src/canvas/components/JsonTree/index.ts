@@ -24,6 +24,7 @@ export type {
   JsonTreeNodeType,
   JsonTreeRowWrapper,
   JsonTreeRowWrapperProps,
+  JsonTreeToolbarHandle,
   JsonTreeToolbarProps,
   JsonTreeViewHandle,
   JsonTreeViewProps,
