@@ -132,7 +132,7 @@ const unreadableTranslationsIn = (source: ts.SourceFile): string[] => {
 };
 
 describe('decision-table English catalog', () => {
-  const catalog: Record<string, string> = JSON.parse(
+  const { smartling: _directives, ...catalog }: Record<string, string> = JSON.parse(
     readFileSync(join(folder, 'locales', 'en.json'), 'utf8')
   );
 
