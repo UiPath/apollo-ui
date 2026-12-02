@@ -52,7 +52,8 @@ export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
       label={label}
       icon={icon ?? defaultIcon}
       className={cn(
-        'whitespace-nowrap rounded-sm px-1 font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_[data-slot=thinking-indicator-icon]]:size-5',
+        // Muted in dark themes: the label's shimmer brightens the text colour there, so it needs room to brighten.
+        'whitespace-nowrap rounded-sm px-1 font-medium text-foreground outline-none dark:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring [&_[data-slot=thinking-indicator-icon]]:size-5',
         className
       )}
     />
