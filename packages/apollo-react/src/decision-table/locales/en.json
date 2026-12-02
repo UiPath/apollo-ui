@@ -1,4 +1,7 @@
 {
+  "smartling": {
+    "string_format": "icu"
+  },
   "decision-graph.add_decision": "Add decision",
   "decision-graph.add_decision_after": "Add decision after",
   "decision-graph.add_decision_before": "Add decision before",

@@ -1,5 +1,5 @@
 import babelExtractor from '@lingui/cli/api/extractors/babel';
-import type { ExtractorType, LinguiConfig } from '@lingui/conf';
+import type { CatalogFormatter, ExtractorType, LinguiConfig } from '@lingui/conf';
 import { formatter } from '@lingui/format-json';
 import ts from 'typescript';
 
@@ -35,6 +35,28 @@ const translateCallExtractor: ExtractorType = {
       ctx
     ),
 };
+
+const smartlingKey = 'smartling';
+
+const smartlingOf = (content: string | null): unknown =>
+  content ? (JSON.parse(content) as Record<string, unknown>)[smartlingKey] : undefined;
+
+const withSmartlingDirectives = (inner: CatalogFormatter): CatalogFormatter => ({
+  ...inner,
+  parse: (content, ctx) => {
+    const { [smartlingKey]: _directives, ...messages } = JSON.parse(content) as Record<
+      string,
+      unknown
+    >;
+    return inner.parse(JSON.stringify(messages), ctx);
+  },
+  serialize: async (catalog, ctx) => {
+    const serialized = await inner.serialize(catalog, ctx);
+    const directives = smartlingOf(ctx.existing);
+    if (directives === undefined) return serialized;
+    return `${JSON.stringify({ [smartlingKey]: directives, ...JSON.parse(serialized) }, null, 2)}\n`;
+  },
+});
 
 const config: LinguiConfig = {
   locales: [
@@ -85,7 +107,7 @@ const config: LinguiConfig = {
     },
   ],
   extractors: [translateCallExtractor, babelExtractor],
-  format: formatter({ style: 'minimal' }),
+  format: withSmartlingDirectives(formatter({ style: 'minimal' })),
   compileNamespace: 'ts',
 };
 
