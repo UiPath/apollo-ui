@@ -31,7 +31,7 @@ describe('CanvasAutopilotStatus', () => {
   it('stops drawing the mark when reduced motion is turned on while it is showing', async () => {
     const setReducedMotion = stubReducedMotion(false);
     render(<CanvasAutopilotStatus />);
-    expect(strokeOffset()).toBe('100');
+    expect(strokeOffset()).not.toBe('0');
 
     act(() => setReducedMotion(true));
 

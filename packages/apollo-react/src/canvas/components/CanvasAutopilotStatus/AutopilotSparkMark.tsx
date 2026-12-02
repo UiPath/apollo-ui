@@ -9,18 +9,24 @@ const SPARK_STROKE_PATH =
 const SPARK_STAR_PATH =
   'M10.314 8.641C10.506 9.652 11.108 10.253 12.118 10.446C11.108 10.638 10.506 11.24 10.314 12.25C10.121 11.24 9.52 10.638 8.509 10.446C9.52 10.253 10.121 9.652 10.314 8.641Z';
 
+// The stroke is measured as 100 units (`pathLength`). An offset of 100 would leave its round cap
+// showing as a dot at one end, which then jumps to the other end when the loop restarts. A few
+// units more carries the cap off the path, so the stroke is fully gone at both ends of the loop.
+const STROKE_LENGTH = 100;
+const STROKE_CLEAR = STROKE_LENGTH + 3;
+
 export interface AutopilotSparkMarkProps {
   /** Pixel size of the square mark. */
   size?: number;
-  /** Draws the stroke on and off, back and forth, while true. The whole mark stays still when false. */
+  /** Draws the stroke on and off in a loop while true. The whole mark stays still when false. */
   running?: boolean;
   className?: string;
 }
 
 /**
  * The Autopilot Spark mark, in `currentColor`. While `running`, the "A" draws itself on from its
- * tail and then off again over 2.5 seconds, then plays that backwards, so the loop has no jump.
- * The star stays still. The draw is the one Autopilot shows while it loads in Studio Web.
+ * tail and then off again, every 2.5 seconds, and the star stays still: the loop Autopilot shows
+ * while it loads in Studio Web.
  */
 export function AutopilotSparkMark({
   size = 16,
@@ -40,15 +46,15 @@ export function AutopilotSparkMark({
     >
       <motion.path
         d={SPARK_STROKE_PATH}
-        pathLength={100}
+        pathLength={STROKE_LENGTH}
         stroke="currentColor"
         strokeWidth={1.167}
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
-        strokeDasharray={100}
-        initial={{ strokeDashoffset: running ? 100 : 0 }}
-        animate={{ strokeDashoffset: running ? [100, 0, -100] : 0 }}
+        strokeDasharray={`${STROKE_LENGTH} ${STROKE_CLEAR * 2}`}
+        initial={{ strokeDashoffset: running ? STROKE_CLEAR : 0 }}
+        animate={{ strokeDashoffset: running ? [STROKE_CLEAR, 0, -STROKE_CLEAR] : 0 }}
         transition={
           running
             ? {
@@ -56,7 +62,6 @@ export function AutopilotSparkMark({
                 ease: 'easeInOut',
                 times: [0, 0.5, 1],
                 repeat: Number.POSITIVE_INFINITY,
-                repeatType: 'reverse',
               }
             : { duration: 0 }
         }
