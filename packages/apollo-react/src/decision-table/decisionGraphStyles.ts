@@ -14,6 +14,10 @@ export const GRAPH_MINIMAP_SLOT_CLASS = 'absolute top-[15px] left-[15px] z-10';
 
 export const GRAPH_MINIMAP_GAP_PX = 12;
 
+export const GRAPH_TOOLBAR_SLOT_CLASS = 'absolute top-[15px] z-10';
+
+export const GRAPH_TOOLBAR_INSET_PX = 15;
+
 export const graphColumnInsetOf = (launcherEnd: number): string =>
   `max(2rem, calc(${launcherEnd + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
 

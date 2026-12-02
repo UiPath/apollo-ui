@@ -11,6 +11,7 @@ import {
   DecisionGraphMinimapSlot,
   type DecisionGraphMinimapSlotProps,
 } from './DecisionGraphMinimapSlot';
+import { DecisionGraphToolbarSlot } from './DecisionGraphToolbarSlot';
 import { type DecisionTextProps, DecisionTextView, policyTitleOf } from './DecisionText';
 import { HitPolicyChip } from './DecisionTextHeader';
 import type { DecisionGraphMode } from './decisionGraphActionTypes';
@@ -84,6 +85,8 @@ export interface DecisionGraphTextProps<Refusal, Logic, Op, Policy, Total, Type,
   onOpenDecision?: (decisionId: string) => void;
   /** A table's rules as its body words them, which the minimap lists and searches by outputs and conditions; read only while it is open, and without it the minimap lists decisions alone. */
   rules?: DecisionGraphMinimapSlotProps['rules'];
+  /** The host's control, floating top-right over the graph with the cards kept clear of it; none when omitted. */
+  toolbar?: React.ReactNode;
   /** Container testid; derived ids: `-scroller`, `-empty`, `-decision-{id}`, `-toggle-{id}`, `-hit-policy-{id}`, `-rule-count-{id}`, `-mark-{id}`, `-body-{id}`, `-reference-{id}`, `-reference-link-{id}`, `-menu-{id}`, `-reference-menu-{id}`, `-name-{id}-input`, `-add-decision`, `-delete-dialog`, `-links-dialog`, `-note-dialog`, `-live`, `-minimap` (and its `-trigger`, `-content`, `-search`, `-list`, `-row-decision-{id}`, `-row-rule-{id}-{rowId}`, `-row-reference-{id}`, `-no-match`). */
   dataTestId: string;
 }
@@ -191,6 +194,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   onFold,
   onOpenDecision,
   rules,
+  toolbar,
   dataTestId,
 }: DecisionGraphTextProps<
   Refusal,
@@ -212,6 +216,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   const drawn = useMemo(() => new Set(decisionsOf(nodes).map(({ id }) => id)), [nodes]);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
   const [launcherEnd, setLauncherEnd] = useState(0);
+  const [toolbarEnd, setToolbarEnd] = useState<number | null>(null);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   const [pending, setPending] = useState<PendingReveal | null>(null);
   const [near, setNear] = useState<ReadonlySet<string> | null>(() =>
@@ -225,6 +230,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     size: ResizeObserver | null;
   } | null>(null);
   const ruleCounts = useMemo(() => ruleCountsOf(nodes), [nodes]);
+  const toolbarInset = toolbar === undefined ? null : toolbarEnd;
 
   const setExpanded = (next: ReadonlySet<string>) => {
     if (expansion) expansion.onChange(next);
@@ -553,11 +559,22 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
           dataTestId={`${dataTestId}-minimap`}
         />
       )}
+      {toolbar !== undefined && (
+        <DecisionGraphToolbarSlot
+          toolbar={toolbar}
+          scroller={scroller}
+          onToolbarEnd={setToolbarEnd}
+        />
+      )}
       <section
         ref={setScroller}
         aria-label={labels.graph}
         className={GRAPH_SCROLLER_CLASS}
-        style={{ scrollPaddingInlineStart: launcherEnd + GRAPH_MINIMAP_GAP_PX }}
+        style={{
+          scrollPaddingInlineStart: launcherEnd + GRAPH_MINIMAP_GAP_PX,
+          scrollPaddingInlineEnd:
+            toolbarInset === null ? undefined : toolbarInset + GRAPH_MINIMAP_GAP_PX,
+        }}
         data-testid={`${dataTestId}-scroller`}
       >
         {nodes.length === 0 && (
@@ -568,7 +585,10 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         {(nodes.length > 0 || actions.addTop) && (
           <div
             className={GRAPH_COLUMN_CLASS}
-            style={{ paddingLeft: graphColumnInsetOf(launcherEnd) }}
+            style={{
+              paddingLeft: graphColumnInsetOf(launcherEnd),
+              paddingRight: toolbarInset === null ? undefined : graphColumnInsetOf(toolbarInset),
+            }}
             onFocus={onFocus}
           >
             {topPositionsOf(nodes).map((position) => {

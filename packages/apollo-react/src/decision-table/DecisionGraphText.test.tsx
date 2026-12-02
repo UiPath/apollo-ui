@@ -618,6 +618,29 @@ describe('DecisionGraphText', () => {
     vi.restoreAllMocks();
   });
 
+  it('floats the toolbar top-right past the scrollbar and keeps the cards clear of it', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(120);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(106);
+    render(graph({ toolbar: <button type="button">Diagram</button> }));
+    const slot = screen.getByRole('button', { name: 'Diagram' }).parentElement;
+    const scroller = screen.getByTestId('graph-scroller');
+    expect(slot).toHaveClass('absolute', 'top-[15px]');
+    expect(slot?.parentElement).toBe(scroller.parentElement);
+    expect(slot).toHaveStyle({ right: '29px' });
+    expect(scroller.firstElementChild).toHaveStyle({
+      paddingRight: 'max(2rem, calc(147px - max(0px, (100% - 48rem) / 2)))',
+    });
+    vi.restoreAllMocks();
+  });
+
+  it('renders no toolbar slot and no right inset without a toolbar', () => {
+    render(graph());
+    const scroller = screen.getByTestId('graph-scroller');
+    expect(scroller.parentElement?.children).toHaveLength(3);
+    expect((scroller.firstElementChild as HTMLElement).style.paddingRight).toBe('');
+    expect(scroller.style.scrollPaddingInlineEnd).toBe('');
+  });
+
   it('has no axe violations, folded and open', async () => {
     const { container, rerender } = render(graph());
     expect(await axe(container)).toHaveNoViolations();
