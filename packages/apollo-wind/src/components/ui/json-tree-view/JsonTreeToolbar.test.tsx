@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,5 +55,34 @@ describe('JsonTreeToolbar', () => {
     );
     expect(screen.getByText('Live')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Search fields and values' })).toBeNull();
+  });
+
+  it('keeps the filter tooltip closed while its menu is open and as focus returns', async () => {
+    const user = userEvent.setup();
+    render(
+      <JsonTreeToolbar
+        query=""
+        onQueryChange={() => {}}
+        filters={[{ id: 'strings', label: 'Strings', predicate: () => true }]}
+        onFilterChange={() => {}}
+      />
+    );
+    const trigger = screen.getByRole('button', { name: 'Filter' });
+
+    act(() => trigger.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Filter');
+
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    // Leaving the trigger lets the tooltip show again.
+    act(() => trigger.blur());
+    act(() => trigger.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Filter');
   });
 });

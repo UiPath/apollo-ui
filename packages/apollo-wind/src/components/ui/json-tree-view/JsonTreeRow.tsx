@@ -120,6 +120,7 @@ export interface JsonTreeRowContextValue {
   collapsed: Record<string, boolean>;
   onToggleCollapsed?: (path: string) => void;
   readOnly: boolean;
+  showRequired: boolean;
   decorateNode?: (node: JsonTreeNode) => NodeDecoration | undefined;
   deriveTypeIcon?: DeriveTypeIcon;
   deriveTypeLabel?: DeriveTypeLabel;
@@ -174,6 +175,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
     collapsed,
     onToggleCollapsed,
     readOnly,
+    showRequired,
     decorateNode,
     deriveTypeIcon,
     deriveTypeLabel,
@@ -394,7 +396,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
             className={isTemplateItem ? 'font-normal italic text-foreground-subtle' : undefined}
           />
           {/* Explicit color: the row establishes none, so an inherited indicator would fall back to black. */}
-          {node.required && (
+          {showRequired && node.required && (
             <RequiredIndicator
               className="-ml-1.5 shrink-0 text-[10px] text-foreground"
               srLabel={strings.requiredMarker}

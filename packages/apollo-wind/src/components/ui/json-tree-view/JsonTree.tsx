@@ -51,6 +51,8 @@ export interface JsonTreeViewProps {
   filterPredicate?: (node: JsonTreeNode) => boolean;
   /** Hides all editing affordances. */
   readOnly?: boolean;
+  /** Marks fields the schema lists as `required`. Default true. */
+  showRequired?: boolean;
   /** Called with the node and its new value after an inline edit. Undefined removes the value. */
   onEdit?: (node: JsonTreeNode, value: JsonValue | undefined) => void;
   /**
@@ -280,6 +282,7 @@ function JsonTreeViewContent({
   query,
   filterPredicate,
   readOnly = false,
+  showRequired = true,
   onEdit,
   rowWrapper,
   decorateNode,
@@ -402,6 +405,7 @@ function JsonTreeViewContent({
     collapsed,
     onToggleCollapsed,
     readOnly,
+    showRequired,
     decorateNode,
     deriveTypeIcon,
     deriveTypeLabel,

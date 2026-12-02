@@ -690,6 +690,7 @@ export {
   JsonTreeView,
   JsonTreeViewProvider,
   JsonTypeBadge,
+  nodeMatchesItself,
   removeValueAtPath,
   schemaDisplayType,
   setValueAtPath,
