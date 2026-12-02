@@ -21,7 +21,7 @@
   "decision-graph.minimap_decision": "{name}, {count, plural, one {# rule} other {# rules}}",
   "decision-graph.minimap_no_match": "No hay coincidencias para \"{query}\".",
   "decision-graph.minimap_reference": "{name}, enumerados en su totalidad en otra parte de este mapa",
-  "decision-graph.minimap_results": "{count, plural, one {# result} otro {# results}}",
+  "decision-graph.minimap_results": "{count, plural, one {# result} other {# results}}",
   "decision-graph.minimap_search": "Buscar reglas y decisiones",
   "decision-graph.move_down": "Mover hacia abajo",
   "decision-graph.move_out_of": "Salir de {name}",
@@ -32,7 +32,7 @@
   "decision-graph.note_title": "Nota sobre {name}",
   "decision-graph.open_decision": "Abrir decisión",
   "decision-graph.rename": "Renombrar",
-  "decision-graph.rule_count": "{count, plural, one {# rule} otro {# rules}}",
+  "decision-graph.rule_count": "{count, plural, one {# rule} other {# rules}}",
   "decision-graph.save": "Guardar",
   "decision-graph.see_above": "Ver {name} arriba",
   "decision-graph.show_problem": "{status}. Mostrar",
@@ -95,9 +95,9 @@
   "decision-text.no_value_checked": "Comprobar un valor",
   "decision-text.not_allowed": "No es uno de los valores permitidos",
   "decision-text.open_decision": "Necesita la decisión de {input}",
-  "decision-text.open_decision_citation": "Código abierto{numbered, select, yes { {index}} otro {}} de {decision}, página {page}",
-  "decision-text.open_rule_citation": "Código abierto{numbered, select, yes { {index}} otro {}} de la regla {position}, página {page}",
-  "decision-text.open_table_citation": "Código abierto{numbered, select, yes { {index}} otro {}} de esta decisión, página {page}",
+  "decision-text.open_decision_citation": "Código abierto{numbered, select, yes { {index}} other {}} de {decision}, página {page}",
+  "decision-text.open_rule_citation": "Código abierto{numbered, select, yes { {index}} other {}} de la regla {position}, página {page}",
+  "decision-text.open_table_citation": "Código abierto{numbered, select, yes { {index}} other {}} de esta decisión, página {page}",
   "decision-text.operator": "Operador",
   "decision-text.output_column": "Resultado · {name}",
   "decision-text.output_name": "Nombre de salida",
@@ -110,5 +110,5 @@
   "decision-text.rule_moved": "Se movió la regla de la posición {from} a {to}",
   "decision-text.set_value": "Establecer un valor",
   "decision-text.show_rules": "Mostrar reglas {from}–{to}",
-  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} otro {# unchanged rules}}"
+  "decision-text.unchanged_rules": "{count, plural, one {# unchanged rule} other {# unchanged rules}}"
 }
