@@ -1,6 +1,5 @@
 import { NodeToolbar, Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import {
-  cn,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -21,24 +20,23 @@ import {
 } from '../shared/toolbarStyles';
 import type { SelectionToolbarProps } from './SelectionToolbar.types';
 
+// Plain joins, not `cn`: these run at import, and importing the canvas should not need apollo-wind's
+// runtime. None of their parts conflict, so there is nothing to merge.
+
 // `nodrag nopan` on the whole bar: it is portalled into React Flow's renderer, so a press on its
 // padding or separator would otherwise pan the canvas.
-const CONTAINER_CLASS = cn(
-  TOOLBAR_CONTAINER_CLASS,
-  TOOLBAR_CONTAINER_DIRECTION_CLASS.top,
-  'nodrag nopan'
-);
-const SEPARATOR_CLASS = cn(TOOLBAR_SEPARATOR_CLASS, TOOLBAR_SEPARATOR_VERTICAL_CLASS);
+const CONTAINER_CLASS = `${TOOLBAR_CONTAINER_CLASS} ${TOOLBAR_CONTAINER_DIRECTION_CLASS.top} nodrag nopan`;
+const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL_CLASS}`;
 
 // apollo-wind's menu restyled to the toolbar menu. Radix places it, and marks the highlighted item by
-// focus. The `future:` and `focus:` restatements are needed: tailwind-merge dedupes only within one
-// variant, so the menu's own would stand.
-const MENU_CONTENT_CLASS = cn(TOOLBAR_MENU_CLASS, 'future:rounded-md');
-const MENU_ITEM_CLASS = cn(
-  TOOLBAR_MENU_ITEM_CLASS,
-  'focus:text-(--canvas-foreground) [&_svg]:size-4 focus:bg-(--canvas-background-hover) ' +
-    'future:focus:bg-(--canvas-background-overlay) data-[disabled]:opacity-40'
-);
+// focus. The menu merges these over its own classes at render. The `future:` and `focus:`
+// restatements are needed: tailwind-merge dedupes only within one variant, so the menu's own would
+// stand.
+const MENU_CONTENT_CLASS = `${TOOLBAR_MENU_CLASS} future:rounded-md`;
+const MENU_ITEM_CLASS =
+  `${TOOLBAR_MENU_ITEM_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 ` +
+  'focus:bg-(--canvas-background-hover) future:focus:bg-(--canvas-background-overlay) ' +
+  'data-[disabled]:opacity-40';
 
 /** The toolbar itself, apart from its placement, so it renders without a React Flow instance. */
 export const SelectionToolbarContent = memo(function SelectionToolbarContent({
