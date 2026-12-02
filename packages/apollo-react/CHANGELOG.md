@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.60.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.1...@uipath/apollo-react@7.60.2) (2026-12-02)
+
+### Bug Fixes
+
+* **apollo-react:** build the canvas toolbars' class constants without cn at import ([7ab3e90](https://github.com/UiPath/apollo-ui/commit/7ab3e9089c7f72461476ad9c0f3f5d6c09dcc095))
+
 ## [@uipath/apollo-react-v7.60.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.0...@uipath/apollo-react@7.60.1) (2026-12-02)
 
 ### Bug Fixes
