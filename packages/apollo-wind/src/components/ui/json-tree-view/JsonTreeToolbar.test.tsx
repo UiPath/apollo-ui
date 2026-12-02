@@ -85,4 +85,29 @@ describe('JsonTreeToolbar', () => {
     act(() => trigger.focus());
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Filter');
   });
+
+  it('puts focus back on the search button when the search closes', async () => {
+    const user = userEvent.setup();
+    render(<Toolbar />);
+
+    await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('button', { name: 'Search fields and values' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByRole('button', { name: 'Search fields and values' })).toHaveFocus();
+  });
+
+  it('hands ArrowDown in the search field to the host', async () => {
+    const user = userEvent.setup();
+    const onSearchArrowDown = vi.fn();
+    render(
+      <JsonTreeToolbar query="" onQueryChange={() => {}} onSearchArrowDown={onSearchArrowDown} />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Search fields and values' }));
+    await user.keyboard('{ArrowDown}');
+    expect(onSearchArrowDown).toHaveBeenCalledTimes(1);
+  });
 });
