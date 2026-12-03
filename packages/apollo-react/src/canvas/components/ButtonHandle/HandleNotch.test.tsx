@@ -23,6 +23,29 @@ describe('HandleNotch', () => {
     expect(hidden).not.toHaveClass('opacity-0');
   });
 
+  it('draws a compact notch as a brand dot ringed in the canvas background, larger on hover', () => {
+    const compact = (selected: boolean, hovered = false) =>
+      render(
+        <HandleNotch
+          handleType="output"
+          selected={selected}
+          hovered={hovered}
+          showNotch
+          size="compact"
+        />
+      ).container.firstElementChild as HTMLElement;
+
+    for (const selected of [false, true]) {
+      expect(compact(selected)).toHaveClass(
+        'size-2.5',
+        'border-2',
+        'border-(--canvas-background)',
+        'bg-brand'
+      );
+    }
+    expect(compact(false, true)).toHaveClass('size-3');
+  });
+
   it('shows its idle and active colours when visible', () => {
     expect(renderNotch({ showNotch: true })).toHaveClass('border-border', 'bg-surface');
     expect(renderNotch({ showNotch: true, selected: true })).toHaveClass(
