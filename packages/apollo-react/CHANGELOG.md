@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.62.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.61.0...@uipath/apollo-react@7.62.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add a paused state and click handler to CanvasAutopilotStatus [MST-19227] ([bc21912](https://github.com/UiPath/apollo-ui/commit/bc21912104b761db361a6856feeb471f24535b04))
+
 ## [@uipath/apollo-react-v7.61.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.2...@uipath/apollo-react@7.61.0) (2026-12-02)
 
 ### Features
