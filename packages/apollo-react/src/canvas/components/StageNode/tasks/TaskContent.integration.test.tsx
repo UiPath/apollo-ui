@@ -126,6 +126,45 @@ describe('TaskContent tooltips (real CanvasTooltip)', () => {
     expect(chip).toHaveAttribute('data-state', 'delayed-open');
   });
 
+  it('labels the runs chip with the concurrent count when runs overlap', () => {
+    renderTaskContent({
+      taskExecution: {
+        status: 'InProgress',
+        retryCount: 5,
+        activeRuns: { count: 2, label: '2 active runs' },
+      },
+    });
+
+    expect(screen.getByRole('img', { name: '2 active runs' })).toHaveTextContent('×2');
+  });
+
+  it('opens the status action from a read-only task without opening the task', () => {
+    const onClick = vi.fn();
+    const onTaskClick = vi.fn();
+    render(
+      <DraggableTask
+        task={baseTask}
+        taskExecution={{
+          status: 'InProgress',
+          statusAction: { label: 'Stop task', icon: <span />, onClick },
+        }}
+        isSelected={false}
+        isParallel={false}
+        onTaskClick={onTaskClick}
+        isDragDisabled
+        isReadOnly
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Stop task' });
+    act(() => action.focus());
+    expect(action).toHaveFocus();
+    expect(action).toHaveAttribute('aria-description', 'In progress');
+    fireEvent.click(action);
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(onTaskClick).not.toHaveBeenCalled();
+  });
+
   // Read-only rows (monitoring, instance view) go through the same content, and
   // read-only is exactly where the run counts and full names matter most.
   it('keeps the name and runs chip tooltips on a read-only task row', () => {

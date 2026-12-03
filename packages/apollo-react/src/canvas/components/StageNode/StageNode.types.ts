@@ -182,6 +182,10 @@ export type StageNodeProps = StageNodeBaseProps &
 
 export interface StageTaskExecution {
   status?: StageTaskStatus;
+  /** Action shown in place of the status icon on hover or keyboard focus. */
+  statusAction?: { label: string; icon: React.ReactElement; onClick: () => void };
+  /** Concurrent runs to display in the runs chip, with a localized count label. */
+  activeRuns?: { count: number; label: string };
   message?: string;
   label?: string;
   /** How long the task has run, in milliseconds. Rendered as its 3 largest units. */
