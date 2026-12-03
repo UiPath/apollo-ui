@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.63.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.1...@uipath/apollo-react@7.63.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add a By UiPath badge for UiPath-built models ([be30ce6](https://github.com/UiPath/apollo-ui/commit/be30ce6d3cbe4316dedf68f4c60288235d855dc6))
+
+### Bug Fixes
+
+* **apollo-react:** label the UiPathMls vendor as UiPath ([932c350](https://github.com/UiPath/apollo-ui/commit/932c35094e64d9efbe9683016b0f5e57f221f171))
+
 ## [@uipath/apollo-react-v7.62.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.0...@uipath/apollo-react@7.62.1) (2026-12-03)
 
 ### Bug Fixes

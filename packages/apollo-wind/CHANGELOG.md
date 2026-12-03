@@ -1,3 +1,13 @@
+## [@uipath/apollo-wind-v2.97.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.4...@uipath/apollo-wind@2.97.0) (2026-12-03)
+
+### Features
+
+* **apollo-wind:** add a By UiPath badge for UiPath-built models ([296abb6](https://github.com/UiPath/apollo-ui/commit/296abb657daf3fc5795cbcd9d46e9bb7c32894fd))
+
+### Bug Fixes
+
+* **apollo-wind:** label the UiPathMls vendor as UiPath ([37070a8](https://github.com/UiPath/apollo-ui/commit/37070a825b30833577b4edf58dc65ead64422413))
+
 ## [@uipath/apollo-wind-v2.96.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.3...@uipath/apollo-wind@2.96.4) (2026-12-02)
 
 ### Bug Fixes
