@@ -1,3 +1,4 @@
+export { useRecordNodeLabelOverflow } from '../components/BaseNode/useRecordNodeLabelOverflow';
 export * from './ExecutionStatusContext';
 export * from './ToolbarActionContext';
 export * from './useAddNodeOnConnectEnd';
@@ -6,6 +7,7 @@ export * from './useCanvasNodeLayout';
 export * from './useEdgePath';
 export * from './useElementsOverlap';
 export * from './useExportCanvas';
+export * from './useFitViewWithLabels';
 export * from './useNavigationState';
 export * from './usePreviewNode';
 export * from './useStorageState';
