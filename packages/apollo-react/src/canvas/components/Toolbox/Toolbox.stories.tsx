@@ -9,7 +9,7 @@ import { ConnectorHandleIcon } from '../../icons';
 import { withCanvasProviders } from '../../storybook-utils';
 import type { ListItem } from './ListView';
 import type { ToolboxQuickAction } from './QuickActionsRow';
-import { Toolbox } from './Toolbox';
+import { Toolbox, type ToolboxSearchEmptySuggestions } from './Toolbox';
 
 const meta: Meta<typeof Toolbox> = {
   title: 'Components/Controls/Toolbox',
@@ -190,6 +190,71 @@ export const WithInitialCategory: Story = {
     title: 'Select activity',
     initialItems: CONNECTOR_ITEMS,
     initialCategoryId: 'slack',
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+const GENERIC_HTTP_REQUEST: ListItem = {
+  id: 'http-request',
+  name: 'HTTP Request',
+  description: 'Call any API endpoint',
+  icon: { name: 'globe' },
+  data: {},
+};
+
+// Each connector carries its own HTTP Request activity, authenticated against it.
+const CONNECTOR_ITEMS_WITH_HTTP: ListItem[] = CONNECTOR_ITEMS.map((connector) => ({
+  ...connector,
+  children: [
+    ...(connector.children as ListItem[]),
+    {
+      ...GENERIC_HTTP_REQUEST,
+      id: `${connector.id}-http-request`,
+      description: `Call any ${connector.name} API endpoint`,
+    },
+  ],
+}));
+
+const getConnectorSearchSuggestions: ToolboxSearchEmptySuggestions = ({ currentItems }) => ({
+  items: [
+    // Inside a connector, offer its own HTTP Request row rather than the generic one.
+    currentItems.find((item) => item.name === 'HTTP Request') ?? GENERIC_HTTP_REQUEST,
+    {
+      id: 'mcp-servers',
+      name: 'MCP servers',
+      icon: { name: 'server' },
+      data: {},
+      children: [
+        { id: 'mcp-github', name: 'GitHub MCP', icon: { name: 'server' }, data: {} },
+        { id: 'mcp-atlassian', name: 'Atlassian MCP', icon: { name: 'server' }, data: {} },
+      ],
+    },
+    {
+      id: 'custom-connector',
+      name: 'Build a custom connector',
+      icon: { name: 'plus' },
+      trailingIcon: { name: 'arrow-up-right' },
+      data: {},
+    },
+  ],
+});
+
+/**
+ * Offers fallback rows when a search finds nothing, so it never ends empty.
+ * Search for "find opportunity" at the root or inside a connector: the
+ * suggestions appear under the "no matches" message as ordinary rows, reachable
+ * with the arrow keys, and "MCP servers" drills in like any category.
+ * `getSearchEmptySuggestions` receives the query, the current category and the
+ * items being searched, so the rows can differ per level: inside a connector
+ * this story offers that connector's own HTTP Request row. Returning `null`
+ * keeps the message on its own.
+ */
+export const WithSearchEmptySuggestions: Story = {
+  args: {
+    title: 'Select activity',
+    initialItems: CONNECTOR_ITEMS_WITH_HTTP,
+    getSearchEmptySuggestions: getConnectorSearchSuggestions,
     onClose: () => {},
     onItemSelect: () => {},
   },

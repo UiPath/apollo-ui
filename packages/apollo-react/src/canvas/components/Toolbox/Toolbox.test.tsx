@@ -685,6 +685,213 @@ describe('Toolbox', () => {
     });
   });
 
+  describe('getSearchEmptySuggestions', () => {
+    let user: UserEvent;
+
+    beforeEach(() => {
+      user = userEvent.setup();
+    });
+
+    const httpRequest: ListItem = {
+      id: 'http-request',
+      name: 'HTTP Request',
+      data: { value: 'http' },
+      icon: { name: 'globe' },
+    };
+    const mcpServers: ListItem = {
+      id: 'mcp-servers',
+      name: 'MCP servers',
+      data: { value: 'mcp' },
+      children: [{ id: 'mcp-1', name: 'MCP server 1', data: { value: 'mcp-1' } }],
+    };
+    const suggestionItems = [httpRequest, mcpServers];
+    const withSuggestions = () => vi.fn(() => ({ items: suggestionItems }));
+
+    it('is not called while the search has results', async () => {
+      const getSearchEmptySuggestions = withSuggestions();
+      render(<Toolbox {...defaultProps} getSearchEmptySuggestions={getSearchEmptySuggestions} />);
+
+      await user.type(screen.getByPlaceholderText('Search'), 'Item');
+
+      expect(screen.getByText('Item 1')).toBeInTheDocument();
+      expect(getSearchEmptySuggestions).not.toHaveBeenCalled();
+      expect(screen.queryByText('HTTP Request')).not.toBeInTheDocument();
+    });
+
+    it('is not called while a search is still pending', async () => {
+      const getSearchEmptySuggestions = withSuggestions();
+      const onSearch = vi.fn(() => new Promise<ListItem[]>(() => {}));
+      render(
+        <Toolbox
+          {...defaultProps}
+          onSearch={onSearch}
+          getSearchEmptySuggestions={getSearchEmptySuggestions}
+        />
+      );
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(getSearchEmptySuggestions).not.toHaveBeenCalled();
+    });
+
+    it('shows the suggestions under the no-matches message at the top level', async () => {
+      const getSearchEmptySuggestions = withSuggestions();
+      render(<Toolbox {...defaultProps} getSearchEmptySuggestions={getSearchEmptySuggestions} />);
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(getSearchEmptySuggestions).toHaveBeenLastCalledWith({
+        query: 'xyz',
+        isTopLevelSearch: true,
+        currentCategory: undefined,
+        currentItems: mockItems,
+      });
+      expect(screen.getByTestId('toolbox-search-empty-notice')).toHaveTextContent(
+        'No matching nodes found'
+      );
+      expect(screen.getByTestId('list-section-header')).toHaveTextContent('Try instead');
+      expect(screen.getAllByRole('option')).toHaveLength(2);
+      expect(screen.getByRole('option', { name: 'HTTP Request' })).toHaveAccessibleDescription(
+        'Try instead'
+      );
+      expect(screen.getByRole('option', { name: 'MCP servers' })).toBeInTheDocument();
+      expect(screen.queryByTestId('toolbox-empty-state')).not.toBeInTheDocument();
+    });
+
+    it('passes the drilled-in category when searching inside it', async () => {
+      const getSearchEmptySuggestions = withSuggestions();
+      render(<Toolbox {...defaultProps} getSearchEmptySuggestions={getSearchEmptySuggestions} />);
+
+      await user.click(screen.getByText('Item 2'));
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(getSearchEmptySuggestions).toHaveBeenLastCalledWith({
+        query: 'xyz',
+        isTopLevelSearch: false,
+        currentCategory: expect.objectContaining({ id: 'item-2' }),
+        currentItems: mockItems[1]!.children,
+      });
+      expect(screen.getByText('HTTP Request')).toBeInTheDocument();
+    });
+
+    it('uses the returned title as the section header', async () => {
+      render(
+        <Toolbox
+          {...defaultProps}
+          getSearchEmptySuggestions={() => ({ title: 'Other ways', items: suggestionItems })}
+        />
+      );
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(screen.getByTestId('list-section-header')).toHaveTextContent('Other ways');
+    });
+
+    it.each([
+      ['null', () => null],
+      ['no items', () => ({ title: 'Unused', items: [] })],
+    ])('keeps the built-in empty state when it returns %s', async (_label, getSearchEmptySuggestions) => {
+      render(<Toolbox {...defaultProps} getSearchEmptySuggestions={getSearchEmptySuggestions} />);
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(screen.getByTestId('toolbox-empty-state')).toHaveTextContent(
+        'No matching nodes found'
+      );
+      expect(screen.queryByTestId('toolbox-search-empty-notice')).not.toBeInTheDocument();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
+    it('still never calls renderEmptyState during search', async () => {
+      const renderEmptyState = vi.fn(() => <div data-testid="custom-empty">empty</div>);
+      render(
+        <Toolbox
+          {...defaultProps}
+          renderEmptyState={renderEmptyState}
+          getSearchEmptySuggestions={withSuggestions()}
+        />
+      );
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+      expect(renderEmptyState).not.toHaveBeenCalled();
+    });
+
+    it('selects a suggestion on click', async () => {
+      const onItemSelect = vi.fn();
+      render(
+        <Toolbox
+          {...defaultProps}
+          onItemSelect={onItemSelect}
+          getSearchEmptySuggestions={withSuggestions()}
+        />
+      );
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+      await user.click(screen.getByRole('option', { name: 'HTTP Request' }));
+
+      expect(onItemSelect).toHaveBeenCalledWith(httpRequest);
+    });
+
+    it('reaches the suggestions with ArrowDown from the search bar and selects with Enter', async () => {
+      const onItemSelect = vi.fn();
+      render(
+        <Toolbox
+          {...defaultProps}
+          onItemSelect={onItemSelect}
+          getSearchEmptySuggestions={withSuggestions()}
+        />
+      );
+      const searchInput = screen.getByPlaceholderText('Search');
+
+      await user.type(searchInput, 'xyz');
+      await user.keyboard('{ArrowDown}');
+
+      expect(screen.getByRole('option', { name: 'HTTP Request' })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      expect(searchInput).toHaveAttribute('aria-activedescendant', 'toolbox-item-http-request');
+
+      await user.keyboard('{Enter}');
+
+      expect(onItemSelect).toHaveBeenCalledWith(httpRequest);
+    });
+
+    it('drills into a suggestion that has children', async () => {
+      const onItemSelect = vi.fn();
+      render(
+        <Toolbox
+          {...defaultProps}
+          onItemSelect={onItemSelect}
+          getSearchEmptySuggestions={withSuggestions()}
+        />
+      );
+
+      await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+      await user.click(screen.getByRole('option', { name: 'MCP servers' }));
+
+      expect(onItemSelect).not.toHaveBeenCalled();
+      expect(screen.getByRole('heading', { name: 'MCP servers' })).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search')).toHaveValue('');
+      expect(screen.getByText('MCP server 1')).toBeInTheDocument();
+    });
+
+    it('announces the suggestion count with the no-matches message', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const timedUser = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      render(<Toolbox {...defaultProps} getSearchEmptySuggestions={withSuggestions()} />);
+
+      await timedUser.type(screen.getByPlaceholderText('Search'), 'xyz');
+      await act(() => vi.advanceTimersByTimeAsync(500));
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'No matching nodes found. Suggestions: 2'
+      );
+      vi.useRealTimers();
+    });
+  });
+
   describe('Keyboard shortcuts', () => {
     let user: UserEvent;
 

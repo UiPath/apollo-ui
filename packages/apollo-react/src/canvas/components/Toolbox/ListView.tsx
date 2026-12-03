@@ -495,6 +495,11 @@ interface ListViewProps<T extends ListItem> {
   onListboxPresenceChange?: (present: boolean) => void;
   /** Accessible name of the listbox, such as the toolbox title. */
   listboxLabel?: string;
+  /**
+   * Puts every row under this one section header. Takes precedence over
+   * `enableSections` and the items' own `section` and `dividerBefore`.
+   */
+  heading?: string;
 }
 
 /**
@@ -533,6 +538,7 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     loadingSkeleton,
     onListboxPresenceChange,
     listboxLabel,
+    heading,
   }: ListViewProps<T>,
   ref: React.Ref<ListViewHandle<T>>
 ) {
@@ -546,10 +552,16 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
   const activeSkeleton =
     loadingSkeleton ?? ((isLoading || searchPending) && items.length === 0 ? true : undefined);
 
-  const renderedItems = useMemo(
-    () => buildRenderedItems(items, enableSections, activeSkeleton),
-    [items, enableSections, activeSkeleton]
-  );
+  const renderedItems = useMemo((): RenderItem<T>[] => {
+    if (!heading) return buildRenderedItems(items, enableSections, activeSkeleton);
+    if (items.length === 0) return buildRenderedItems(items, false, activeSkeleton);
+    return [
+      { type: 'section', sectionName: heading, first: true },
+      ...buildRenderedItems(items, false, activeSkeleton).map((renderItem) =>
+        renderItem.type === 'item' ? { ...renderItem, sectionName: heading } : renderItem
+      ),
+    ];
+  }, [items, enableSections, activeSkeleton, heading]);
 
   useImperativeHandle(ref, () => ({ renderedItems }), [renderedItems]);
 
