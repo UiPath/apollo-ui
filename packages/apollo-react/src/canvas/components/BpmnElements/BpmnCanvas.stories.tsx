@@ -1,0 +1,439 @@
+/**
+ * Every element of a BPMN canvas, rendered from apollo canvas primitives.
+ *
+ * The node and edge model is BPMN's own (see `bpmn.model.tsx`) and lives in plain React
+ * state here, standing in for the host's own store. No manifest, no `BaseNode`, no
+ * `CanvasEdge`, and nothing writes the xyflow store.
+ */
+import type { Meta, StoryObj } from '@storybook/react';
+import {
+  applyEdgeChanges,
+  applyNodeChanges,
+  type EdgeChange,
+  type NodeChange,
+  type NodeProps,
+  type NodeTypes,
+  Position,
+} from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { StoryInfoPanel, withCanvasProviders } from '../../storybook-utils';
+import { BaseCanvas } from '../BaseCanvas';
+import type { Point } from '../Edges/shared/types';
+import { bpmnEdgeTypes } from './BpmnEdge';
+import { bpmnNodeTypes } from './BpmnNodes';
+import { type Diagram, defaultSize, elementCatalog, exampleDiagram } from './bpmn.diagram';
+import { BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
+import {
+  type BpmnActions,
+  BpmnActionsProvider,
+  type BpmnEdge,
+  type BpmnEventDefinition,
+  type BpmnLoop,
+  type BpmnNode,
+  BpmnStringsProvider,
+  bpmnHandleId,
+  bpmnHandleSide,
+} from './bpmn.model';
+
+const STORY_STRINGS = { edgeLabelPlaceholder: 'Double-click to add label' };
+
+const meta: Meta = {
+  title: 'Templates/BPMN Elements',
+  parameters: { layout: 'fullscreen' },
+  decorators: [withCanvasProviders()],
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Row heading for the element gallery. */
+const HeadingNode = memo(function HeadingNode({ data }: NodeProps<BpmnNode>) {
+  return (
+    <div className="text-sm font-semibold whitespace-nowrap text-foreground-muted">
+      {data.label}
+    </div>
+  );
+});
+
+/** Caption under a catalog item that has no label of its own. */
+const CaptionNode = memo(function CaptionNode({ data, width }: NodeProps<BpmnNode>) {
+  return (
+    <div className="text-center text-xs font-semibold text-foreground" style={{ width }}>
+      {data.label}
+    </div>
+  );
+});
+
+const storyNodeTypes: NodeTypes = {
+  ...bpmnNodeTypes,
+  'story:heading': HeadingNode,
+  'story:caption': CaptionNode,
+};
+
+const OPPOSITE: Record<Position, Position> = {
+  [Position.Left]: Position.Right,
+  [Position.Right]: Position.Left,
+  [Position.Top]: Position.Bottom,
+  [Position.Bottom]: Position.Top,
+};
+const EVENT_CYCLE: (BpmnEventDefinition | undefined)[] = [
+  undefined,
+  'message',
+  'timer',
+  'signal',
+  'error',
+];
+const LOOP_CYCLE: (BpmnLoop | undefined)[] = [undefined, 'loop', 'parallel', 'sequential'];
+const DELETE_KEYS = ['Backspace', 'Delete'];
+
+const next = <T,>(cycle: T[], current: T) =>
+  cycle[(cycle.indexOf(current) + 1) % cycle.length] as T;
+const byId = (nodes: BpmnNode[], id?: string) => nodes.find((node) => node.id === id);
+
+/** Absolute position of a node's own origin, walking up `parentId`. */
+function originOf(nodes: BpmnNode[], id?: string): Point {
+  let x = 0;
+  let y = 0;
+  for (let current = byId(nodes, id); current; current = byId(nodes, current.parentId)) {
+    x += current.position.x;
+    y += current.position.y;
+  }
+  return { x, y };
+}
+
+/** The lane, pool or sub-process a node's siblings live in. A boundary event's parent is its host. */
+function containerOf(nodes: BpmnNode[], node: BpmnNode) {
+  return node.type === 'bpmn:BoundaryEvent' ? byId(nodes, node.parentId)?.parentId : node.parentId;
+}
+
+// Frames the whole diagram on load without enlarging a small one. The extra top padding keeps
+// it clear of the info panel.
+const FIT_VIEW = {
+  padding: { top: '96px', right: '24px', bottom: '24px', left: '24px' },
+  maxZoom: 1,
+  duration: 0,
+} as const;
+
+interface BpmnCanvasStoryProps {
+  title: string;
+  description: ReactNode;
+  initial: Diagram;
+}
+
+function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) {
+  const [nodes, setNodes] = useState<BpmnNode[]>(initial.nodes);
+  const [edges, setEdges] = useState<BpmnEdge[]>(initial.edges);
+  // Actions read the latest diagram here rather than closing over state, so their identity, and
+  // every node's render, survives a drag tick.
+  const latest = useRef<Diagram>(initial);
+  useLayoutEffect(() => {
+    latest.current = { nodes, edges };
+  });
+  const counter = useRef(0);
+  const newId = useCallback((prefix: string) => `${prefix}_new_${++counter.current}`, []);
+
+  const onNodesChange = useCallback(
+    (changes: NodeChange<BpmnNode>[]) => setNodes((current) => applyNodeChanges(changes, current)),
+    []
+  );
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange<BpmnEdge>[]) => setEdges((current) => applyEdgeChanges(changes, current)),
+    []
+  );
+
+  const patch = useCallback(
+    (id: string, change: (node: BpmnNode) => BpmnNode) =>
+      setNodes((current) => current.map((node) => (node.id === id ? change(node) : node))),
+    []
+  );
+
+  const actions = useMemo<BpmnActions>(() => {
+    const select = (list: BpmnNode[], added: BpmnNode) => [
+      ...list.map((node) => (node.selected ? { ...node, selected: false } : node)),
+      { ...added, selected: true },
+    ];
+
+    return {
+      addAfter: (nodeId, side) => {
+        const id = newId('Activity');
+        setNodes((current) => {
+          const from = byId(current, nodeId);
+          if (!from) return current;
+          const parentId = containerOf(current, from);
+          const base = originOf(current, nodeId);
+          const container = originOf(current, parentId);
+          const { width = 100, height = 80 } = from;
+          const size = defaultSize('bpmn:Task');
+          const center = { x: base.x + width / 2, y: base.y + height / 2 };
+          const reach = {
+            [Position.Right]: { x: width / 2 + 60 + size.width / 2, y: 0 },
+            [Position.Left]: { x: -(width / 2 + 60 + size.width / 2), y: 0 },
+            [Position.Bottom]: { x: 0, y: height / 2 + 50 + size.height / 2 },
+            [Position.Top]: { x: 0, y: -(height / 2 + 50 + size.height / 2) },
+          }[side];
+          return select(current, {
+            id,
+            type: 'bpmn:Task',
+            position: {
+              x: center.x + reach.x - size.width / 2 - container.x,
+              y: center.y + reach.y - size.height / 2 - container.y,
+            },
+            data: { label: 'New task' },
+            parentId,
+            ...size,
+          });
+        });
+        setEdges((current) => [
+          ...current,
+          {
+            id: newId('Flow'),
+            type: 'bpmn:SequenceFlow',
+            source: nodeId,
+            target: id,
+            sourceHandle: bpmnHandleId(nodeId, 'source', side),
+            targetHandle: bpmnHandleId(id, 'target', OPPOSITE[side]),
+            data: {},
+          },
+        ]);
+      },
+
+      addBoundaryEvent: (nodeId) =>
+        setNodes((current) => {
+          const host = byId(current, nodeId);
+          if (!host) return current;
+          // A sub-process's own children share the parent, so count only its boundary events.
+          const taken = current.filter(
+            (node) => node.parentId === nodeId && node.type === 'bpmn:BoundaryEvent'
+          ).length;
+          const size = defaultSize('bpmn:BoundaryEvent');
+          const width = host.width ?? 100;
+          const height = host.height ?? 80;
+          // Fills the bottom edge, then the top, then starts over, so events stay on the host.
+          const perEdge = Math.max(1, Math.floor((width - 16 - size.width) / 44) + 1);
+          const onTop = Math.floor(taken / perEdge) % 2 === 1;
+          return [
+            ...current,
+            {
+              id: newId('Boundary'),
+              type: 'bpmn:BoundaryEvent',
+              position: {
+                x: 8 + (taken % perEdge) * 44,
+                y: (onTop ? 0 : height) - size.height / 2,
+              },
+              data: { eventDefinition: 'timer' },
+              parentId: nodeId,
+              ...size,
+            },
+          ];
+        }),
+
+      changeElement: (nodeId) =>
+        patch(nodeId, (node) => {
+          const type = node.type ?? '';
+          if (BPMN_TASK_TYPES.includes(type)) return { ...node, type: next(BPMN_TASK_TYPES, type) };
+          if (BPMN_GATEWAY_TYPES.includes(type))
+            return { ...node, type: next(BPMN_GATEWAY_TYPES, type) };
+          if (type.endsWith('Event')) {
+            return {
+              ...node,
+              data: { ...node.data, eventDefinition: next(EVENT_CYCLE, node.data.eventDefinition) },
+            };
+          }
+          return node;
+        }),
+
+      toggleLoop: (nodeId) =>
+        patch(nodeId, (node) => ({
+          ...node,
+          data: {
+            ...node.data,
+            loopCharacteristics: next(LOOP_CYCLE, node.data.loopCharacteristics),
+          },
+        })),
+
+      toggleBreakpoint: (nodeId) =>
+        patch(nodeId, (node) => ({
+          ...node,
+          data: { ...node.data, breakpoint: !node.data.breakpoint },
+        })),
+
+      duplicate: (nodeId) =>
+        setNodes((current) => {
+          const original = byId(current, nodeId);
+          if (!original) return current;
+          // Clear of the original, which stays selected under the pointer. Each further copy takes
+          // the same step from the last, so repeated duplicates don't stack.
+          const dx = (original.width ?? 100) + 20;
+          const dy = (original.height ?? 80) / 2 + 20;
+          const taken = (x: number, y: number) =>
+            current.some(
+              (node) =>
+                node.parentId === original.parentId &&
+                node.position.x === x &&
+                node.position.y === y
+            );
+          let position = { x: original.position.x + dx, y: original.position.y + dy };
+          while (taken(position.x, position.y))
+            position = { x: position.x + dx, y: position.y + dy };
+          return [...current, { ...original, id: newId('Copy'), selected: false, position }];
+        }),
+
+      hoverToolbarAction: (nodeId, action, hovered) => {
+        if (hovered) console.info('Hover toolbar action', action, nodeId);
+      },
+
+      deleteNode: (nodeId) => {
+        const removed = new Set([nodeId]);
+        // Parents precede children, so one pass collects every descendant.
+        for (const node of latest.current.nodes)
+          if (node.parentId && removed.has(node.parentId)) removed.add(node.id);
+        setNodes((current) => current.filter((node) => !removed.has(node.id)));
+        setEdges((current) =>
+          current.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target))
+        );
+      },
+
+      view: (nodeId) => console.info('View', nodeId),
+      rename: (nodeId, label) =>
+        patch(nodeId, (node) => ({ ...node, data: { ...node.data, label } })),
+
+      insertOnEdge: (edgeId, position) => {
+        const { nodes, edges } = latest.current;
+        const split = edges.find((edge) => edge.id === edgeId);
+        const from = byId(nodes, split?.source);
+        if (!split || !from) return;
+        const id = newId('Activity');
+        const parentId = containerOf(nodes, from);
+        const container = originOf(nodes, parentId);
+        const size = defaultSize('bpmn:Task');
+        const enters = OPPOSITE[bpmnHandleSide(split.sourceHandle) ?? Position.Right];
+        setNodes((current) =>
+          select(current, {
+            id,
+            type: 'bpmn:Task',
+            position: {
+              x: position.x - size.width / 2 - container.x,
+              y: position.y - size.height / 2 - container.y,
+            },
+            data: { label: 'New task' },
+            parentId,
+            ...size,
+          })
+        );
+        setEdges((current) =>
+          current.flatMap((edge) =>
+            edge.id !== edgeId
+              ? [edge]
+              : [
+                  // The incoming half keeps the id, label and condition, as a BPMN editor's split does.
+                  {
+                    ...edge,
+                    target: id,
+                    targetHandle: bpmnHandleId(id, 'target', enters),
+                    data: { ...edge.data, waypoints: undefined },
+                  },
+                  {
+                    id: newId('Flow'),
+                    type: edge.type,
+                    source: id,
+                    target: edge.target,
+                    sourceHandle: bpmnHandleId(id, 'source', OPPOSITE[enters]),
+                    targetHandle: edge.targetHandle,
+                    data: {},
+                  },
+                ]
+          )
+        );
+      },
+
+      // xyflow already reports the new size through onNodesChange.
+      resize: () => {},
+
+      deleteEdge: (edgeId) => setEdges((current) => current.filter((edge) => edge.id !== edgeId)),
+
+      setWaypoints: (edgeId, waypoints) =>
+        setEdges((current) =>
+          current.map((edge) =>
+            edge.id === edgeId ? { ...edge, data: { ...edge.data, waypoints } } : edge
+          )
+        ),
+
+      renameEdge: (edgeId, label) =>
+        setEdges((current) =>
+          current.map((edge) =>
+            edge.id === edgeId ? { ...edge, data: { ...edge.data, label } } : edge
+          )
+        ),
+
+      moveEdgeLabel: (edgeId, labelPosition) =>
+        setEdges((current) =>
+          current.map((edge) =>
+            edge.id === edgeId ? { ...edge, data: { ...edge.data, labelPosition } } : edge
+          )
+        ),
+    };
+  }, [patch, newId]);
+
+  return (
+    <BpmnStringsProvider strings={STORY_STRINGS}>
+      <BpmnActionsProvider value={actions}>
+        <BaseCanvas
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={storyNodeTypes}
+          edgeTypes={bpmnEdgeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          // New connections are not built out yet: the "+" still adds a connected element.
+          nodesConnectable={false}
+          deleteKeyCode={DELETE_KEYS}
+          mode="design"
+          fitView
+          fitViewOptions={FIT_VIEW}
+        >
+          <StoryInfoPanel title={title} description={description} collapsible defaultCollapsed />
+        </BaseCanvas>
+      </BpmnActionsProvider>
+    </BpmnStringsProvider>
+  );
+}
+
+const Code = ({ children }: { children: string }) => (
+  <code className="font-mono text-foreground">{children}</code>
+);
+
+export const ElementCatalog: Story = {
+  name: 'Element catalog',
+  render: () => (
+    <BpmnCanvasStory
+      title="BPMN element catalog"
+      description="Element kinds, event definitions, markers, layout and flow variants, one per item. The states grid puts every element against every state, with a cell left empty where the element does not render it. Each is set through node or edge data."
+      initial={elementCatalog}
+    />
+  ),
+};
+
+export const ExampleDiagram: Story = {
+  name: 'Example diagram',
+  render: () => (
+    <BpmnCanvasStory
+      title="BPMN example diagram"
+      description={
+        <>
+          An order process across three pools, with lanes, sub-processes, a boundary event and
+          sequence, message, data and association flows. The host keeps nodes and edges in its own
+          state and handles every edit through <Code>BpmnActionsProvider</Code>.
+        </>
+      }
+      initial={exampleDiagram}
+    />
+  ),
+};
