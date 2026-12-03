@@ -184,7 +184,7 @@ export interface StageTaskExecution {
   status?: StageTaskStatus;
   /** Action shown in place of the status icon on hover or keyboard focus. */
   statusAction?: { label: string; icon: React.ReactElement; onClick: () => void };
-  /** Concurrent runs to display in the runs chip, with a localized count label. */
+  /** Concurrent runs with a localized count label. Counts above one take precedence over retries. */
   activeRuns?: { count: number; label: string };
   message?: string;
   label?: string;
@@ -204,8 +204,8 @@ export interface StageTaskExecution {
    */
   retryDuration?: string;
   /**
-   * @deprecated No longer rendered. Execution now shows dedicated "runs" and "rework" icon-chips
-   * derived from `retryCount` and `retryDuration`; consumer-supplied badge text is ignored.
+   * @deprecated No longer rendered. Use `activeRuns` or `retryCount` for the runs chip,
+   * and `retryDuration` for the rework chip.
    */
   badge?: string;
   /**
@@ -213,9 +213,9 @@ export interface StageTaskExecution {
    */
   badgeStatus?: 'warning' | 'info' | 'error';
   /**
-   * Number of re-runs (retries) of this task — i.e. total runs minus one. When `> 0`, a "runs"
-   * icon-chip (↱) is shown displaying the total run count (`retryCount + 1`), with a localized
-   * "Ran N times" tooltip (or "Running again" when `status` is `'InProgress'`).
+   * Number of retries for this task. When no concurrent count is shown, a positive retry count
+   * shows the total (`retryCount + 1`) with a localized "Ran N times" tooltip
+   * (or "Running again" while the task is in progress).
    */
   retryCount?: number;
   /**
