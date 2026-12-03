@@ -16,7 +16,9 @@
       "ignoreFiles": [
         // Barrel for shadcn consumers (components/ui/solution-tests). The npm
         // root entry re-exports the individual files instead.
-        "registry/solution-tests/index.ts"
+        "registry/solution-tests/index.ts",
+        // Not public until its views exist (AV-4 adds the export and the registry item).
+        "registry/supplier-communications/**"
       ],
       "ignoreDependencies": [
         // Optional peer that is not on the public registry. It is listed only
