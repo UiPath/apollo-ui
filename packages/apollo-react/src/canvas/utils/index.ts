@@ -16,6 +16,7 @@ export * from './handle-positioning';
 export * from './icon-registry';
 export * from './manifest-resolver';
 export * from './NodeUtils';
+export { getNodesBoundsWithLabels } from './node-label-bounds';
 export * from './node-size';
 export * from './nodePropsEqual';
 export * from './props-helpers';
