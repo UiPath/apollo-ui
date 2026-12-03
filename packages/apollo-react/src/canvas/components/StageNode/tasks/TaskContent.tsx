@@ -110,16 +110,19 @@ export const TaskContent = memo(
     // on one line and still reads for screen readers. retryCount is the number of re-runs, so
     // the total-run count shown is retryCount + 1.
     const retries = taskExecution?.retryCount ?? 0;
-    const hasRuns = retries > 0;
+    const activeRuns = taskExecution?.activeRuns;
+    const concurrentRuns = activeRuns && activeRuns.count > 1 ? activeRuns : undefined;
+    const hasRuns = concurrentRuns || retries > 0;
     const totalRuns = retries + 1;
     const runsTooltip =
-      taskExecution?.status === 'InProgress'
+      concurrentRuns?.label ??
+      (taskExecution?.status === 'InProgress'
         ? _({ id: 'stage-node.task-badge.running-again', message: 'Running again' })
         : _({
             id: 'stage-node.task-badge.ran-n-times',
             message: 'Runs: {count}',
             values: { count: totalRuns },
-          });
+          }));
     const hasRework = !!taskExecution?.retryDuration;
     const reworkTooltip = _({
       id: 'stage-node.task-badge.rework-time',
@@ -128,6 +131,10 @@ export const TaskContent = memo(
     });
     const taskStatusFallbackName = hasExecutionStatus ? getStatusName(taskExecution?.status) : '';
     const taskStatusTooltip = taskExecution?.message || taskStatusFallbackName;
+    const statusAction = taskExecution?.statusAction;
+    const stopPropagation = statusAction
+      ? (e: React.SyntheticEvent) => e.stopPropagation()
+      : undefined;
     // Ad hoc tasks are by definition not required, so never show the "*" marker on them.
     const showRequiredMarker = task.isRequired && !task.isAdhoc && task.taskGroupType !== 'adhoc';
     // `durationMs` wins: only the number can be shortened to its largest units. A legacy
@@ -240,8 +247,14 @@ export const TaskContent = memo(
                 className="h-[14px] gap-px rounded-full px-1 py-0 text-[11px] leading-none [&>svg]:size-3"
                 data-testid={`stage-task-runs-${task.id}`}
               >
-                <Redo2 aria-hidden />
-                {totalRuns}
+                {concurrentRuns ? (
+                  <span aria-hidden>×{concurrentRuns.count}</span>
+                ) : (
+                  <>
+                    <Redo2 aria-hidden />
+                    {totalRuns}
+                  </>
+                )}
               </Badge>
             </CanvasTooltip>
           )}
@@ -259,15 +272,47 @@ export const TaskContent = memo(
             </CanvasTooltip>
           )}
           {hasExecutionStatus && (
-            <CanvasTooltip content={taskStatusTooltip} placement="top">
+            <CanvasTooltip content={statusAction?.label ?? taskStatusTooltip} placement="top">
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-4 w-4 rounded-sm"
-                aria-label={taskStatusTooltip}
+                className={
+                  statusAction
+                    ? 'group/status-action size-6 shrink-0 rounded-sm hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:ring-inset focus-visible:ring-offset-0'
+                    : 'h-4 w-4 rounded-sm'
+                }
+                aria-label={statusAction?.label ?? taskStatusTooltip}
+                aria-description={statusAction ? taskStatusTooltip : undefined}
                 data-testid={`stage-task-status-${task.id}`}
+                onPointerDown={stopPropagation}
+                onMouseDown={stopPropagation}
+                onKeyDown={stopPropagation}
+                onClick={
+                  statusAction &&
+                  ((e) => {
+                    e.stopPropagation();
+                    statusAction.onClick();
+                  })
+                }
               >
-                <ExecutionStatusIcon status={taskExecution.status} />
+                {statusAction ? (
+                  <>
+                    <span
+                      aria-hidden
+                      className="group-hover/status-action:hidden group-focus-visible/status-action:hidden motion-reduce:[&_svg]:animate-none"
+                    >
+                      <ExecutionStatusIcon status={taskExecution.status} />
+                    </span>
+                    <span
+                      aria-hidden
+                      className="hidden text-destructive group-hover/status-action:flex group-focus-visible/status-action:flex"
+                    >
+                      {statusAction.icon}
+                    </span>
+                  </>
+                ) : (
+                  <ExecutionStatusIcon status={taskExecution.status} />
+                )}
               </Button>
             </CanvasTooltip>
           )}
