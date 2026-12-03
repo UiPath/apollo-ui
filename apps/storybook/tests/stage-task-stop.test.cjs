@@ -34,6 +34,24 @@ test('Stage task status icons', async (t) => {
         await spinner.waitFor({ state: 'hidden' });
       });
     }
+
+    await t.test('hovering a stopped task status shows only its tooltip', async () => {
+      const card = page.getByTestId('stage-task-card-request');
+      const stopped = card.getByRole('button', { name: 'Stopped', exact: true });
+
+      await stopped.hover();
+      await page
+        .getByRole('tooltip', { name: 'Stopped', exact: true })
+        .waitFor({ state: 'visible' });
+      const { cursor, backgroundColor } = await stopped.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return { cursor: style.cursor, backgroundColor: style.backgroundColor };
+      });
+
+      assert.equal(cursor, 'default');
+      assert.equal(backgroundColor, 'rgba(0, 0, 0, 0)');
+      assert.equal(await card.getByTestId('stage-task-duration-request').textContent(), '4s');
+    });
   } finally {
     await browser.close();
   }

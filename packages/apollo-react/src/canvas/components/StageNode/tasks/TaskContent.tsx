@@ -279,7 +279,7 @@ export const TaskContent = memo(
                   statusAction
                     ? 'group/status-action size-6 shrink-0 rounded-sm hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:ring-inset focus-visible:ring-offset-0'
                     : isStopped
-                      ? 'size-6 shrink-0 rounded-sm focus-visible:ring-inset focus-visible:ring-offset-0'
+                      ? 'size-6 shrink-0 rounded-sm focus-visible:ring-inset focus-visible:ring-offset-0 aria-disabled:cursor-default aria-disabled:hover:bg-transparent'
                       : 'h-4 w-4 rounded-sm'
                 }
                 aria-label={statusAction?.label ?? taskStatusTooltip}
