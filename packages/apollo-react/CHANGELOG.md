@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.64.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.2...@uipath/apollo-react@7.64.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add stage task status actions [MST-17735] ([a17bc31](https://github.com/UiPath/apollo-ui/commit/a17bc31adc825ef5f98c970ffb279153c05d2899))
+
 ## [@uipath/apollo-react-v7.63.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.1...@uipath/apollo-react@7.63.2) (2026-12-03)
 
 ### Bug Fixes
