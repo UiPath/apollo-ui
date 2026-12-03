@@ -11,16 +11,14 @@ import { $isHeadingNode } from '@lexical/rich-text';
 import { $isAtNodeEnd } from '@lexical/selection';
 import { $getNearestNodeOfType, mergeRegister } from '@lexical/utils';
 import { msg } from '@lingui/core/macro';
-import {
-  Code,
-  FormatBold,
-  FormatItalic,
-  FormatListBulleted,
-  FormatListNumbered,
-  FormatStrikethrough,
-  FormatUnderlined,
-  Link,
-} from '@mui/icons-material';
+import Code from '@mui/icons-material/Code';
+import FormatBold from '@mui/icons-material/FormatBold';
+import FormatItalic from '@mui/icons-material/FormatItalic';
+import FormatListBulleted from '@mui/icons-material/FormatListBulleted';
+import FormatListNumbered from '@mui/icons-material/FormatListNumbered';
+import FormatStrikethrough from '@mui/icons-material/FormatStrikethrough';
+import FormatUnderlined from '@mui/icons-material/FormatUnderlined';
+import Link from '@mui/icons-material/Link';
 import { Tooltip } from '@mui/material';
 import {
   $getSelection,
