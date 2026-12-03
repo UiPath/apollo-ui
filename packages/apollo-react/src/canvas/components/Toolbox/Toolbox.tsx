@@ -1,6 +1,6 @@
 import { useNavigationStack } from '@uipath/apollo-react/canvas/hooks';
 import { Column } from '@uipath/apollo-react/canvas/layouts';
-import { cx } from '@uipath/apollo-react/canvas/utils';
+import { CanvasIcon, cx } from '@uipath/apollo-react/canvas/utils';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useListRef } from 'react-window';
 import { useSafeLingui } from '../../../i18n';
@@ -94,6 +94,23 @@ export type ToolboxSearchHandler<T = any> = (
   { currentItems, category }: { currentItems?: ListItem<T>[]; category?: string }
 ) => Promise<ListItem<T>[]>;
 
+/**
+ * Supplies fallback rows for a search that settled with no results. Return
+ * `null` or no items to keep the built-in "no matches" message on its own.
+ * Called on render, so keep it synchronous and cheap.
+ */
+export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
+  query: string;
+  isTopLevelSearch: boolean;
+  /** The category drilled into, or `undefined` at the root. */
+  currentCategory?: ListItem<T>;
+  /**
+   * The list being searched: the root items, or the resolved children of
+   * `currentCategory` (whose own `children` may still be a lazy loader).
+   */
+  currentItems: ListItem<T>[];
+}) => { title?: string; items: ListItem<T>[] } | null;
+
 export interface ToolboxProps<T> {
   title: string;
   /**
@@ -142,6 +159,13 @@ export interface ToolboxProps<T> {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<T>;
+  /**
+   * Fallback rows for a search with no results, such as a generic action that
+   * can do the job. They show under the "no matches" message as ordinary rows:
+   * selected through `onItemSelect`, hovered through `onItemHover`, and drilled
+   * into when they have `children`.
+   */
+  getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<T>;
   /**
    * Id of a category to open already drilled into, such as the one holding the
    * current selection. The root stays on the navigation stack, so the back
@@ -212,6 +236,7 @@ export function Toolbox<T>({
   maxHeight,
   quickActions,
   renderEmptyState,
+  getSearchEmptySuggestions,
   searchPlaceholder: searchPlaceholderProp,
   initialCategoryId,
 }: ToolboxProps<T>) {
@@ -220,6 +245,7 @@ export function Toolbox<T>({
   const clearSearchLabel = _({ id: 'toolbox.search.clear', message: 'Clear search' });
   const searchPendingLabel = _({ id: 'toolbox.search.pending', message: 'Searching' });
   const noMatchesLabel = _({ id: 'toolbox.search.noResults', message: 'No matching nodes found' });
+  const suggestionsHeadingLabel = _({ id: 'toolbox.search.suggestions', message: 'Try instead' });
   const [items, setItems] = useState<ListItem<T>[]>(initialItems);
   const [search, setSearch] = useState('');
   // True while an `onSearch` promise is in flight. Presentation only: the
@@ -282,10 +308,26 @@ export function Toolbox<T>({
     [renderEmptyState, isSearching, currentParentItem]
   );
 
-  const displayedItems = useMemo(
-    () => (isSearching && !isSearchingInitialItems ? searchedItems : items),
-    [isSearching, isSearchingInitialItems, searchedItems, items]
-  );
+  // While the items are still loading, an empty result is not "no matches".
+  const isSearchSettled = isSearching && !searchLoading && !loading && !isSearchingInitialItems;
+  const isSearchEmpty = isSearchSettled && searchedItems.length === 0;
+  const isTopLevel = !navigationStack.canGoBack;
+
+  const searchEmptySuggestions = useMemo(() => {
+    if (!isSearchEmpty || !getSearchEmptySuggestions) return null;
+    const result = getSearchEmptySuggestions({
+      query: search,
+      isTopLevelSearch: isTopLevel,
+      currentCategory: currentParentItem ?? undefined,
+      currentItems: items,
+    });
+    return result?.items.length ? result : null;
+  }, [isSearchEmpty, getSearchEmptySuggestions, search, isTopLevel, currentParentItem, items]);
+
+  const displayedItems = useMemo(() => {
+    if (searchEmptySuggestions) return searchEmptySuggestions.items;
+    return isSearching && !isSearchingInitialItems ? searchedItems : items;
+  }, [searchEmptySuggestions, isSearching, isSearchingInitialItems, searchedItems, items]);
 
   const categoryAnnouncement =
     currentParentItem &&
@@ -300,17 +342,21 @@ export function Toolbox<T>({
         })
       : '';
 
-  // While the items are still loading, an empty result is not "no matches".
-  const searchResultsText =
-    isSearching && !searchLoading && !loading && !isSearchingInitialItems
-      ? searchedItems.length === 0
+  const searchResultsText = !isSearchSettled
+    ? ''
+    : searchEmptySuggestions
+      ? _({
+          id: 'toolbox.search.noResultsWithSuggestions',
+          message: 'No matching nodes found. Suggestions: {count}',
+          values: { count: searchEmptySuggestions.items.length },
+        })
+      : isSearchEmpty
         ? noMatchesLabel
         : _({
             id: 'toolbox.search.results',
             message: 'Results: {count}',
             values: { count: searchedItems.length },
-          })
-      : '';
+          });
 
   // Emptying the region first makes an unchanged result re-announce after the next keystroke.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `search` restarts the debounce on every keystroke.
@@ -803,30 +849,47 @@ export function Toolbox<T>({
         <div className="relative flex min-h-[50px] flex-1 flex-col overflow-hidden">
           <div
             className={cx(
-              'flex min-h-[50px] flex-1 flex-col',
+              'flex min-h-[50px] flex-1 flex-col gap-2',
               isTransitioning && ENTER_ANIMATION_CLASS[animationDirection]
             )}
           >
-            <ListView
-              ref={listViewRef}
-              isLoading={awaitingChildren || loading}
-              searchPending={searchLoading}
-              keyboardNav={keyboardNav}
-              items={displayedItems}
-              activeIndex={activeIndex}
-              listRef={listRef}
-              emptyStateMessage={isSearching ? noMatchesLabel : 'No nodes found'}
-              renderEmptyState={wrappedRenderEmptyState}
-              onItemClick={handleItemSelect}
-              onItemHover={onItemHover}
-              onScroll={handleListScroll}
-              onListboxPresenceChange={setIsListboxPresent}
-              listboxLabel={currentParentItem?.name || title}
-              enableSections={!isSearching}
-              // Suppress skeletons while searching — the user expects
-              // search results, not a "more on the way" hint.
-              loadingSkeleton={isSearching ? undefined : currentParentItem?.childrenLoading}
-            />
+            {searchEmptySuggestions && (
+              <div
+                data-testid="toolbox-search-empty-notice"
+                className="flex shrink-0 items-center gap-2 px-2 py-2"
+              >
+                <CanvasIcon icon="search-x" size={20} color="var(--canvas-foreground-de-emp)" />
+                <span className="text-sm text-foreground-muted">{noMatchesLabel}</span>
+              </div>
+            )}
+            {/* Bounds the list's `max-height: 100%` to what the notice leaves. */}
+            <div className="flex min-h-0 flex-1 flex-col">
+              <ListView
+                ref={listViewRef}
+                isLoading={awaitingChildren || loading}
+                searchPending={searchLoading}
+                keyboardNav={keyboardNav}
+                items={displayedItems}
+                activeIndex={activeIndex}
+                listRef={listRef}
+                emptyStateMessage={isSearching ? noMatchesLabel : 'No nodes found'}
+                renderEmptyState={wrappedRenderEmptyState}
+                onItemClick={handleItemSelect}
+                onItemHover={onItemHover}
+                onScroll={handleListScroll}
+                onListboxPresenceChange={setIsListboxPresent}
+                listboxLabel={currentParentItem?.name || title}
+                enableSections={!isSearching}
+                heading={
+                  searchEmptySuggestions
+                    ? (searchEmptySuggestions.title ?? suggestionsHeadingLabel)
+                    : undefined
+                }
+                // Suppress skeletons while searching — the user expects
+                // search results, not a "more on the way" hint.
+                loadingSkeleton={isSearching ? undefined : currentParentItem?.childrenLoading}
+              />
+            </div>
           </div>
         </div>
       </Column>

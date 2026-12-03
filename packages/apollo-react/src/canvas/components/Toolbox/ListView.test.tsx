@@ -663,6 +663,27 @@ describe('ListView', () => {
       expect(noSectionIndex).toBeLessThan(sectionHeaderIndex);
       expect(sectionHeaderIndex).toBeLessThan(withSectionIndex);
     });
+
+    it('puts every item under the heading, ignoring their own sections and dividers', () => {
+      const items: ListItem[] = [
+        { id: 'item-1', name: 'Item 1', data: {}, section: 'Section A' },
+        { id: 'item-2', name: 'Item 2', data: {}, dividerBefore: true },
+      ];
+
+      render(<ListView {...defaultProps} items={items} enableSections={false} heading="Try" />);
+
+      const headers = screen.getAllByTestId('list-section-header');
+      expect(headers.map((header) => header.textContent)).toEqual(['Try']);
+      expect(screen.queryByTestId('list-item-divider')).not.toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Item 1' })).toHaveAccessibleDescription('Try');
+    });
+
+    it('shows the empty state rather than a lone heading when there are no items', () => {
+      render(<ListView {...defaultProps} items={[]} heading="Try" />);
+
+      expect(screen.getByTestId('toolbox-empty-state')).toBeInTheDocument();
+      expect(screen.queryByTestId('list-section-header')).not.toBeInTheDocument();
+    });
   });
 
   describe('Interactions', () => {

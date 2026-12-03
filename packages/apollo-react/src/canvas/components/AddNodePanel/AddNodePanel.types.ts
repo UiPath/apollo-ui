@@ -1,4 +1,8 @@
-import type { ListItem, ToolboxEmptyStateRenderer } from '../Toolbox';
+import type {
+  ListItem,
+  ToolboxEmptyStateRenderer,
+  ToolboxSearchEmptySuggestions,
+} from '../Toolbox';
 
 export interface NodeItemData {
   type: string;
@@ -10,10 +14,16 @@ export interface AddNodePanelProps {
   onNodeSelect: (item: ListItem) => void;
   onClose: () => void;
   onNodeHover?: (item: ListItem) => void;
+  /**
+   * Custom search. `currentItems` is the list being searched and `category`
+   * the id of the category drilled into, or `undefined` at the top level.
+   * When omitted, the panel searches the NodeTypeRegistry.
+   */
   onSearch?: (
     query: string,
     isTopLevelSearch: boolean,
-    currentItems: ListItem[]
+    currentItems: ListItem[],
+    category?: string
   ) => Promise<ListItem[]>;
   title?: string;
   /**
@@ -33,6 +43,12 @@ export interface AddNodePanelProps {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<NodeItemData>;
+  /**
+   * Fallback rows for a search with no results, shown under the "no matches"
+   * message. They behave like any other row, so selecting one calls
+   * `onNodeSelect`. Return `null` or no items to show the message alone.
+   */
+  getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<NodeItemData>;
   /**
    * Placeholder for the search input. Should describe what will be searched,
    * such as "Search agents". Defaults to "Search nodes".

@@ -21,6 +21,7 @@ vi.mock('../Toolbox', () => ({
     initialItems,
     onClose,
     onItemSelect,
+    onSearch,
     renderEmptyState,
     searchPlaceholder,
   }: ToolboxProps<NodeItemData>) => (
@@ -37,6 +38,15 @@ vi.mock('../Toolbox', () => ({
         onClick={() => initialItems[0] && onItemSelect(initialItems[0])}
       >
         Select First
+      </button>
+      <button
+        type="button"
+        data-testid="toolbox-search-in-category"
+        onClick={() =>
+          onSearch?.('agent', false, { currentItems: initialItems, category: 'agents' })
+        }
+      >
+        Search in category
       </button>
       {/* Match real Toolbox: only invoke renderEmptyState when there are no items. */}
       {renderEmptyState && initialItems.length === 0 && (
@@ -287,6 +297,18 @@ describe('AddNodePanel', () => {
 
     expect(screen.queryByTestId('toolbox-empty-state')).not.toBeInTheDocument();
     expect(renderEmptyState).not.toHaveBeenCalled();
+  });
+
+  it('should pass the current items and category to a custom onSearch', () => {
+    const onSearch = vi.fn(() => Promise.resolve([]));
+    const items: ListItem[] = [{ id: 'agent-node', name: 'Agent Node', data: {} }];
+    render(
+      <AddNodePanel onNodeSelect={vi.fn()} onClose={vi.fn()} items={items} onSearch={onSearch} />
+    );
+
+    screen.getByTestId('toolbox-search-in-category').click();
+
+    expect(onSearch).toHaveBeenCalledWith('agent', false, items, 'agents');
   });
 
   it('should support custom nodeOptions instead of registry', () => {

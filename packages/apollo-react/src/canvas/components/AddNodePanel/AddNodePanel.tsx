@@ -22,6 +22,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   title,
   loading,
   renderEmptyState,
+  getSearchEmptySuggestions,
   searchPlaceholder,
 }: AddNodePanelProps) {
   const { _ } = useSafeLingui();
@@ -65,7 +66,7 @@ export const AddNodePanel = memo(function AddNodePanel({
       }
 
       return (
-        onSearch?.(query, isTopLevelSearch, currentItems ?? [])?.then((nodes) => {
+        onSearch?.(query, isTopLevelSearch, currentItems ?? [], category)?.then((nodes) => {
           return nodes;
         }) ?? Promise.resolve([])
       );
@@ -90,6 +91,7 @@ export const AddNodePanel = memo(function AddNodePanel({
       onClose={onClose}
       onItemHover={onNodeHover}
       renderEmptyState={renderEmptyState}
+      getSearchEmptySuggestions={getSearchEmptySuggestions}
       searchPlaceholder={
         searchPlaceholder ?? _({ id: 'add-node-panel.search-nodes', message: 'Search nodes' })
       }
