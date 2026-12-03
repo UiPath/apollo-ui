@@ -1,0 +1,463 @@
+import { Position, type ReactFlowState, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
+import { useCallback, useMemo, useState } from 'react';
+import { cx } from '../../utils/CssUtil';
+import { resolveNodeHandleAffordances, selectIsConnecting } from '../../utils/NodeUtils';
+import { useBaseCanvasModeOr } from '../BaseCanvas';
+import { BaseContainer } from '../BaseNode/BaseNodeContainer';
+import type { NodeOutlinePath } from '../BaseNode/BaseNodeOutline';
+import {
+  ButtonHandle,
+  type ButtonHandleHandleProps,
+  type HandleActionEvent,
+} from '../ButtonHandle';
+import {
+  EXPANDED_BUTTON_PX,
+  EXPANDED_BUTTON_REACH_PX,
+  HandleHoverBridge,
+} from '../ButtonHandle/HandleButton';
+import { ResizeControls } from '../ContainerNode/ContainerNodeParts';
+import { NodeToolbar } from '../Toolbar/NodeToolbar';
+import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
+import { NodeOverlay, NodeOverlayContext } from './BpmnNodeOverlay';
+import { hasStatus, shownValidation } from './BpmnStatusBadge';
+import { MODIFICATION_TINT, resolveElementState } from './bpmn.elementState';
+import {
+  type BpmnNodeData,
+  bpmnHandleId,
+  bpmnHandleSide,
+  useBpmnActions,
+  useBpmnOverlay,
+  useBpmnStrings,
+} from './bpmn.model';
+
+const SIDES = [Position.Left, Position.Right, Position.Top, Position.Bottom];
+// BPMN offers "+" on every side but the incoming one.
+const DEFAULT_ADD_SIDES = [Position.Top, Position.Right, Position.Bottom];
+const NO_SIDES: Position[] = [];
+// The toolbar rests 12px off the node; this lifts it to 2px above the expanded top "+".
+const TOOLBAR_OFFSET = EXPANDED_BUTTON_REACH_PX + 2 - 12;
+// With no handles there is nothing to clear, so the toolbar sits 4px off the node.
+const TOOLBAR_OFFSET_NO_HANDLES = -8;
+
+/** The toolbar's offset: past the expanded top "+" when it shows, close with no handles at all. */
+function getToolbarOffset(showsHandles: boolean, topButtonShown: boolean, extraReach: number) {
+  if (!showsHandles) return TOOLBAR_OFFSET_NO_HANDLES;
+  if (!topButtonShown) return false;
+  return TOOLBAR_OFFSET + extraReach;
+}
+// Hover bridge reach: just past the expanded "+", instead of the 60px a labeled Flow handle needs.
+const BRIDGE_EXTENT = EXPANDED_BUTTON_REACH_PX + 8;
+// A selected node's toolbar and "+" scale by the inverse of the zoom, up to this factor, so they
+// stay usable when the canvas is zoomed out.
+const MAX_ZOOM_SCALE = 3;
+// Clamped here, so a zoom step that leaves the scale unchanged does not re-render the node.
+const selectControlScale = (state: ReactFlowState) =>
+  Math.min(Math.max(1 / state.transform[2], 1), MAX_ZOOM_SCALE);
+const selectNoScale = () => 1;
+// Several selected nodes hide every node's toolbar and "+", as on Flow's canvas. Read from the
+// store, since a BPMN host renders its own ReactFlow without Flow's selection provider.
+const selectSeveralSelected = (state: ReactFlowState) => {
+  let count = 0;
+  for (const node of state.nodeLookup.values()) {
+    if (node.selected && ++count > 1) return true;
+  }
+  return false;
+};
+const selectNotSeveral = () => false;
+// xyflow leaves connectability to each node's handles to honor: the node's own `connectable`,
+// else the canvas's `nodesConnectable`.
+const selectConnectable = (nodeId: string) => (state: ReactFlowState) =>
+  state.nodeLookup.get(nodeId)?.connectable ?? state.nodesConnectable;
+// Whether a dragged connection starts at this node.
+const selectIsConnectionSource = (nodeId: string) => (state: ReactFlowState) =>
+  state.connection.inProgress && state.connection.fromNode?.id === nodeId;
+// The side of this node a dragged connection would end on, if it can.
+const selectTargetSide = (nodeId: string) => (state: ReactFlowState) => {
+  const { inProgress, toHandle, isValid } = state.connection;
+  return inProgress && isValid && toHandle?.nodeId === nodeId
+    ? bpmnHandleSide(toHandle.id)
+    : undefined;
+};
+// As BPMN fills elements today: the canvas background, a step darker than Flow's raised card in
+// dark themes, and slightly translucent so an overlapped element's outline still shows through.
+const ELEMENT_FILL = 'color-mix(in srgb, var(--canvas-background) 92%, transparent)';
+const noop = () => {};
+// Flow's container minimums are sized for its cards and would snap a small BPMN element up.
+const RESIZE_MINIMUMS = { left: 60, right: 60, top: 40, bottom: 40 };
+// Important, since the button's own rest and hover border colors are equally specific.
+const SELECTED_BUTTON_OUTLINE = 'border-(color:--canvas-primary)!';
+// As BPMN selects an element today: a light halo around it, and its border, label and glyphs in
+// the primary color. Its fill stays.
+const SELECTED_TINT =
+  '[--bpmn-element-border:var(--canvas-primary)] [--bpmn-element-foreground:var(--canvas-primary)] [--bpmn-element-icon:var(--canvas-primary)] text-(color:--bpmn-element-icon)';
+// Under the node's outline, so a halo meeting a drawn stroke (the gateway's) leaves it whole.
+// Future Light's pressed surface is white on its near-white canvas, so it takes a subtle border.
+const HALO =
+  'pointer-events-none absolute -z-20 outline-6 outline-(--canvas-secondary-pressed) in-[.future-light]:outline-(--canvas-border-subtle)';
+const HALO_SHAPE = {
+  circle: 'inset-0 rounded-full',
+  square: 'inset-0 rounded-(--node-radius)',
+} as const;
+// A target takes a drop anywhere on its quarter of the node, but never starts a connection, so
+// xyflow leaves it inert and the body draggable until one is in progress.
+const TARGET_HANDLE_PROPS = { isConnectableStart: false } as const;
+// Keeps a source's strip from shadowing the target underneath it while a connection is dragged.
+const SOURCE_HANDLE_PROPS = { isConnectableEnd: false } as const;
+// An anchor-only source is only there for edges to attach to.
+const ANCHOR_HANDLE_PROPS = { isConnectableStart: false, isConnectableEnd: false } as const;
+
+export interface BpmnNodeShellProps {
+  id: string;
+  data: BpmnNodeData;
+  selected?: boolean;
+  dragging?: boolean;
+  width: number;
+  height: number;
+  /** `false` renders `children` as the whole node, for elements with no card (pool, group). */
+  frame?: boolean;
+  shape?: 'circle' | 'square';
+  radius?: string;
+  outlinePath?: NodeOutlinePath;
+  borderStyle?: 'solid' | 'dashed';
+  /** Border, or outline stroke, width in px. Defaults to the container's 1px. */
+  borderWidth?: number;
+  /**
+   * Positions and shapes the selection halo, for an outline the default box does not follow.
+   * Required for an element with no card (`frame={false}`) to have one.
+   */
+  haloClassName?: string;
+  isStacked?: boolean;
+  /**
+   * `'anchors'` keeps the handles for flows to attach to and connections to end on, but never
+   * shows them or starts a connection from them.
+   */
+  connectable?: boolean | 'anchors';
+  /** Sides whose source handle carries the "+" add button. */
+  addSides?: Position[];
+  toolbar?: ToolbarAction[];
+  toolbarAlign?: 'start' | 'center' | 'end';
+  /** `false` shows the toolbar only while selected, for elements too large to hover usefully. */
+  toolbarOnHover?: boolean;
+  resizable?: boolean;
+  /** Rendered beside the card instead of inside it: external labels, breakpoints. */
+  outside?: React.ReactNode;
+  /** Laid over the card via `BaseContainer`'s overlay slot. */
+  overlay?: React.ReactNode;
+  children?: React.ReactNode;
+}
+
+/**
+ * What every BPMN renderer shares, composed from apollo primitives: `BaseContainer` for the card
+ * and its rest/hover/selected/status states, `ButtonHandle` for handles and the "+" (anchored on
+ * the node, so edges end on its border and a connection can be dropped anywhere on it),
+ * `resolveNodeHandleAffordances` for when they show, and `NodeToolbar` for actions.
+ *
+ * Nothing here reads a manifest or writes the xyflow store.
+ */
+// Not memoized: every caller passes fresh children, so a memo would never skip a render.
+export function BpmnNodeShell({
+  id,
+  data,
+  selected = false,
+  dragging = false,
+  width,
+  height,
+  frame = true,
+  shape = 'square',
+  radius = '8px',
+  outlinePath,
+  borderStyle,
+  borderWidth,
+  haloClassName,
+  isStacked,
+  connectable = true,
+  addSides = DEFAULT_ADD_SIDES,
+  toolbar,
+  toolbarAlign = 'center',
+  toolbarOnHover = true,
+  resizable,
+  outside,
+  overlay,
+  children,
+}: BpmnNodeShellProps) {
+  const [hovered, setHovered] = useState(false);
+  const isConnecting = useStore(selectIsConnecting);
+  const canEdit = useBaseCanvasModeOr('design') === 'design';
+  const { addAfter, startConnection, resize } = useBpmnActions();
+  const strings = useBpmnStrings();
+  const lifted = useBpmnOverlay();
+  // Only a selected node follows the zoom, so zooming re-renders that node alone.
+  const controlScale = useStore(selected ? selectControlScale : selectNoScale);
+  // A node or canvas that turns connecting off, or a canvas not in design mode, draws no new
+  // flows here; the "+" still adds an element where it shows.
+  const connects = useStore(useMemo(() => selectConnectable(id), [id])) && canEdit;
+  // Only a node that could show a toolbar or "+" scans the selection.
+  const multipleNodesSelected = useStore(
+    selected || hovered ? selectSeveralSelected : selectNotSeveral
+  );
+  // How much further the scaled "+" reaches than the constants above assume.
+  const extraReach = EXPANDED_BUTTON_PX * (controlScale - 1);
+  const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const state = resolveElementState(data);
+  const modificationTint = !frame && data.modification && MODIFICATION_TINT[data.modification];
+  const stateClassName = cx(
+    state.className,
+    modificationTint && !state.tintsBorder && modificationTint.border,
+    modificationTint && !state.tintsFill && modificationTint.fill
+  );
+  // A host state or a status keeps its own colors over the selection's.
+  const selectionTint = selected && !state.tintsBorder && !hasStatus(data);
+  // On the overlay too, so the parts lifted into it (outside labels) take the tint.
+  const elementClassName = cx(stateClassName, selectionTint && SELECTED_TINT);
+  const selectTarget = useMemo(() => selectTargetSide(id), [id]);
+  const draggedTo = useStore(selectTarget);
+  const isConnectionSource = useStore(useMemo(() => selectIsConnectionSource(id), [id]));
+  // The visible notch is the source handle's: the target handle that takes the drop has none.
+  const targetSide = draggedTo ?? data.connectionSide;
+
+  const affordances = resolveNodeHandleAffordances({
+    isConnecting,
+    selected,
+    hovered,
+    dragging,
+    canEdit,
+    multipleNodesSelected,
+  });
+  const interactive = connectable === true;
+  // A node in a multi-selection hides its handles, as it does its toolbar and "+". A connection
+  // in progress still shows them, for it to end on.
+  const inMultiSelection = !!selected && multipleNodesSelected && !isConnecting;
+  // As in BPMN today, a connection in progress shows notches only on the node it could end on
+  // under the pointer, never on the node it starts from. One the host runs is unknown to xyflow,
+  // so it is read from the host's states.
+  const { connectionState } = data;
+  const shouldShowHandles =
+    interactive &&
+    (connectionState
+      ? connectionState === 'target-picked' || (connectionState === 'target' && hovered)
+      : affordances.shouldShowHandles &&
+        !inMultiSelection &&
+        (!isConnecting || ((hovered || !!draggedTo) && !isConnectionSource)));
+  // No toolbar or "+" on any element while a connection is drawn, xyflow's or the host's.
+  const connecting = isConnecting || !!connectionState;
+  const isAddButtonVisible = interactive && affordances.isAddButtonVisible && !connecting;
+
+  const onAdd = useCallback(
+    (event: HandleActionEvent) => addAfter(event.nodeId, event.position),
+    [addAfter]
+  );
+
+  const style = {
+    width,
+    height,
+    '--node-w': `${width}px`,
+    '--node-h': `${height}px`,
+    '--node-radius': radius,
+  } as React.CSSProperties;
+
+  const onResize = useCallback(
+    (_event: unknown, size: { width: number; height: number }) =>
+      resize?.(id, { width: size.width, height: size.height }),
+    [id, resize]
+  );
+
+  const toolbarConfig = useMemo(
+    () =>
+      // Every toolbar action edits the diagram, so there is none outside design mode.
+      canEdit && toolbar?.length
+        ? {
+            actions: toolbar,
+            position: 'top' as const,
+            align: toolbarAlign,
+            testId: 'node-toolbar',
+          }
+        : null,
+    [canEdit, toolbar, toolbarAlign]
+  );
+
+  const sidesWithAdd = canEdit ? addSides : NO_SIDES;
+  const toolbarOffset = getToolbarOffset(
+    interactive,
+    isAddButtonVisible && sidesWithAdd.includes(Position.Top),
+    extraReach
+  );
+
+  const sourceHandleProps = useMemo(
+    () =>
+      Object.fromEntries(
+        SIDES.map((side) => [
+          side,
+          // Connecting edits the diagram, so the host is only told in design mode.
+          startConnection && canEdit
+            ? {
+                ...SOURCE_HANDLE_PROPS,
+                onPointerDown: (event: React.PointerEvent) => startConnection(id, side, event),
+              }
+            : SOURCE_HANDLE_PROPS,
+        ])
+      ) as Record<Position, ButtonHandleHandleProps>,
+    [id, startConnection, canEdit]
+  );
+
+  const toolbarNode = toolbarConfig && (
+    <NodeToolbar
+      nodeId={id}
+      config={toolbarConfig}
+      expanded={selected || (toolbarOnHover && hovered)}
+      hidden={dragging || multipleNodesSelected || connecting}
+      offsetToolbar={toolbarOffset}
+      scale={controlScale}
+    />
+  );
+  // `undefined` leaves each part where it renders by default.
+  const overlayContainer = lifted ? overlayElement : undefined;
+  // The handles' visuals go in the overlay or, without one, in this node's own element: one
+  // lookup here instead of one per handle.
+  const handleVisuals = lifted ? overlayElement : rootElement;
+
+  return (
+    <NodeOverlayContext.Provider value={overlayContainer}>
+      <div
+        ref={setRootElement}
+        data-connection-state={connectionState}
+        data-drop-state={data.dropState}
+        className={cx('group/bpmn-node relative transition-opacity duration-100', elementClassName)}
+        style={style}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+      >
+        {/* An element with no card has a halo only where it names one. */}
+        {selected && (frame || haloClassName) && (
+          <span data-bpmn-selection-halo className={cx(HALO, haloClassName ?? HALO_SHAPE[shape])} />
+        )}
+        {frame ? (
+          <BaseContainer
+            shape={shape}
+            // The halo and tint above stand in for the container's own selection ring.
+            isSelected={false}
+            isHovered={hovered}
+            isStacked={isStacked}
+            interactionState={
+              dragging ? 'drag' : selected ? 'selected' : hovered ? 'hover' : 'default'
+            }
+            // A tinted border stands in for the status colors while the state is on.
+            executionStatus={state.tintsBorder ? undefined : data.executionStatus}
+            validationStatus={state.tintsBorder ? undefined : shownValidation(data)}
+            suggestionType={state.tintsBorder ? undefined : data.modification}
+            background={
+              state.tintsFill ? 'var(--bpmn-element-fill)' : (data.backgroundColor ?? ELEMENT_FILL)
+            }
+            borderColor={
+              state.tintsBorder || selectionTint ? 'var(--bpmn-element-border)' : undefined
+            }
+            outlinePath={outlinePath}
+            borderStyle={borderStyle}
+            borderWidth={borderWidth}
+            // BPMN borders carry meaning (event and activity kinds), so they read darker than Flow's.
+            borderTone="strong"
+            overlay={overlay}
+          >
+            {children}
+          </BaseContainer>
+        ) : (
+          children
+        )}
+        {outside}
+        {state.ring && (
+          <span
+            data-bpmn-drop-ring
+            className="pointer-events-none absolute -inset-0.5 rounded-[calc(var(--node-radius)+2px)] border-2 border-(color:--canvas-primary)"
+          />
+        )}
+        {data.breakpoint && (
+          // As in BPMN today: outside the left border, level with the task-type icon inside it.
+          <span
+            role="img"
+            aria-label={strings.breakpoint}
+            className="absolute top-1.5 -left-4 z-10 size-2.5 rounded-full bg-error"
+          />
+        )}
+        {lifted ? (
+          <NodeOverlay
+            nodeId={id}
+            selected={selected}
+            data={data}
+            stateClassName={elementClassName}
+            zIndex={lifted.zIndex}
+            width={width}
+            height={height}
+            elementRef={setOverlayElement}
+          >
+            {toolbarNode}
+          </NodeOverlay>
+        ) : (
+          toolbarNode
+        )}
+        {/* Only with a host `resize`, so a host that draws its own resizers gets no second set, and
+            not in a multi-selection, which hides every control. */}
+        {resizable && selected && !multipleNodesSelected && canEdit && resize && (
+          <ResizeControls
+            minimums={RESIZE_MINIMUMS}
+            onResize={onResize}
+            onResizeStart={noop}
+            onResizeEnd={noop}
+          />
+        )}
+        {/* Keeps hover alive across the gap between the node and its "+" / toolbar. */}
+        {interactive &&
+          sidesWithAdd.map((side) => (
+            <HandleHoverBridge
+              key={`bridge-${side}`}
+              position={side}
+              visible={isAddButtonVisible}
+              extent={BRIDGE_EXTENT + extraReach}
+            />
+          ))}
+        {connectable !== false &&
+          SIDES.map((side) => (
+            <ButtonHandle
+              key={`target-${side}`}
+              id={bpmnHandleId(id, 'target', side)}
+              nodeId={id}
+              type="target"
+              position={side}
+              handleType="input"
+              anchor="node"
+              hitRegion="quadrant"
+              showNotches={false}
+              handleProps={connects ? TARGET_HANDLE_PROPS : ANCHOR_HANDLE_PROPS}
+              visualsContainer={handleVisuals}
+            />
+          ))}
+        {connectable !== false &&
+          SIDES.map((side) => (
+            <ButtonHandle
+              key={`source-${side}`}
+              id={bpmnHandleId(id, 'source', side)}
+              nodeId={id}
+              type="source"
+              position={side}
+              handleType="output"
+              visible={shouldShowHandles}
+              showButton={isAddButtonVisible && sidesWithAdd.includes(side)}
+              selected={selected}
+              highlighted={side === targetSide}
+              anchor="node"
+              hitRegion="strip"
+              handleProps={interactive && connects ? sourceHandleProps[side] : ANCHOR_HANDLE_PROPS}
+              buttonReveal="expand-on-hover"
+              notchSize="compact"
+              onAction={sidesWithAdd.includes(side) ? onAdd : undefined}
+              emitCanvasEvents={false}
+              addButtonTestId={`quick-add-handle-${id}-${side}`}
+              addButtonAriaLabel={strings.quickAdd}
+              addButtonClassName={selected ? SELECTED_BUTTON_OUTLINE : undefined}
+              buttonScale={controlScale}
+              visualsContainer={handleVisuals}
+            />
+          ))}
+      </div>
+    </NodeOverlayContext.Provider>
+  );
+}
