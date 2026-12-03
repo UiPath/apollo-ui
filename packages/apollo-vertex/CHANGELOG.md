@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v3.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.1.0...@uipath/apollo-vertex@3.2.0) (2026-12-03)
+
+### Features
+
+* **apollo-vertex:** add line variant to Tabs ([e0d1423](https://github.com/UiPath/apollo-ui/commit/e0d14234bf09e673f0e643f99bd785588ff35ce7))
+
 ## [@uipath/apollo-vertex-v3.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.0.0...@uipath/apollo-vertex@3.1.0) (2026-12-01)
 
 ### Features
