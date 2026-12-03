@@ -6,10 +6,14 @@ import { CanvasPositionControls } from './CanvasPositionControls';
 const zoomIn = vi.fn();
 const zoomOut = vi.fn();
 const fitView = vi.fn();
+const fitViewWithLabels = vi.fn(() => Promise.resolve(true));
 
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useReactFlow: () => ({ zoomIn, zoomOut, fitView }),
+}));
+vi.mock('../hooks/useFitViewWithLabels', () => ({
+  useFitViewWithLabels: () => fitViewWithLabels,
 }));
 
 let reducedMotion = false;
@@ -39,7 +43,7 @@ describe('CanvasPositionControls', () => {
 
     expect(zoomIn).toHaveBeenCalledWith({ duration: 200 });
     expect(zoomOut).toHaveBeenCalledWith({ duration: 50 });
-    expect(fitView).toHaveBeenCalledWith({ padding: 0.1, duration: 300 });
+    expect(fitViewWithLabels).toHaveBeenCalledWith({ padding: 0.1, duration: 300 });
   });
 
   it('drops every duration to 0 under reduced motion', () => {
@@ -50,6 +54,15 @@ describe('CanvasPositionControls', () => {
     click(DefaultCanvasTranslations.zoomToFit);
 
     expect(zoomIn).toHaveBeenCalledWith({ duration: 0 });
-    expect(fitView).toHaveBeenCalledWith({ padding: 0.1, duration: 0 });
+    expect(fitViewWithLabels).toHaveBeenCalledWith({ padding: 0.1, duration: 0 });
+  });
+
+  it('fits with node labels rather than React Flow fitView, which leaves them out', () => {
+    render(<CanvasPositionControls translations={DefaultCanvasTranslations} />);
+
+    click(DefaultCanvasTranslations.zoomToFit);
+
+    expect(fitViewWithLabels).toHaveBeenCalledTimes(1);
+    expect(fitView).not.toHaveBeenCalled();
   });
 });

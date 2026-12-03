@@ -16,6 +16,11 @@ export * from './handle-positioning';
 export * from './icon-registry';
 export * from './manifest-resolver';
 export * from './NodeUtils';
+export {
+  getNodesBoundsWithLabels,
+  type NodeLabelBoundsState,
+  type NodeLabelOverflow,
+} from './node-label-bounds';
 export * from './node-size';
 export * from './nodePropsEqual';
 export * from './props-helpers';

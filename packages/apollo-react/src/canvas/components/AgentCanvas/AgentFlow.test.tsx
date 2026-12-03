@@ -2,6 +2,11 @@ import { vi } from 'vitest';
 import type { AgentFlowProps } from '../../types';
 import { fireEvent, render, screen } from '../../utils/testing';
 
+// CanvasZoomControls fits through this hook, which reads the React Flow store this file mocks away.
+vi.mock('../../hooks/useFitViewWithLabels', () => ({
+  useFitViewWithLabels: () => vi.fn(() => Promise.resolve(true)),
+}));
+
 // Mock the BaseCanvas viewport hooks to avoid ReactFlow dependencies in tests.
 // The rest of the module is kept so newly added hooks don't break this mock.
 vi.mock('../BaseCanvas/BaseCanvas.hooks', async () => ({
