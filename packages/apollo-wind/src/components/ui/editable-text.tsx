@@ -303,7 +303,7 @@ export function EditableText({
       onKeyDown: handleKeyDown,
       onBlur: commit,
       className: cn(
-        'w-full min-w-0 border-none bg-surface-overlay text-foreground outline-none ring-1',
+        'w-full min-w-0 border-none bg-surface-overlay text-foreground outline-none! ring-1',
         hasError ? 'ring-error' : 'ring-brand',
         EDITOR_SPACING_CLASS,
         EDIT_CLASS[size],

@@ -87,7 +87,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
         aria-expanded
         aria-label={ariaLabel ?? placeholder}
         className={cn(
-          'min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-foreground-subtle',
+          'min-w-0 flex-1 bg-transparent text-foreground outline-none! placeholder:text-foreground-subtle',
           dense ? 'text-xs' : 'text-sm'
         )}
         data-testid={dataTestId}

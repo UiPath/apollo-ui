@@ -90,7 +90,7 @@ const TimeSegment = React.forwardRef<HTMLInputElement, TimeSegmentProps>(functio
       }}
       // Paste, deletion and virtual keyboards that send no key arrive as a change instead.
       onChange={(e) => enter(e.target.value.replace(/\D/g, '').slice(-2))}
-      className="w-[2.5ch] rounded-sm bg-transparent text-center tabular-nums caret-transparent outline-none placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground disabled:cursor-not-allowed"
+      className="w-[2.5ch] rounded-sm bg-transparent text-center tabular-nums caret-transparent outline-none! placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground disabled:cursor-not-allowed"
     />
   );
 });
