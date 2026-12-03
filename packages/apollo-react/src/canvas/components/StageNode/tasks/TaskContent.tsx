@@ -321,7 +321,7 @@ export const TaskContent = memo(
             </CanvasTooltip>
           )}
           {hasStatusActionDescription && (
-            <span id={statusDescriptionId} className="sr-only">
+            <span id={statusDescriptionId} hidden>
               {taskStatusTooltip}
             </span>
           )}

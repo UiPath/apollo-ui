@@ -35,6 +35,11 @@ test('Stage task status icons', async (t) => {
       });
     }
 
+    await t.test('the running status has no separate text in the accessibility tree', async () => {
+      const card = page.getByTestId('stage-task-card-review');
+      assert.doesNotMatch(await card.ariaSnapshot(), /^\s*- text: In progress\s*$/m);
+    });
+
     await t.test('hovering a stopped task status shows only its tooltip', async () => {
       const card = page.getByTestId('stage-task-card-request');
       const stopped = card.getByRole('button', { name: 'Stopped', exact: true });
