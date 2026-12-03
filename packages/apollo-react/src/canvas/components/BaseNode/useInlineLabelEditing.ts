@@ -8,6 +8,7 @@ export interface InlineLabelValues {
 export interface UseInlineLabelEditingOptions {
   label: string;
   subLabel: string;
+  /** Deselecting (`false`) ends an edit. Left out, as for a host without selection, it never does. */
   selected?: boolean;
   dragging?: boolean;
   readonly?: boolean;
@@ -94,20 +95,25 @@ export function useInlineLabelEditing({
     if (!isEditing) return;
     if (readonly && discardDraftOnReadonly) {
       handleCancel();
-    } else if (!selected || dragging || readonly) {
+    } else if (selected === false || dragging || readonly) {
       handleSave();
     }
   }, [selected, dragging, isEditing, readonly, discardDraftOnReadonly, handleSave, handleCancel]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // Every key belongs to the editor: a host's canvas shortcuts, such as arrow keys that pan
+      // or move the selection, must not act on it too.
+      e.stopPropagation();
+      // Enter and Escape during an IME composition confirm or dismiss the candidate, not the
+      // edit. Safari reports the confirming Enter with `isComposing` already false, so the 229
+      // keyCode an IME sets is checked too.
+      if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
       if (e.key === 'Enter') {
         e.preventDefault();
-        e.stopPropagation();
         handleSave();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         handleCancel();
       }
     },

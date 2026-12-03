@@ -14,20 +14,30 @@ const getNotchHeight = (handleType: HandleType, isVertical?: boolean): string =>
   return 'h-3';
 };
 
+// The ring parts the dot from an edge or border running under it.
+const COMPACT_SHOWN = 'border-(--canvas-background) bg-brand';
+
 export const HandleNotch = ({
   handleType,
   isVertical,
   selected,
   hovered,
   showNotch,
+  size = 'default',
 }: {
   handleType: HandleType;
   isVertical?: boolean;
   selected: boolean;
   hovered?: boolean;
   showNotch?: boolean;
+  /**
+   * `compact` draws a 6px dot in a 2px ring of the canvas background, 10px in all, growing by 2px
+   * while hovered, whatever `handleType`.
+   */
+  size?: 'default' | 'compact';
 }) => {
   const isActive = selected || hovered;
+  const compact = size === 'compact';
   return (
     <div
       // Shown and hidden by fading its colours to transparent, not its opacity. An opacity transition puts the notch on
@@ -35,15 +45,21 @@ export const HandleNotch = ({
       // every label on the canvas changes weight on each node hover in Studio Desktop (MST-19158).
       className={cx(
         'border-2 pointer-events-none transition-colors duration-250 ease-in-out',
-        getNotchWidth(handleType, isVertical),
-        getNotchHeight(handleType, isVertical),
-        handleType === 'artifact' || handleType === 'input' ? 'rounded-none' : 'rounded-full',
-        handleType === 'artifact' && 'rotate-45',
+        compact
+          ? cx('rounded-full', hovered ? 'size-3' : 'size-2.5')
+          : cx(
+              getNotchWidth(handleType, isVertical),
+              getNotchHeight(handleType, isVertical),
+              handleType === 'artifact' || handleType === 'input' ? 'rounded-none' : 'rounded-full',
+              handleType === 'artifact' && 'rotate-45'
+            ),
         !showNotch
           ? 'border-transparent bg-transparent'
-          : isActive
-            ? 'border-brand bg-brand'
-            : 'border-border bg-surface'
+          : compact
+            ? COMPACT_SHOWN
+            : isActive
+              ? 'border-brand bg-brand'
+              : 'border-border bg-surface'
       )}
     />
   );

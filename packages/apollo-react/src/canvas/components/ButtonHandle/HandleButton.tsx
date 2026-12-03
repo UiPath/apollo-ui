@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useRef } from 'react';
 import { HANDLE_DRAG_THRESHOLD } from '../../constants';
 import { cx } from '../../utils/CssUtil';
 import { NodeViewportOverlay } from '../NodeViewportOverlay';
+import { HANDLE_CROSS_AXIS_SIZE_PX } from './ButtonHandleStyleUtils';
 import { CanvasInlineButton } from './CanvasInlineButton';
 import { LABEL_SHADOW_STYLE } from './HandleLabel';
 
@@ -13,6 +14,50 @@ const BUTTON_POSITION: Record<Position, string> = {
   [Position.Left]: 'flex-row-reverse right-full top-1/2 -translate-y-1/2',
   [Position.Right]: 'flex-row left-full top-1/2 -translate-y-1/2',
 };
+
+// How far a `ButtonHandle`'s box reaches outside the node: half its cross-axis.
+const HANDLE_REACH_PX = HANDLE_CROSS_AXIS_SIZE_PX / 2;
+// How far the compact button is pulled in from the handle's outer edge. Its inner edge stays
+// there in both sizes, so it grows outward.
+const ANCHOR_INSET_PX = 8;
+// What that leaves between the node and the compact button.
+const GAP_PX = HANDLE_REACH_PX - ANCHOR_INSET_PX;
+/** The expanded compact "+" across. */
+export const EXPANDED_BUTTON_PX = 24;
+/** How far the expanded compact "+" reaches out from the node at scale 1. */
+export const EXPANDED_BUTTON_REACH_PX = GAP_PX + EXPANDED_BUTTON_PX;
+// Covers the gap between the node and a button that stands off it, so the pointer crossing it
+// stays on the handle and the button does not shrink away from under it. Pseudo-elements, so they
+// inherit the button's pointer events and hide with it. As wide as the expanded button (24px)
+// at either size, so the small button's bridge already covers where the expanded one will be.
+const GAP_BRIDGE_BASE = "relative before:absolute before:content-['']";
+const GAP_BRIDGE: Record<Position, string> = {
+  [Position.Top]:
+    'before:left-1/2 before:-translate-x-1/2 before:w-6 before:top-full before:h-(--gap-bridge)',
+  [Position.Bottom]:
+    'before:left-1/2 before:-translate-x-1/2 before:w-6 before:bottom-full before:h-(--gap-bridge)',
+  [Position.Left]:
+    'before:top-1/2 before:-translate-y-1/2 before:h-6 before:left-full before:w-(--gap-bridge)',
+  [Position.Right]:
+    'before:top-1/2 before:-translate-y-1/2 before:h-6 before:right-full before:w-(--gap-bridge)',
+};
+// The margin on the button stack's node-facing side.
+const ANCHOR_MARGIN: Record<Position, 'marginBottom' | 'marginTop' | 'marginRight' | 'marginLeft'> =
+  {
+    [Position.Top]: 'marginBottom',
+    [Position.Bottom]: 'marginTop',
+    [Position.Left]: 'marginRight',
+    [Position.Right]: 'marginLeft',
+  };
+// The side facing the node, so a scaled button grows away from it.
+const SCALE_ORIGIN: Record<Position, string> = {
+  [Position.Top]: 'center bottom',
+  [Position.Bottom]: 'center top',
+  [Position.Left]: 'right center',
+  [Position.Right]: 'left center',
+};
+const SIZE_TRANSITION =
+  '[transition:width_120ms_ease,height_120ms_ease,border-radius_120ms_ease,opacity_120ms_ease,color_120ms_ease,background-color_120ms_ease,border-color_120ms_ease]';
 
 export type HandleButtonPortal = {
   nodeId: string;
@@ -47,6 +92,11 @@ export const HandleButton = memo(
     renderLabel = true,
     portal,
     title,
+    ariaLabel,
+    testId,
+    buttonClassName,
+    scale = 1,
+    compact,
   }: {
     visible?: boolean;
     labelVisible?: boolean;
@@ -75,8 +125,21 @@ export const HandleButton = memo(
     portal?: HandleButtonPortal;
     /** Native tooltip for the add button. The accessible name stays `label`-driven. */
     title?: string;
+    /** Overrides the built-in accessible name. */
+    ariaLabel?: string;
+    /** `data-testid` for the add button. */
+    testId?: string;
+    /** Appended to the add button's own classes. */
+    buttonClassName?: string;
+    /** Scales the button and its label, growing away from the node. Defaults to 1. */
+    scale?: number;
+    /**
+     * Set to make the button stand in for the handle, anchored against the node: `true` small,
+     * `false` full size. Leave undefined for the default button beyond the handle.
+     */
+    compact?: boolean;
   }) => {
-    const accessibleName = label ? `Add node from ${label} handle` : 'Add node';
+    const accessibleName = ariaLabel ?? (label ? `Add node from ${label} handle` : 'Add node');
     const didDragRef = useRef(false);
     const teardownRef = useRef<(() => void) | null>(null);
 
@@ -150,6 +213,19 @@ export const HandleButton = memo(
       teardownRef.current = cleanup;
     }, []);
 
+    // The expanding button's size and shape, the same whether it is kept mounted or not.
+    const compactClassName = cx(
+      compact !== undefined && SIZE_TRANSITION,
+      compact !== undefined && [GAP_BRIDGE_BASE, GAP_BRIDGE[position]],
+      // Button sizes its svg to 16px, which overflows the small box and lands off-center.
+      compact ? 'h-5 w-5 rounded-md [&_svg]:size-3' : compact === false && 'h-6 w-6 rounded-lg',
+      // Small against the node, so drawn as strongly as an element's border to stay visible.
+      // `future:` too, since Button's own future-theme border and text colors win otherwise.
+      compact &&
+        'border-(--canvas-foreground-de-emp) text-(--canvas-foreground) future:border-(--canvas-foreground-de-emp) future:text-(--canvas-foreground)'
+    );
+    const iconSize = compact ? 12 : undefined;
+
     const addButton = keepButtonMounted ? (
       // Always mounted: toggle opacity so the slot is reserved and the label never reflows.
       // When not visible, disable it (non-focusable, non-interactive) and hide it from the
@@ -158,17 +234,23 @@ export const HandleButton = memo(
       <CanvasInlineButton
         aria-label={accessibleName}
         title={title}
+        data-testid={testId}
         aria-hidden={visible ? undefined : true}
         disabled={visible ? undefined : true}
         onClick={handleClick}
         onPointerDown={handlePointerDown}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
+        iconSize={iconSize}
         className={cx(
-          'nodrag nopan transition-opacity duration-250',
+          'nodrag nopan',
+          // The size transition covers opacity too.
+          compact === undefined && 'transition-opacity duration-250',
+          compactClassName,
           visible
             ? 'pointer-events-auto opacity-100'
-            : 'pointer-events-none opacity-0 disabled:opacity-0'
+            : 'pointer-events-none opacity-0 disabled:opacity-0',
+          buttonClassName
         )}
       />
     ) : (
@@ -176,11 +258,17 @@ export const HandleButton = memo(
         <CanvasInlineButton
           aria-label={accessibleName}
           title={title}
+          data-testid={testId}
           onClick={handleClick}
           onPointerDown={handlePointerDown}
           onMouseEnter={onMouseEnter}
           onMouseLeave={onMouseLeave}
-          className="nodrag nopan pointer-events-auto animate-fade-in"
+          iconSize={iconSize}
+          className={cx(
+            'nodrag nopan pointer-events-auto animate-fade-in',
+            compactClassName,
+            buttonClassName
+          )}
         />
       )
     );
@@ -188,6 +276,16 @@ export const HandleButton = memo(
     const content = (
       <div
         className={cx('absolute flex items-center pointer-events-none', BUTTON_POSITION[position])}
+        style={{
+          ...(compact !== undefined && {
+            [ANCHOR_MARGIN[position]]: -ANCHOR_INSET_PX,
+            // In the button's own px, which `scale` enlarges, plus its border, which the bridge
+            // starts inside of.
+            '--gap-bridge': `${GAP_PX / scale + 1}px`,
+          }),
+          // A string, since React 18 appends `px` to a number here.
+          ...(scale !== 1 && { scale: String(scale), transformOrigin: SCALE_ORIGIN[position] }),
+        }}
       >
         {addButton}
         {label && renderLabel && (
@@ -265,11 +363,27 @@ const BRIDGE_POSITION: Record<Position, string> = {
  * Invisible bridge to cover gaps between handle buttons preventing flickering when moving the pointer between them.
  */
 export const HandleHoverBridge = memo(
-  ({ position, visible }: { position: Position; visible?: boolean }) => {
+  ({
+    position,
+    visible,
+    extent,
+  }: {
+    position: Position;
+    visible?: boolean;
+    /** How far the bridge reaches out from the node, in px. Defaults to 60. */
+    extent?: number;
+  }) => {
     if (!visible) return null;
     const isVertical = position === Position.Top || position === Position.Bottom;
     return (
-      <div className={cx(BRIDGE_BASE, BRIDGE_POSITION[position], isVertical ? 'h-15' : 'w-15')} />
+      <div
+        className={cx(
+          BRIDGE_BASE,
+          BRIDGE_POSITION[position],
+          extent === undefined && (isVertical ? 'h-15' : 'w-15')
+        )}
+        style={extent === undefined ? undefined : { [isVertical ? 'height' : 'width']: extent }}
+      />
     );
   }
 );

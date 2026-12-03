@@ -10,7 +10,9 @@ import {
 import type { SuggestionType } from '../../types';
 import type { ElementStatusValues } from '../../types/execution';
 import type { ValidationErrorSeverity } from '../../types/validation';
-import { BaseNodeOutline } from './BaseNodeOutline';
+import { BaseNodeOutline, type NodeOutlinePath } from './BaseNodeOutline';
+
+const isCssImage = (value: string) => /\b(?:[a-z-]*gradient|url|image-set)\(/i.test(value);
 
 export const getStatusBorder = (
   status?: ElementStatusValues | ValidationErrorSeverity | SuggestionType
@@ -41,7 +43,7 @@ export const getStatusBorder = (
   }
 };
 
-interface BaseContainerProps {
+export interface BaseContainerProps {
   isSelected?: boolean;
   isHovered?: boolean;
   isStacked?: boolean;
@@ -56,6 +58,31 @@ interface BaseContainerProps {
   shadow?: boolean;
   /** `'dense'` uses the `--canvas-node-shadow-dense-*` elevation at rest and on hover. */
   shadowType?: NodeShadowType;
+  /**
+   * Draws the node's fill and outline from a host-supplied path instead of the container's own
+   * border, for shapes a border-radius cannot express (a diamond, a folded-corner document).
+   */
+  outlinePath?: NodeOutlinePath;
+  /** `dashed` is BPMN's non-interrupting event and event sub-process border. */
+  borderStyle?: 'solid' | 'dashed';
+  /**
+   * `strong` draws a full-strength border at rest (and the foreground color on hover), for
+   * hosts where the border itself carries meaning (BPMN). Defaults to `default`.
+   */
+  borderTone?: 'default' | 'strong';
+  /** Border (or outline stroke) width in px, for a host whose border width carries meaning. */
+  borderWidth?: number;
+  /**
+   * A border color that wins over the rest, hover, selection and status colors, for a state
+   * the host drives (a connection target, an invalid drop).
+   */
+  borderColor?: string;
+  /**
+   * Host content laid over the whole node, above its children: a "view" button on a collapsed
+   * node, a badge, a scrim. The layer ignores the pointer; give interactive content
+   * `pointer-events-auto`.
+   */
+  overlay?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -73,6 +100,12 @@ export const BaseContainer = ({
   loading,
   shadow = true,
   shadowType,
+  outlinePath,
+  borderStyle,
+  borderTone = 'default',
+  borderWidth,
+  borderColor,
+  overlay,
   children,
 }: BaseContainerProps) => {
   const activeStatus = suggestionType ?? validationStatus ?? executionStatus;
@@ -85,14 +118,17 @@ export const BaseContainer = ({
 
     // A outline shape draws its own fill and outline, so the container drops both rather than
     // showing a rectangle behind the SVG.
-    const drawnByOutline = isOutlineDrawnShape(shape);
+    const drawnByOutline = !!outlinePath || isOutlineDrawnShape(shape);
+    const strong = borderTone === 'strong';
 
     return cn(
       'relative flex items-center cursor-pointer',
       drawnByOutline
         ? 'bg-transparent border-0'
         : cn(
-            'bg-surface-overlay border border-border',
+            'bg-surface-overlay border',
+            strong ? 'border-foreground-muted' : 'border-border',
+            borderStyle === 'dashed' && 'border-dashed',
             isRoundEndedShape(shape) ? 'rounded-full' : 'rounded-(--node-radius)'
           ),
       'w-(--node-w) h-(--node-h)',
@@ -113,7 +149,10 @@ export const BaseContainer = ({
         (shadowType === 'dense'
           ? 'shadow-(--canvas-node-shadow-dense-hover)'
           : 'shadow-(--canvas-node-shadow-hover)'),
-      isHovered && !hasStatusBorder && !drawnByOutline && 'border-border-hover',
+      isHovered &&
+        !hasStatusBorder &&
+        !drawnByOutline &&
+        (strong ? 'border-foreground' : 'border-border-hover'),
       isSelected && !drawnByOutline && 'outline outline-2 outline-foreground-accent-muted',
       interactionState === 'disabled' && 'opacity-50 cursor-not-allowed',
       interactionState === 'drag' &&
@@ -134,7 +173,25 @@ export const BaseContainer = ({
     interactionState,
     shadow,
     shadowType,
+    outlinePath,
+    borderStyle,
+    borderTone,
   ]);
+
+  const hasOutline = !!outlinePath || isOutlineDrawnShape(shape);
+  // An SVG fill takes a color, not a CSS image such as a gradient.
+  const outlineFill = hasOutline && background && !isCssImage(background) ? background : undefined;
+  const style = useMemo(() => {
+    // An outline-drawn node takes a color as its path fill: on the container it would paint the
+    // whole rectangle behind the shape. A gradient still paints the container, as it did before.
+    const fill = outlineFill ? undefined : background;
+    // The outline-drawn shape strokes its own width instead.
+    const width = hasOutline ? undefined : borderWidth;
+    // The selection ring is the container's outline, so the override colors it too.
+    return fill || borderColor || width !== undefined
+      ? { background: fill, borderColor, outlineColor: borderColor, borderWidth: width }
+      : undefined;
+  }, [outlineFill, background, borderColor, borderWidth, hasOutline]);
 
   return (
     <div
@@ -145,21 +202,35 @@ export const BaseContainer = ({
       data-suggestion-type={suggestionType}
       data-stacked={isStacked || undefined}
       className={className}
-      style={background ? { background } : undefined}
+      style={style}
       aria-busy={loading || undefined}
     >
-      {isOutlineDrawnShape(shape) && (
+      {hasOutline && (
         <BaseNodeOutline
-          shape={shape}
+          shape={isOutlineDrawnShape(shape) ? shape : undefined}
+          path={outlinePath}
           isSelected={isSelected}
           isHovered={isHovered}
           isDragging={interactionState === 'drag'}
           shadow={shadow}
           shadowType={shadowType}
           status={activeStatus}
+          fill={outlineFill}
+          stroke={borderColor}
+          borderStyle={borderStyle}
+          borderTone={borderTone}
+          strokeWidth={borderWidth}
         />
       )}
       {children}
+      {overlay != null && (
+        <div
+          data-testid="base-container-overlay"
+          className="pointer-events-none absolute inset-0 z-10 rounded-[inherit]"
+        >
+          {overlay}
+        </div>
+      )}
     </div>
   );
 };
