@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.63.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.0...@uipath/apollo-react@7.63.1) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** fade the handle notch with colours, not opacity [MST-19158] ([49339be](https://github.com/UiPath/apollo-ui/commit/49339be2db8fbe0de069bc4741cf5c43fd695191))
+
 ## [@uipath/apollo-react-v7.63.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.1...@uipath/apollo-react@7.63.0) (2026-12-03)
 
 ### Features
