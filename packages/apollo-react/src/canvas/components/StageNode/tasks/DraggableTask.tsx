@@ -40,6 +40,7 @@ const DraggableTaskComponent = ({
   const taskElement = (
     <StageItemPill
       ref={taskRef}
+      className="group/stage-task"
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}

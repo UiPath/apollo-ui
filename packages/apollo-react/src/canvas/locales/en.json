@@ -681,6 +681,7 @@
   "stage-node.status.in-progress": "In progress",
   "stage-node.status.not-executed": "Not started",
   "stage-node.status.paused": "Paused",
+  "stage-node.status.stopped": "Stopped",
   "stage-node.status.terminated": "Terminated",
   "stage-node.status.warning": "Warning",
   "stage-node.task-badge.ran-n-times": "Runs: {count}",

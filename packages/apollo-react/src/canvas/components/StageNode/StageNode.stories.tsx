@@ -15,7 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@uipath/apollo-wind';
+import { CircleStop } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fn } from 'storybook/test';
 import { DefaultCanvasTranslations } from '../../types';
 import {
   createGroupModificationHandlers,
@@ -628,6 +630,34 @@ export const ExecutionStatus: Story = {
         targetHandle: '3____target____left',
       },
     ] as Edge[],
+  },
+};
+
+export const TaskStatusAction: Story = {
+  args: {
+    stageDetails: {
+      label: 'Application review',
+      isReadOnly: true,
+      tasks: [
+        [{ id: 'review', label: 'Review documents' }],
+        [{ id: 'request', label: 'Request documents' }],
+      ],
+    },
+    execution: {
+      stageStatus: { status: 'InProgress' },
+      taskStatus: {
+        review: {
+          status: 'InProgress',
+          durationMs: 81000,
+          statusAction: {
+            label: 'Stop Review documents',
+            icon: <CircleStop />,
+            onClick: fn(),
+          },
+        },
+        request: { status: 'Stopped', durationMs: 4000 },
+      },
+    },
   },
 };
 
