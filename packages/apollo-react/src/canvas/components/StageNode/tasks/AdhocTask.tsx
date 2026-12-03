@@ -62,6 +62,7 @@ const AdhocTaskItemComponent = ({
   return (
     <StageItemPill
       ref={taskRef}
+      className="group/stage-task"
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}

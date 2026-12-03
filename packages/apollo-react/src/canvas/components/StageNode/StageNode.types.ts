@@ -18,7 +18,7 @@ enum ElementStatusValues {
 }
 
 export type StageStatus = `${ElementStatusValues}`;
-export type StageTaskStatus = `${ElementStatusValues}`;
+export type StageTaskStatus = StageStatus | 'Stopped';
 
 export type StageSlaIcon = 'warning' | 'error';
 
@@ -182,7 +182,7 @@ export type StageNodeProps = StageNodeBaseProps &
 
 export interface StageTaskExecution {
   status?: StageTaskStatus;
-  /** Action shown in place of the status icon on hover or keyboard focus. */
+  /** Action shown in place of the status icon on task-card hover or button focus. */
   statusAction?: { label: string; icon: React.ReactElement; onClick: () => void };
   /** Concurrent runs with a localized count label. Counts above one take precedence over retries. */
   activeRuns?: { count: number; label: string };

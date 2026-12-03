@@ -3,7 +3,7 @@ import { Row } from '@uipath/apollo-react/canvas/layouts';
 import { Badge, Button, Spinner } from '@uipath/apollo-wind';
 import debounce from 'debounce';
 import { CirclePlay, Redo2, RotateCcw } from 'lucide-react';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useId, useMemo, useState } from 'react';
 import { useSafeLingui } from '../../../../i18n';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { ExecutionStatusIcon } from '../../ExecutionStatusIcon';
@@ -129,9 +129,11 @@ export const TaskContent = memo(
     const taskStatusFallbackName = hasExecutionStatus ? getStatusName(taskExecution?.status) : '';
     const taskStatusTooltip = taskExecution?.message || taskStatusFallbackName;
     const statusAction = taskExecution?.statusAction;
-    const stopPropagation = statusAction
-      ? (e: React.SyntheticEvent) => e.stopPropagation()
-      : undefined;
+    const isStopped = taskExecution?.status === 'Stopped' && !statusAction;
+    const statusDescriptionId = useId();
+    const hasStatusActionDescription = Boolean(statusAction && taskStatusTooltip);
+    const stopPropagation =
+      statusAction || isStopped ? (e: React.SyntheticEvent) => e.stopPropagation() : undefined;
     // Ad hoc tasks are by definition not required, so never show the "*" marker on them.
     const showRequiredMarker = task.isRequired && !task.isAdhoc && task.taskGroupType !== 'adhoc';
     // `durationMs` wins: only the number can be shortened to its largest units. A legacy
@@ -276,33 +278,38 @@ export const TaskContent = memo(
                 className={
                   statusAction
                     ? 'group/status-action size-6 shrink-0 rounded-sm hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:ring-inset focus-visible:ring-offset-0'
-                    : 'h-4 w-4 rounded-sm'
+                    : isStopped
+                      ? 'size-6 shrink-0 rounded-sm focus-visible:ring-inset focus-visible:ring-offset-0'
+                      : 'h-4 w-4 rounded-sm'
                 }
                 aria-label={statusAction?.label ?? taskStatusTooltip}
-                aria-description={statusAction ? taskStatusTooltip : undefined}
+                {...(hasStatusActionDescription && { 'aria-describedby': statusDescriptionId })}
+                // Keep the focus target available when an action becomes a stopped status.
+                aria-disabled={isStopped || undefined}
                 data-testid={`stage-task-status-${task.id}`}
                 onPointerDown={stopPropagation}
                 onMouseDown={stopPropagation}
                 onKeyDown={stopPropagation}
                 onClick={
-                  statusAction &&
-                  ((e) => {
-                    e.stopPropagation();
-                    statusAction.onClick();
-                  })
+                  statusAction
+                    ? (e) => {
+                        e.stopPropagation();
+                        statusAction.onClick();
+                      }
+                    : stopPropagation
                 }
               >
                 {statusAction ? (
                   <>
                     <span
                       aria-hidden
-                      className="group-hover/status-action:hidden group-focus-visible/status-action:hidden motion-reduce:[&_svg]:animate-none"
+                      className="group-hover/stage-task:hidden group-focus-visible/status-action:hidden motion-reduce:[&_svg]:animate-none"
                     >
                       <ExecutionStatusIcon status={taskExecution.status} />
                     </span>
                     <span
                       aria-hidden
-                      className="hidden text-destructive group-hover/status-action:flex group-focus-visible/status-action:flex"
+                      className="hidden text-destructive group-hover/stage-task:flex group-focus-visible/status-action:flex"
                     >
                       {statusAction.icon}
                     </span>
@@ -312,6 +319,11 @@ export const TaskContent = memo(
                 )}
               </Button>
             </CanvasTooltip>
+          )}
+          {hasStatusActionDescription && (
+            <span id={statusDescriptionId} className="sr-only">
+              {taskStatusTooltip}
+            </span>
           )}
           {onTaskPlay && <TaskPlayButton taskId={task.id} onTaskPlay={onTaskPlay} />}
           {trailingContent}

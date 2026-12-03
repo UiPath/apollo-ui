@@ -159,9 +159,45 @@ describe('TaskContent tooltips (real CanvasTooltip)', () => {
     const action = screen.getByRole('button', { name: 'Stop task' });
     act(() => action.focus());
     expect(action).toHaveFocus();
-    expect(action).toHaveAttribute('aria-description', 'In progress');
+    expect(action).toHaveAccessibleDescription('In progress');
     fireEvent.click(action);
     expect(onClick).toHaveBeenCalledOnce();
+    expect(onTaskClick).not.toHaveBeenCalled();
+  });
+
+  it('keeps the duration and focus when a task becomes stopped', () => {
+    const onClick = vi.fn();
+    const onTaskClick = vi.fn();
+    const task = (stopped: boolean) => (
+      <DraggableTask
+        task={baseTask}
+        taskExecution={
+          stopped
+            ? { status: 'Stopped', durationMs: 4000 }
+            : {
+                status: 'InProgress',
+                durationMs: 4000,
+                statusAction: { label: 'Stop task', icon: <span />, onClick },
+              }
+        }
+        isSelected={false}
+        isParallel={false}
+        onTaskClick={onTaskClick}
+        isDragDisabled
+        isReadOnly
+      />
+    );
+
+    const { rerender } = render(task(false));
+    act(() => screen.getByRole('button', { name: 'Stop task' }).focus());
+    rerender(task(true));
+
+    const status = screen.getByRole('button', { name: 'Stopped' });
+    expect(status).toHaveFocus();
+    expect(status).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('stage-task-duration-task-1')).toHaveTextContent('4s');
+    fireEvent.click(status);
+    expect(onClick).not.toHaveBeenCalled();
     expect(onTaskClick).not.toHaveBeenCalled();
   });
 

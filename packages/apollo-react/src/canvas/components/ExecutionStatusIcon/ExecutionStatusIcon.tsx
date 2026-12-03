@@ -19,6 +19,7 @@ export function getExecutionStatusColor(status: string | undefined): string {
       return 'var(--color-warning-icon)';
     case 'Cancelled':
     case 'UserCancelled':
+    case 'Stopped':
       return 'var(--color-icon-default)';
     case 'Failed':
       return 'var(--color-error-icon)';
@@ -54,6 +55,7 @@ export function ExecutionStatusIcon({
     | 'InProgress'
     | 'Cancelled'
     | 'UserCancelled'
+    | 'Stopped'
     | 'Completed'
     | 'Paused'
     | 'Failed'
@@ -103,6 +105,8 @@ export function ExecutionStatusIcon({
       case 'Cancelled':
       case 'UserCancelled':
         return <CanvasIcon icon="circle-slash" size={size} color={color} />;
+      case 'Stopped':
+        return <CanvasIcon icon="circle-stop" size={size} color={color} />;
       case 'NotExecuted':
         return <CanvasIcon icon="circle-dashed" size={size} color={color} />;
       case 'EarlyExit':
