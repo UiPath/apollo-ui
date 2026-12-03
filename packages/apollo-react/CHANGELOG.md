@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.63.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.1...@uipath/apollo-react@7.63.2) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** import rich text editor icons per module ([38d6b77](https://github.com/UiPath/apollo-ui/commit/38d6b771019749b9268b50386a6a8a7d9981df04))
+* **apollo-react:** keep canvas floating panels next to their anchor while panning [MST-18772] ([86c4861](https://github.com/UiPath/apollo-ui/commit/86c4861ac7156190541cafb0cf8fffb644fa63ec))
+
 ## [@uipath/apollo-react-v7.63.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.0...@uipath/apollo-react@7.63.1) (2026-12-03)
 
 ### Bug Fixes
