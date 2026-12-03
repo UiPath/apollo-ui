@@ -104,11 +104,8 @@ export const TaskContent = memo(
     const { _, locale } = useSafeLingui();
     const getStatusName = useExecutionStatusLabel();
     const hasExecutionStatus = !!taskExecution?.status;
-    // Runs and rework collapse to two compact amber icon-chips (per design): a "runs" chip
-    // (↱ + total-run count) driven by retryCount, and a "rework" chip (↺) driven by the
-    // rework duration. The localised phrasing lives in each chip's tooltip so the row stays
-    // on one line and still reads for screen readers. retryCount is the number of re-runs, so
-    // the total-run count shown is retryCount + 1.
+    // The runs chip shows the concurrent count when more than one run is active.
+    // Otherwise, the chip shows the total runs once the task has been retried.
     const retries = taskExecution?.retryCount ?? 0;
     const activeRuns = taskExecution?.activeRuns;
     const concurrentRuns = activeRuns && activeRuns.count > 1 ? activeRuns : undefined;
