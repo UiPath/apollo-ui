@@ -92,4 +92,6 @@ export interface SupplierCommunicationsConfig {
   useAssignees?: () => CommunicationAssignees;
   recordUrl?: (record: CommunicationRecordRef) => string | undefined;
   managementClientUrl?: string;
+  /** The entities' folder, for the single-record writes that raise the events a Flow waits on. */
+  folderKey?: string;
 }
