@@ -14,11 +14,10 @@
       // them from. Everything public must be reachable from entries/.
       "entry": ["entries/**/*.ts", "styles/tailwind.css"],
       "ignoreFiles": [
-        // Barrel for shadcn consumers (components/ui/solution-tests). The npm
-        // root entry re-exports the individual files instead.
+        // Barrels for shadcn consumers (components/ui/<item>). The npm root
+        // entry re-exports the individual files instead.
         "registry/solution-tests/index.ts",
-        // Not public until its views exist (AV-4 adds the export and the registry item).
-        "registry/supplier-communications/**"
+        "registry/supplier-communications/index.ts"
       ],
       "ignoreDependencies": [
         // Optional peer that is not on the public registry. It is listed only

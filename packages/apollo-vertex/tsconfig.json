@@ -17,6 +17,7 @@
       "@/components/ui/accordion": ["./registry/accordion/accordion"],
       "@/components/ui/alert": ["./registry/alert/alert"],
       "@/components/ui/alert-dialog": ["./registry/alert-dialog/alert-dialog"],
+      "@/components/ui/ai-caveat": ["./registry/ai-caveat/ai-caveat"],
       "@/components/ui/ai-mark": ["./registry/ai-mark/ai-mark"],
       "@/components/ui/aspect-ratio": ["./registry/aspect-ratio/aspect-ratio"],
       "@/components/ui/timeline": ["./registry/timeline/index"],

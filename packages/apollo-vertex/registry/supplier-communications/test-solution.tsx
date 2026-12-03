@@ -3,7 +3,12 @@ import {
   localOnlyCollectionOptions,
 } from "@tanstack/react-db";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, renderHook } from "@testing-library/react";
+import {
+  cleanup,
+  type RenderResult,
+  render,
+  renderHook,
+} from "@testing-library/react";
 import { createInstance } from "i18next";
 import { type ReactNode, Suspense } from "react";
 import { I18nextProvider, type TFunction } from "react-i18next";
@@ -11,6 +16,7 @@ import { Toaster } from "sonner";
 import { afterEach, vi } from "vitest";
 import { VERTEX_NAMESPACE } from "@/lib/vertex-translation";
 import en from "../../locales/en.json";
+import { stubResizeObserver } from "./resize-observer.stub";
 import type { SupplierCommunicationsConfig } from "./config";
 import { SupplierCommunicationsProvider } from "./context";
 
@@ -28,6 +34,8 @@ export interface DataFabricWrite {
 
 export const FOLDER_KEY = "comms-folder";
 export const INSERTED_RECORD_ID = "inserted-1";
+
+stubResizeObserver();
 
 const i18n = createInstance();
 void i18n.init({
@@ -310,4 +318,12 @@ export function renderHookWithProviders<T>(
   return renderHook(hook, {
     wrapper: withProviders(config),
   });
+}
+
+/** Renders the component inside the template's providers, with the host's folder. */
+export function renderWithProviders(
+  ui: ReactNode,
+  config: SupplierCommunicationsConfig = {},
+): RenderResult {
+  return render(ui, { wrapper: withProviders(config) });
 }

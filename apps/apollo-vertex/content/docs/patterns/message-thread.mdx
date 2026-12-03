@@ -209,6 +209,7 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `subject` | `string` | In the header, above the excerpt when collapsed |
 | `body` | `string` | The message as plain text. Line breaks are kept |
 | `notice` | `MessageThreadNotice` | An info, warning or error notice |
+| `badges` | `MessageThreadMessageBadge[]` | Badges beside the date, such as "Done" |
 | `actions` | `Action[]` | Buttons beside the header when expanded. The first one is the primary action |
 | `footer` | `ReactNode` | Below the body when expanded, e.g. a reply form |
 
@@ -220,6 +221,16 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `label` | `string` | The badge on the collapsed row and the alert title |
 | `description` | `string` | Below the title in the alert |
 | `actions` | `Action[]` | Buttons under the description. The first one is the primary action |
+| `content` | `ReactNode` | Under the description, for a control that an action cannot be, such as a picker |
+
+### MessageThreadMessageBadge
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `label` | `string` | The badge text |
+| `status` | `"info" \| "success" \| "warning" \| "error"` | Sets the colors. Without a status, the badge is outlined |
+| `icon` | `ComponentType<{ className?: string }>` | An icon before the label |
+| `collapsedOnly` | `boolean` | Shows the badge on the collapsed row only |
 
 ### Action
 

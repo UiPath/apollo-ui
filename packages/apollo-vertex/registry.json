@@ -2208,6 +2208,10 @@
           "path": "registry/message-thread/message-thread-expansion.ts",
           "type": "registry:ui"
         },
+        {
+          "path": "registry/message-thread/message-thread-badge.tsx",
+          "type": "registry:ui"
+        },
         { "path": "lib/action.ts", "type": "registry:lib" },
         { "path": "lib/relative-time.ts", "type": "registry:lib" },
         { "path": "lib/vertex-translation.ts", "type": "registry:lib" }
@@ -3516,6 +3520,451 @@
           "target": "components/ui/solution-tests/evaluators/case-evaluation/case-evaluation-result.tsx"
         },
         { "path": "lib/vertex-translation.ts", "type": "registry:lib" }
+      ]
+    },
+    {
+      "name": "supplier-communications",
+      "type": "registry:ui",
+      "title": "Supplier Communications",
+      "description": "Dashboard for supplier e-mail conversations that an agent classifies and answers: the inbox, the thread with the agent's analysis, the drafted reply, the supplier change review and the activity log. Built on Inbox, MessageThread, Timeline and Stepper. The smart container reads the Communication* entity collections from your vs-core solution, and the host passes its resolvers and track through SupplierCommunicationsConfig.",
+      "dependencies": [
+        "@tanstack/react-db@^0.1.86",
+        "@tanstack/react-query@^5.90.0",
+        "@uipath/vs-core@^4.4.0",
+        "@uipath/uipath-typescript@^1.7.1",
+        "lucide-react",
+        "luxon",
+        "react-i18next",
+        "sonner",
+        "zod"
+      ],
+      "registryDependencies": [
+        "@uipath/alert",
+        "@uipath/alert-dialog",
+        "@uipath/ai-mark",
+        "@uipath/avatar",
+        "@uipath/badge",
+        "@uipath/button",
+        "@uipath/card",
+        "@uipath/checkbox",
+        "@uipath/collapsible",
+        "@uipath/dialog",
+        "@uipath/inbox",
+        "@uipath/input",
+        "@uipath/label",
+        "@uipath/message-thread",
+        "@uipath/resizable",
+        "@uipath/select",
+        "@uipath/spinner",
+        "@uipath/stepper",
+        "@uipath/tabs",
+        "@uipath/textarea",
+        "@uipath/timeline",
+        "@uipath/tooltip"
+      ],
+      "files": [
+        {
+          "path": "registry/ai-caveat/ai-caveat.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/ai-caveat.tsx"
+        },
+        {
+          "path": "lib/action.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "lib/relative-time.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "lib/vertex-translation.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "registry/supplier-communications/activity-log.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/activity-log.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/address-field.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/address-field.ts"
+        },
+        {
+          "path": "registry/supplier-communications/address-input.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/address-input.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/agent-analysis.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/agent-analysis.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/approval-action.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/approval-action.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/approval-steps.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/approval-steps.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/approved-outbound.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/approved-outbound.ts"
+        },
+        {
+          "path": "registry/supplier-communications/audit-list.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/audit-list.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/audit-marker-variant.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/audit-marker-variant.ts"
+        },
+        {
+          "path": "registry/supplier-communications/catch-error.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/catch-error.ts"
+        },
+        {
+          "path": "registry/supplier-communications/change-request-mapping.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/change-request-mapping.ts"
+        },
+        {
+          "path": "registry/supplier-communications/change-review.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/change-review.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/communication-settings.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/communication-settings.ts"
+        },
+        {
+          "path": "registry/supplier-communications/compose-card.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/compose-card.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/config.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/config.ts"
+        },
+        {
+          "path": "registry/supplier-communications/constants.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/constants.ts"
+        },
+        {
+          "path": "registry/supplier-communications/context.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/context.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-action.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-action.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-audit.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-audit.ts"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-detail.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-detail.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-filters.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-filters.ts"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-header.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-header.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-list.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-list.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-mapping.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-mapping.ts"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-participants.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-participants.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/conversation-thread.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/conversation-thread.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/copy-fields.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/copy-fields.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/detail-layout.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/detail-layout.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/disabled-reason.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/disabled-reason.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/exception-actions.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/exception-actions.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/exception-icon.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/exception-icon.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/execution-history.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/execution-history.ts"
+        },
+        {
+          "path": "registry/supplier-communications/flow-trail.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/flow-trail.ts"
+        },
+        {
+          "path": "registry/supplier-communications/forward-to-procurement.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/forward-to-procurement.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/found-records.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/found-records.ts"
+        },
+        {
+          "path": "registry/supplier-communications/icon-button.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/icon-button.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/index.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/index.ts"
+        },
+        {
+          "path": "registry/supplier-communications/info-hint.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/info-hint.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/initials.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/initials.ts"
+        },
+        {
+          "path": "registry/supplier-communications/internal-follow-up.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/internal-follow-up.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/mail-templates.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/mail-templates.ts"
+        },
+        {
+          "path": "registry/supplier-communications/manual-reply.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/manual-reply.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/mark-solved-dialog.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/mark-solved-dialog.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/message-category.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/message-category.ts"
+        },
+        {
+          "path": "registry/supplier-communications/nav-item.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/nav-item.ts"
+        },
+        {
+          "path": "registry/supplier-communications/outbound-messages.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/outbound-messages.ts"
+        },
+        {
+          "path": "registry/supplier-communications/recheck-supplier.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/recheck-supplier.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/refresh-button.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/refresh-button.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/reply-action.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/reply-action.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/reply-copies.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/reply-copies.ts"
+        },
+        {
+          "path": "registry/supplier-communications/reply-metadata.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/reply-metadata.ts"
+        },
+        {
+          "path": "registry/supplier-communications/status-tone.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/status-tone.ts"
+        },
+        {
+          "path": "registry/supplier-communications/stored-json.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/stored-json.ts"
+        },
+        {
+          "path": "registry/supplier-communications/supplier-choice.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/supplier-choice.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/supplier-communications-view.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/supplier-communications-view.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/supplier-communications.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/supplier-communications.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/supplier-conversations.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/supplier-conversations.ts"
+        },
+        {
+          "path": "registry/supplier-communications/types.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/types.ts"
+        },
+        {
+          "path": "registry/supplier-communications/unsaved-reply-dialog.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/unsaved-reply-dialog.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/use-assignees.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-assignees.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-communication-setting.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-communication-setting.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-entity-records.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-entity-records.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-flow-trail.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-flow-trail.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-forward-to-procurement.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-forward-to-procurement.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-found-records.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-found-records.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-mail-templates.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-mail-templates.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-mark-conversation-solved.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-mark-conversation-solved.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-recheck-supplier.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-recheck-supplier.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-reply-updates.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-reply-updates.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-review-supplier-change.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-review-supplier-change.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-select-supplier.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-select-supplier.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-send-manual-reply.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-send-manual-reply.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-supplier-communication-collection.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-supplier-communication-collection.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-supplier-conversations.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-supplier-conversations.ts"
+        },
+        {
+          "path": "registry/supplier-communications/use-verify-sender.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/use-verify-sender.ts"
+        },
+        {
+          "path": "registry/supplier-communications/verify-sender.tsx",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/verify-sender.tsx"
+        },
+        {
+          "path": "registry/supplier-communications/workflow-metadata.ts",
+          "type": "registry:ui",
+          "target": "components/ui/supplier-communications/workflow-metadata.ts"
+        }
       ]
     },
     {

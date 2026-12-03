@@ -21,6 +21,11 @@ import { cn } from "@/lib/utils";
 import { useVertexTranslation } from "@/lib/vertex-translation";
 import { ActionButtons } from "./message-thread-actions";
 import {
+  MessageBadge,
+  type MessageThreadBadgeStatus,
+  type MessageThreadMessageBadge,
+} from "./message-thread-badge";
+import {
   type ExpansionOptions,
   useMessageThreadExpansion,
 } from "./message-thread-expansion";
@@ -34,6 +39,8 @@ interface MessageThreadNotice {
   description?: string;
   /** Buttons under the description. The first one is the primary action. */
   actions?: readonly Action[];
+  /** Under the description, for a control that an action cannot be, such as a picker. */
+  content?: ReactNode;
 }
 
 interface MessageThreadMessage {
@@ -50,6 +57,8 @@ interface MessageThreadMessage {
   /** Plain text. Line breaks are kept, and the collapsed row shows it on one line. */
   body: string;
   notice?: MessageThreadNotice;
+  /** Shown beside the date. */
+  badges?: readonly MessageThreadMessageBadge[];
   /** Buttons beside the header when expanded. The first one is the primary action. */
   actions?: readonly Action[];
   /** Below the body when expanded, e.g. a reply form. */
@@ -132,7 +141,9 @@ function NoticeBadge({ notice }: { notice: MessageThreadNotice }) {
 function NoticeAlert({ notice }: { notice: MessageThreadNotice }) {
   const Icon = NOTICE_ICONS[notice.status];
   const hasDescription =
-    notice.description != null || (notice.actions?.length ?? 0) > 0;
+    notice.description != null ||
+    (notice.actions?.length ?? 0) > 0 ||
+    notice.content != null;
 
   return (
     <Alert status={NOTICE_ALERT_STATUS[notice.status]} visual="tinted">
@@ -147,6 +158,9 @@ function NoticeAlert({ notice }: { notice: MessageThreadNotice }) {
               size="sm"
               className="mt-2 flex flex-wrap gap-2"
             />
+          )}
+          {notice.content != null && (
+            <div className="mt-2">{notice.content}</div>
           )}
         </AlertDescription>
       )}
@@ -187,6 +201,11 @@ function MessageHeaderContent({
             {!expanded && message.notice != null && (
               <NoticeBadge notice={message.notice} />
             )}
+            {message.badges
+              ?.filter((badge) => !expanded || badge.collapsedOnly !== true)
+              .map((badge) => (
+                <MessageBadge key={badge.label} badge={badge} />
+              ))}
             {date.isValid && <SentAt date={date} />}
           </span>
         </span>
@@ -317,8 +336,6 @@ function MessageThread({
   );
 }
 
-type MessageThreadBadgeStatus = "info" | "success" | "warning" | "error";
-
 interface MessageThreadHeaderProps
   extends Omit<ComponentProps<"header">, "title" | "children"> {
   title: string;
@@ -374,6 +391,7 @@ export { MessageThread, MessageThreadHeader };
 export type {
   MessageThreadHeaderProps,
   MessageThreadMessage,
+  MessageThreadMessageBadge,
   MessageThreadNotice,
   MessageThreadProps,
 };

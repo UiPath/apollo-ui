@@ -378,6 +378,66 @@ export type {
 export { ExpandedAgents } from "@/registry/solution-tests/expanded-agents";
 export { ExpandedRunTests } from "@/registry/solution-tests/expanded-run-tests";
 
+// Supplier Communications
+export {
+  SupplierCommunicationsProvider,
+  useSupplierCommunicationsContext,
+  useSupplierCommunicationsConfig,
+} from "@/registry/supplier-communications/context";
+export type {
+  SupplierCommunicationsConfig,
+  SupplierCommunicationsEventMap,
+  SupplierCommunicationsEventName,
+  TrackSupplierCommunicationsEvent,
+  CommunicationCaseFact,
+  CommunicationFoundRecord,
+  CommunicationRecordRef,
+  CommunicationAssignee,
+  CommunicationAssignees,
+} from "@/registry/supplier-communications/config";
+export {
+  CommunicationConversationStatus,
+  CommunicationMessageDirection,
+  SupplierCommunicationCategory,
+  SupplierCommunicationMessageException,
+  CommunicationMessageStatus,
+  CommunicationMessageResolution,
+  CommunicationChangeRequestStatus,
+} from "@/registry/supplier-communications/types";
+export type {
+  CommunicationConversationStatusName,
+  CommunicationMessageDirectionName,
+  SupplierCommunicationCategoryName,
+  SupplierCommunicationMessageExceptionName,
+  CommunicationMessageStatusName,
+  CommunicationMessageResolutionName,
+  CommunicationChangeRequestStatusName,
+  CommunicationConversation,
+  CommunicationMessage,
+  CommunicationChangeRequest,
+  CommunicationChangeRequestItem,
+  CommunicationSetting,
+} from "@/registry/supplier-communications/types";
+export { SupplierCommunications } from "@/registry/supplier-communications/supplier-communications";
+export type { SupplierCommunicationsProps } from "@/registry/supplier-communications/supplier-communications";
+export { SupplierCommunicationsView } from "@/registry/supplier-communications/supplier-communications-view";
+export type { SupplierCommunicationsViewProps } from "@/registry/supplier-communications/supplier-communications-view";
+export type { StatusFilter as SupplierCommunicationsStatusFilter } from "@/registry/supplier-communications/conversation-filters";
+export { ENTITY as SUPPLIER_COMMUNICATIONS_ENTITIES } from "@/registry/supplier-communications/constants";
+export {
+  SUPPLIER_COMMUNICATIONS_FLAG,
+  supplierCommunicationsNavItem,
+} from "@/registry/supplier-communications/nav-item";
+export {
+  useRefreshSupplierConversations,
+  useSupplierConversations,
+} from "@/registry/supplier-communications/use-supplier-conversations";
+export type {
+  ConversationTurn,
+  SupplierConversation,
+  ThreadMessage,
+} from "@/registry/supplier-communications/supplier-conversations";
+
 // AI chat
 export { createAgentHubConnection } from "@/registry/ai-chat/adapters/agenthub/adapter";
 export type {

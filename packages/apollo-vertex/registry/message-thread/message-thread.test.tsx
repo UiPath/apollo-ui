@@ -202,6 +202,57 @@ describe("MessageThread", () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it("shows custom notice content in the alert", () => {
+    render(
+      thread({
+        messages: [
+          {
+            ...question,
+            notice: {
+              status: "error",
+              label: "Supplier not found",
+              content: <select aria-label="Supplier" />,
+            },
+          },
+        ],
+      }),
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(
+      alert.contains(screen.getByRole("combobox", { name: "Supplier" })),
+    ).toBe(true);
+  });
+
+  it("shows badges in both states, and a collapsed-only badge on the collapsed row", () => {
+    render(
+      thread({
+        messages: [
+          {
+            ...question,
+            badges: [
+              { label: "Done", status: "success" },
+              {
+                label: "Reply to review",
+                status: "warning",
+                collapsedOnly: true,
+              },
+            ],
+          },
+          answer,
+        ],
+      }),
+    );
+    const header = toggleFor(QUESTION_BODY);
+    expect(header.textContent).toContain("Done");
+    expect(header.textContent).toContain("Reply to review");
+
+    fireEvent.click(header);
+
+    expect(header.textContent).toContain("Done");
+    expect(header.textContent).not.toContain("Reply to review");
+  });
+
   it("shows actions beside the header of an expanded message only", () => {
     const onClick = vi.fn();
     render(
