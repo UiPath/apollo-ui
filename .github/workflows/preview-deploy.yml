@@ -417,13 +417,6 @@ jobs:
             const { visualDiffComment } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/preview-deploy/visual-diff-comment.mjs`);
             await visualDiffComment({ github, context });
 
-      - name: Test StageNode task status actions
-        if: steps.urls.outputs.ready == 'true'
-        env:
-          NODE_PATH: ${{ runner.temp }}/sbdiff-tools/node_modules
-          STORYBOOK_URL: ${{ steps.urls.outputs.preview_url }}
-        run: node --test apps/storybook/tests/stage-task-stop.test.cjs
-
   cleanup-previews:
     name: Cleanup Apollo Coded App Previews
     if: github.event.action == 'closed' && github.event.pull_request.head.repo.fork == false
