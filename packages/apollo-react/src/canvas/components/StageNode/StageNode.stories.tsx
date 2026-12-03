@@ -643,7 +643,7 @@ const runningTaskWithStop = (name: string): StageTaskExecution => ({
   durationMs: 81000,
   statusAction: {
     label: `Stop ${name}`,
-    icon: <CircleStop data-testid="stage-task-stop-icon" />,
+    icon: <CircleStop />,
     onClick: fn(),
   },
 });
