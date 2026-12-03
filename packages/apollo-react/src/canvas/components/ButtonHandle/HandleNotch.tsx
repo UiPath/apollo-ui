@@ -30,14 +30,20 @@ export const HandleNotch = ({
   const isActive = selected || hovered;
   return (
     <div
+      // Shown and hidden by fading its colours to transparent, not its opacity. An opacity transition puts the notch on
+      // its own compositing layer, and WebKit then redraws the whole zoomed canvas on another layer while it runs, so
+      // every label on the canvas changes weight on each node hover in Studio Desktop (MST-19158).
       className={cx(
-        'border-2 pointer-events-none transition-all duration-250 ease-in-out',
+        'border-2 pointer-events-none transition-colors duration-250 ease-in-out',
         getNotchWidth(handleType, isVertical),
         getNotchHeight(handleType, isVertical),
         handleType === 'artifact' || handleType === 'input' ? 'rounded-none' : 'rounded-full',
         handleType === 'artifact' && 'rotate-45',
-        isActive ? 'border-brand bg-brand' : 'border-border bg-surface',
-        showNotch ? 'opacity-100' : 'opacity-0'
+        !showNotch
+          ? 'border-transparent bg-transparent'
+          : isActive
+            ? 'border-brand bg-brand'
+            : 'border-border bg-surface'
       )}
     />
   );
