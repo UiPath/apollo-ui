@@ -36,13 +36,14 @@ describe('ExecutionStatusIcon', () => {
   });
 
   it.each([
-    'Cancelled',
-    'UserCancelled',
-  ])('renders %s with the circle-slash glyph and muted color', (status) => {
+    ['Cancelled', 'circle-slash'],
+    ['UserCancelled', 'circle-slash'],
+    ['Stopped', 'circle-stop'],
+  ])('renders %s with the %s glyph and muted color', (status, glyph) => {
     render(<ExecutionStatusIcon status={status} size={20} />);
 
     const icon = screen.getByTestId('canvas-icon');
-    expect(icon).toHaveAttribute('data-icon', 'circle-slash');
+    expect(icon).toHaveAttribute('data-icon', glyph);
     expect(icon).toHaveAttribute('data-color', 'var(--color-icon-default)');
     expect(icon).toHaveAttribute('data-size', '20');
   });
@@ -86,6 +87,7 @@ describe('getExecutionStatusColor tokens', () => {
     'Warning',
     'Cancelled',
     'UserCancelled',
+    'Stopped',
     'Failed',
     'Terminated',
     'Canceling',
