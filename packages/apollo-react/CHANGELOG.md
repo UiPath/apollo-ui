@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.62.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.0...@uipath/apollo-react@7.62.1) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** keep host locale spelling and fill late switches in ApI18nProvider ([74c1f37](https://github.com/UiPath/apollo-ui/commit/74c1f37813376ee168dcf0254d28ddbfd88f2eab))
+* **apollo-react:** match host locales case-insensitively in ApI18nProvider ([ad57f62](https://github.com/UiPath/apollo-ui/commit/ad57f62b7c68e63eb208f32335725234cb05bb17))
+
 ## [@uipath/apollo-react-v7.62.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.61.0...@uipath/apollo-react@7.62.0) (2026-12-03)
 
 ### Features
