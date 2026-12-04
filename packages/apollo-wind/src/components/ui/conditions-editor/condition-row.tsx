@@ -501,7 +501,9 @@ export const ConditionRow = React.memo(function ConditionRow({
             </div>
             <FormField>
               <span aria-hidden="true" className={LABEL_SPACER_CLASS} />
-              <div className="flex h-9 items-center future:h-10">{deleteControl}</div>
+              <div className="flex control-h-9 items-center future:control-h-10">
+                {deleteControl}
+              </div>
             </FormField>
           </div>
         </div>

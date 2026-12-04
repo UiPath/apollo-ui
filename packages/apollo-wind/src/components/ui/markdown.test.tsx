@@ -163,8 +163,8 @@ describe('Markdown', () => {
     const css = await buildTailwind(parts.flatMap((node) => Array.from(node?.classList ?? [])));
     const rule = (utility: string) => ruleBody(css, `.${CSS.escape(utility)}`);
     // The root reads variables whose fallbacks are the comfortable values (14px on 22.75px, 12px gap).
-    expect(rule('text-(length:--markdown-font-size,0.875rem)')).toContain(
-      'font-size: var(--markdown-font-size,0.875rem)'
+    expect(rule('text-(length:--markdown-font-size,var(--text-sm))')).toContain(
+      'font-size: var(--markdown-font-size,var(--text-sm))'
     );
     expect(rule('leading-(--markdown-leading,1.625)')).toContain(
       'line-height: var(--markdown-leading,1.625)'

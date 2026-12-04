@@ -76,8 +76,8 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
           <div
             className={
               compact
-                ? 'mb-3 flex items-center justify-center'
-                : 'mb-6 flex items-center justify-center'
+                ? 'mb-[var(--empty-state-icon-gap,calc(var(--spacing)*3))] flex items-center justify-center [&>svg]:max-h-[var(--empty-state-icon-size,none)] [&>svg]:max-w-[var(--empty-state-icon-size,none)]'
+                : 'mb-[var(--empty-state-icon-gap,calc(var(--spacing)*6))] flex items-center justify-center [&>svg]:max-h-[var(--empty-state-icon-size,none)] [&>svg]:max-w-[var(--empty-state-icon-size,none)]'
             }
           >
             {icon}
@@ -90,16 +90,21 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
             <h1 className="text-[40px] font-bold tracking-[-0.8px] leading-none mb-4">{code}</h1>
           ))}
         {compact ? (
-          <p className="text-sm text-foreground">{title}</p>
+          <p className="!m-0 text-[length:var(--empty-state-title-size,var(--text-sm))] leading-[var(--text-sm--line-height)] [font-weight:var(--empty-state-title-weight,400)] text-[color:color-mix(in_srgb,var(--muted-foreground)_var(--empty-state-title-muted,0%),var(--foreground))] opacity-[var(--empty-state-text-opacity,1)]">
+            {title}
+          </p>
         ) : (
-          <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+          // The same host variables as the compact branch. Each default is the old value.
+          <h3 className="text-[length:var(--empty-state-title-size,var(--text-xl))] leading-[var(--text-xl--line-height)] [font-weight:var(--empty-state-title-weight,var(--font-weight-semibold))] tracking-tight text-[color:color-mix(in_srgb,var(--muted-foreground)_var(--empty-state-title-muted,0%),currentColor)] opacity-[var(--empty-state-text-opacity,1)]">
+            {title}
+          </h3>
         )}
         {description && (
           <p
             className={
               compact
-                ? 'mt-1 max-w-md text-xs text-muted-foreground'
-                : 'mt-3 max-w-md text-sm text-muted-foreground leading-relaxed'
+                ? '!mb-0 !mt-[var(--empty-state-description-gap,calc(var(--spacing)*1))] max-w-md text-[length:var(--empty-state-description-size,var(--text-xs))] leading-[var(--text-xs--line-height)] [font-style:var(--empty-state-description-style,normal)] text-muted-foreground opacity-[var(--empty-state-text-opacity,1)]'
+                : 'mt-[var(--empty-state-description-gap,calc(var(--spacing)*3))] max-w-md text-[length:var(--empty-state-description-size,var(--text-sm))] [font-style:var(--empty-state-description-style,normal)] text-muted-foreground leading-relaxed opacity-[var(--empty-state-text-opacity,1)]'
             }
           >
             {description}

@@ -355,7 +355,7 @@ describe('MultiSelect inline validation', () => {
       const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveAttribute('data-slot', 'input-group-control');
       expect(trigger).toHaveClass('border-0', 'bg-transparent', 'p-0');
-      expect(trigger).not.toHaveClass('h-10');
+      expect(trigger).not.toHaveClass('control-h-10');
       expect(trigger).not.toHaveClass('future:bg-surface-overlay');
     });
 
@@ -400,7 +400,7 @@ describe('MultiSelect inline validation', () => {
       render(<MultiSelect options={mockOptions} selected={[]} onChange={vi.fn()} />);
       const trigger = screen.getByRole('combobox');
       expect(trigger).not.toHaveAttribute('data-slot', 'input-group-control');
-      expect(trigger).toHaveClass('h-10', 'border');
+      expect(trigger).toHaveClass('control-h-10', 'border');
     });
   });
 
@@ -535,7 +535,7 @@ describe('MultiSelect collapse', () => {
       />
     );
     const trigger = screen.getByRole('combobox');
-    expect(trigger).toHaveClass('h-10');
+    expect(trigger).toHaveClass('control-h-10');
     expect(trigger).not.toHaveClass('h-auto');
   });
 

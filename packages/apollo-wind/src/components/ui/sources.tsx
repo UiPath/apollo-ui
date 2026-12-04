@@ -145,7 +145,7 @@ const SourceItem = React.forwardRef<HTMLAnchorElement | HTMLButtonElement, Sourc
       }
     };
     const itemClassName = cn(
-      'flex w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-(length:--source-item-font-size,0.875rem) leading-(--source-item-leading,1.25rem) transition-colors hover:bg-surface-overlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring in-data-[density=compact]:[--source-item-font-size:0.75rem] in-data-[density=compact]:[--source-item-leading:1rem]',
+      'flex w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-lg px-2 py-1.5 text-left text-(length:--source-item-font-size,var(--text-sm)) leading-(--source-item-leading,1.25rem) transition-colors hover:bg-surface-overlay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring in-data-[density=compact]:[--source-item-font-size:0.75rem] in-data-[density=compact]:[--source-item-leading:1rem]',
       className
     );
     const newTab = target === '_blank';

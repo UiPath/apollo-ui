@@ -676,10 +676,10 @@ export function FolderPicker({
               // Mirrors SelectTrigger, including its `future:` overrides, so a
               // folder field and a select field in the same panel are one control.
               className={cn(
-                'flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent pl-3 pr-3 text-left text-base transition-colors md:text-sm',
+                'flex control-h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent control-pl-3 control-pr-3 text-left control-text-base transition-colors md:text-sm',
                 'focus:outline-none focus:ring-2 focus:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                'future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:font-normal future:hover:bg-surface-hover'
+                'future:control-h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:control-px-4 future:font-normal future:hover:bg-surface-hover'
               )}
             >
               <FolderOpen size={16} className="shrink-0 text-foreground-muted" />
