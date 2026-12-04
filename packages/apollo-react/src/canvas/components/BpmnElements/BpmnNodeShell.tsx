@@ -20,7 +20,12 @@ import { NodeToolbar } from '../Toolbar/NodeToolbar';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
 import { NodeOverlay, NodeOverlayContext } from './BpmnNodeOverlay';
 import { hasStatus, shownValidation } from './BpmnStatusBadge';
-import { MODIFICATION_TINT, resolveElementState } from './bpmn.elementState';
+import {
+  MODIFICATION_TINT,
+  resolveElementState,
+  selectNotSeveral,
+  selectSeveralSelected,
+} from './bpmn.elementState';
 import {
   type BpmnNodeData,
   bpmnHandleId,
@@ -54,16 +59,6 @@ const MAX_ZOOM_SCALE = 3;
 const selectControlScale = (state: ReactFlowState) =>
   Math.min(Math.max(1 / state.transform[2], 1), MAX_ZOOM_SCALE);
 const selectNoScale = () => 1;
-// Several selected nodes hide every node's toolbar and "+", as on Flow's canvas. Read from the
-// store, since a BPMN host renders its own ReactFlow without Flow's selection provider.
-const selectSeveralSelected = (state: ReactFlowState) => {
-  let count = 0;
-  for (const node of state.nodeLookup.values()) {
-    if (node.selected && ++count > 1) return true;
-  }
-  return false;
-};
-const selectNotSeveral = () => false;
 // xyflow leaves connectability to each node's handles to honor: the node's own `connectable`,
 // else the canvas's `nodesConnectable`.
 const selectConnectable = (nodeId: string) => (state: ReactFlowState) =>
