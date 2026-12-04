@@ -7,7 +7,7 @@ export const sidebarSpring = {
 
 export const fastFadeTransition = {
   duration: 0.15,
-  ease: [0.25, 0.46, 0.45, 0.94],
+  ease: [0.23, 1, 0.32, 1],
 } as const;
 
 export const textFadeVariants = {
@@ -16,13 +16,8 @@ export const textFadeVariants = {
   exit: { opacity: 0 },
 };
 
-export const iconHoverScale = {
-  scale: 1.05,
-  transition: { duration: 0.2 },
-};
-
 export const scaleVariants = {
-  initial: { opacity: 0, scale: 0.8 },
+  initial: { opacity: 0, scale: 0.95 },
   animate: { opacity: 1, scale: 1 },
-  exit: { opacity: 0, scale: 0.8 },
+  exit: { opacity: 0, scale: 0.95 },
 };
