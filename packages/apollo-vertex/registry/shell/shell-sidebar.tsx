@@ -80,7 +80,7 @@ export const ShellSidebar = ({
     );
 
     return (
-      <header className="relative flex items-center justify-between px-4 sm:px-6 lg:px-8 py-6 transition-[padding] duration-300 ease-in-out">
+      <header className="relative flex items-center justify-between px-4 sm:px-6 lg:px-8 py-6">
         <MinimalCompany
           companyName={companyName}
           productName={productName}
