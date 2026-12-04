@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.70.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.69.0...@uipath/apollo-react@7.70.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** add the case stage node manifest ([63e9971](https://github.com/UiPath/apollo-ui/commit/63e99710a646ca5edc3d5b6b024bde018caed475))
+
 ## [@uipath/apollo-react-v7.69.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.68.0...@uipath/apollo-react@7.69.0) (2026-12-04)
 
 ### Features
