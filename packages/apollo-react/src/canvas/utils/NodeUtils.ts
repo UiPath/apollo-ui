@@ -58,21 +58,77 @@ export function resolveNodeHandleAffordances({
  * Calculates the absolute position of a node, taking into account its parent nodes.
  *
  * @param node The node for which to calculate the absolute position.
- * @param nodes Array of all existing nodes.
- * @returns { x: number, y: number } The absolute position of the node.
+ * @param nodes All nodes, as an array or an id-keyed map. A `parentId` cycle or a missing
+ *   parent ends the walk instead of looping.
  */
-export const getAbsolutePosition = (node: Node, nodes: Node[]): { x: number; y: number } => {
+export const getAbsolutePosition = (
+  node: Node,
+  nodes: Node[] | ReadonlyMap<string, Node>
+): { x: number; y: number } => {
+  const lookup = (id: string): Node | undefined =>
+    Array.isArray(nodes) ? nodes.find((n) => n.id === id) : nodes.get(id);
   let x = node.position.x;
   let y = node.position.y;
-  let currentNode: Node | undefined = node;
-  while (currentNode?.parentId) {
-    const parentNode = nodes.find((n) => n.id === currentNode?.parentId);
-    x += parentNode?.position.x ?? 0;
-    y += parentNode?.position.y ?? 0;
-    currentNode = parentNode;
+  let parentId = node.parentId;
+  const visited = new Set<string>([node.id]);
+  while (parentId && !visited.has(parentId)) {
+    visited.add(parentId);
+    const parent = lookup(parentId);
+    if (!parent) break;
+    x += parent.position.x;
+    y += parent.position.y;
+    parentId = parent.parentId;
   }
   return { x, y };
 };
+
+/**
+ * Reorders nodes so every parent precedes its children. React Flow requires this:
+ * `adoptUserNodes` fills its lookup in array order and only warns on a child whose
+ * parent it has not seen, silently leaving it unparented with a wrong absolute position.
+ * An already-ordered array is returned by identity. Otherwise only the children that sit
+ * ahead of their parent move: each is placed directly after that parent, in original order,
+ * and every other node keeps its place. A missing parent or `parentId` cycle is treated as
+ * a root rather than dropped.
+ */
+export function orderNodesParentsFirst<T extends Node>(nodes: T[]): T[] {
+  const ids = new Set(nodes.map((node) => node.id));
+
+  // React Flow's own condition: every existing parent seen before its child.
+  const seen = new Set<string>();
+  let isOrdered = true;
+  for (const node of nodes) {
+    if (node.parentId && ids.has(node.parentId) && !seen.has(node.parentId)) {
+      isOrdered = false;
+      break;
+    }
+    seen.add(node.id);
+  }
+  if (isOrdered) return nodes;
+
+  const ordered: T[] = [];
+  const placed = new Set<string>();
+  const waitingByParent = new Map<string, T[]>();
+  const place = (node: T) => {
+    if (placed.has(node.id)) return;
+    placed.add(node.id);
+    ordered.push(node);
+    for (const child of waitingByParent.get(node.id) ?? []) place(child);
+  };
+  for (const node of nodes) {
+    const parentId = node.parentId;
+    if (parentId && ids.has(parentId) && !placed.has(parentId)) {
+      const waiting = waitingByParent.get(parentId);
+      if (waiting) waiting.push(node);
+      else waitingByParent.set(parentId, [node]);
+    } else {
+      place(node);
+    }
+  }
+  // Only a `parentId` cycle leaves nodes waiting; keep them, in original order.
+  for (const node of nodes) place(node);
+  return ordered;
+}
 
 /**
  * Direction-aware non-overlapping position calculation.
