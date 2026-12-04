@@ -1,4 +1,6 @@
 @import "./variables.css";
+/* Studio Desktop overrides. They apply only under `.studio-desktop`. */
+@import "./studio-desktop.css";
 
 /*
  * Classic themes additionally match bare element classes via :where() so a
