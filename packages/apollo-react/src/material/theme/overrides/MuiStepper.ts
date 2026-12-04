@@ -1,4 +1,5 @@
 import token from '@uipath/apollo-core';
+import { typographyVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 // Define stepper circle properties for consistent sizing
@@ -52,10 +53,20 @@ export const MuiStep = (palette: Palette) => ({
     '.MuiStepLabel-label': {
       // Unselected step label
       ...token.Typography.fontSizeM,
+      ...typographyVars(
+        'fontSizeM',
+        token.Typography.fontSizeM.fontSize,
+        token.Typography.fontSizeM.lineHeight
+      ),
       color: palette.semantic.colorForegroundEmp,
 
       '&.Mui-active, &.Mui-completed': {
         ...token.Typography.fontSizeMBold,
+        ...typographyVars(
+          'fontSizeMBold',
+          token.Typography.fontSizeMBold.fontSize,
+          token.Typography.fontSizeMBold.lineHeight
+        ),
         color: palette.semantic.colorForegroundEmp,
       },
     },

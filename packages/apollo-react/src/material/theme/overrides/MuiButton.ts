@@ -1,17 +1,20 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { controlHeight, controlPaddingX, iconSize, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiButton = (palette: Palette): ComponentsOverrides['MuiButton'] => ({
   root: {
-    height: '40px',
+    height: controlHeight('40px'),
     borderRadius: '3px',
     boxShadow: 'none',
     fontStyle: 'normal',
     fontWeight: token.FontFamily.FontWeightSemibold,
-    fontSize: token.FontFamily.FontMSize,
-    padding: '6px 16px',
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    // Compact: 2px + 18px line + 2px + 2px border = 24px.
+    padding: `${trimmed('6px')} ${controlPaddingX('16px')}`,
+    lineHeight: fontVars.FontMLineHeight,
     textTransform: 'none',
 
     '&:focus-visible': { outlineOffset: '1px' },
@@ -93,31 +96,31 @@ export const MuiButton = (palette: Palette): ComponentsOverrides['MuiButton'] =>
     '&&:active': { backgroundColor: palette.semantic.colorSecondaryPressed },
   },
   sizeSmall: {
-    height: '32px',
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    height: controlHeight('32px'),
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
   },
   sizeLarge: {
-    height: '40px',
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    height: controlHeight('40px'),
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
   },
   startIcon: {
-    fontSize: token.Icon.IconXs,
-    lineHeight: token.Icon.IconXs,
+    fontSize: iconSize(token.Icon.IconXs),
+    lineHeight: iconSize(token.Icon.IconXs),
     '& img': {
-      width: token.Icon.IconXs,
-      height: token.Icon.IconXs,
+      width: iconSize(token.Icon.IconXs),
+      height: iconSize(token.Icon.IconXs),
     },
-    '& svg': { width: token.Icon.IconXs },
+    '& svg': { width: iconSize(token.Icon.IconXs) },
   },
   endIcon: {
-    fontSize: token.Icon.IconXs,
-    lineHeight: token.Icon.IconXs,
+    fontSize: iconSize(token.Icon.IconXs),
+    lineHeight: iconSize(token.Icon.IconXs),
     '& img': {
-      width: token.Icon.IconXs,
-      height: token.Icon.IconXs,
+      width: iconSize(token.Icon.IconXs),
+      height: iconSize(token.Icon.IconXs),
     },
-    '& svg': { width: token.Icon.IconXs },
+    '& svg': { width: iconSize(token.Icon.IconXs) },
   },
 });

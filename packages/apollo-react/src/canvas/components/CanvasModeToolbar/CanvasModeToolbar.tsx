@@ -8,8 +8,11 @@ import { Row, cn } from '@uipath/apollo-wind';
 
 export const CANVAS_MODE_TOOLBAR_HEIGHT = 48;
 
+// Compact density: the bar is the host toolbar button size + 2 * 4px. Without a host value it is 48px.
+const CANVAS_MODE_TOOLBAR_HEIGHT_CSS = `min(${CANVAS_MODE_TOOLBAR_HEIGHT}px, calc(var(--apollo-toolbar-button-size, ${CANVAS_MODE_TOOLBAR_HEIGHT - 8}px) + 8px))`;
+
 export const TOOLBAR_ICON_BUTTON_CLASS =
-  'text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-5 [&_svg]:transition-all hover:[&_svg]:size-6 disabled:hover:[&_svg]:size-5 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted aria-disabled:hover:[&_svg]:size-5';
+  'text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*5)))] [&_svg]:transition-all hover:[&_svg]:size-[min(calc(var(--spacing)*6),calc(var(--apollo-toolbar-icon-size,calc(var(--spacing)*5))_+_4px))] disabled:hover:[&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*5)))] aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted aria-disabled:hover:[&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*5)))]';
 
 // ---------------------------------------------------------------------------
 // CountBadge
@@ -60,7 +63,7 @@ export const CanvasModeToolbar = memo(function CanvasModeToolbar({
         'gap-2 items-center rounded-2xl border border-border-subtle bg-surface-raised text-foreground px-2.5 backdrop-blur-sm shadow-lg',
         className
       )}
-      style={{ height: CANVAS_MODE_TOOLBAR_HEIGHT }}
+      style={{ height: CANVAS_MODE_TOOLBAR_HEIGHT_CSS }}
     >
       {children}
     </Row>

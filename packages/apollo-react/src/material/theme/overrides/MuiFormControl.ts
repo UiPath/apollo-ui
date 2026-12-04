@@ -1,11 +1,12 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiFormControl = (palette: Palette): ComponentsOverrides['MuiFormControl'] => {
   const placeholderOverride = {
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundLight,
   };
 
@@ -19,9 +20,9 @@ export const MuiFormControl = (palette: Palette): ComponentsOverrides['MuiFormCo
         borderColor: palette.semantic.colorForegroundDeEmp,
         borderRadius: '3px',
         padding: `${token.Padding.PadM} ${token.Padding.PadL}`,
-        fontSize: token.FontFamily.FontMSize,
+        fontSize: fontVars.FontMSize,
         fontFamily: token.FontFamily.FontNormal,
-        lineHeight: token.FontFamily.FontMLineHeight,
+        lineHeight: fontVars.FontMLineHeight,
         color: palette.semantic.colorForeground,
         backgroundColor: palette.semantic.colorBackground,
       },

@@ -1,10 +1,11 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
+import { controlHeight } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiRadio = (palette: Palette): ComponentsOverrides['MuiRadio'] => ({
   root: {
-    width: '40px',
-    height: '40px',
+    width: controlHeight('40px'),
+    height: controlHeight('40px'),
     '&.Mui-focusVisible': {
       outline: `2px solid ${palette.semantic.colorFocusIndicator}`,
       boxShadow: `inset 0 0 0 1px ${palette.semantic.colorBackground}`,

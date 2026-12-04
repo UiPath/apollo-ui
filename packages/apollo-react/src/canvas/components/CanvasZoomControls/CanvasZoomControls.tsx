@@ -31,7 +31,7 @@ export interface CanvasZoomControlsProps {
 }
 
 const ZOOM_ICON_BUTTON_CLASS =
-  'text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-[18px] [&_svg]:transition-all hover:[&_svg]:size-[22px] disabled:hover:[&_svg]:size-[18px]';
+  'text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-[min(18px,var(--apollo-toolbar-icon-size,18px))] [&_svg]:transition-all hover:[&_svg]:size-[min(22px,calc(var(--apollo-toolbar-icon-size,18px)_+_4px))] disabled:hover:[&_svg]:size-[min(18px,var(--apollo-toolbar-icon-size,18px))]';
 
 export const CanvasZoomControls = memo(
   forwardRef<HTMLDivElement, CanvasZoomControlsProps>(function CanvasZoomControls(

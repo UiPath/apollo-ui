@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApTypography } from '../ap-typography';
 import type { ApTextFieldProps, InputType } from './ApTextField.types';
+import { controlHeight } from '../../theme/densityVars';
+import { fontVars } from '../../theme/fontVars';
 
 // Error message component
 const ErrorMessage: React.FC<{ message: string }> = ({ message }) => (
@@ -90,7 +92,7 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
               marginRight: '0px',
               width: 'unset',
               color: 'var(--color-foreground)',
-              fontSize: token.FontFamily.FontMSize,
+              fontSize: fontVars.FontMSize,
             }}
           >
             {startAdornment}
@@ -104,7 +106,7 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
               marginLeft: '0px',
               width: 'unset',
               color: 'var(--color-foreground)',
-              fontSize: token.FontFamily.FontMSize,
+              fontSize: fontVars.FontMSize,
             }}
           >
             {endAdornment}
@@ -113,7 +115,9 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
       },
       sx: {
         '& .MuiInputBase-root': {
-          height: size === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl,
+          height: controlHeight(
+            size === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl
+          ),
           ...((startAdornment || endAdornment) && {
             paddingLeft: token.Padding.PadL,
             paddingRight: token.Padding.PadL,

@@ -5,6 +5,7 @@ import type React from 'react';
 import { useState } from 'react';
 
 import type { NestedValueProps } from '../ApToolCall.types';
+import { fontVars } from '../../../theme/fontVars';
 
 const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
   shouldForwardProp: (prop) => prop !== 'expanded',
@@ -13,8 +14,8 @@ const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
   transition: 'transform 0.2s ease',
   cursor: 'pointer',
   transform: expanded ? 'rotate(90deg)' : 'none',
-  width: token.FontFamily.FontMSize,
-  height: token.FontFamily.FontMSize,
+  width: fontVars.FontMSize,
+  height: fontVars.FontMSize,
 }));
 
 const Value = styled('span')({
@@ -47,7 +48,7 @@ const ExpandButton = styled('button')({
 const KeyValuePair = styled('div')({
   display: 'flex',
   marginBottom: token.Spacing.SpacingMicro,
-  fontSize: token.FontFamily.FontSSize,
+  fontSize: fontVars.FontSSize,
   '&:last-child': {
     marginBottom: 0,
   },

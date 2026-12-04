@@ -1,6 +1,8 @@
 import { alpha } from '@mui/material';
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token, { FontFamily } from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { controlHeight, dialogPadding } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] => ({
@@ -21,7 +23,7 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
 
       '& .title': { marginTop: '10px' },
 
-      '& .alert-button': { height: '32px' },
+      '& .alert-button': { height: controlHeight('32px') },
 
       '& .warning': { color: palette.semantic.colorWarningIcon },
       '& .info': {
@@ -36,8 +38,8 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
           fontFamily: FontFamily.FontNormal,
           fontStyle: 'normal',
           fontWeight: token.FontFamily.FontWeightSemibold,
-          fontSize: token.FontFamily.FontHeader4Size,
-          lineHeight: token.FontFamily.FontHeader4LineHeight,
+          fontSize: fontVars.FontHeader4Size,
+          lineHeight: fontVars.FontHeader4LineHeight,
           color: palette.semantic.colorForeground,
         },
         padding: `0px 0px ${token.Padding.PadXxxl} 0px`,
@@ -48,8 +50,8 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
           fontFamily: FontFamily.FontNormal,
           fontStyle: 'normal',
           fontWeight: 'normal',
-          fontSize: token.FontFamily.FontMSize,
-          lineHeight: token.FontFamily.FontMLineHeight,
+          fontSize: fontVars.FontMSize,
+          lineHeight: fontVars.FontMLineHeight,
           color: palette.semantic.colorForeground,
         },
         padding: `0px 0px ${token.Padding.PadXxxl} 0px`,
@@ -61,7 +63,7 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
       boxShadow: token.Shadow.ShadowDialogElevation,
       background: palette.semantic.colorBackgroundRaised,
       borderRadius: '3px',
-      padding: '24px',
+      padding: dialogPadding('24px'),
       minHeight: '224px',
     },
     '& .MuiDialogTitle-root': {
@@ -69,8 +71,8 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
         fontFamily: FontFamily.FontNormal,
         fontStyle: 'normal',
         fontWeight: token.FontFamily.FontWeightSemibold,
-        fontSize: token.FontFamily.FontHeader4Size,
-        lineHeight: token.FontFamily.FontHeader4LineHeight,
+        fontSize: fontVars.FontHeader4Size,
+        lineHeight: fontVars.FontHeader4LineHeight,
         color: palette.semantic.colorForeground,
       },
       padding: `0px 0px ${token.Padding.PadXxxl} 0px`,
@@ -80,8 +82,8 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
         fontFamily: FontFamily.FontNormal,
         fontStyle: 'normal',
         fontWeight: 'normal',
-        fontSize: token.FontFamily.FontMSize,
-        lineHeight: token.FontFamily.FontMLineHeight,
+        fontSize: fontVars.FontMSize,
+        lineHeight: fontVars.FontMLineHeight,
         color: palette.semantic.colorForeground,
         marginBottom: '12px',
       },

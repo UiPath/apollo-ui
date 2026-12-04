@@ -1,5 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { controlHeight } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
@@ -17,8 +19,11 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     paddingTop: token.Padding.PadXs,
     paddingBottom: token.Padding.PadXs,
     minWidth: '32px',
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    // 32px is the MUI height of a medium chip. `:where` adds no specificity, so the mini chips
+    // and a caller's styles still win.
+    '&:where(.MuiChip-sizeMedium)': { height: controlHeight('32px') },
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     fontWeight: token.FontFamily.FontWeightDefault,
     color: palette.semantic.colorForeground,
     backgroundColor: palette.semantic.colorBackgroundGray,
@@ -34,8 +39,8 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
       paddingLeft: '0px',
       paddingRight: '0px',
       height: '16px',
-      fontSize: token.FontFamily.FontXsSize,
-      lineHeight: token.FontFamily.FontXsLineHeight,
+      fontSize: fontVars.FontXsSize,
+      lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
       color: palette.semantic.colorWarningText,
@@ -46,8 +51,8 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
       paddingLeft: '0px',
       paddingRight: '0px',
       height: '16px',
-      fontSize: token.FontFamily.FontXsSize,
-      lineHeight: token.FontFamily.FontXsLineHeight,
+      fontSize: fontVars.FontXsSize,
+      lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
       color: palette.semantic.colorForeground,
@@ -58,8 +63,8 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
       paddingLeft: '0px',
       paddingRight: '0px',
       height: '16px',
-      fontSize: token.FontFamily.FontXsSize,
-      lineHeight: token.FontFamily.FontXsLineHeight,
+      fontSize: fontVars.FontXsSize,
+      lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
       color: palette.semantic.colorInfoForeground,
@@ -70,8 +75,8 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
       paddingLeft: '0px',
       paddingRight: '0px',
       height: '16px',
-      fontSize: token.FontFamily.FontXsSize,
-      lineHeight: token.FontFamily.FontXsLineHeight,
+      fontSize: fontVars.FontXsSize,
+      lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
       color: palette.semantic.colorSuccessText,
@@ -82,8 +87,8 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
       paddingLeft: '0px',
       paddingRight: '0px',
       height: '16px',
-      fontSize: token.FontFamily.FontXsSize,
-      lineHeight: token.FontFamily.FontXsLineHeight,
+      fontSize: fontVars.FontXsSize,
+      lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
       color: palette.semantic.colorErrorText,
