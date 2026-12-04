@@ -9,7 +9,8 @@ export const MuiTab = (palette: Palette): ComponentsOverrides['MuiTab'] => ({
     minWidth: '50px',
     // 0.875rem, 1.25, 48px and 12px are the MUI values. A selected tab was 44px tall (12 + 20 + 12).
     // Compact: 4 + 18 + 4, and the min height makes it 28px. `:where` adds no specificity.
-    lineHeight: 'var(--font-m-line-height, 1.25)',
+    // The host variable, not `--font-m-line-height`: apollo-core always sets that one (20px), and 1.25 must stay the default.
+    lineHeight: 'var(--apollo-host-font-m-line-height, 1.25)',
     '&:where(:not(.MuiTab-wrapped))': { fontSize: 'var(--font-m-size, 0.875rem)' },
     '&:where(:not(.MuiTab-labelIcon))': {
       minHeight: headerHeight('48px'),
