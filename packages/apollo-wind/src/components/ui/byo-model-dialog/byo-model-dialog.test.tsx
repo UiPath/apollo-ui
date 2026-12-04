@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ByoModelDialog } from './byo-model-dialog';
@@ -189,7 +189,15 @@ describe('ByoModelDialog', () => {
     expect(screen.getByLabelText(/Endpoint/)).toBeRequired();
     await user.type(screen.getByLabelText(/Endpoint/), 'https://res.openai.azure.com');
     await user.type(screen.getByLabelText(/API key/), 'secret');
-    expect(screen.getByLabelText(/API key/)).toHaveAttribute('type', 'password');
+    // Masked without `type="password"`, so no password manager offers to save the key.
+    const key = screen.getByLabelText(/API key/);
+    expect(key).toHaveAttribute('type', 'text');
+    expect(key).toHaveAttribute('autocomplete', 'off');
+    expect(key).toHaveAttribute('data-1p-ignore', 'true');
+    expect(key).toHaveAttribute('data-lpignore', 'true');
+    expect(key).toHaveAttribute('data-bwignore', 'true');
+    expect(key).toHaveClass('[-webkit-text-security:disc]');
+    expect(screen.getByLabelText(/Endpoint/)).not.toHaveAttribute('data-1p-ignore');
     expect(screen.getByRole('textbox', { name: 'Connection name' })).toHaveValue('Azure OpenAI');
     await user.click(connect);
 
@@ -235,7 +243,7 @@ describe('ByoModelDialog', () => {
     ).toBeInTheDocument();
     // With a raw response at hand, only the raw response is shown, on request.
     expect(screen.queryByText('Access denied')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Show LLM response' }));
+    await user.click(screen.getByRole('button', { name: 'Show API response' }));
     expect(screen.getByText('{"code":401}')).toBeInTheDocument();
     expect(screen.getByLabelText(/API key/)).toBeEnabled();
     // Connect is what tries again, so the failure names it rather than offering its own retry.
@@ -948,6 +956,18 @@ describe('ByoModelDialog', () => {
   });
 
   describe('steps in order', () => {
+    it('keeps the provider list shut until the model alias is chosen', async () => {
+      render(<ByoModelDialog open onOpenChange={vi.fn()} api={fakeApi()} onSaved={vi.fn()} />);
+      const provider = await screen.findByRole('combobox', { name: 'Provider' });
+
+      expect(step('Provider')).toBeDisabled();
+      // Radix opens a select on pointer down, which a disabled fieldset does not stop.
+      fireEvent.pointerDown(provider, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(screen.queryByRole('option', { name: 'OpenAI' })).not.toBeInTheDocument();
+    });
+
     it('closes the later steps while an earlier one is not done, keeping what they hold', async () => {
       const user = userEvent.setup();
       render(<ByoModelDialog open onOpenChange={vi.fn()} api={fakeApi()} onSaved={vi.fn()} />);
