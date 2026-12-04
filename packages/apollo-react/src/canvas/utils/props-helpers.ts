@@ -88,6 +88,15 @@ const hasResourceStatus = (
         return true;
       }
     }
+
+    if (
+      resource.type === 'subagent' &&
+      attributes.type === 'subAgentRun' &&
+      attributes.agentName === resource.name &&
+      spanStatus(span) === targetStatus
+    ) {
+      return true;
+    }
   }
   return false;
 };
@@ -277,6 +286,14 @@ const createResourceNode = (
         projectId: resource.projectId,
         parentNodeId,
       });
+    case 'subagent':
+      return createBaseNode({
+        ...baseData,
+        type: 'subagent',
+        model: resource.model,
+        mode: resource.mode,
+        parentNodeId,
+      });
     case 'escalation':
     default:
       return createBaseNode({
@@ -323,6 +340,9 @@ const calculateOptimalHandles = (
       break;
     case 'memorySpace':
       sourceHandle = ResourceNodeType.MemorySpace;
+      break;
+    case 'subagent':
+      sourceHandle = ResourceNodeType.Subagent;
       break;
     default:
       sourceHandle = resourceType;
@@ -380,6 +400,7 @@ export const computeNodesAndEdges = (
   const filteredResources = props.resources.filter((resource) => {
     if (resource.type === 'mcp' && props.enableMcpTools === false) return false;
     if (resource.type === 'a2a' && props.enableA2a !== true) return false;
+    if (resource.type === 'subagent' && props.enableSubagents !== true) return false;
     return true;
   });
 
