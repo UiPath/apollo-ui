@@ -76,7 +76,7 @@ const toolCallVariants = cva('group/tool-call flex w-full min-w-0 flex-col text-
   variants: {
     size: {
       sm: 'p-2 text-xs',
-      md: 'p-(--tool-call-padding,0.75rem) text-(length:--tool-call-font-size,0.875rem) leading-(--tool-call-leading,1.25rem)',
+      md: 'p-(--tool-call-padding,0.75rem) text-(length:--tool-call-font-size,var(--text-sm)) leading-(--tool-call-leading,1.25rem)',
     },
   },
   defaultVariants: {

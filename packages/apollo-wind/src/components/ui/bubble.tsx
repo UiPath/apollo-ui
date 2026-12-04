@@ -84,7 +84,7 @@ const BubbleContent = React.forwardRef<HTMLDivElement, BubbleContentProps>(
         ref={ref}
         data-slot="bubble-content"
         className={cn(
-          'w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-(--bubble-padding-x,0.75rem) py-(--bubble-padding-y,0.5rem) text-(length:--bubble-font-size,0.875rem) leading-(--bubble-leading,1.625) break-words group-data-[align=end]/bubble:self-end in-data-[density=compact]:[--bubble-font-size:0.75rem] in-data-[density=compact]:[--bubble-leading:1.5] in-data-[density=compact]:[--bubble-padding-x:0.625rem] in-data-[density=compact]:[--bubble-padding-y:0.375rem]',
+          'w-fit max-w-full min-w-0 overflow-hidden rounded-xl border border-transparent px-(--bubble-padding-x,0.75rem) py-(--bubble-padding-y,0.5rem) text-(length:--bubble-font-size,var(--text-sm)) leading-(--bubble-leading,1.625) break-words group-data-[align=end]/bubble:self-end in-data-[density=compact]:[--bubble-font-size:0.75rem] in-data-[density=compact]:[--bubble-leading:1.5] in-data-[density=compact]:[--bubble-padding-x:0.625rem] in-data-[density=compact]:[--bubble-padding-y:0.375rem]',
           className
         )}
         {...props}

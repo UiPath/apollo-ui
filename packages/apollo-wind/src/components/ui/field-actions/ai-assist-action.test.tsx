@@ -208,7 +208,7 @@ describe('AiAssistAction', () => {
         '[&_svg]:size-3'
       );
       const toolbar = screen.getByRole('button', { name: 'Toolbar AI' });
-      expect(toolbar).toHaveClass('h-8');
+      expect(toolbar).toHaveClass('control-h-8');
       expect(toolbar).not.toHaveClass('[&_svg]:size-3');
     });
 

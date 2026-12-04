@@ -47,8 +47,8 @@ const sidebarMenuButtonVariants = cva(
         outline: 'bg-background inset-ring inset-ring-border-subtle hover:inset-ring-border',
       },
       size: {
-        default: 'h-8 text-sm',
-        sm: 'h-7 text-xs',
+        default: 'row-h-8 text-sm',
+        sm: 'row-h-7 text-xs',
         lg: 'h-12 text-sm group-data-[collapsible=icon]:p-0!',
       },
     },
@@ -192,7 +192,7 @@ const SidebarMenuSkeleton = React.forwardRef<
       ref={ref}
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={cn('flex h-8 items-center gap-2 rounded-md px-2', className)}
+      className={cn('flex row-h-8 items-center gap-2 rounded-md px-2', className)}
       {...props}
     >
       {showIcon && <Skeleton className="size-4 rounded-md" data-sidebar="menu-skeleton-icon" />}

@@ -150,10 +150,10 @@ export function TimeField({
       onValueChange={(next) => next && setPm(next === 'pm')}
       disabled={disabled}
     >
-      <ToggleGroupItem value="am" className="future:h-10">
+      <ToggleGroupItem value="am" className="future:control-h-10">
         {format(new Date(2000, 0, 1, 9), 'a', { locale })}
       </ToggleGroupItem>
-      <ToggleGroupItem value="pm" className="future:h-10">
+      <ToggleGroupItem value="pm" className="future:control-h-10">
         {format(new Date(2000, 0, 1, 21), 'a', { locale })}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -168,8 +168,8 @@ export function TimeField({
       {periodFirst && period}
       <div
         className={cn(
-          'flex h-9 flex-1 items-center gap-0.5 rounded-md border border-input bg-transparent px-3 text-base transition-colors focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 md:text-sm',
-          'future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:text-sm future:focus-within:ring-primary future:focus-within:ring-offset-2 future:focus-within:ring-offset-background'
+          'flex control-h-9 flex-1 items-center gap-0.5 rounded-md border border-input bg-transparent control-px-3 control-text-base transition-colors focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 md:text-sm',
+          'future:control-h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:text-sm future:focus-within:ring-primary future:focus-within:ring-offset-2 future:focus-within:ring-offset-background'
         )}
       >
         {use12Hour ? (
