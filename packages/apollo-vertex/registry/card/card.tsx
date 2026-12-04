@@ -93,7 +93,7 @@ function Card({
           className={cn(
             "relative w-full h-full flex flex-col text-left p-5 text-card-foreground",
             GLASS_CLASSES,
-            "transition-all duration-150 cursor-pointer",
+            "transition-[background-color,border-color] duration-150 ease-(--ease-out-quint) cursor-pointer",
             "focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
             selected
               ? "border-primary dark:border-primary bg-card dark:bg-card"
