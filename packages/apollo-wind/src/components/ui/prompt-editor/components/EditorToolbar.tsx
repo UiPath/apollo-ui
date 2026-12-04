@@ -65,13 +65,13 @@ const ToolbarButton = ({
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted-foreground',
+          'inline-flex tool-size-7 cursor-pointer items-center justify-center rounded text-muted-foreground',
           'hover:bg-accent hover:text-accent-foreground',
           'disabled:opacity-50 disabled:pointer-events-none',
           pressed && 'bg-accent text-accent-foreground'
         )}
       >
-        <Icon className="h-3.5 w-3.5" />
+        <Icon className="tool-icon-3.5" />
       </button>
     </TooltipTrigger>
     <TooltipContent side="bottom">

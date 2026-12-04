@@ -8,7 +8,11 @@ const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableE
       <table
         ref={ref}
         data-slot="table"
-        className={cn('w-full caption-bottom text-sm', className)}
+        className={cn(
+          // A host profile can set the cell text size with --table-font-size. The default is text-sm.
+          'w-full caption-bottom text-[length:var(--table-font-size,var(--text-sm))] leading-[var(--table-line-height,var(--text-sm--line-height))]',
+          className
+        )}
         {...props}
       />
     </div>
@@ -78,7 +82,7 @@ const TableHead = React.forwardRef<
     ref={ref}
     data-slot="table-head"
     className={cn(
-      'h-12 px-4 text-left align-middle font-medium text-muted-foreground overflow-hidden bg-background [&:has([role=checkbox])]:pr-0',
+      'row-h-12 px-4 text-left align-middle font-medium text-muted-foreground overflow-hidden bg-background [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}
@@ -93,7 +97,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     data-slot="table-cell"
-    className={cn('p-4 align-middle [&:has([role=checkbox])]:pr-0', className)}
+    className={cn('px-4 row-py-4 row-cell align-middle [&:has([role=checkbox])]:pr-0', className)}
     {...props}
   />
 ));

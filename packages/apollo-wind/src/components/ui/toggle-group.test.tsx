@@ -206,7 +206,7 @@ describe('ToggleGroup', () => {
     );
 
     const toggle = screen.getByLabelText('Bold');
-    expect(toggle).toHaveClass('h-9');
+    expect(toggle).toHaveClass('control-h-9');
   });
 
   it('supports controlled mode in single type', async () => {

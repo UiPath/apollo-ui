@@ -69,7 +69,7 @@ const inputGroupVariants = cva(
       // box pads its own row instead, which takes the same trims.
       size: {
         default: [
-          'h-9 rounded-md px-3 py-1 future:h-10 future:rounded-xl future:py-2',
+          'control-h-9 rounded-md control-px-3 py-1 future:control-h-10 future:rounded-xl future:py-2',
           ADDON_BUTTON_TRIMS,
         ],
         xs: 'h-6 gap-1 rounded px-2',
@@ -80,14 +80,14 @@ const inputGroupVariants = cva(
         row: '',
         // Stays centred: a one-line editor is shorter than the row, and `items-start` would bank the
         // slack below the text. Addons that must hug the first line do so themselves.
-        grow: 'h-auto min-h-9 future:h-auto future:min-h-10',
+        grow: 'h-auto control-min-h-9 future:h-auto future:control-min-h-10',
         // `gap-0` because the row gap becomes a column gap once the box is `flex-col`, opening space
         // between the row and its body. `overflow-hidden` clips the body's divider to the corners.
         block: 'h-auto flex-col items-stretch gap-0 overflow-hidden p-0 future:h-auto future:p-0',
         // Sides rather than `p-0`, so `cn` removes the default `px-3` instead of leaving a shorthand
         // that settles against the trailing trim on stylesheet order alone. The row height stays the
         // minimum, so a one-line editor is as tall as the fields around it.
-        fill: 'h-auto min-h-9 items-stretch py-0 pl-0 pr-0 future:h-auto future:min-h-10 future:py-0 future:pl-0 future:pr-0',
+        fill: 'h-auto control-min-h-9 items-stretch py-0 pl-0 pr-0 future:h-auto future:control-min-h-10 future:py-0 future:pl-0 future:pr-0',
       },
       // `default` and `ghost` mirror Input's own treatment exactly. `outline` keeps its border under
       // future, where the theme's own colour out-ranks a bare one, so its invalid colour is restated.
@@ -414,7 +414,7 @@ const InputGroupRow = React.forwardRef<HTMLDivElement, InputGroupRowProps>(
         ref={ref}
         data-slot="input-group-row"
         className={cn(
-          'flex min-h-9 min-w-0 items-stretch gap-2 px-3 future:min-h-10',
+          'flex control-min-h-9 min-w-0 items-stretch gap-2 control-px-3 future:control-min-h-10',
           ADDON_BUTTON_TRIMS,
           // The block box does not ring, since its body holds fields that ring themselves, so the
           // row rings for its own control. Inset, and on the box's corners, since the box clips to
@@ -494,7 +494,8 @@ const inputGroupTriggerVariants = cva(
         // `min-h-5` keeps an empty trigger one line tall, on the midline.
         row: 'h-full min-h-5 justify-between p-0 focus-visible:ring-0',
         // The first row of a `block` group, whose height is its content's. The row rings for it.
-        block: 'h-auto min-h-9 justify-start px-0 focus-visible:ring-0 future:min-h-10',
+        block:
+          'h-auto control-min-h-9 justify-start px-0 focus-visible:ring-0 future:control-min-h-10',
       },
     },
     defaultVariants: { layout: 'row' },

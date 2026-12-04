@@ -29,6 +29,158 @@
 /* Variant active when the component is inside a Future Dark or Light theme */
 @custom-variant future (:is(.future-dark, .future-light) &);
 
+/* Variant active inside Studio Desktop. Studio adds the
+   `studio-desktop` class to <html> and <body>. A shadow-root wrapper must copy the class. */
+@custom-variant studio (&:where(.studio-desktop, .studio-desktop *));
+
+/* Host profile for Studio Desktop.
+   Studio adds the `studio-desktop` class to <html> and <body>. The values go into `--apollo-host-*` variables on the document root.
+   The selector has no `:has()`, so a page outside Studio Desktop has no cost from it. The theme tokens below read them with a fallback.
+   Custom properties inherit into shadow roots, and a shadow root that declares the theme
+   tokens again on `:host` reads the same host variables. So no shadow-root wrapper needs
+   the class. The values are initial values and need a design review. Studio uses Noto Sans at 13px. */
+:root.studio-desktop {
+  --apollo-host-font-sans: 'noto-sans', 'Noto Sans', ui-sans-serif, system-ui, sans-serif;
+  --apollo-host-text-xs: 0.6875rem; /* 12px -> 11px */
+  --apollo-host-text-sm: 0.8125rem; /* 14px -> 13px */
+  --apollo-host-text-base: 0.875rem; /* 16px -> 14px */
+  /* Compact density (MST-15066). A component reads each variable with its old size as the default,
+     and never grows: `min(<old>, var(--apollo-control-height, <old>))`. */
+  --apollo-control-height: 24px; /* button, input, select, combobox, picker trigger */
+  --apollo-control-padding-x: 8px;
+  --apollo-row-height: 24px; /* menu, list, tree, table and grid rows */
+  --apollo-row-padding-y: 2px;
+  --apollo-header-height: 28px; /* panel, dialog and accordion headers, tab bars */
+  --apollo-icon-size: 16px; /* list and menu icons */
+  --apollo-toolbar-button-size: 24px;
+  --apollo-toolbar-icon-size: 14px;
+  --apollo-dialog-padding: 16px;
+  /* Not in the shared contract: used only by apollo-wind. */
+  --apollo-control-font-size: var(--apollo-host-text-sm); /* inputs: 13px at every width */
+  --apollo-control-line-height: 18px;
+  --apollo-title-font-size: var(--apollo-host-text-sm); /* dialog, sheet and drawer titles */
+  --apollo-title-line-height: 18px;
+  --toolbox-width: 280px;
+  --toolbox-height: 360px;
+  --toolbox-row-scale: 0.75; /* 32px -> 24px, the Studio small menu item (22px rows are too tight for this list) */
+  --prompt-editor-font-family: var(--apollo-host-font-sans);
+  --prompt-editor-font-size: var(--apollo-host-text-sm);
+  --prompt-editor-line-height: 18px;
+  --prompt-editor-padding-y: 4px; /* the Studio field padding */
+  --prompt-editor-padding-x: 8px;
+  --table-font-size: 0.75rem; /* 12px, the Studio paragraph text */
+  --table-line-height: 1rem;
+  /* Empty state, as in the native Studio panels: a 24px icon, a bold de-emphasized title, an italic line below it. */
+  --empty-state-icon-size: 24px;
+  --empty-state-icon-gap: 8px;
+  --empty-state-title-size: var(--apollo-host-text-xs);
+  --empty-state-title-weight: 600;
+  --empty-state-title-muted: 100%; /* a share, not a color: a color set here takes the root theme value */
+  --empty-state-text-opacity: 0.75;
+  --empty-state-description-size: var(--apollo-host-text-xs);
+  /* Menus and lists */
+  --toolbox-icon-tile: 20px;
+  --toolbox-icon-size: 16px;
+  --empty-state-description-gap: 2px;
+  --empty-state-description-style: italic;
+}
+
+/* The base font. Elements with no text class inherit it, also across a shadow boundary. The
+   strong selector wins over `.mat-typography` and other body font rules of the host page. */
+body.apollo-design.studio-desktop,
+.studio-desktop {
+  font-family: var(--apollo-host-font-sans);
+  font-size: 0.8125rem;
+  line-height: 1.385;
+}
+
+/* The defaults are the Tailwind defaults. A host profile changes only the `--apollo-host-*` values. */
+@theme {
+  --font-sans: var(--apollo-host-font-sans, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji');
+  --text-xs: var(--apollo-host-text-xs, 0.75rem);
+  --text-sm: var(--apollo-host-text-sm, 0.875rem);
+  --text-base: var(--apollo-host-text-base, 1rem);
+}
+
+/* Compact density (MST-15066). Each utility is the plain Tailwind size (`control-h-10` = `h-10`)
+   until a host profile sets the variable. Then the size is the smaller of the two, so it never
+   grows. `cn()` knows these names (src/lib/utils.ts), so a caller's `h-8` still replaces
+   `control-h-10`. */
+@utility control-h-* {
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
+}
+@utility control-min-h-* {
+  min-height: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
+}
+@utility control-w-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
+}
+@utility control-min-w-* {
+  min-width: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
+}
+@utility control-px-* {
+  padding-inline: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
+}
+@utility control-pl-* {
+  padding-left: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
+}
+@utility control-pr-* {
+  padding-right: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
+}
+@utility row-h-* {
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-row-height, calc(var(--spacing) * --value(number))));
+}
+@utility row-min-h-* {
+  min-height: min(calc(var(--spacing) * --value(number)), var(--apollo-row-height, calc(var(--spacing) * --value(number))));
+}
+@utility row-py-* {
+  padding-block: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-y, calc(var(--spacing) * --value(number))));
+}
+@utility row-pt-* {
+  padding-top: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-y, calc(var(--spacing) * --value(number))));
+}
+@utility header-h-* {
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-header-height, calc(var(--spacing) * --value(number))));
+}
+@utility tool-size-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
+}
+@utility tool-icon-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
+}
+@utility list-icon-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
+}
+@utility dialog-p-* {
+  padding: min(calc(var(--spacing) * --value(number)), var(--apollo-dialog-padding, calc(var(--spacing) * --value(number))));
+}
+
+/* A floor for a row whose height is its padding plus a line of text. No floor without a host
+   profile. `row-cell` is the same for a table cell, where `height` is the floor. */
+@utility row-min {
+  min-height: var(--apollo-row-height, auto);
+}
+@utility row-cell {
+  height: var(--apollo-row-height, auto);
+}
+/* The same floor for a header whose height is its padding plus a line of text. */
+@utility header-min {
+  min-height: var(--apollo-header-height, auto);
+}
+
+/* Text that a compact host makes smaller. Without the variables they are `text-base` and `text-lg`. */
+@utility control-text-base {
+  font-size: var(--apollo-control-font-size, var(--text-base));
+  line-height: var(--tw-leading, var(--apollo-control-line-height, var(--text-base--line-height)));
+}
+@utility title-text-lg {
+  font-size: var(--apollo-title-font-size, var(--text-lg));
+  line-height: var(--tw-leading, var(--apollo-title-line-height, var(--text-lg--line-height)));
+}
+
 /* Apollo theming is class-driven (see apollo-core theme-variables.css), so
    override Tailwind's default OS-media `dark` variant to match. Covers the
    three apollo-core themes that are dark: .dark, .dark-hc, .future-dark.

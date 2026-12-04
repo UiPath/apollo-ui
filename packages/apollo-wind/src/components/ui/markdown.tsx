@@ -730,7 +730,7 @@ const Markdown = React.forwardRef<HTMLDivElement, MarkdownProps>(
         data-streaming={streaming || undefined}
         aria-busy={streaming || undefined}
         className={cn(
-          'flex min-w-0 flex-col gap-(--markdown-gap,0.75rem) text-(length:--markdown-font-size,0.875rem) leading-(--markdown-leading,1.625) break-words text-foreground [&_math]:text-[1.15em] [&>.katex]:overflow-x-auto [&>.katex]:overflow-y-hidden [&>.katex]:py-1 in-data-[density=compact]:[--markdown-gap:0.5rem] in-data-[density=compact]:[--markdown-font-size:0.75rem] in-data-[density=compact]:[--markdown-leading:1.5]',
+          'flex min-w-0 flex-col gap-(--markdown-gap,0.75rem) text-(length:--markdown-font-size,var(--text-sm)) leading-(--markdown-leading,1.625) break-words text-foreground [&_math]:text-[1.15em] [&>.katex]:overflow-x-auto [&>.katex]:overflow-y-hidden [&>.katex]:py-1 in-data-[density=compact]:[--markdown-gap:0.5rem] in-data-[density=compact]:[--markdown-font-size:0.75rem] in-data-[density=compact]:[--markdown-leading:1.5]',
           className
         )}
         {...props}

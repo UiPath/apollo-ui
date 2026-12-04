@@ -1,6 +1,28 @@
 import { type ClassValue, clsx } from 'clsx';
 import type * as React from 'react';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge, validators } from 'tailwind-merge';
+
+// The density utilities of tailwind.consumer.css (`control-h-10` is `h-10` that a compact host can
+// make smaller). They join the groups of the plain classes, so a later `h-8` replaces `control-h-10`.
+const density = (...names: string[]) => names.map((name) => ({ [name]: [validators.isNumber] }));
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      h: [...density('control-h', 'row-h', 'header-h'), 'row-cell'],
+      'min-h': [...density('control-min-h', 'row-min-h'), 'row-min', 'header-min'],
+      w: density('control-w'),
+      'min-w': density('control-min-w'),
+      size: density('tool-size', 'tool-icon', 'list-icon'),
+      px: density('control-px'),
+      py: density('row-py'),
+      pl: density('control-pl'),
+      pr: density('control-pr'),
+      pt: density('row-pt'),
+      p: density('dialog-p'),
+      'font-size': ['control-text-base', 'title-text-lg'],
+    },
+  },
+});
 
 /**
  * Utility function to merge Tailwind CSS classes with proper precedence

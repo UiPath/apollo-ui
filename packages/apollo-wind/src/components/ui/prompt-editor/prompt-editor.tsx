@@ -64,6 +64,17 @@ import {
 const DEFAULT_MIN_ROWS = 4;
 const DEFAULT_MAX_ROWS = 20;
 const LINE_HEIGHT = 20;
+// A host profile (for example Studio Desktop) can change these values with CSS variables.
+// Each default is the value that the editor had before, so nothing changes without a host profile.
+const FONT_FAMILY_CSS = "var(--prompt-editor-font-family, 'Noto Sans', sans-serif)";
+const FONT_SIZE_CSS = 'var(--prompt-editor-font-size, 14px)';
+const LINE_HEIGHT_CSS = `var(--prompt-editor-line-height, ${LINE_HEIGHT}px)`;
+const PADDING_Y_CSS = 'var(--prompt-editor-padding-y, 8px)';
+const PADDING_X_CSS = 'var(--prompt-editor-padding-x, 12px)';
+// The one-line editor is a control: 36px, or the compact control height when a host sets it.
+const SINGLE_LINE_HEIGHT_CSS = 'min(36px, var(--apollo-control-height, 36px))';
+// Centers the line in that height. With the defaults it is the old 8px.
+const SINGLE_LINE_PADDING_Y_CSS = `calc((${SINGLE_LINE_HEIGHT_CSS} - ${LINE_HEIGHT_CSS}) / 2)`;
 
 export interface PromptEditorRef {
   setTokens: (tokens: PromptEditorToken[]) => void;
@@ -262,7 +273,6 @@ const EditorInner = forwardRef(
     );
 
     const contentEditableStyle = useMemo(() => {
-      const verticalPadding = 8;
       // Borderless means the parent supplies the field chrome, so inherit its text color instead of
       // forcing the theme foreground — otherwise the editor can render e.g. white text on a parent's
       // light surface. The bordered variant pairs the foreground with its own `bg-background`.
@@ -272,18 +282,19 @@ const EditorInner = forwardRef(
         outline: 'none',
         userSelect: 'text' as const,
         boxSizing: 'border-box' as const,
-        padding: '8px 12px',
-        fontFamily: "'Noto Sans', sans-serif",
-        fontSize: '14px',
-        lineHeight: `${LINE_HEIGHT}px`,
+        padding: `${PADDING_Y_CSS} ${PADDING_X_CSS}`,
+        fontFamily: FONT_FAMILY_CSS,
+        fontSize: FONT_SIZE_CSS,
+        lineHeight: LINE_HEIGHT_CSS,
         color: textColor,
       };
 
       if (!multiline) {
         return {
           ...base,
-          height: '36px',
-          maxHeight: '36px',
+          height: SINGLE_LINE_HEIGHT_CSS,
+          maxHeight: SINGLE_LINE_HEIGHT_CSS,
+          padding: `${SINGLE_LINE_PADDING_Y_CSS} ${PADDING_X_CSS}`,
           overflowX: 'auto' as const,
           overflowY: 'hidden' as const,
           whiteSpace: 'nowrap' as const,
@@ -294,13 +305,13 @@ const EditorInner = forwardRef(
       // below `minRows` the cap would otherwise be silently ignored. `maxRows` is the authoritative
       // upper bound, so the effective minimum can't exceed it.
       const effectiveMinRows = Math.min(minRows, maxRows);
-      const minHeight = effectiveMinRows * LINE_HEIGHT + verticalPadding * 2;
-      const maxHeight = maxRows * LINE_HEIGHT + verticalPadding * 2;
+      const minHeight = `calc(${effectiveMinRows} * ${LINE_HEIGHT_CSS} + 2 * ${PADDING_Y_CSS})`;
+      const maxHeight = `calc(${maxRows} * ${LINE_HEIGHT_CSS} + 2 * ${PADDING_Y_CSS})`;
 
       return {
         ...base,
-        minHeight: `${minHeight}px`,
-        ...(fillHeight ? { flex: 1 } : { maxHeight: `${maxHeight}px` }),
+        minHeight,
+        ...(fillHeight ? { flex: 1 } : { maxHeight }),
         overflowY: 'auto' as const,
       };
     }, [multiline, minRows, maxRows, fillHeight, borderless]);
@@ -403,9 +414,9 @@ const EditorInner = forwardRef(
         className={wrapperClassName}
         data-invalid={error ? 'true' : undefined}
         style={{
-          fontFamily: "'Noto Sans', sans-serif",
-          fontSize: '14px',
-          lineHeight: '20px',
+          fontFamily: FONT_FAMILY_CSS,
+          fontSize: FONT_SIZE_CSS,
+          lineHeight: LINE_HEIGHT_CSS,
           ...(fillHeight ? { flex: 1, minHeight: 0 } : {}),
         }}
       >
@@ -481,14 +492,14 @@ const EditorInner = forwardRef(
               data-slot="prompt-editor-placeholder"
               style={{
                 position: 'absolute',
-                top: '8px',
-                left: '12px',
-                right: '12px',
+                top: multiline ? PADDING_Y_CSS : SINGLE_LINE_PADDING_Y_CSS,
+                left: PADDING_X_CSS,
+                right: PADDING_X_CSS,
                 pointerEvents: 'none',
                 userSelect: 'none',
-                fontFamily: "'Noto Sans', sans-serif",
-                fontSize: '14px',
-                lineHeight: '20px',
+                fontFamily: FONT_FAMILY_CSS,
+                fontSize: FONT_SIZE_CSS,
+                lineHeight: LINE_HEIGHT_CSS,
                 ...(multiline
                   ? {}
                   : {

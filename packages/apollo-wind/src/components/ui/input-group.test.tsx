@@ -243,21 +243,31 @@ describe('InputGroup', () => {
     it('keeps the single-row sizing by default', () => {
       render(<InputGroup data-testid="group" />);
       const group = screen.getByTestId('group');
-      expect(group).toHaveClass('h-9', 'future:h-10');
+      expect(group).toHaveClass('control-h-9', 'future:control-h-10');
       expect(group).not.toHaveClass('h-auto');
     });
 
     it.each([
-      ['grow', ['h-auto', 'min-h-9', 'future:h-auto', 'future:min-h-10']],
+      ['grow', ['h-auto', 'control-min-h-9', 'future:h-auto', 'future:control-min-h-10']],
       ['block', ['h-auto', 'flex-col', 'gap-0', 'p-0', 'future:h-auto', 'future:p-0']],
-      ['fill', ['h-auto', 'min-h-9', 'items-stretch', 'py-0', 'future:h-auto', 'future:min-h-10']],
+      [
+        'fill',
+        [
+          'h-auto',
+          'control-min-h-9',
+          'items-stretch',
+          'py-0',
+          'future:h-auto',
+          'future:control-min-h-10',
+        ],
+      ],
     ] as const)('lets %s out-rank the row height under future too', (layout, classes) => {
       render(<InputGroup data-testid="group" layout={layout} />);
       const group = screen.getByTestId('group');
       expect(group).toHaveClass(...classes);
       // A bare `h-auto` does not beat the row's `future:h-10`, so the row's has to be gone.
-      expect(group).not.toHaveClass('h-9');
-      expect(group).not.toHaveClass('future:h-10');
+      expect(group).not.toHaveClass('control-h-9');
+      expect(group).not.toHaveClass('future:control-h-10');
     });
 
     it.each(['block', 'fill'] as const)('drops the row padding under future for %s', (layout) => {
@@ -275,8 +285,8 @@ describe('InputGroup', () => {
     it('drops the paint but keeps the row geometry when unboxed', () => {
       render(<InputGroup data-testid="group" variant="none" />);
       const group = screen.getByTestId('group');
-      expect(group).toHaveClass('h-9', 'px-0', 'border-0', 'bg-transparent', 'shadow-none');
-      expect(group).not.toHaveClass('px-3', 'pr-3');
+      expect(group).toHaveClass('control-h-9', 'px-0', 'border-0', 'bg-transparent', 'shadow-none');
+      expect(group).not.toHaveClass('control-px-3', 'pr-3');
     });
 
     it('draws a plain border with no fill as outline', () => {
@@ -815,7 +825,12 @@ describe('InputGroup', () => {
         </InputGroup>
       );
       const trigger = screen.getByRole('button', { name: 'Filters' });
-      expect(trigger).toHaveClass('h-auto', 'min-h-9', 'future:min-h-10', 'focus-visible:ring-0');
+      expect(trigger).toHaveClass(
+        'h-auto',
+        'control-min-h-9',
+        'future:control-min-h-10',
+        'focus-visible:ring-0'
+      );
     });
 
     it('keeps the row look in a block body, which is outside the group', () => {
@@ -831,7 +846,7 @@ describe('InputGroup', () => {
       );
       const nested = screen.getByRole('button', { name: 'Nested' });
       expect(nested).toHaveClass('focus-visible:ring-0');
-      expect(nested).not.toHaveClass('min-h-9');
+      expect(nested).not.toHaveClass('control-min-h-9');
     });
 
     it("takes the row's free width and can shrink to truncate", () => {
@@ -865,7 +880,7 @@ describe('InputGroup', () => {
       expect(trigger()).toHaveAttribute('data-slot', 'input-group-control');
       expect(trigger()).toHaveClass('border-0', 'bg-transparent');
       expect(trigger()).not.toHaveClass('border-input');
-      expect(trigger()).not.toHaveClass('h-9');
+      expect(trigger()).not.toHaveClass('control-h-9');
     });
 
     it('shows the placeholder, dimmed, beside its caret when there is no value', () => {
@@ -1034,7 +1049,13 @@ describe('InputGroup', () => {
       const group = screen.getByTestId('group');
       expect(group.querySelector(':scope > [data-slot="input-group-addon"]')).toBeNull();
       const row = container.querySelector('[data-slot="input-group-row"]');
-      expect(row).toHaveClass('px-3', TRIM_START, TRIM_END, 'min-h-9', 'future:min-h-10');
+      expect(row).toHaveClass(
+        'control-px-3',
+        TRIM_START,
+        TRIM_END,
+        'control-min-h-9',
+        'future:control-min-h-10'
+      );
     });
 
     it('drops the divider when a collapsible body is closed', () => {

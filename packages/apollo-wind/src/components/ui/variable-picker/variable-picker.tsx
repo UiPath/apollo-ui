@@ -299,7 +299,7 @@ export function VariablePicker({
           <button
             type="button"
             aria-label={triggerAriaLabel}
-            className="flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+            className="flex control-h-7 items-center gap-1 rounded-lg px-2 text-[11px] text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
           >
             <Braces size={12} />
             <span>{triggerLabel}</span>
