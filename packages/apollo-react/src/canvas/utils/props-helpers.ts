@@ -400,6 +400,7 @@ export const computeNodesAndEdges = (
   const filteredResources = props.resources.filter((resource) => {
     if (resource.type === 'mcp' && props.enableMcpTools === false) return false;
     if (resource.type === 'a2a' && props.enableA2a !== true) return false;
+    if (resource.type === 'subagent' && props.enableSubagents !== true) return false;
     return true;
   });
 

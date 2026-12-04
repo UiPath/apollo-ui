@@ -176,7 +176,6 @@ export type AgentFlowSubagentResource = {
   hasBreakpoint?: boolean;
   isCurrentBreakpoint?: boolean;
   hasGuardrails?: boolean;
-  projectId?: string;
   isDisabled?: boolean;
   errorAction?: Omit<ToolbarActionItem, 'id' | 'onAction'>;
 };

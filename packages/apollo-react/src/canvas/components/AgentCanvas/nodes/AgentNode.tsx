@@ -296,51 +296,55 @@ const AgentNodeComponent = memo((props: NodeProps<Node<AgentNodeData>> & AgentNo
     }
 
     if (displayContext || displaySubagent || displayTool || displayMcp || displayA2a) {
-      bottomHandles.push({
-        id: ResourceNodeType.Context,
-        type: 'source',
-        handleType: 'artifact',
-        label: translations.context,
-        showButton: canEditNode,
-        labelBackgroundColor: 'var(--canvas-background-secondary)',
-        visible: displayContext,
-        onAction: (_e: HandleActionEvent) => {
-          onAddResource?.('context');
-        },
-      });
-      if (displaySubagent) {
-        bottomHandles.push({
-          id: ResourceNodeType.Subagent,
+      bottomHandles.push(
+        {
+          id: ResourceNodeType.Context,
           type: 'source',
           handleType: 'artifact',
-          label: translations.subagents ?? DefaultAgentNodeTranslations.subagents,
+          label: translations.context,
           showButton: canEditNode,
           labelBackgroundColor: 'var(--canvas-background-secondary)',
-          visible: displaySubagent,
+          visible: displayContext,
           onAction: (_e: HandleActionEvent) => {
-            onAddResource?.('subagent');
+            onAddResource?.('context');
           },
-        });
-      }
-      bottomHandles.push({
-        id: ResourceNodeType.Tool,
-        type: 'source',
-        handleType: 'artifact',
-        label: translations.tools,
-        showButton: canEditNode,
-        labelBackgroundColor: 'var(--canvas-background-secondary)',
-        visible: displayTool || displayMcp || displayA2a,
-        onAction: (_e: HandleActionEvent) => {
-          // Default to tool when both are available, or show the available option
-          if (displayTool) {
-            onAddResource?.('tool');
-          } else if (displayMcp) {
-            onAddResource?.('mcp');
-          } else if (displayA2a) {
-            onAddResource?.('a2a');
-          }
         },
-      });
+        ...(displaySubagent
+          ? [
+              {
+                id: ResourceNodeType.Subagent,
+                type: 'source' as const,
+                handleType: 'artifact' as const,
+                label: translations.subagents ?? DefaultAgentNodeTranslations.subagents,
+                showButton: canEditNode,
+                labelBackgroundColor: 'var(--canvas-background-secondary)',
+                visible: displaySubagent,
+                onAction: (_e: HandleActionEvent) => {
+                  onAddResource?.('subagent');
+                },
+              },
+            ]
+          : []),
+        {
+          id: ResourceNodeType.Tool,
+          type: 'source',
+          handleType: 'artifact',
+          label: translations.tools,
+          showButton: canEditNode,
+          labelBackgroundColor: 'var(--canvas-background-secondary)',
+          visible: displayTool || displayMcp || displayA2a,
+          onAction: (_e: HandleActionEvent) => {
+            // Default to tool when both are available, or show the available option
+            if (displayTool) {
+              onAddResource?.('tool');
+            } else if (displayMcp) {
+              onAddResource?.('mcp');
+            } else if (displayA2a) {
+              onAddResource?.('a2a');
+            }
+          },
+        }
+      );
       configs.push({
         position: Position.Bottom,
         handles: bottomHandles,

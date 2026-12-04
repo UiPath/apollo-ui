@@ -150,9 +150,24 @@ describe('props-helpers', () => {
       expect(result.edges.length).toBeGreaterThan(0);
     });
 
+    it('leaves out subagents and their edges unless subagents are enabled', () => {
+      const { nodes, edges } = computeNodesAndEdges({
+        ...mockAgentFlowProps,
+        resources: [
+          { id: 'subagent-1', name: 'researcher', description: 'Reads', type: 'subagent' as const },
+        ],
+      });
+
+      expect(nodes.some((node) => node.type === 'resource' && node.data.type === 'subagent')).toBe(
+        false
+      );
+      expect(edges.map((edge) => edge.sourceHandle)).not.toContain(ResourceNodeType.Subagent);
+    });
+
     it('creates a subagent node carrying model and mode, wired to the subagent handle', () => {
       const { nodes, edges } = computeNodesAndEdges({
         ...mockAgentFlowProps,
+        enableSubagents: true,
         resources: [
           {
             id: 'subagent-1',
@@ -400,6 +415,7 @@ describe('props-helpers', () => {
       const subagentStatus = (spans: Array<Pick<IRawSpan, 'Attributes' | 'Status'>>) => {
         const { nodes } = computeNodesAndEdges({
           ...mockAgentFlowProps,
+          enableSubagents: true,
           resources: [
             { id: 'sub-1', name: 'researcher', description: 'Reads', type: 'subagent' as const },
             { id: 'sub-2', name: 'writer', description: 'Writes', type: 'subagent' as const },
