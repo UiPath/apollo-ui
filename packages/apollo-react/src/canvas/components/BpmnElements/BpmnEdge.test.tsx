@@ -32,6 +32,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
     offset,
     text,
     dimmed,
+    selected,
     onSizeChange,
     onRename,
     onMove,
@@ -42,6 +43,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
     offset?: { x: number; y: number };
     text?: string;
     dimmed?: boolean;
+    selected?: boolean;
     onSizeChange?: (size: { width: number; height: number }) => void;
     onRename?: unknown;
     onMove?: unknown;
@@ -57,6 +59,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
         data-y={y + (offset?.y ?? 0)}
         data-editable={!!onRename || !!onMove}
         data-dimmed={dimmed}
+        data-selected={!!selected}
       >
         {text}
       </text>
@@ -589,6 +592,78 @@ describe('BPMN sequence flow', () => {
         expect(stored[0]).toEqual({ x: 100, y: 50 });
         expect(stored).toContainEqual({ x: 160, y: 50 });
       });
+    });
+  });
+
+  describe('selected with other elements', () => {
+    // Selects this flow in the store, as a canvas does, along with the other element.
+    const others = (other: 'node' | 'flow') =>
+      act(() => {
+        const self = { id: 'flow', source: 'a', target: 'b', selected: true };
+        store.setState(
+          other === 'node'
+            ? {
+                edges: [self],
+                nodes: [{ id: 'a', position: { x: 0, y: 0 }, data: {}, selected: true }],
+              }
+            : { edges: [self, { ...self, id: 'other' }] }
+        );
+      });
+    // The bend and segment handles; the reconnect handles are checked on their own.
+    const pathHandles = () => document.querySelectorAll('g .nopan:not([data-bpmn-reconnect])');
+
+    it.each(['node', 'flow'] as const)('leaves its edit mode alongside a selected %s', (other) => {
+      const renaming = {
+        actions: { ...baseActions, renameEdge: vi.fn(), startReconnect: vi.fn() },
+      };
+      const { rerender } = render(
+        tree(edgeProps({ label: 'Yes', waypoints: OFF_CENTER }, { selected: true }), renaming)
+      );
+      expect(screen.getByTestId('edge-toolbar')).toBeInTheDocument();
+      expect(pathHandles().length).toBeGreaterThan(0);
+      expect(reconnect('source')).not.toBeNull();
+      expect(screen.getByTestId('bpmn-edge-label')).toHaveAttribute('data-selected', 'true');
+
+      others(other);
+      expect(path().style.strokeWidth).toBe('4');
+      expect(screen.queryByTestId('edge-toolbar')).toBeNull();
+      expect(pathHandles()).toHaveLength(0);
+      expect(reconnect('source')).toBeNull();
+      const label = screen.getByTestId('bpmn-edge-label');
+      expect(label).toHaveAttribute('data-selected', 'false');
+      // On the path, as at rest.
+      expect(label).toHaveAttribute('data-y', '40');
+
+      rerender(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true }), renaming));
+      expect(screen.queryByTestId('bpmn-edge-label')).not.toBeInTheDocument();
+    });
+
+    it('still moves its bends with a dragged end, and stores them on drop', () => {
+      const route = { waypoints: OFF_CENTER };
+      const { rerender } = render(tree(edgeProps(route, { selected: true })));
+      others('node');
+      drag('a', true);
+      rerender(tree(edgeProps(route, { selected: true, sourceX: 100, sourceY: 70 })));
+      drag('a', false);
+
+      expect(setWaypoints).toHaveBeenCalledTimes(1);
+      const stored = setWaypoints.mock.calls[0]![1];
+      expect(stored[0]).toEqual({ x: 100, y: 50 });
+      // The first bend followed the node down rather than staying where it was.
+      expect(stored).toContainEqual({ x: 160, y: 50 });
+      expect(stored).not.toContainEqual({ x: 160, y: 20 });
+    });
+
+    it('still shows its toolbar on hover when it is not selected', () => {
+      render(tree(edgeProps()));
+      act(() =>
+        store.setState({
+          edges: ['x', 'y'].map((id) => ({ id, source: 'a', target: 'b', selected: true })),
+        })
+      );
+
+      fireEvent.mouseEnter(path().closest('g')!);
+      expect(screen.getByTestId('edge-toolbar')).toBeInTheDocument();
     });
   });
 
