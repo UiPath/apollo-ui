@@ -168,7 +168,7 @@ export const DEFAULT_BYO_MODEL_DIALOG_LABELS: ByoModelDialogLabels = {
   retiresOn: (date) => `To be retired on ${date}`,
 
   showResponse: 'Show API response',
-  hideResponse: 'Hide LLM response',
+  hideResponse: 'Hide API response',
 
   close: 'Close',
   dismiss: 'Dismiss',
