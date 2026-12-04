@@ -5,6 +5,7 @@ import React, { useCallback, useId, useRef, useState } from 'react';
 
 import { ApTypography } from '../ap-typography';
 import type { ApTextAreaProps } from './ApTextArea.types';
+import { fontVars } from '../../theme/fontVars';
 
 interface StyledTextareaAutosizeProps {
   hasError?: boolean;
@@ -17,8 +18,8 @@ const StyledTextareaAutosize = styled(TextareaAutosize, {
 })<StyledTextareaAutosizeProps>(({ hasError, width, resize = 'vertical' }) => ({
   width: width || '100%',
   padding: `${token.Spacing.SpacingXs} ${token.Spacing.SpacingS}`,
-  fontSize: token.FontFamily.FontMSize,
-  lineHeight: token.FontFamily.FontMLineHeight,
+  fontSize: fontVars.FontMSize,
+  lineHeight: fontVars.FontMLineHeight,
   fontFamily: token.FontFamily.FontMFamily,
   color: 'var(--color-foreground)',
   backgroundColor: 'var(--color-background)',

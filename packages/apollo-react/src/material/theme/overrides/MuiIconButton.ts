@@ -1,10 +1,19 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import {
+  compactOnly,
+  svgIconSizes,
+  toolbarButtonSize,
+  toolbarIconSize,
+  trimmed,
+} from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiIconButton = (palette: Palette): ComponentsOverrides['MuiIconButton'] => ({
   root: {
-    padding: token.Padding.PadL,
+    padding: trimmed(token.Padding.PadL),
+    // The glyph size comes from the icon's own rule, so there is no old value to fall back to.
+    ...compactOnly(svgIconSizes(toolbarIconSize)),
     '&&:hover': { backgroundColor: palette.semantic.colorIconButtonHover },
     '&&:focus-visible': { boxShadow: `inset 0 0 0 1px ${palette.semantic.colorBackground}` },
     '&.MuiIconButton-colorPrimary:not(.Mui-disabled)': {
@@ -26,16 +35,16 @@ export const MuiIconButton = (palette: Palette): ComponentsOverrides['MuiIconBut
       '&&:active': { backgroundColor: palette.semantic.colorIconButtonPressed },
     },
     '&.MuiIconButton-sizeSmall': {
-      width: token.Spacing.SpacingL,
-      height: token.Spacing.SpacingL,
+      width: toolbarButtonSize(token.Spacing.SpacingL),
+      height: toolbarButtonSize(token.Spacing.SpacingL),
     },
     '&.MuiIconButton-sizeMedium': {
-      width: token.Spacing.SpacingXl,
-      height: token.Spacing.SpacingXl,
+      width: toolbarButtonSize(token.Spacing.SpacingXl),
+      height: toolbarButtonSize(token.Spacing.SpacingXl),
     },
     '&.MuiIconButton-sizeLarge': {
-      width: token.Spacing.SpacingXxl,
-      height: token.Spacing.SpacingXxl,
+      width: toolbarButtonSize(token.Spacing.SpacingXxl),
+      height: toolbarButtonSize(token.Spacing.SpacingXxl),
     },
     // Icon buttons inside a field's adornments (autocomplete popup/clear
     // indicators, datepicker calendar) share the field's box; the fixed

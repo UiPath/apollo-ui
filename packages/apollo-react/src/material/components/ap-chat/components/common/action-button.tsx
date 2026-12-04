@@ -6,6 +6,7 @@ import { ApIcon } from '@uipath/apollo-react/material/components/ap-icon';
 import React from 'react';
 import { AutopilotChatIconButton } from './icon-button';
 import { AutopilotChatTooltip } from './tooltip';
+import { fontVars } from '../../../../theme/fontVars';
 
 const StyledButtonContainer = styled('div')(() => ({
   '& .MuiButton-root': {
@@ -13,8 +14,8 @@ const StyledButtonContainer = styled('div')(() => ({
     color: 'var(--color-foreground)',
     fontFamily: token.FontFamily.FontLFamily,
     fontWeight: token.FontFamily.FontWeightDefault,
-    fontSize: token.FontFamily.FontSSize,
-    lineHeight: token.FontFamily.FontSLineHeight,
+    fontSize: fontVars.FontSSize,
+    lineHeight: fontVars.FontSLineHeight,
     fontStyle: 'normal',
     minWidth: '78px',
 

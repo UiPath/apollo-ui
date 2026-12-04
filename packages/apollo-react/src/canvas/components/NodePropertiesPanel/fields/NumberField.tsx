@@ -65,7 +65,8 @@ export const NumberField = memo(function NumberField({
         <input
           id={`field-${field.key}`}
           className={cn(
-            'nodrag flex-1 px-3 py-2 text-[13px] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors',
+            // Compact density: host control height and padding. Without a host value the height stays `auto`.
+            'nodrag flex-1 h-[var(--apollo-control-height,auto)] px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[min(calc(var(--spacing)*2),var(--apollo-row-padding-y,calc(var(--spacing)*2)))] text-[13px] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors',
             'focus:border-(--canvas-primary)',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             '[appearance:textfield] [&::-webkit-inner-spin-button]:hidden [&::-webkit-outer-spin-button]:hidden',
@@ -87,11 +88,15 @@ export const NumberField = memo(function NumberField({
         )}
       </div>
       {field.helpText && (
-        <span className="text-[12px] text-(--canvas-foreground-de-emp) block">
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-foreground-de-emp) block">
           {field.helpText}
         </span>
       )}
-      {error && <span className="text-[12px] text-(--canvas-error-text) block">{error}</span>}
+      {error && (
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-error-text) block">
+          {error}
+        </span>
+      )}
     </div>
   );
 });

@@ -96,12 +96,13 @@ export const ListItemDivider = ({
 /** A loading row, the size of a one-line row, so the layout holds when the real rows arrive. */
 export const ListItemSkeleton = () => (
   <div
-    className={cn(TOOLBOX_ROW_CLASS, 'h-8')}
+    // The same scale and tile size as a real row in a host profile (`--toolbox-row-scale`).
+    className={cn(TOOLBOX_ROW_CLASS, 'h-[calc(var(--spacing)*8*var(--toolbox-row-scale,1))]')}
     role="presentation"
     aria-hidden="true"
     data-testid="list-item-skeleton"
   >
-    <Skeleton className="size-6 shrink-0 rounded-md future:rounded-lg" />
+    <Skeleton className="size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 rounded-md future:rounded-lg" />
     <Skeleton className="h-3.5 w-1/2" />
   </div>
 );

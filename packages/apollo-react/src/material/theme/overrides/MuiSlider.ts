@@ -1,13 +1,13 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
-import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiSlider = (palette: Palette): ComponentsOverrides['MuiSlider'] => ({
   root: {
-    fontSize: token.FontFamily.FontMSize,
+    fontSize: fontVars.FontMSize,
     '& .MuiSlider-valueLabel': {
       lineHeight: 1.2,
-      fontSize: token.FontFamily.FontMSize,
+      fontSize: fontVars.FontMSize,
       background: 'unset',
       padding: 0,
       width: 32,

@@ -1,21 +1,33 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { rowHeight, rowPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'] => ({
   root: {
     fontStyle: 'normal',
     fontWeight: 'normal',
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
-    '&&': { minHeight: '40px' },
+    '&&': { minHeight: rowHeight('40px') },
+    // 6px and 4px (dense) are the MUI paddings. `:where` adds no specificity, so `.header` and a
+    // caller's styles still win.
+    '&:where(:not(.MuiMenuItem-dense))': {
+      paddingTop: rowPaddingY('6px'),
+      paddingBottom: rowPaddingY('6px'),
+    },
+    '&:where(.MuiMenuItem-dense)': {
+      paddingTop: rowPaddingY('4px'),
+      paddingBottom: rowPaddingY('4px'),
+    },
     '&.header': {
       color: palette.semantic.colorForeground,
       padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
       fontStyle: 'normal',
-      fontSize: token.FontFamily.FontLSize,
-      lineHeight: token.FontFamily.FontLLineHeight,
+      fontSize: fontVars.FontLSize,
+      lineHeight: fontVars.FontLLineHeight,
       fontWeight: token.FontFamily.FontWeightSemibold,
     },
     '&:hover': {

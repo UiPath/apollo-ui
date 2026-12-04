@@ -13,6 +13,7 @@ import { Colors, FontFamily } from '@uipath/apollo-core';
 import { type ByoEditTarget, ByoModelDialog, type ByoSavedModel } from '@uipath/apollo-wind';
 import React from 'react';
 import { useSafeLingui } from '../../../i18n';
+import { fontVars } from '../../theme/fontVars';
 import type { ModelBadgeKind } from './badges';
 import { createCommunityByoApi } from './communityByoApi';
 import { communityDialogLabels, communitySavedMessage } from './communityByoLabels';
@@ -972,7 +973,7 @@ export const ModelPicker = React.forwardRef<HTMLButtonElement, ModelPickerProps>
               display: 'block',
               color: `var(--color-error-text, ${Colors.ColorRed700})`,
               mt: 0.5,
-              fontSize: 12,
+              fontSize: fontVars.FontSSize,
             }}
           >
             {errorText ?? effectiveError?.message}
@@ -1379,7 +1380,7 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
         <Box
           component="span"
           sx={{
-            fontSize: 12,
+            fontSize: fontVars.FontSSize,
             color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
             fontWeight: 400,
             lineHeight: 1.3,

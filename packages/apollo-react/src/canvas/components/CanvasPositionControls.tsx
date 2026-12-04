@@ -23,6 +23,10 @@ export interface CanvasPositionControlsProps {
   onOrganize?: () => void;
 }
 
+// Compact density: the 32px button follows the host toolbar button size.
+const CONTROL_BUTTON_CLASS =
+  'size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))]';
+
 export const CanvasPositionControls = memo(
   ({
     orientation = 'horizontal',
@@ -64,7 +68,7 @@ export const CanvasPositionControls = memo(
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className={CONTROL_BUTTON_CLASS}
               aria-label={translations.organize}
               onClick={handleOrganize}
             >
@@ -76,7 +80,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomIn}
             onClick={handleZoomIn}
           >
@@ -87,7 +91,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomOut}
             onClick={handleZoomOut}
           >
@@ -98,7 +102,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomToFit}
             onClick={handleFitToView}
           >

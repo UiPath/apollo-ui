@@ -31,7 +31,7 @@ export const ListViewIconContainer = memo(function ListViewIconContainer({
   return (
     <div
       className={cx(
-        'flex size-6 shrink-0 items-center justify-center rounded-md [z-index:-1] future:rounded-lg',
+        'flex size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 [&_svg]:max-h-[var(--toolbox-icon-size,none)] [&_svg]:max-w-[var(--toolbox-icon-size,none)] items-center justify-center overflow-hidden rounded-md [z-index:-1] future:rounded-lg',
         // A bare icon is muted below the row's name so the name reads first;
         // on a colored tile it keeps the stronger color for contrast.
         background ? 'text-(--canvas-foreground-emp)' : 'text-(--canvas-foreground-de-emp)',

@@ -8,6 +8,7 @@ import token, { FontVariantToken } from '@uipath/apollo-core';
 import React, { useCallback, useState } from 'react';
 
 import { StatusTypes } from '../../../types/statusTypes';
+import { headerHeight, headerPaddingY } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { AlertBarStatus, ApAlertBarProps } from './ApAlertBar.types';
 
@@ -51,7 +52,7 @@ const AlertBarContainer = styled('div')<{ status: AlertBarStatus }>(({ status })
   }
 
   return {
-    minHeight: '40px',
+    minHeight: headerHeight('40px'),
     display: 'flex',
     border: `1px solid ${borderColor}`,
     backgroundColor,
@@ -60,7 +61,8 @@ const AlertBarContainer = styled('div')<{ status: AlertBarStatus }>(({ status })
 });
 
 const IconContainer = styled('div')({
-  padding: `11px ${token.Padding.PadL} 0`,
+  // Each part made a 40px bar with its paddings. Compact: 28px.
+  padding: `${headerPaddingY('11px', '40px')} ${token.Padding.PadL} 0`,
   color: 'var(--icon-color)',
 
   // Block-level so the icon doesn't sit on the inherited line box, which
@@ -73,7 +75,8 @@ const IconContainer = styled('div')({
 });
 
 const TextContent = styled('div')({
-  padding: `${token.Padding.PadXl} ${token.Spacing.SpacingL} ${token.Padding.PadXl} 0`,
+  // The compact line is 2px shorter (18px), so the paddings lose 2px less: 5 + 18 + 5 = 28px.
+  padding: `${headerPaddingY(token.Padding.PadXl, '38px')} ${token.Spacing.SpacingL} ${headerPaddingY(token.Padding.PadXl, '38px')} 0`,
   width: '100%',
 
   // Block-level so the first line's height comes from the typography token
@@ -84,7 +87,7 @@ const TextContent = styled('div')({
 });
 
 const CancelButton = styled('div')({
-  padding: `${token.Padding.PadL} ${token.Padding.PadL} ${token.Padding.PadL} 0`,
+  padding: `${headerPaddingY(token.Padding.PadL, '40px')} ${token.Padding.PadL} ${headerPaddingY(token.Padding.PadL, '40px')} 0`,
   height: token.Icon.IconM,
 
   '& .MuiIconButton-root': {

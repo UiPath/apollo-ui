@@ -1,23 +1,36 @@
 import { alpha } from '@mui/material';
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { ROW_MIN_HEIGHT, rowPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'] => ({
   root: {
     fontStyle: 'normal',
     fontWeight: 'normal',
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
+    minHeight: ROW_MIN_HEIGHT,
+    // 8px and 4px (dense) are the MUI paddings. `:where` adds no specificity, so `.header` and a
+    // caller's styles still win.
+    '&:where(.MuiListItem-padding:not(.MuiListItem-dense))': {
+      paddingTop: rowPaddingY('8px'),
+      paddingBottom: rowPaddingY('8px'),
+    },
+    '&:where(.MuiListItem-padding.MuiListItem-dense)': {
+      paddingTop: rowPaddingY('4px'),
+      paddingBottom: rowPaddingY('4px'),
+    },
     '&.header': {
       color: palette.semantic.colorForeground,
       fontWeight: token.FontFamily.FontWeightSemibold,
       padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
       fontStyle: 'normal',
       fontFamily: token.FontFamily.FontNormal,
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
     },
     '&.notification-header': {
       padding: `${token.Padding.PadXxl} ${token.Padding.PadXxxl}`,
@@ -27,8 +40,8 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       justifyContent: 'space-between',
       color: palette.semantic.colorForeground,
       fontFamily: token.FontFamily.FontNormal,
-      fontSize: token.FontFamily.FontLSize,
-      lineHeight: token.FontFamily.FontLLineHeight,
+      fontSize: fontVars.FontLSize,
+      lineHeight: fontVars.FontLLineHeight,
       fontWeight: token.FontFamily.FontWeightSemibold,
     },
     '& .notification-bubble': {
@@ -48,8 +61,8 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       fontStyle: 'normal',
       fontFamily: token.FontFamily.FontNormal,
       fontWeight: 'normal',
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
       color: palette.semantic.colorForeground,
       textOverflow: 'ellipsis',
       whiteSpace: 'nowrap',
@@ -61,8 +74,8 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       fontStyle: 'normal',
       fontFamily: token.FontFamily.FontNormal,
       fontWeight: 'normal',
-      fontSize: token.FontFamily.FontSSize,
-      lineHeight: token.FontFamily.FontSLineHeight,
+      fontSize: fontVars.FontSSize,
+      lineHeight: fontVars.FontSLineHeight,
       color: palette.semantic.colorForegroundDeEmp,
       marginBottom: '6px',
     },
@@ -76,8 +89,8 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       justifyContent: 'center',
       '& a': {
         fontFamily: token.FontFamily.FontNormal,
-        fontSize: token.FontFamily.FontMSize,
-        lineHeight: token.FontFamily.FontMLineHeight,
+        fontSize: fontVars.FontMSize,
+        lineHeight: fontVars.FontMLineHeight,
       },
     },
   },

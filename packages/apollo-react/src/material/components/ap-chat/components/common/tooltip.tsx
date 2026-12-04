@@ -3,6 +3,7 @@ import token from '@uipath/apollo-core';
 import { useChatScroll } from '@uipath/apollo-react/chat/headless/providers/chat-scroll-provider';
 import { useChatState } from '@uipath/apollo-react/chat/headless/providers/chat-state-provider';
 import React from 'react';
+import { fontVars } from '../../../../theme/fontVars';
 
 export interface AutopilotChatTooltipProps {
   title: React.ReactNode;
@@ -98,8 +99,8 @@ export const AutopilotChatTooltip: React.FC<AutopilotChatTooltipProps> = React.m
             color: 'var(--color-background)',
             padding: `${token.Spacing.SpacingXs} ${token.Spacing.SpacingS}`,
             borderRadius: token.Border.BorderRadiusM,
-            fontSize: token.FontFamily.FontSSize,
-            lineHeight: token.FontFamily.FontSLineHeight,
+            fontSize: fontVars.FontSSize,
+            lineHeight: fontVars.FontSLineHeight,
             '& > *': {
               display: 'block',
               marginBottom: token.Spacing.SpacingMicro,

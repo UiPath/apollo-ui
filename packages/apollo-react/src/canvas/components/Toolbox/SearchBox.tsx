@@ -53,6 +53,14 @@ interface SearchBoxProps {
   readOnly?: boolean;
 }
 
+// Compact density: the field follows the host control height, and its clear button stays inside it.
+const SEARCH_GROUP_CLASS =
+  'h-[min(calc(var(--spacing)*8),var(--apollo-control-height,calc(var(--spacing)*8)))] ' +
+  'py-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))] ' +
+  'future:h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))]';
+const CLEAR_BUTTON_CLASS =
+  'h-[min(calc(var(--spacing)*6),calc(var(--apollo-control-height,calc(var(--spacing)*7))_-_4px))]';
+
 export const SearchBox = memo(function SearchBox({
   value,
   onChange,
@@ -91,7 +99,7 @@ export const SearchBox = memo(function SearchBox({
           the roomier default costs list rows the panel can't spare. */}
       {/* Read-only takes the group's disabled look (wind's Input has no read-only look of its own),
           but a scope's back button still works, so with a scope only the input dims. */}
-      <InputGroup className={cn('h-8 future:h-9', readOnly && !scope && 'opacity-50')}>
+      <InputGroup className={cn(SEARCH_GROUP_CLASS, readOnly && !scope && 'opacity-50')}>
         <InputGroupAddon align="inline-start" focusControlOnClick={!readOnly}>
           {scope ? (
             <>
@@ -177,7 +185,13 @@ export const SearchBox = memo(function SearchBox({
         />
         {value && !readOnly && (
           <InputGroupAddon align="inline-end">
-            <InputGroupButton icon size="3xs" aria-label={clearButtonAriaLabel} onClick={clear}>
+            <InputGroupButton
+              icon
+              size="3xs"
+              className={CLEAR_BUTTON_CLASS}
+              aria-label={clearButtonAriaLabel}
+              onClick={clear}
+            >
               <CanvasIcon icon="x" size={16} />
             </InputGroupButton>
           </InputGroupAddon>

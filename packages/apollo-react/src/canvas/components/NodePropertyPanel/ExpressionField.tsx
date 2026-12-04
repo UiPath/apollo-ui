@@ -52,7 +52,7 @@ export function ExpressionField({
               type="button"
               title="AI assist"
               aria-label="AI assist"
-              className="grid size-7 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
+              className="grid size-[min(calc(var(--spacing)*7),var(--apollo-toolbar-button-size,calc(var(--spacing)*7)))] place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
             >
               <Sparkles size={12} />
             </button>

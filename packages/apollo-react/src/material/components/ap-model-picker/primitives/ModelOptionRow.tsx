@@ -12,6 +12,8 @@ import type { PickerTranslator } from '../i18n';
 import type { DiscoveryModel } from '../types';
 import { type DeriveModelTagsContext, deriveModelTags } from '../utils';
 import { ModelTagStrip } from './ModelTagStrip';
+import { fontVars } from '../../../theme/fontVars';
+import { hostIsCompact, trimmed } from '../../../theme/densityVars';
 
 export interface ModelOptionRowProps {
   model: DiscoveryModel;
@@ -117,7 +119,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
   tagVariants,
   renderActions,
   renderMeta,
-  dense,
+  dense = hostIsCompact(),
   hideTagKinds,
   id,
   'data-testid': dataTestId,
@@ -157,7 +159,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
         minHeight,
         // 14px horizontal per the design handoff's row spec.
         px: dense ? 1.5 : 1.75,
-        py: dense ? 0.875 : 1.375,
+        py: trimmed(dense ? '7px' : '11px'),
         display: 'flex',
         alignItems: 'flex-start',
         gap: dense ? 1 : 1.5,
@@ -204,7 +206,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               fontWeight: 600,
               color: `var(--color-foreground, ${Colors.ColorGray850})`,
               lineHeight: 1.3,
-              fontSize: dense ? 13 : 14,
+              fontSize: dense ? 13 : fontVars.FontMSize,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -231,6 +233,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               mt: 0.25,
               fontFamily: FontFamily.FontMono,
               fontSize: 11,
+              lineHeight: dense ? 1.3 : undefined,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -252,7 +255,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               display: 'block',
               color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
               mt: techId ? 0 : 0.25,
-              fontSize: 12,
+              fontSize: fontVars.FontSSize,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',

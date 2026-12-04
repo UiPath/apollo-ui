@@ -5,14 +5,15 @@ import { forwardRef, type Ref } from 'react';
 /**
  * Base button primitive used by every toolbar (node toolbar actions + overflow
  * ellipsis button + edge toolbar). 24×24 hit target, 16×16 icon that grows to
- * 18×18 on hover, and a background/color that tracks toggled + optional custom
+ * 18×18 on hover (a toolbar outside the zoom can set `--tb-size` and `--tb-icon-size`,
+ * see TOOLBAR_COMPACT_CLASS), and a background/color that tracks toggled + optional custom
  * action colors via CSS custom properties so Tailwind hover variants can pick
  * them up without inline `:hover` styles.
  */
 const TOOLBAR_ICON_BUTTON_CLASS =
-  'grid place-items-center w-6 h-6 p-0 border-0 rounded-[4px] ' +
+  'grid place-items-center w-[var(--tb-size,calc(var(--spacing)*6))] h-[var(--tb-size,calc(var(--spacing)*6))] p-0 border-0 rounded-[4px] ' +
   '[transition:background-color_140ms_ease,color_140ms_ease,opacity_140ms_ease] ' +
-  '[&>svg]:w-4 [&>svg]:h-4 [&>svg]:text-[inherit] ' +
+  '[&>svg]:w-[var(--tb-icon-size,calc(var(--spacing)*4))] [&>svg]:h-[var(--tb-icon-size,calc(var(--spacing)*4))] [&>svg]:text-[inherit] ' +
   '[&>svg]:origin-center [&>svg]:transition-transform [&>svg]:duration-[140ms] [&>svg]:ease-[ease] ' +
   'text-(--tb-color) bg-(--tb-bg) ' +
   'enabled:hover:bg-(--tb-hover-bg) enabled:hover:text-(--tb-hover-color) ' +
