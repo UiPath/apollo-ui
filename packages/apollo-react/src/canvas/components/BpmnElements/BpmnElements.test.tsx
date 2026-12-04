@@ -540,6 +540,34 @@ describe('BPMN element family', () => {
       }
     });
 
+    it('hides the toolbar and handles of a node selected along with a flow', () => {
+      const nodes = [
+        { ...node('a', 'bpmn:UserTask', 0, { label: 'a' }), selected: true },
+        node('b', 'bpmn:UserTask', 200, { label: 'b' }),
+      ];
+      const flow = { id: 'flow', source: 'a', target: 'b', type: 'bpmn:SequenceFlow' };
+      const { rerender } = renderFlow(nodes, { edges: [flow] });
+      expect(screen.queryAllByRole('toolbar')).toHaveLength(1);
+
+      rerender(
+        <div style={{ width: 800, height: 600 }}>
+          <BpmnActionsProvider value={actions}>
+            <ReactFlow
+              nodes={nodes}
+              edges={[{ ...flow, selected: true }]}
+              nodeTypes={bpmnNodeTypes}
+              edgeTypes={bpmnEdgeTypes}
+            />
+          </BpmnActionsProvider>
+        </div>
+      );
+      expect(screen.queryAllByRole('toolbar')).toHaveLength(0);
+      const visuals = document.querySelector(
+        `[data-handle-visuals="${bpmnHandleId('a', 'source', Position.Right)}"]`
+      );
+      expect(visuals).toHaveClass('opacity-0');
+    });
+
     it('shows every button in order, each with a test id, when the host handles them all', () => {
       renderNode({ data: { label: 'Review' }, selected: true });
 
