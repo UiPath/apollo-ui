@@ -90,6 +90,20 @@ export function ByoModelDialog({ open, onOpenChange, ...rest }: ByoModelDialogPr
   );
 }
 
+/**
+ * A connection secret is a provider key, not a sign-in, so browsers and password managers must not
+ * offer to save it. A `type="password"` field is what they detect, so the field is a text field whose
+ * characters are masked with `-webkit-text-security`, and the managers that read markup are told to skip it.
+ */
+const secretInputProps = {
+  type: 'text',
+  autoComplete: 'off',
+  'data-1p-ignore': 'true',
+  'data-lpignore': 'true',
+  'data-bwignore': 'true',
+  'data-form-type': 'other',
+} as const;
+
 const NEW = '__new__';
 const NO_FORM: FormState = {
   status: 'idle',
@@ -738,8 +752,7 @@ function DialogBody({
         ) : (
           <Input
             id={`byo-${f.key}`}
-            type={f.secret ? 'password' : 'text'}
-            autoComplete="off"
+            {...(f.secret ? secretInputProps : { type: 'text', autoComplete: 'off' })}
             spellCheck={false}
             placeholder={f.placeholder}
             value={values[f.key] ?? ''}
@@ -753,7 +766,7 @@ function DialogBody({
                   }
                 : undefined
             }
-            className={f.secret ? 'font-mono' : undefined}
+            className={f.secret ? 'font-mono [-webkit-text-security:disc]' : undefined}
           />
         )}
       </Field>
@@ -856,7 +869,12 @@ function DialogBody({
             </Step>
 
             <Step n={2} title={labels.providerStep} done={providerDone} disabled={!providerOpen}>
-              <Select value={providerId} onValueChange={chooseProvider} disabled={busy}>
+              {/* The fieldset greys the trigger out but does not stop Radix opening it on pointer down. */}
+              <Select
+                value={providerId}
+                onValueChange={chooseProvider}
+                disabled={busy || !providerOpen}
+              >
                 <SelectTrigger className="w-full" aria-label={labels.providerStep}>
                   <SelectValue placeholder={labels.providerPlaceholder} />
                 </SelectTrigger>
@@ -885,7 +903,11 @@ function DialogBody({
                   />
                 )}
                 {provider && providerConnections.length > 0 && (
-                  <Select value={connectionChoice} onValueChange={chooseConnection} disabled={busy}>
+                  <Select
+                    value={connectionChoice}
+                    onValueChange={chooseConnection}
+                    disabled={busy || !providerDone}
+                  >
                     <SelectTrigger className="w-full" aria-label={labels.connectionStep}>
                       <SelectValue />
                     </SelectTrigger>
