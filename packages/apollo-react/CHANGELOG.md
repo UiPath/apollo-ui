@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.67.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.66.0...@uipath/apollo-react@7.67.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** deprecate exclude runtime constraints in favor of include ([bcdab1c](https://github.com/UiPath/apollo-ui/commit/bcdab1c3776f9dfc111f6833de1063de452feee0))
+
+### Bug Fixes
+
+* **apollo-react:** ship JSDoc in the published declarations ([aa0a73c](https://github.com/UiPath/apollo-ui/commit/aa0a73c33557ff25b7fed19890c941c26f5750f9))
+
 ## [@uipath/apollo-react-v7.66.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.65.0...@uipath/apollo-react@7.66.0) (2026-12-04)
 
 ### Features
