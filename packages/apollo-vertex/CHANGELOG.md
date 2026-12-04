@@ -1,3 +1,15 @@
+## [@uipath/apollo-vertex-v3.3.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.2.0...@uipath/apollo-vertex@3.3.0) (2026-12-04)
+
+### Features
+
+* **apollo-vertex:** give Button press feedback ([1cb56bd](https://github.com/UiPath/apollo-ui/commit/1cb56bdab2a705fd533bbcd3a4b0c1c2db34a861))
+
+### Bug Fixes
+
+* **apollo-vertex:** animate only what changes, and keep overlays still under reduced motion ([780389b](https://github.com/UiPath/apollo-ui/commit/780389b8db03f9c02e86dd428a6f93186a89d616))
+* **apollo-vertex:** calm the AI chat thinking icon and respect reduced motion ([d114db8](https://github.com/UiPath/apollo-ui/commit/d114db84453c72475c708e5345a497f98c776b55))
+* **apollo-vertex:** make page headers snap to new sizes instead of tweening on resize ([38831d4](https://github.com/UiPath/apollo-ui/commit/38831d4bbb5ad15aadcd78d539ecc00c82ef73f8))
+
 ## [@uipath/apollo-vertex-v3.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.1.0...@uipath/apollo-vertex@3.2.0) (2026-12-03)
 
 ### Features

@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.98.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.2...@uipath/apollo-wind@2.98.3) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-wind:** stop webview focus outlines doubling input rings [MST-19157] ([7eebde7](https://github.com/UiPath/apollo-ui/commit/7eebde738f11fc52d50c96338178f0685aa62cba))
+
 ## [@uipath/apollo-wind-v2.98.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.1...@uipath/apollo-wind@2.98.2) (2026-12-04)
 
 ### Bug Fixes
