@@ -2,7 +2,7 @@ import { cn } from '@uipath/apollo-wind';
 import { TEXT_COLUMN_CLASS } from './sentenceStyles';
 
 export const GRAPH_FRAME_CLASS =
-  'relative flex min-h-0 flex-1 flex-col bg-background-secondary future:bg-background';
+  'relative flex min-h-0 flex-1 flex-col bg-[var(--sentence-surface,var(--color-background-secondary))]';
 
 export const GRAPH_SCROLLER_CLASS = 'min-h-0 flex-1 scroll-pt-12 overflow-auto';
 
@@ -61,7 +61,7 @@ export const GRAPH_ADD_DECISION_CLASS =
   'flex w-fit cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1.5 text-start text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5';
 
 export const GRAPH_BODY_CLASS =
-  'flex flex-col gap-3 rounded-b-[9px] bg-background-secondary px-3.5 pt-3.5 pb-4 future:bg-background';
+  'flex flex-col gap-3 rounded-b-[9px] bg-[var(--sentence-surface,var(--color-background-secondary))] px-3.5 pt-3.5 pb-4';
 
 export const GRAPH_NEST_CLASS = 'ms-[22px] flex flex-col gap-3 pt-3 ps-6';
 
@@ -73,9 +73,6 @@ export const GRAPH_REFERENCE_CLASS =
 
 export const GRAPH_REFERENCE_CHIP_CLASS =
   'inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sentence-output-hue)_35%,transparent)] bg-background px-2 align-middle text-xs font-medium text-[var(--sentence-output-hue)] hover:bg-[color-mix(in_srgb,var(--sentence-output-hue)_8%,var(--color-background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-export const GRAPH_OUTPUT_HUE_CLASS =
-  '[--sentence-output-hue:var(--color-purple-600)] dark:[--sentence-output-hue:var(--color-purple-300)]';
 
 export const MINIMAP_FLOATING_CLASS =
   'rounded-xl border border-border-subtle bg-surface-raised p-1 text-foreground shadow-lg backdrop-blur-sm';

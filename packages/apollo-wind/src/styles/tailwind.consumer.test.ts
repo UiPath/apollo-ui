@@ -323,3 +323,144 @@ describe('host Material shield', () => {
     expect(shield).toMatch(/letter-spacing: var\(--tracking-normal\)/);
   });
 });
+
+describe('tailwind.consumer.css cartographer theme', () => {
+  const block = /\n\.cartographer \{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+  it('only aliases Wind tokens to Cartographer variables', () => {
+    const values = [...block.matchAll(/--[\w-]+:\s*([^;]+);/g)].map(([, value]) => value);
+    expect(values.length).toBeGreaterThan(0);
+    expect(values.filter((value) => !/^var\(--[\w-]+\)$/.test(value))).toEqual([]);
+  });
+
+  it('never points a token at its own name', () => {
+    const cycles = [...block.matchAll(/(--[\w-]+):\s*var\((--[\w-]+)\)/g)].filter(
+      ([, name, target]) => name === target
+    );
+    expect(cycles).toEqual([]);
+  });
+});
+
+describe('decision text tokens follow the nearest theme boundary', () => {
+  const blocks = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+    .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+    .filter(({ selector }) => /^[\w\s.,:()-]+$/.test(selector));
+
+  const resolve = (html: string, token: string) => {
+    document.body.className = '';
+    document.body.innerHTML = html;
+    const hostClass = /^<body class="([^"]*)">/.exec(html)?.[1];
+    if (hostClass) document.body.className = hostClass;
+    let node: Element | null = document.querySelector('#target');
+    while (node) {
+      const current = node;
+      const declared = blocks
+        .filter(({ selector }) => current.matches(selector))
+        .map(({ body }) => new RegExp(`${token}:\\s*([^;]+);`).exec(body)?.[1])
+        .filter((value) => value !== undefined);
+      if (declared.length > 0) return declared[declared.length - 1];
+      node = node.parentElement;
+    }
+    return undefined;
+  };
+
+  it.each([
+    ['light', 'dark', 'var(--color-purple-600)'],
+    ['light-hc', 'future-dark', 'var(--color-purple-600)'],
+    ['future-light', 'dark-hc', 'var(--color-purple-600)'],
+    ['dark', 'light', 'var(--color-purple-300)'],
+    ['future-dark', 'future-light', 'var(--color-purple-300)'],
+    ['cartographer', 'dark', 'var(--chart-purple)'],
+  ])('a %s view in a %s host paints outputs %s', (view, host, hue) => {
+    expect(
+      resolve(
+        `<body class="${host}"><div class="${view}"><span id="target"></span></div>`,
+        '--sentence-output-hue'
+      )
+    ).toBe(hue);
+  });
+
+  it('a table embedded in a light graph inside a dark host keeps the graph hue', () => {
+    expect(
+      resolve(
+        '<body class="dark"><div class="light"><div><section><span id="target"></span></section></div></div>',
+        '--sentence-output-hue'
+      )
+    ).toBe('var(--color-purple-600)');
+  });
+
+  it.each([
+    ['light', 'future-dark', 'var(--color-background-secondary)'],
+    ['future-light', 'dark', 'var(--color-background)'],
+    ['cartographer', 'future-light', 'var(--bg-secondary)'],
+  ])('a %s view in a %s host frames on %s', (view, host, surface) => {
+    expect(
+      resolve(
+        `<body class="${host}"><div class="${view}"><span id="target"></span></div>`,
+        '--sentence-surface'
+      )
+    ).toBe(surface);
+  });
+
+  it("a cartographer view in a Future host fills inputs from Cartographer's surface", () => {
+    expect(
+      resolve(
+        '<body class="future-light"><div class="cartographer"><span id="target"></span></div>',
+        '--surface-overlay'
+      )
+    ).toBe('var(--bg-secondary)');
+  });
+
+  it.each([
+    'light',
+    'light-hc',
+    'dark',
+    'dark-hc',
+    'future-light',
+    'future-dark',
+    'wireframe',
+    'vertex',
+    'canvas',
+    'cartographer',
+  ])('the %s theme sets the decision text and checkbox tokens itself', (theme) => {
+    document.body.className = '';
+    document.body.innerHTML = `<span id="target" class="${theme}"></span>`;
+    const target = document.querySelector('#target');
+    for (const token of [
+      '--sentence-output-hue',
+      '--sentence-surface',
+      '--foreground-accent',
+      '--foreground-inverse',
+      '--border-hover',
+    ]) {
+      const own = blocks.filter(
+        ({ selector, body }) =>
+          body.includes(`${token}:`) &&
+          selector
+            .split(',')
+            .map((part) => part.trim())
+            .some((part) => part !== ':root' && target?.matches(part))
+      );
+      expect(own.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    ['--foreground-accent', 'var(--ui-accent)'],
+    ['--foreground-inverse', 'var(--button-primary-text)'],
+    ['--border-hover', 'var(--border-emphasized)'],
+  ])("a cartographer view in a future-dark host checks boxes with Cartographer's %s", (token, value) => {
+    expect(
+      resolve(
+        '<body class="future-dark"><div class="cartographer"><span id="target"></span></div>',
+        token
+      )
+    ).toBe(value);
+  });
+
+  it("a cartographer-only host backs dialogs with Cartographer's overlay", () => {
+    expect(
+      resolve('<body><div class="cartographer"><span id="target"></span></div>', '--color-curtain')
+    ).toBe('var(--overlay-bg)');
+  });
+});
