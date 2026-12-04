@@ -1,3 +1,10 @@
+## [@uipath/apollo-wind-v2.98.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.1...@uipath/apollo-wind@2.98.2) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-wind:** label the BYO hide toggle API response too [LLM-4518] ([9fa0953](https://github.com/UiPath/apollo-ui/commit/9fa09537aaa6e645378c3c0c1a6822cf2f293d1d))
+* **apollo-wind:** lock the BYO provider list, mask keys without a password field [LLM-4518] ([9fff1cd](https://github.com/UiPath/apollo-ui/commit/9fff1cd5d0bc5e0b8033d60f61231491994f58ba))
+
 ## [@uipath/apollo-wind-v2.98.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.0...@uipath/apollo-wind@2.98.1) (2026-12-04)
 
 ### Performance Improvements

@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.67.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.0...@uipath/apollo-react@7.67.1) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-react:** label the community BYO hide toggle API response [LLM-4518] ([4d7685b](https://github.com/UiPath/apollo-ui/commit/4d7685b60fa4cee041329496f52ef87c9addad64))
+* **apollo-react:** say a BYO delete keeps the connection, label the API response [LLM-4518] ([14d6f55](https://github.com/UiPath/apollo-ui/commit/14d6f55a2cb9ef51fca1e19bba9d48bbc311cf7f))
+
 ## [@uipath/apollo-react-v7.67.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.66.0...@uipath/apollo-react@7.67.0) (2026-12-04)
 
 ### Features
