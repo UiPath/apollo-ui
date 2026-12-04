@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { PanelLeft } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
 import {
@@ -15,7 +14,6 @@ import { useVertexTranslation } from "@/lib/vertex-translation";
 import type { CompanyLogo } from "./shell";
 import {
   fastFadeTransition,
-  iconHoverScale,
   scaleVariants,
   textFadeVariants,
 } from "./shell-animations";
@@ -40,7 +38,6 @@ function CollapsedLogo({
   onExpand,
 }: CollapsedLogoProps) {
   const { t } = useVertexTranslation();
-  const [buttonHovered, setButtonHovered] = useState(false);
   const isCustomLogo = companyLogo?.isCustom ?? false;
   const panelBgClass = isCustomLogo
     ? "bg-white border border-border"
@@ -53,45 +50,32 @@ function CollapsedLogo({
         <TooltipTrigger asChild>
           <button
             onClick={onExpand}
-            onMouseEnter={() => setButtonHovered(true)}
-            onMouseLeave={() => setButtonHovered(false)}
             className="flex items-center justify-center cursor-pointer"
             type="button"
           >
-            <motion.div
+            <div
               className={cn(
-                "w-8 h-8 rounded-md flex items-center justify-center shrink-0 overflow-hidden",
+                "w-8 h-8 rounded-md grid place-items-center shrink-0 overflow-hidden",
                 panelBgClass,
               )}
-              animate={
-                buttonHovered ? { scale: iconHoverScale.scale } : { scale: 1 }
-              }
-              transition={{ duration: 0.2 }}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                {sidebarHovered ? (
-                  <motion.div
-                    key="panel"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    <PanelLeft className={`w-4 h-4 ${iconColorClass}`} />
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="logo"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ duration: 0.15 }}
-                  >
-                    <CompanyLogoIcon companyLogo={companyLogo} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
+              <motion.div
+                className="col-start-1 row-start-1"
+                initial={false}
+                animate={{ opacity: sidebarHovered ? 1 : 0 }}
+                transition={fastFadeTransition}
+              >
+                <PanelLeft className={`w-4 h-4 ${iconColorClass}`} />
+              </motion.div>
+              <motion.div
+                className="col-start-1 row-start-1"
+                initial={false}
+                animate={{ opacity: sidebarHovered ? 0 : 1 }}
+                transition={fastFadeTransition}
+              >
+                <CompanyLogoIcon companyLogo={companyLogo} />
+              </motion.div>
+            </div>
           </button>
         </TooltipTrigger>
         <TooltipContent side="right">{t("open_sidebar")}</TooltipContent>
