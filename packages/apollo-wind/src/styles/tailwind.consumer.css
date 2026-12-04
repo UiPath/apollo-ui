@@ -86,9 +86,11 @@
 }
 
 /* The base font. Elements with no text class inherit it, also across a shadow boundary. The
-   strong selector wins over `.mat-typography` and other body font rules of the host page. */
+   strong selector wins over `.mat-typography` and other body font rules of the host page.
+   Not the root element: the host puts the class on <html> also, and a font size on the root
+   changes the size of each `rem` in the page. */
 body.apollo-design.studio-desktop,
-.studio-desktop {
+.studio-desktop:not(:root) {
   font-family: var(--apollo-host-font-sans);
   font-size: 0.8125rem;
   line-height: 1.385;
