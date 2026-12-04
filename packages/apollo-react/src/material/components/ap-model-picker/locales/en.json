@@ -37,7 +37,7 @@
   "modelPicker.community.editTitle": "Edit your model",
   "modelPicker.community.folder": "Folder",
   "modelPicker.community.folderHint": "Teammates with access to this folder can reuse the connection.",
-  "modelPicker.community.hideResponse": "Hide LLM response",
+  "modelPicker.community.hideResponse": "Hide API response",
   "modelPicker.community.inUiPathCaption": "Your connection to {provider} will be saved in this folder.",
   "modelPicker.community.inUiPathTitle": "In UiPath",
   "modelPicker.community.incompatibleGroup": "Not supported · {count}",

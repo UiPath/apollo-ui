@@ -192,7 +192,7 @@ const M = {
     message: 'To be retired on {date}',
   }),
   showResponse: msg({ id: 'modelPicker.community.showResponse', message: 'Show API response' }),
-  hideResponse: msg({ id: 'modelPicker.community.hideResponse', message: 'Hide LLM response' }),
+  hideResponse: msg({ id: 'modelPicker.community.hideResponse', message: 'Hide API response' }),
   close: msg({ id: 'modelPicker.community.close', message: 'Close' }),
   dismiss: msg({ id: 'modelPicker.community.dismiss', message: 'Dismiss' }),
   tryAgain: msg({ id: 'modelPicker.community.tryAgain', message: 'Try again' }),
