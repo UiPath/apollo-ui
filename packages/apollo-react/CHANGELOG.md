@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.69.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.68.0...@uipath/apollo-react@7.69.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** BPMN element family [MST-17835] ([3fed8ed](https://github.com/UiPath/apollo-ui/commit/3fed8ed0548b80add8e913937f97c5456995ecff))
+* **apollo-react:** opt-in canvas primitives for host-drawn node families [MST-17835] ([a167a00](https://github.com/UiPath/apollo-ui/commit/a167a00321184a7c7bc3b6a2c1592bd01f646a41))
+
 ## [@uipath/apollo-react-v7.68.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.1...@uipath/apollo-react@7.68.0) (2026-12-04)
 
 ### Features
