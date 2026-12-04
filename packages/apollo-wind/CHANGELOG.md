@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.98.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.0...@uipath/apollo-wind@2.98.1) (2026-12-04)
+
+### Performance Improvements
+
+* **apollo-wind:** re-render only the rows a JSON tree key press touches [MST-18313] ([7b8848b](https://github.com/UiPath/apollo-ui/commit/7b8848b1e2c86fb7764dde38d4732c6647560479))
+
 ## [@uipath/apollo-wind-v2.98.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.97.0...@uipath/apollo-wind@2.98.0) (2026-12-04)
 
 ### Features

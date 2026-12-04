@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.66.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.65.0...@uipath/apollo-react@7.66.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** add search-empty suggestions to Toolbox [MST-10528] ([8f9ee57](https://github.com/UiPath/apollo-ui/commit/8f9ee57fc73cab8e372bfc566108ba4d03362ac0))
+
 ## [@uipath/apollo-react-v7.65.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.64.0...@uipath/apollo-react@7.65.0) (2026-12-04)
 
 ### Features
