@@ -968,6 +968,25 @@ describe('ByoModelDialog', () => {
       expect(screen.queryByRole('option', { name: 'OpenAI' })).not.toBeInTheDocument();
     });
 
+    it('keeps the connection list shut while the model alias is not valid', async () => {
+      const user = userEvent.setup();
+      render(<ByoModelDialog open onOpenChange={vi.fn()} api={fakeApi()} onSaved={vi.fn()} />);
+      await start(user, 'OpenAI', 'my-gpt');
+
+      await user.click(screen.getByRole('combobox', { name: 'Model alias' }));
+      await user.click(screen.getByRole('button', { name: 'Edit custom alias' }));
+      const editor = screen.getByRole('textbox', { name: 'Enter a custom alias' });
+      await user.clear(editor);
+      await user.type(editor, 'Taken');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      const connection = screen.getByRole('combobox', { name: 'Connection' });
+      expect(step('Connection')).toBeDisabled();
+      fireEvent.pointerDown(connection, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+
     it('closes the later steps while an earlier one is not done, keeping what they hold', async () => {
       const user = userEvent.setup();
       render(<ByoModelDialog open onOpenChange={vi.fn()} api={fakeApi()} onSaved={vi.fn()} />);
