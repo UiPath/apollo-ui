@@ -1,3 +1,16 @@
+## [@uipath/apollo-react-v7.68.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.1...@uipath/apollo-react@7.68.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** reveal stage task actions on row hover and show stopped tasks [MST-17735] ([435e967](https://github.com/UiPath/apollo-ui/commit/435e967934d34e409ca2ad358048528349a90861))
+
+### Bug Fixes
+
+* **apollo-react:** expose running status as the Stop button description ([4496ecb](https://github.com/UiPath/apollo-ui/commit/4496ecb97818331176afaf85fba5278cbb693988))
+* **apollo-react:** include Stopped in the stage element status enum ([5dd357a](https://github.com/UiPath/apollo-ui/commit/5dd357a533811c68c395237eb1edcfcacd13651a))
+* **apollo-react:** remove button hover styling from stopped tasks ([46ebdb7](https://github.com/UiPath/apollo-ui/commit/46ebdb707b5dea25759ec6834b2ddbd6c567fc1f))
+* **apollo-react:** tint task card borders on Stop hover ([10aaad4](https://github.com/UiPath/apollo-ui/commit/10aaad48335cff02e4096dc48ecb4779bf258a88))
+
 ## [@uipath/apollo-react-v7.67.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.0...@uipath/apollo-react@7.67.1) (2026-12-04)
 
 ### Bug Fixes
