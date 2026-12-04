@@ -180,7 +180,7 @@ export const DELETE_CONFIRM = {
   message: msg({
     id: 'modelPicker.deleteConfirm.message',
     message:
-      'This permanently deletes the "{name}" configuration for everyone in this tenant. This action cannot be undone.',
+      'This permanently deletes the "{name}" configuration for everyone in this tenant. The connection it uses is kept. This action cannot be undone.',
   }),
   cancel: msg({
     id: 'modelPicker.deleteConfirm.cancel',
