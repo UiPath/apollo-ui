@@ -31,6 +31,7 @@ import {
   segmentDirection,
   selectedLabelOffset,
 } from './bpmn.edgeGeometry';
+import { selectNotSeveral, selectSeveralSelected } from './bpmn.elementState';
 import {
   type BpmnEdge as BpmnEdgeModel,
   useBpmnActions,
@@ -124,9 +125,15 @@ function BpmnEdgeBase({
   const [labelSize, setLabelSize] = useState(UNMEASURED_LABEL);
   const pathRef = useRef<SVGPathElement | null>(null);
 
+  // In a multi-selection a flow keeps its selected stroke but leaves its edit mode: no toolbar,
+  // handles or selected label.
+  const severalSelected = useStore(selected ? selectSeveralSelected : selectNotSeveral);
+  const soleSelected = !!selected && !severalSelected;
   const orthogonal = kind === 'sequence' || kind === 'message';
-  // As in BPMN today: the path is only adjustable once the edge is selected.
-  const editingEnabled = orthogonal && canEdit && !!selected;
+  // A selected flow's bends follow a dragged end, whatever else is selected.
+  const followsEnds = orthogonal && canEdit && !!selected;
+  // As in BPMN today: the path is only adjustable once the flow alone is selected.
+  const editingEnabled = followsEnds && soleSelected;
   const stored = data?.waypoints && data.waypoints.length >= 2 ? data.waypoints : null;
   const { bends, cache } = useBendWaypoints(data?.waypoints);
 
@@ -168,7 +175,7 @@ function BpmnEdgeBase({
   const shiftX = stored ? startX - stored[0]!.x : 0;
   const shiftY = stored ? startY - stored[0]!.y : 0;
   const groupMove = drifted && near(stored![stored!.length - 1]!, endX - shiftX, endY - shiftY);
-  const translate = groupMove && !(editingEnabled && endsDragging);
+  const translate = groupMove && !(followsEnds && endsDragging);
   const followed = useMemo(
     () =>
       translate
@@ -246,7 +253,7 @@ function BpmnEdgeBase({
     targetY,
     targetPosition,
     waypoints: followed,
-    enabled: editingEnabled,
+    enabled: followsEnds,
     onChange: onRebalance,
   });
 
@@ -319,7 +326,8 @@ function BpmnEdgeBase({
   });
 
   const dimmed = data?.dimmed === true;
-  const toolbarEnabled = canEdit && (isHovered || !!selected) && !editor.isDragging && !dimmed;
+  const toolbarEnabled =
+    canEdit && (selected ? soleSelected : isHovered) && !editor.isDragging && !dimmed;
   const { insertOnEdge, deleteEdge, startReconnect } = actions;
   const toolbarConfig = useMemo<EdgeToolbarConfig>(
     () => ({
@@ -356,8 +364,9 @@ function BpmnEdgeBase({
   const labelAnchor = storedLabelPoint ?? midPoint;
   // As BPMN today: on the path at rest, moved clear of it while the flow is selected.
   const labelOffset = useMemo(
-    () => (!storedLabelPoint && selected ? selectedLabelOffset(vertical, labelSize) : NO_OFFSET),
-    [storedLabelPoint, selected, vertical, labelSize]
+    () =>
+      !storedLabelPoint && soleSelected ? selectedLabelOffset(vertical, labelSize) : NO_OFFSET,
+    [storedLabelPoint, soleSelected, vertical, labelSize]
   );
   const labelPoint = useMemo(
     () => ({ x: labelAnchor.x + labelOffset.x, y: labelAnchor.y + labelOffset.y }),
@@ -366,7 +375,7 @@ function BpmnEdgeBase({
   const constrainLabel = useCallback((center: Point) => clampLabel(center, drawn), [drawn]);
   // The toolbar stays on the path; it only clears the label when the label sits there too.
   const { renameEdge, moveEdgeLabel } = actions;
-  const labelPlaceholder = canEdit && !!renameEdge && !!selected && !data?.label;
+  const labelPlaceholder = canEdit && !!renameEdge && soleSelected && !data?.label;
   const hasLabel = !!data?.label || labelPlaceholder;
   const toolbarPlacement = useMemo(
     () =>
@@ -459,7 +468,7 @@ function BpmnEdgeBase({
 
         {startReconnect &&
           canEdit &&
-          selected &&
+          soleSelected &&
           (['source', 'target'] as const).map((end) => {
             const at = end === 'source' ? origin : tip;
             return (
@@ -491,7 +500,7 @@ function BpmnEdgeBase({
             text={data?.label}
             // The text stays muted unless a suggestion colors it.
             color={data?.modification ? color : undefined}
-            selected={selected}
+            selected={soleSelected}
             zIndex={overlay?.zIndex}
             dimmed={dimmed}
             onSizeChange={setLabelSize}
