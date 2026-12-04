@@ -286,6 +286,7 @@ export const TaskContent = memo(
                 {...(hasStatusActionDescription && { 'aria-describedby': statusDescriptionId })}
                 // Keep the focus target available when an action becomes a stopped status.
                 aria-disabled={isStopped || undefined}
+                data-status-action={statusAction ? '' : undefined}
                 data-testid={`stage-task-status-${task.id}`}
                 onPointerDown={stopPropagation}
                 onMouseDown={stopPropagation}

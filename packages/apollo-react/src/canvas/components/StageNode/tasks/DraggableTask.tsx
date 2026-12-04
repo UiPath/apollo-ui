@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef } from 'react';
-import { StageItemPill } from '../StageNode.styles';
+import { STAGE_TASK_CARD_CLASS, StageItemPill } from '../StageNode.styles';
 import type { DraggableTaskProps } from './DraggableTask.types';
 import { SortableTaskRow } from './SortableTaskRow';
 import { TaskBreakpointDot } from './TaskBreakpointDot';
@@ -40,7 +40,7 @@ const DraggableTaskComponent = ({
   const taskElement = (
     <StageItemPill
       ref={taskRef}
-      className="group/stage-task"
+      className={STAGE_TASK_CARD_CLASS}
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}

@@ -1,6 +1,6 @@
 import { memo, useCallback, useRef } from 'react';
 import type { NodeMenuItem } from '../../NodeContextMenu';
-import { StageItemPill } from '../StageNode.styles';
+import { STAGE_TASK_CARD_CLASS, StageItemPill } from '../StageNode.styles';
 import type {
   StageTaskActivationEvent,
   StageTaskExecution,
@@ -60,7 +60,7 @@ const EventDrivenTaskItemComponent = ({
   return (
     <StageItemPill
       ref={taskRef}
-      className="group/stage-task"
+      className={STAGE_TASK_CARD_CLASS}
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}
