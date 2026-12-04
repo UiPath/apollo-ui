@@ -6,8 +6,10 @@
  * These blocks change only the tokens that have a `studio-desktop-*` value.
  * All other tokens stay the classic values.
  *
- * Dark has no values now: the Studio dark chrome uses the classic apollo values
- * (DarkBrushes.xaml colorBackground #182027, colorBackgroundSecondary #273139).
+ * No token has a `studio-desktop-*` value now, so the two color blocks are empty and
+ * Studio Desktop shows the classic colors. The Studio dark chrome uses the classic apollo
+ * values (DarkBrushes.xaml colorBackground #182027, colorBackgroundSecondary #273139).
+ * A value added to `color/studio-desktop.json` goes into these blocks.
  *
  * Selectors and why each one is necessary:
  *   body.studio-desktop.dark               (0,2,1) wins over `body.dark` (0,1,1).
