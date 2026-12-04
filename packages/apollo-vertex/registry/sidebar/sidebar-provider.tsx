@@ -39,6 +39,8 @@ type SidebarContextProps = {
   sidebarWidthPx: number;
   /** Resolved collapsed icon width in pixels (for framer-motion animations) */
   sidebarWidthIconPx: number;
+  /** True when the latest open state change came from the keyboard shortcut */
+  toggledByShortcut: boolean;
 };
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null);
@@ -77,8 +79,9 @@ export function SidebarProvider({
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
   const [_open, _setOpen] = React.useState(defaultOpen);
+  const [toggledByShortcut, setToggledByShortcut] = React.useState(false);
   const open = openProp ?? _open;
-  function setOpen(value: boolean | ((value: boolean) => boolean)) {
+  function applyOpen(value: boolean | ((value: boolean) => boolean)) {
     const openState = typeof value === "function" ? value(open) : value;
     if (setOpenProp) {
       setOpenProp(openState);
@@ -88,6 +91,11 @@ export function SidebarProvider({
 
     // eslint-disable-next-line unicorn/no-document-cookie -- Standard shadcn pattern for persisting sidebar state
     document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax`;
+  }
+
+  function setOpen(value: boolean | ((value: boolean) => boolean)) {
+    setToggledByShortcut(false);
+    applyOpen(value);
   }
 
   // Resolve CSS width values to pixels, accounting for style overrides from consumers
@@ -119,14 +127,19 @@ export function SidebarProvider({
         (event.metaKey || event.ctrlKey)
       ) {
         event.preventDefault();
-        toggleSidebar();
+        if (isMobile) {
+          setOpenMobile((prev) => !prev);
+        } else {
+          setToggledByShortcut(true);
+          applyOpen((prev) => !prev);
+        }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
     // oxlint-disable-next-line react-hooks(exhaustive-deps) -- React Compiler handles function memoization
-  }, [toggleSidebar]);
+  }, [isMobile, applyOpen]);
 
   // We add a state so that we can do data-state="expanded" or "collapsed".
   // This makes it easier to style the sidebar with Tailwind classes.
@@ -142,6 +155,7 @@ export function SidebarProvider({
     toggleSidebar,
     sidebarWidthPx,
     sidebarWidthIconPx,
+    toggledByShortcut,
   };
 
   return (

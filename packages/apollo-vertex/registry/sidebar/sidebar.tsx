@@ -22,6 +22,8 @@ const sidebarSpring = {
   mass: 0.5,
 } as const;
 
+const instantTransition = { duration: 0 } as const;
+
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 
 function Sidebar({
@@ -44,6 +46,7 @@ function Sidebar({
     setOpenMobile,
     sidebarWidthPx,
     sidebarWidthIconPx,
+    toggledByShortcut,
   } = useSidebar();
 
   if (collapsible === "none") {
@@ -98,6 +101,8 @@ function Sidebar({
   const containerWidth =
     collapsible === "icon" && isCollapsed ? sidebarWidthIconPx : sidebarWidthPx;
 
+  const widthTransition = toggledByShortcut ? instantTransition : sidebarSpring;
+
   return (
     <div
       className={cn(
@@ -109,12 +114,13 @@ function Sidebar({
       data-variant={variant}
       data-side={side}
       data-slot="sidebar"
+      data-toggle-source={toggledByShortcut ? "shortcut" : ""}
       {...props}
     >
       <motion.div
         initial={false}
         animate={{ width: gapWidth }}
-        transition={sidebarSpring}
+        transition={widthTransition}
         data-slot="sidebar-gap"
         className={cn(
           "relative bg-transparent",
@@ -124,13 +130,13 @@ function Sidebar({
       <motion.div
         initial={false}
         animate={{ width: containerWidth }}
-        transition={sidebarSpring}
+        transition={widthTransition}
         data-slot="sidebar-container"
         className={cn(
-          "absolute inset-y-0 z-10 hidden h-full transition-[left,right] duration-200 ease-linear md:flex",
+          "absolute inset-y-0 z-10 hidden h-full transition-transform duration-200 ease-(--ease-out-quint) group-data-[toggle-source=shortcut]:transition-none md:flex",
           side === "left"
-            ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-            : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+            ? "left-0 group-data-[collapsible=offcanvas]:-translate-x-full"
+            : "right-0 group-data-[collapsible=offcanvas]:translate-x-full",
           variant === "sidebar" &&
             "group-data-[side=left]:border-r group-data-[side=right]:border-l",
         )}
