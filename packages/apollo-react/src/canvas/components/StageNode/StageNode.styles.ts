@@ -150,6 +150,9 @@ export const StageTaskWrapper = styled.div<{ isParallel?: boolean }>`
   }
 `;
 
+export const STAGE_TASK_CARD_CLASS =
+  'group/stage-task hover:has-data-[status-action]:border-[color-mix(in_srgb,var(--destructive)_35%,var(--canvas-border-de-emp))]!';
+
 export const StageItemPill = styled.div<{
   status?: StageTaskStatus;
   selected?: boolean;
