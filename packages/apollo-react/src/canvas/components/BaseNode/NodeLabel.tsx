@@ -1,9 +1,10 @@
-import { forwardRef, memo } from 'react';
+import { forwardRef, memo, useRef } from 'react';
 import { NODE_TEXT_BOTTOM_OFFSET, NODE_TEXT_BOTTOM_OFFSET_WITH_HANDLES } from '../../constants';
 import { isWideNodeShape, type NodeLabelLines, type NodeShape } from '../../schema';
 import { cx } from '../../utils/CssUtil';
 import { CanvasTooltip } from '../CanvasTooltip';
 import { useInlineLabelEditing } from './useInlineLabelEditing';
+import { useRecordNodeLabelOverflow } from './useRecordNodeLabelOverflow';
 
 interface BaseTextContainerProps {
   hasBottomHandles?: boolean;
@@ -16,15 +17,24 @@ export const BaseTextContainer = ({
   shape,
   children,
 }: BaseTextContainerProps) => {
+  const labelRef = useRef<HTMLDivElement>(null);
+  // Wide shapes record zero overflow, which also clears a record left from a round or square shape.
+  useRecordNodeLabelOverflow(labelRef, `${shape}:${hasBottomHandles}`);
+
   if (isWideNodeShape(shape)) {
     return (
-      <div data-node-part="label" className="flex flex-1 min-w-0 flex-col items-start text-left">
+      <div
+        ref={labelRef}
+        data-node-part="label"
+        className="flex flex-1 min-w-0 flex-col items-start text-left"
+      >
         {children}
       </div>
     );
   }
   return (
     <div
+      ref={labelRef}
       data-node-part="label"
       className={cx(
         'absolute left-1/2 w-[150%] flex flex-col z-10 transition-transform duration-200',
