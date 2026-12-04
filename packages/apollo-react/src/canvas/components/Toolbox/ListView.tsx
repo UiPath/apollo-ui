@@ -595,7 +595,12 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
 
   const getRowHeight = useCallback(
     (index: number) => {
-      const height = getRenderItemHeight(renderedItems[index]);
+      const renderItem = renderedItems[index];
+      const height = getRenderItemHeight(renderItem);
+      // The first section header has 8px of padding and one 14px line of text, so its 22px are
+      // the minimum. A smaller slot puts the text above the list. The other section headers have
+      // 12px of top padding, which takes the difference.
+      if (renderItem?.type === 'section' && renderItem.first) return height;
       const scaled = Math.round(height * rowScale);
       // A row with a description has two lines of text. Keep enough height for them at a small scale.
       return height === ROW_HEIGHT_ITEM_TWO_LINE
