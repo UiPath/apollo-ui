@@ -1,4 +1,4 @@
-import { type FocusEvent, type KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, useCallback, useMemo, useRef, useState } from 'react';
 import { useIsomorphicLayoutEffect } from '@/lib/use-isomorphic-layout-effect';
 import { type FlatJsonTreeRow, isPathCollapsed } from './buildJsonTree';
 
@@ -48,14 +48,6 @@ function revealRow(row: HTMLElement) {
   row.animate?.(REVEAL_KEYFRAMES, { duration: REVEAL_HIGHLIGHT_MS, easing: 'ease-out' });
 }
 
-/**
- * Nested trees aren't supported, but a tree rendered in another tree's cell
- * still mustn't have its keys or rows taken by the outer one.
- */
-function isOwnRow(grid: HTMLElement, row: HTMLElement): boolean {
-  return row.closest('[role="treegrid"]') === grid;
-}
-
 function isNavigable(element: HTMLElement): boolean {
   return (
     !element.hasAttribute('disabled') && !element.closest(`[${EDITOR_ATTR}], [aria-hidden="true"]`)
@@ -83,12 +75,6 @@ function cellNameOf(element: Element): TreeGridCell | undefined {
   return element.closest<HTMLElement>('[role="gridcell"]')?.dataset.cell as
     | TreeGridCell
     | undefined;
-}
-
-function findRow(grid: HTMLElement, path: string): HTMLElement | undefined {
-  return Array.from(grid.querySelectorAll<HTMLElement>(ROW_SELECTOR)).find(
-    (row) => row.dataset.path === path && isOwnRow(grid, row)
-  );
 }
 
 /** Focuses the first stop of `cell` in the row, or the row itself when the cell has none. */
@@ -186,6 +172,16 @@ export function useTreeGrid({
 }: UseTreeGridOptions) {
   // State, not a ref: the effects below subscribe to the element itself.
   const [grid, setGrid] = useState<HTMLDivElement | null>(null);
+  // Mounted row elements by path, registered by the rows themselves. Each tree keeps its own,
+  // so a tree rendered in another tree's cell never has its rows or keys taken by the outer one.
+  const rowElementsRef = useRef(new Map<string, HTMLElement>());
+  const registerRow = useCallback((path: string, element: HTMLElement | null) => {
+    if (element) rowElementsRef.current.set(path, element);
+    else rowElementsRef.current.delete(path);
+  }, []);
+  const findRow = (path: string) => rowElementsRef.current.get(path);
+  const isOwnRow = (row: HTMLElement) =>
+    row.dataset.path !== undefined && rowElementsRef.current.get(row.dataset.path) === row;
   // The row last focused or made the Tab stop.
   const [active, setActive] = useState<ActiveRow | null>(null);
   const activeAt = (index: number): ActiveRow => ({
@@ -230,7 +226,7 @@ export function useTreeGrid({
     syncedPathRef.current = tabStopPath;
     if (!grid || previous === tabStopPath) return;
     for (const path of [previous, tabStopPath]) {
-      const row = path === null ? undefined : findRow(grid, path);
+      const row = path === null ? undefined : findRow(path);
       if (row) syncRowTabOrder(row, path === tabStopPath);
     }
   }, [grid, tabStopPath]);
@@ -242,7 +238,7 @@ export function useTreeGrid({
     if (!grid) return;
     const sync = (row: HTMLElement) =>
       syncRowTabOrder(row, row.dataset.path === tabStopPathRef.current);
-    for (const row of grid.querySelectorAll<HTMLElement>(ROW_SELECTOR)) sync(row);
+    for (const row of rowElementsRef.current.values()) sync(row);
     const observer = new MutationObserver((mutations) => {
       const touched = new Set<HTMLElement>();
       for (const mutation of mutations) {
@@ -253,7 +249,7 @@ export function useTreeGrid({
           for (const inner of added.querySelectorAll<HTMLElement>(ROW_SELECTOR)) touched.add(inner);
         }
       }
-      for (const row of touched) sync(row);
+      for (const row of touched) if (isOwnRow(row)) sync(row);
     });
     observer.observe(grid, { childList: true, subtree: true });
     return () => observer.disconnect();
@@ -263,12 +259,12 @@ export function useTreeGrid({
   useIsomorphicLayoutEffect(() => {
     const revealPath = pendingRevealRef.current;
     pendingRevealRef.current = null;
-    const revealed = grid && revealPath !== null ? findRow(grid, revealPath) : undefined;
+    const revealed = revealPath !== null ? findRow(revealPath) : undefined;
     if (revealed) revealRow(revealed);
     const pending = pendingFocusRef.current;
     pendingFocusRef.current = null;
     if (!grid) return;
-    const row = pending && findRow(grid, pending.path);
+    const row = pending && findRow(pending.path);
     if (pending && row) {
       const { opener } = pending;
       if (opener instanceof HTMLElement && opener.isConnected && row.contains(opener)) {
@@ -283,7 +279,7 @@ export function useTreeGrid({
     const lost = lastFocusedRef.current;
     const focusDropped = !document.activeElement || document.activeElement === document.body;
     if (lost && !lost.isConnected && focusDropped && activePath) {
-      findRow(grid, activePath)?.focus();
+      findRow(activePath)?.focus();
     }
   });
 
@@ -300,7 +296,7 @@ export function useTreeGrid({
   /** `activatePath`, then scrolls the row into view and highlights it. */
   const revealPath = (path: string, focus: boolean): boolean => {
     if (!activatePath(path, focus)) return false;
-    const element = grid && findRow(grid, path);
+    const element = findRow(path);
     // Outside the virtual window: being active pins it, and the commit effect reveals it.
     if (element) revealRow(element);
     else pendingRevealRef.current = path;
@@ -313,7 +309,7 @@ export function useTreeGrid({
     const { path } = row.node;
     // Set here too, not only on focus: a row that already holds focus fires no focus event.
     setActive((current) => (current?.path === path ? current : activeAt(index)));
-    const element = grid && findRow(grid, path);
+    const element = findRow(path);
     if (element) {
       focusInRow(element, cell);
       return;
@@ -338,7 +334,7 @@ export function useTreeGrid({
       } else {
         const open = openEditorsRef.current[kind];
         openEditorsRef.current[kind] = undefined;
-        if (open && grid && findRow(grid, open.path)?.contains(document.activeElement)) {
+        if (open && findRow(open.path)?.contains(document.activeElement)) {
           pendingFocusRef.current = open;
         }
       }
@@ -353,7 +349,7 @@ export function useTreeGrid({
     if (!(target instanceof HTMLElement) || !currentTarget.contains(target)) return;
     if (target.closest(TEXT_ENTRY_SELECTOR)) return;
     const row = target.closest<HTMLElement>(ROW_SELECTOR);
-    if (!row || !isOwnRow(currentTarget, row)) return;
+    if (!row || !isOwnRow(row)) return;
     const path = row.dataset.path;
     const index = path === undefined ? undefined : indexByPath.get(path);
     const flatRow = index === undefined ? undefined : rows[index];
@@ -443,6 +439,8 @@ export function useTreeGrid({
     /** The row holding focus, kept mounted too: the Tab stop can move away without focus. */
     focusedPath,
     gridHandlers: { ref: setGrid, onFocus, onBlur, onKeyDownCapture: onKeyDown },
+    /** Rows register their element here, as `ref={(el) => registerRow(path, el)}`. Stable. */
+    registerRow,
     trackEditor,
     focusRow,
     activatePath,
