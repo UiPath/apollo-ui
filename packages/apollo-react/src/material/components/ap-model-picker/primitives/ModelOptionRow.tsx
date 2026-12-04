@@ -233,7 +233,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               mt: 0.25,
               fontFamily: FontFamily.FontMono,
               fontSize: 11,
-              lineHeight: dense ? 1.3 : undefined,
+              lineHeight: hostIsCompact() ? 1.3 : undefined,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
