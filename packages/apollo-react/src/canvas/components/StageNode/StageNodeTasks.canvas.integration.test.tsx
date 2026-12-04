@@ -3,7 +3,7 @@ import type { Node, NodeChange, NodeProps } from '@uipath/apollo-react/canvas/xy
 import { ReactFlowProvider, useNodesState } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '../../utils/testing';
+import { fireEvent, render, screen, waitFor, within } from '../../utils/testing';
 import { BaseCanvas } from '../BaseCanvas';
 import { StageNode } from './StageNode';
 import type { StageNodeBaseProps, StageTaskItem } from './StageNode.types';
@@ -349,6 +349,37 @@ describe('StageNode task activation in a real canvas', () => {
       expect.objectContaining({ type: 'keydown', key: 'Enter' })
     );
     expect(canvasHandledKey()).toBe(false);
+  });
+
+  it.each<StageTaskItem>([
+    { id: 'sequential', label: 'Sequential task', taskGroupType: 'sequential' },
+    { id: 'adhoc', label: 'Manually triggered task', taskGroupType: 'adhoc' },
+    { id: 'event-driven', label: 'Event-driven task', taskGroupType: 'event-driven' },
+  ])('sets up the Stop icon and spinner for whole-card hover on $label', (task) => {
+    renderStage(
+      stageWithTasks({
+        stageDetails: { label: 'Stage 1', tasks: [[task]], isReadOnly: true },
+        execution: {
+          stageStatus: { status: 'InProgress' },
+          taskStatus: {
+            [task.id]: {
+              status: 'InProgress',
+              statusAction: { label: 'Stop task', icon: <span>Stop icon</span>, onClick: vi.fn() },
+            },
+          },
+        },
+      })
+    );
+
+    const card = screen.getByTestId(`stage-task-card-${task.id}`);
+    const action = within(card).getByRole('button', { name: 'Stop task' });
+    const spinner = within(action).getByRole('status', { hidden: true });
+    const stopIcon = within(action).getByText('Stop icon');
+
+    expect(card).toHaveClass('group/stage-task');
+    expect(spinner.parentElement).not.toHaveClass('hidden');
+    expect(spinner.parentElement).toHaveClass('group-hover/stage-task:hidden');
+    expect(stopIcon.parentElement).toHaveClass('hidden', 'group-hover/stage-task:flex');
   });
 
   it('keeps arrow keys and Delete on a task from moving or removing the stage', async () => {
