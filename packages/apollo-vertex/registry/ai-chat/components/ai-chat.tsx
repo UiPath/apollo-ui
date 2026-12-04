@@ -8,6 +8,7 @@ import type {
   ToolCallPart,
   UIMessage,
 } from "@tanstack/ai-client";
+import { MotionConfig } from "framer-motion";
 import {
   type DragEvent,
   Fragment,
@@ -231,122 +232,128 @@ export function AiChat<
   };
 
   return (
-    <div
-      className={cn(
-        "flex flex-col h-full max-w-[680px] mx-auto bg-transparent text-ai-chat-foreground overflow-hidden rounded-lg border-2 border-dashed border-transparent transition-colors",
-        isDragging && "border-primary",
-      )}
-      data-slot="ai-chat"
-      ref={chatContainerRef}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-    >
-      {header ?? defaultHeader}
+    <MotionConfig reducedMotion="user">
+      <div
+        className={cn(
+          "flex flex-col h-full max-w-[680px] mx-auto bg-transparent text-ai-chat-foreground overflow-hidden rounded-lg border-2 border-dashed border-transparent transition-colors",
+          isDragging && "border-primary",
+        )}
+        data-slot="ai-chat"
+        ref={chatContainerRef}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+      >
+        {header ?? defaultHeader}
 
-      {messages.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center min-h-0">
-          <div className="w-full">
-            <div className="px-4 text-center mb-7">
-              {emptyState ?? defaultEmptyState}
-            </div>
-            <AiChatInput {...sharedInputProps} hasMessages={false} />
-            {suggestions && (
-              <AiChatEmptySuggestions
-                suggestions={suggestions}
-                onSelect={onSuggestionClick ?? onSendMessage}
-              />
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="relative flex-1 min-h-0">
-          <div
-            className="absolute top-0 left-0 right-0 h-6 z-10 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(to bottom, var(--background) 0%, transparent 100%)",
-            }}
-            aria-hidden="true"
-          />
-          <div
-            ref={attachScrollListeners}
-            role="log"
-            aria-label={t("chat_messages")}
-            aria-live="polite"
-            aria-atomic="false"
-            aria-busy={isInFlight}
-            className="relative h-full overflow-y-auto py-4 pl-10 pr-10"
-          >
-            {enableTextSelection && (
-              <AiChatSelectionMenu
-                onAskAi={handleAskAi}
-                containerRef={scrollElement}
-              />
-            )}
-            <div ref={contentRef} className="space-y-1">
-              {messages.map((message) => {
-                const isLatestVisibleAssistant =
-                  message.role === "assistant" &&
-                  message.id === latestVisibleAssistantId;
-                const hideActions =
-                  isInFlight &&
-                  message.role === "assistant" &&
-                  message.id === lastMessageId;
-
-                return (
-                  <AiChatMessage
-                    key={message.id}
-                    message={message}
-                    hideActions={hideActions}
-                    showActionsAlwaysVisible={
-                      !isInFlight && isLatestVisibleAssistant
-                    }
-                    {...(getFeedback
-                      ? { feedback: getFeedback(message.id) ?? null }
-                      : {})}
-                    {...(onFeedback
-                      ? {
-                          onFeedback: (type) => onFeedback(message.id, type),
-                        }
-                      : {})}
-                    {...(onRegenerate ? { onRegenerate } : {})}
-                    {...(onEditMessage && !isInFlight
-                      ? {
-                          onEditMessage: (content) =>
-                            onEditMessage(message.id, content),
-                        }
-                      : {})}
-                  >
-                    {renderToolPart &&
-                      message.parts.map((part) => {
-                        if (part.type !== "tool-call") return null;
-                        const rendered = renderToolPart(part);
-                        if (rendered == null) return null;
-                        return <Fragment key={part.id}>{rendered}</Fragment>;
-                      })}
-                  </AiChatMessage>
-                );
-              })}
-              {showLoadingIndicator && <AiChatLoading />}
+        {messages.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center min-h-0">
+            <div className="w-full">
+              <div className="px-4 text-center mb-7">
+                {emptyState ?? defaultEmptyState}
+              </div>
+              <AiChatInput {...sharedInputProps} hasMessages={false} />
+              {suggestions && (
+                <AiChatEmptySuggestions
+                  suggestions={suggestions}
+                  onSelect={onSuggestionClick ?? onSendMessage}
+                />
+              )}
             </div>
           </div>
+        ) : (
+          <div className="relative flex-1 min-h-0">
+            <div
+              className="absolute top-0 left-0 right-0 h-6 z-10 pointer-events-none"
+              style={{
+                background:
+                  "linear-gradient(to bottom, var(--background) 0%, transparent 100%)",
+              }}
+              aria-hidden="true"
+            />
+            <div
+              ref={attachScrollListeners}
+              role="log"
+              aria-label={t("chat_messages")}
+              aria-live="polite"
+              aria-atomic="false"
+              aria-busy={isInFlight}
+              className="relative h-full overflow-y-auto py-4 pl-10 pr-10"
+            >
+              {enableTextSelection && (
+                <AiChatSelectionMenu
+                  onAskAi={handleAskAi}
+                  containerRef={scrollElement}
+                />
+              )}
+              <div ref={contentRef} className="space-y-1">
+                {messages.map((message) => {
+                  const isLatestVisibleAssistant =
+                    message.role === "assistant" &&
+                    message.id === latestVisibleAssistantId;
+                  const hideActions =
+                    isInFlight &&
+                    message.role === "assistant" &&
+                    message.id === lastMessageId;
 
-          {!isStuck && <AiChatScrollToBottomButton onClick={scrollToBottom} />}
-        </div>
-      )}
+                  return (
+                    <AiChatMessage
+                      key={message.id}
+                      message={message}
+                      hideActions={hideActions}
+                      showActionsAlwaysVisible={
+                        !isInFlight && isLatestVisibleAssistant
+                      }
+                      {...(getFeedback
+                        ? { feedback: getFeedback(message.id) ?? null }
+                        : {})}
+                      {...(onFeedback
+                        ? {
+                            onFeedback: (type) => onFeedback(message.id, type),
+                          }
+                        : {})}
+                      {...(onRegenerate ? { onRegenerate } : {})}
+                      {...(onEditMessage && !isInFlight
+                        ? {
+                            onEditMessage: (content) =>
+                              onEditMessage(message.id, content),
+                          }
+                        : {})}
+                    >
+                      {renderToolPart &&
+                        message.parts.map((part) => {
+                          if (part.type !== "tool-call") return null;
+                          const rendered = renderToolPart(part);
+                          if (rendered == null) return null;
+                          return <Fragment key={part.id}>{rendered}</Fragment>;
+                        })}
+                    </AiChatMessage>
+                  );
+                })}
+                {showLoadingIndicator && <AiChatLoading />}
+              </div>
+            </div>
 
-      {error && <AiChatErrorBanner message={error.message} onRetry={onRetry} />}
-
-      {messages.length > 0 && (
-        <div>
-          <AiChatInput {...sharedInputProps} hasMessages />
-          <div className="pt-2 pb-3 px-4 text-xs leading-normal text-muted-foreground text-center">
-            {t("ai_response_disclaimer")}
+            {!isStuck && (
+              <AiChatScrollToBottomButton onClick={scrollToBottom} />
+            )}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+
+        {error && (
+          <AiChatErrorBanner message={error.message} onRetry={onRetry} />
+        )}
+
+        {messages.length > 0 && (
+          <div>
+            <AiChatInput {...sharedInputProps} hasMessages />
+            <div className="pt-2 pb-3 px-4 text-xs leading-normal text-muted-foreground text-center">
+              {t("ai_response_disclaimer")}
+            </div>
+          </div>
+        )}
+      </div>
+    </MotionConfig>
   );
 }
