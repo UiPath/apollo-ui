@@ -4,7 +4,7 @@ import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildJsonTree } from './buildJsonTree';
 import { JsonTreeView, type JsonTreeViewHandle } from './JsonTree';
-import type { JsonTreeRowWrapperProps, PathSegment } from './JsonTree.types';
+import type { JsonTreeNode, JsonTreeRowWrapperProps, PathSegment } from './JsonTree.types';
 import { ROW_MIN_HEIGHT_PX } from './JsonTreeRow';
 
 interface VirtualizerOptions {
@@ -712,6 +712,23 @@ describe('JsonTreeView keyboard (treegrid)', () => {
       'tabindex',
       '-1'
     );
+  });
+
+  it('re-renders only the two rows a Tab stop move is between', async () => {
+    const user = userEvent.setup();
+    const rendered = new Set<string>();
+    // Called once per row render, so it records which rows rendered.
+    const renderValue = (node: JsonTreeNode) => {
+      rendered.add(node.path);
+      return undefined;
+    };
+    render(<Harness renderValue={renderValue} />);
+
+    await user.tab();
+    rendered.clear();
+    await user.keyboard('{ArrowDown}');
+    expect(row('config.region')).toHaveFocus();
+    expect([...rendered].sort()).toEqual(['config', 'config.region']);
   });
 
   it('walks the rows with Up, Down, Home, and End', async () => {
