@@ -1,3 +1,15 @@
+## [@uipath/apollo-react-v7.65.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.64.0...@uipath/apollo-react@7.65.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** Expand all opens every section, with empty and loading states [MST-18313] ([32c954c](https://github.com/UiPath/apollo-ui/commit/32c954c60a56769f976df57b95c039680d8b6551))
+* **apollo-react:** one keyboard list across the Variables panel sections [MST-18313] ([c979127](https://github.com/UiPath/apollo-ui/commit/c97912798c8cb41d5cde953e2cd6d3df6b8aa7e4))
+
+### Bug Fixes
+
+* **apollo-react:** border tokens, muted text, and a focus ring on panel headers [MST-18313] ([456df6e](https://github.com/UiPath/apollo-ui/commit/456df6e4650b927394f7abda931fcf84a10a6154))
+* **apollo-react:** count search matches, name node badges, wait in revealPath [MST-18313] ([5c4b793](https://github.com/UiPath/apollo-ui/commit/5c4b7933071ca4fab339ecaf7d461bf87db3e946))
+
 ## [@uipath/apollo-react-v7.64.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.2...@uipath/apollo-react@7.64.0) (2026-12-03)
 
 ### Features

@@ -1,3 +1,15 @@
+## [@uipath/apollo-wind-v2.98.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.97.0...@uipath/apollo-wind@2.98.0) (2026-12-04)
+
+### Features
+
+* **apollo-wind:** let a host move focus into and out of JsonTreeView [MST-18313] ([3e2c113](https://github.com/UiPath/apollo-ui/commit/3e2c11348e8de37d58372df36fc28fd9ef20fb2f))
+* **apollo-wind:** name the active filter in the toolbar's filter trigger [MST-18313] ([a70f71d](https://github.com/UiPath/apollo-ui/commit/a70f71d8b64e34d142c110673c8084d3ac6550da))
+
+### Bug Fixes
+
+* **apollo-wind:** give the JSON tree's enabled text and icons the muted tone [MST-18313] ([7b12960](https://github.com/UiPath/apollo-ui/commit/7b129606c1910bc774a0abfc8945df44292fc875))
+* **apollo-wind:** let hosts hide required markers and badge tooltips [MST-18313] ([c3632ef](https://github.com/UiPath/apollo-ui/commit/c3632ef5f7dc5702d179db643c98392c0598cf2b))
+
 ## [@uipath/apollo-wind-v2.97.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.4...@uipath/apollo-wind@2.97.0) (2026-12-03)
 
 ### Features
