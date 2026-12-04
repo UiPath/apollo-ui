@@ -12,13 +12,14 @@ enum ElementStatusValues {
   InProgress = 'InProgress',
   NotExecuted = 'NotExecuted',
   Paused = 'Paused',
+  Stopped = 'Stopped',
   Terminated = 'Terminated',
   Warning = 'Warning',
   EarlyExit = 'EarlyExit',
 }
 
 export type StageStatus = `${ElementStatusValues}`;
-export type StageTaskStatus = StageStatus | 'Stopped';
+export type StageTaskStatus = `${ElementStatusValues}`;
 
 export type StageSlaIcon = 'warning' | 'error';
 
