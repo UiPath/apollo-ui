@@ -483,7 +483,8 @@ export const TimelinePlayer: React.FC<{
         <Button
           variant="ghost"
           size="icon"
-          className="size-[min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))]"
+          // The Button gives each SVG 16px. In compact density the icon follows the host toolbar icon size.
+          className="size-[min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))] [&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]"
           onClick={handlePlayPause}
         >
           {playing ? (
