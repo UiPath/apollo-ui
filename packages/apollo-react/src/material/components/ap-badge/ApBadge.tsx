@@ -4,6 +4,7 @@ import React from 'react';
 
 import type { StatusTypes } from '../../../types/statusTypes';
 import { type ApBadgeProps, BadgeSize } from './ApBadge.types';
+import { fontVars } from '../../theme/fontVars';
 
 interface StyledBadgeProps {
   badgeSize?: BadgeSize;
@@ -43,9 +44,8 @@ const StyledBadge = styled(Chip, {
     color: textColor,
     fontWeight: token.FontFamily.FontWeightSemibold,
     height: badgeSize === 'small' ? token.Spacing.SpacingBase : token.Spacing.SpacingL,
-    fontSize: badgeSize === 'small' ? token.FontFamily.FontXsSize : token.FontFamily.FontMSize,
-    lineHeight:
-      badgeSize === 'small' ? token.FontFamily.FontSLineHeight : token.FontFamily.FontMLineHeight,
+    fontSize: badgeSize === 'small' ? fontVars.FontXsSize : fontVars.FontMSize,
+    lineHeight: badgeSize === 'small' ? fontVars.FontSLineHeight : fontVars.FontMLineHeight,
     padding:
       badgeSize === 'small'
         ? `${token.Padding.PadXs} ${token.Padding.PadL}`

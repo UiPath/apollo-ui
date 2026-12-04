@@ -5,6 +5,7 @@ import { styled } from '@mui/material/styles';
 import { FontVariantToken, PadL } from '@uipath/apollo-core';
 import token from '@uipath/apollo-core';
 import { ChevronDown } from '@uipath/apollo-react/icons';
+import { headerHeight, headerPaddingY } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApAccordionProps } from './ApAccordion.types';
 
@@ -58,8 +59,9 @@ const StyledAccordionSummary = styled(AccordionSummary, {
 
     flexDirection: expandIconPosition !== 'end' ? 'row-reverse' : 'row',
 
-    padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
-    minHeight: token.Spacing.SpacingXxl,
+    // Old: 10 + 20 + 10 = 40px. Compact: 4 + 18 + 4, and the min height makes it 28px.
+    padding: `${headerPaddingY(token.Padding.PadXl, '40px')} ${token.Padding.PadXxxl}`,
+    minHeight: headerHeight(token.Spacing.SpacingXxl),
 
     position: 'relative',
     // Divider
@@ -76,7 +78,7 @@ const StyledAccordionSummary = styled(AccordionSummary, {
     },
 
     '&.Mui-expanded': {
-      minHeight: token.Spacing.SpacingXxl,
+      minHeight: headerHeight(token.Spacing.SpacingXxl),
     },
 
     // content slot

@@ -4,6 +4,7 @@ import InputBase from '@mui/material/InputBase';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
 import { useSafeLingui } from '../../../../i18n';
+import { hostIsCompact, trimmed } from '../../../theme/densityVars';
 
 export interface PickerSearchInputProps {
   value: string;
@@ -50,7 +51,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
   activeDescendantId,
   inputRef,
   listboxId,
-  dense,
+  dense = hostIsCompact(),
   leading,
   trailing,
   className,
@@ -69,7 +70,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        p: dense ? 1.25 : 1.5,
+        p: trimmed(dense ? '10px' : '12px'),
         borderBottom: '1px solid',
         borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
         backgroundColor: `var(--color-background-raised, ${Colors.ColorWhite})`,
@@ -89,7 +90,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
           borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
           borderRadius: '8px',
           px: 1.25,
-          py: dense ? 0.5 : 0.75,
+          py: trimmed(dense ? '4px' : '6px'),
           backgroundColor: `var(--color-background-raised, ${Colors.ColorWhite})`,
           transition: 'border-color 120ms',
           '&:focus-within': {

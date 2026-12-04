@@ -7,6 +7,7 @@ import { isOpenableUrl } from '@uipath/apollo-react/chat/headless/utils/openable
 import type React from 'react';
 import type { ToolCallSectionProps } from '../ApToolCall.types';
 import { NestedValue } from './NestedValue';
+import { fontVars } from '../../../theme/fontVars';
 
 const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
   shouldForwardProp: (prop) => prop !== 'expanded',
@@ -53,7 +54,7 @@ const KeyValueContainer = styled('div')({
 const KeyValuePair = styled('div')({
   display: 'flex',
   marginBottom: token.Spacing.SpacingMicro,
-  fontSize: token.FontFamily.FontSSize,
+  fontSize: fontVars.FontSSize,
   '&:last-child': {
     marginBottom: 0,
   },
@@ -76,13 +77,13 @@ const UrlValue = styled('span')({
 });
 
 const CompletedStatus = styled(CheckCircleIcon)({
-  width: token.FontFamily.FontLSize,
+  width: fontVars.FontLSize,
   color: 'var(--color-success-icon)',
   fill: 'var(--color-success-icon)',
 });
 
 const WaitingStatus = styled(ErrorIcon)({
-  width: token.FontFamily.FontLSize,
+  width: fontVars.FontLSize,
   color: 'var(--color-warning-icon)',
   fill: 'var(--color-warning-icon)',
 });
@@ -123,7 +124,7 @@ const StringContent = styled('div')({
   padding: `${token.Spacing.SpacingXs} ${token.Spacing.SpacingS}`,
   margin: `${token.Spacing.SpacingXs} 0`,
   borderRadius: token.Spacing.SpacingMicro,
-  fontSize: token.FontFamily.FontSSize,
+  fontSize: fontVars.FontSSize,
   whiteSpace: 'pre-wrap',
   wordBreak: 'break-word',
   maxHeight: '180px',

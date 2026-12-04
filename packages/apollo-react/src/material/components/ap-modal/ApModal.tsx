@@ -3,6 +3,7 @@ import { Box, Modal } from '@mui/material';
 import token from '@uipath/apollo-core';
 import React, { useCallback } from 'react';
 
+import { dialogPadding } from '../../theme/densityVars';
 import { ApButton } from '../ap-button';
 import { ApIconButton } from '../ap-icon-button';
 import { ApTypography } from '../ap-typography';
@@ -67,7 +68,7 @@ export const ApModal = React.forwardRef<HTMLDivElement, ApModalProps>((props, re
           width: getSizeWidth(size),
           backgroundColor: 'var(--color-background)',
           borderRadius: token.Border.BorderRadiusS,
-          padding: token.Spacing.SpacingL,
+          padding: dialogPadding(token.Spacing.SpacingL),
           boxShadow: token.Shadow.ShadowDp8,
           '&:focus-visible, &:focus': { outline: 'none' },
         }}

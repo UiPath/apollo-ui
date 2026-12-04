@@ -56,8 +56,8 @@ export const InstructionsLine = styled.div`
 export const SettingsPreviewContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: calc(16px - 2 * var(--apollo-control-trim, 0px));
+  padding: calc(16px - var(--apollo-control-trim, 0px)) calc(20px - 2 * var(--apollo-control-trim, 0px));
   min-width: 280px;
   max-width: 320px;
 `;
@@ -71,13 +71,13 @@ export const SettingsPreviewHeader = styled.div`
 `;
 
 export const SettingsPreviewTitle = styled.div`
-  font-size: 14px;
+  font-size: var(--font-m-size, 14px);
   font-weight: 600;
   color: var(--canvas-foreground-emp);
 `;
 
 export const SettingsPreviewSubtitle = styled.div`
-  font-size: 12px;
+  font-size: var(--font-s-size, 12px);
   color: var(--canvas-foreground-de-emp);
 `;
 
@@ -88,25 +88,25 @@ export const SettingsSection = styled.div`
 `;
 
 export const SettingsSectionLabel = styled.div`
-  font-size: 12px;
+  font-size: var(--font-s-size, 12px);
   font-weight: 500;
   color: var(--canvas-foreground-de-emp);
 `;
 
 export const SettingsSectionValue = styled.div`
-  font-size: 14px;
+  font-size: var(--font-m-size, 14px);
   color: var(--canvas-foreground-emp);
 `;
 
 export const SettingsPromptBox = styled.div<{ isEmpty?: boolean }>`
-  font-size: 13px;
+  font-size: calc(var(--font-m-size, 14px) - 1px);
   color: ${({ isEmpty }) =>
     isEmpty ? 'var(--canvas-foreground-de-emp)' : 'var(--canvas-foreground)'};
   font-style: ${({ isEmpty }) => (isEmpty ? 'italic' : 'normal')};
   background: var(--canvas-background-hover);
   border: 1px solid var(--canvas-border-de-emp);
   border-radius: 6px;
-  padding: 8px 10px;
+  padding: calc(8px - var(--apollo-control-trim, 0px)) calc(10px - var(--apollo-control-trim, 0px));
   max-height: 80px;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -130,7 +130,7 @@ export const SettingsRow = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
+  font-size: calc(var(--font-m-size, 14px) - 1px);
 `;
 
 export const SettingsRowLabel = styled.span`

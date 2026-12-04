@@ -1,12 +1,13 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
   root: {
     backgroundColor: palette.semantic.colorBackground,
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     fontWeight: token.FontFamily.FontWeightSemibold,
     textTransform: 'none',
     '&:focus-visible': { outlineOffset: '1px' },

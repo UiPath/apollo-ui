@@ -127,6 +127,7 @@ export const TOOLBOX_LISTBOX_ID = 'toolbox-listbox';
 // can coexist inside one virtualized list.
 export const ROW_HEIGHT_ITEM = 32;
 export const ROW_HEIGHT_ITEM_TWO_LINE = 44;
+const MIN_ROW_HEIGHT_TWO_LINE = 36;
 // Section headers are spaced uppercase labels (no rule). They carry more top
 // padding when following other rows (12px) than at the very top (4px).
 export const ROW_HEIGHT_SECTION = 30;
@@ -458,6 +459,8 @@ interface ListViewProps<T extends ListItem> {
   items: T[];
   activeIndex?: number;
   listRef?: React.RefObject<ListImperativeAPI | null>;
+  /** Multiplier for the row heights. Default 1. */
+  rowScale?: number;
   onItemClick: (item: T, index: number) => void;
   onItemHover?: (item: T) => void;
   onScroll?: React.UIEventHandler<HTMLDivElement>;
@@ -510,12 +513,13 @@ interface ListViewProps<T extends ListItem> {
  */
 const ListItemSkeleton = () => (
   <div
-    className="flex items-center gap-2.5 h-8 px-1.5"
+    // The same scale and tile size as a real row in a host profile (`--toolbox-row-scale`).
+    className="flex items-center gap-2.5 h-[calc(var(--spacing)*8*var(--toolbox-row-scale,1))] px-1.5"
     role="presentation"
     aria-hidden="true"
     data-testid="list-item-skeleton"
   >
-    <Skeleton className="h-6 w-6 shrink-0 rounded-md future:rounded-lg" />
+    <Skeleton className="size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 rounded-md future:rounded-lg" />
     <Skeleton className="h-3.5 w-1/2" />
   </div>
 );
@@ -525,6 +529,7 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     items,
     activeIndex = -1,
     listRef,
+    rowScale = 1,
     onItemClick,
     onItemHover,
     onScroll,
@@ -583,9 +588,19 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     [renderedItems, activeIndex, keyboardNav, isLoading, isDarkMode, onItemClick, onItemHover]
   );
 
+  // React-window needs row heights as numbers, so a host profile
+  // (`.studio-desktop`) gives a scale in `--toolbox-row-scale`. The Toolbox reads it and passes `rowScale`.
+
   const getRowHeight = useCallback(
-    (index: number) => getRenderItemHeight(renderedItems[index]),
-    [renderedItems]
+    (index: number) => {
+      const height = getRenderItemHeight(renderedItems[index]);
+      const scaled = Math.round(height * rowScale);
+      // A row with a description has two lines of text. Keep enough height for them at a small scale.
+      return height === ROW_HEIGHT_ITEM_TWO_LINE
+        ? Math.max(scaled, MIN_ROW_HEIGHT_TWO_LINE)
+        : scaled;
+    },
+    [renderedItems, rowScale]
   );
 
   // Show empty state when nothing would render — neither real items nor

@@ -30,6 +30,14 @@ interface SearchBoxProps {
   pendingLabel?: string;
 }
 
+// Compact density: the field follows the host control height, and its clear button stays inside it.
+const SEARCH_GROUP_CLASS =
+  'h-[min(calc(var(--spacing)*8),var(--apollo-control-height,calc(var(--spacing)*8)))] ' +
+  'py-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))] ' +
+  'future:h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))]';
+const CLEAR_BUTTON_CLASS =
+  'h-[min(calc(var(--spacing)*6),calc(var(--apollo-control-height,calc(var(--spacing)*7))_-_4px))]';
+
 export const SearchBox = memo(function SearchBox({
   value,
   onChange,
@@ -63,7 +71,7 @@ export const SearchBox = memo(function SearchBox({
       {/* One step below Wind's stock field height in both theme families: the
           picker stacks quick actions, a title and the field above the list, so
           the roomier default costs list rows the panel can't spare. */}
-      <InputGroup className="h-8 future:h-9">
+      <InputGroup className={SEARCH_GROUP_CLASS}>
         <InputGroupAddon align="inline-start">
           {pending ? (
             // Same 16px footprint as the search icon, so toggling it never
@@ -89,7 +97,13 @@ export const SearchBox = memo(function SearchBox({
         />
         {value && (
           <InputGroupAddon align="inline-end">
-            <InputGroupButton icon size="3xs" aria-label={clearButtonAriaLabel} onClick={clear}>
+            <InputGroupButton
+              icon
+              size="3xs"
+              className={CLEAR_BUTTON_CLASS}
+              aria-label={clearButtonAriaLabel}
+              onClick={clear}
+            >
               <CanvasIcon icon="x" size={16} />
             </InputGroupButton>
           </InputGroupAddon>

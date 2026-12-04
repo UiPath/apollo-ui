@@ -3,6 +3,7 @@ import { Divider, ListItemText, Menu, MenuItem, type SxProps, type Theme } from 
 import * as token from '@uipath/apollo-core';
 import { FontVariantToken } from '@uipath/apollo-core';
 import React, { useCallback, useMemo, useState } from 'react';
+import { rowHeight } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApMenuOrigin, ApMenuProps, IMenuItem } from './ApMenu.types';
 import { debugItems } from './constants';
@@ -145,7 +146,11 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                     : subItem.onClick
                 }
                 disabled={subItem.disabled}
-                sx={{ minHeight: subItem.subtitle ? '64px !important' : '32px !important' }}
+                sx={{
+                  minHeight: subItem.subtitle
+                    ? '64px !important'
+                    : `${rowHeight('32px')} !important`,
+                }}
               >
                 {subItem.startIcon}
                 <ListItemText
@@ -206,7 +211,7 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                 alignItems: 'center',
                 paddingLeft: token.Padding.PadXxxl,
                 paddingRight: token.Padding.PadL,
-                height: '32px',
+                height: rowHeight('32px'),
               }}
             >
               <ApTypography variant={FontVariantToken.fontSizeMBold}>{item.title}</ApTypography>
@@ -237,8 +242,8 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                 alignItems: 'center',
                 paddingLeft: token.Padding.PadXxxl,
                 paddingRight: token.Padding.PadL,
-                minHeight: item.subtitle ? '64px !important' : '32px !important',
-                height: '32px',
+                minHeight: item.subtitle ? '64px !important' : `${rowHeight('32px')} !important`,
+                height: rowHeight('32px'),
                 ...(item.isSelected && {
                   backgroundColor: 'var(--color-background-selected) !important',
                   boxShadow: 'inset 4px 0px 0px var(--color-selection-indicator)',

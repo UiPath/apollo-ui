@@ -6,12 +6,15 @@ import { useTreeItemModel, useTreeItemUtils } from '@mui/x-tree-view/hooks';
 import token, { FontVariantToken } from '@uipath/apollo-core';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
+import { iconSize, rowHeight } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApTreeItemProps, ApTreeViewItem, ApTreeViewProps } from './ApTreeView.types';
 import { deepFind, recursivelyExpand } from './utils';
 
 const ICON_SIZE = parseInt(token.Spacing.SpacingM, 10);
 const CHEVRON_ICON_SIZE = ICON_SIZE;
+// The glyph size. The icon boxes keep the old width, because the indent math needs that number.
+const ICON_CSS_SIZE = iconSize(`${ICON_SIZE}px`);
 const ICON_GAP = parseInt(token.Spacing.SpacingS, 10);
 
 interface StyledTreeItemProps {
@@ -26,7 +29,7 @@ const StyledTreeItem = styled(TreeItem, {
     position: 'relative',
     color: 'var(--color-foreground)',
     borderRadius: 0,
-    height: token.Spacing.SpacingXl,
+    height: rowHeight(token.Spacing.SpacingXl),
     '&.Mui-selected': {
       backgroundColor: 'var(--color-background-selected)',
       '&::before': {
@@ -51,7 +54,7 @@ const StyledTreeItem = styled(TreeItem, {
       width: `${ICON_SIZE}px`,
       height: `${ICON_SIZE}px`,
       '& > svg': {
-        fontSize: `${ICON_SIZE}px !important`,
+        fontSize: `${ICON_CSS_SIZE} !important`,
       },
     },
   },
@@ -224,7 +227,7 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
           {showSelectedChevron && isItemSelected && (
             <ChevronRightIcon
               sx={{
-                fontSize: ICON_SIZE,
+                fontSize: ICON_CSS_SIZE,
                 color: 'var(--color-foreground-de-emp)',
               }}
             />

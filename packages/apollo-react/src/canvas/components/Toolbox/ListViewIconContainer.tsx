@@ -29,7 +29,7 @@ export const ListViewIconContainer = memo(function ListViewIconContainer({
 
   return (
     <div
-      className="flex size-6 shrink-0 items-center justify-center rounded-md text-(--canvas-foreground-emp) opacity-90 [z-index:-1] future:rounded-lg"
+      className="flex size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 [&_svg]:max-h-[var(--toolbox-icon-size,none)] [&_svg]:max-w-[var(--toolbox-icon-size,none)] items-center justify-center overflow-hidden rounded-md text-(--canvas-foreground-emp) opacity-90 [z-index:-1] future:rounded-lg"
       style={style}
       data-testid="list-item-icon"
     >

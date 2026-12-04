@@ -36,7 +36,8 @@ export const SelectField = memo(function SelectField({
         <select
           id={selectId}
           className={cn(
-            'nodrag w-full px-3 py-2 pr-8 text-[13px] border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors appearance-none cursor-pointer',
+            // Compact density: host control height and padding. Without a host value the height stays `auto`.
+            'nodrag w-full h-[var(--apollo-control-height,auto)] px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[min(calc(var(--spacing)*2),var(--apollo-row-padding-y,calc(var(--spacing)*2)))] pr-8 text-[13px] border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors appearance-none cursor-pointer',
             'focus:border-(--canvas-primary)',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             error && 'border-(--canvas-error)'
@@ -63,11 +64,15 @@ export const SelectField = memo(function SelectField({
         />
       </div>
       {field.helpText && (
-        <span className="text-[12px] text-(--canvas-foreground-de-emp) block">
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-foreground-de-emp) block">
           {field.helpText}
         </span>
       )}
-      {error && <span className="text-[12px] text-(--canvas-error-text) block">{error}</span>}
+      {error && (
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-error-text) block">
+          {error}
+        </span>
+      )}
     </div>
   );
 });
