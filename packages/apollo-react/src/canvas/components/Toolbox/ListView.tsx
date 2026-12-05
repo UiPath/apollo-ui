@@ -268,6 +268,7 @@ export interface ListViewRowProps<T extends ListItem> {
   isDarkMode?: boolean;
   onItemClick: (item: T, index: number) => void;
   onItemHover?: (item: T) => void;
+  renderItemTooltip?: (item: T) => React.ReactNode;
 }
 
 const ListViewRow = memo(
@@ -282,6 +283,7 @@ const ListViewRow = memo(
     isDarkMode,
     onItemClick,
     onItemHover,
+    renderItemTooltip,
   }: RowComponentProps<ListViewRowProps<T>>) => {
     const renderItem = renderedItems[index]!;
     const { _ } = useSafeLingui();
@@ -348,6 +350,7 @@ const ListViewRow = memo(
     const bgColor = isDarkMode ? (item.colorDark ?? item.color) : item.color;
 
     const isActive = index === activeIndex;
+    const customTooltip = renderItemTooltip?.(item);
 
     // Read the section name with each option: screen readers announce only the
     // active option, never the section header text between options.
@@ -430,13 +433,17 @@ const ListViewRow = memo(
       <CanvasTooltip
         key={item.id}
         content={
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm">{item.name}</span>
-            {!!item.description && (
-              <span className="text-xs text-foreground-muted">{item.description}</span>
-            )}
-            {!!item.detail && <span className="text-xs">{item.detail}</span>}
-          </div>
+          customTooltip !== undefined ? (
+            customTooltip
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{item.name}</span>
+              {!!item.description && (
+                <span className="text-xs text-foreground-muted">{item.description}</span>
+              )}
+              {!!item.detail && <span className="text-xs">{item.detail}</span>}
+            </div>
+          )
         }
         placement="right"
         delay
@@ -494,6 +501,8 @@ interface ListViewProps<T extends ListItem> {
    * state and back, so a controlling combobox can keep `aria-controls` valid.
    */
   onListboxPresenceChange?: (present: boolean) => void;
+  /** Replaces a row's tooltip content; see `ToolboxProps.renderItemTooltip`. */
+  renderItemTooltip?: (item: T) => React.ReactNode;
   /** Accessible name of the listbox, such as the toolbox title. */
   listboxLabel?: string;
   /**
@@ -540,6 +549,7 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     onListboxPresenceChange,
     listboxLabel,
     heading,
+    renderItemTooltip,
   }: ListViewProps<T>,
   ref: React.Ref<ListViewHandle<T>>
 ) {
@@ -580,8 +590,18 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
       isDarkMode,
       onItemClick,
       onItemHover,
+      renderItemTooltip,
     }),
-    [renderedItems, activeIndex, keyboardNav, isLoading, isDarkMode, onItemClick, onItemHover]
+    [
+      renderedItems,
+      activeIndex,
+      keyboardNav,
+      isLoading,
+      isDarkMode,
+      onItemClick,
+      onItemHover,
+      renderItemTooltip,
+    ]
   );
 
   const getRowHeight = useCallback(
