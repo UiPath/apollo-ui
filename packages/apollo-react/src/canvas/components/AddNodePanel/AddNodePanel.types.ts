@@ -1,6 +1,7 @@
 import type {
   ListItem,
   ToolboxEmptyStateRenderer,
+  ToolboxHeaderVariant,
   ToolboxSearchEmptySuggestions,
 } from '../Toolbox';
 
@@ -26,6 +27,12 @@ export interface AddNodePanelProps {
     category?: string
   ) => Promise<ListItem[]>;
   title?: string;
+  /**
+   * `none` drops the title row so search comes first; inside a category the
+   * search field then carries the back button and the category's name.
+   * Defaults to `title`.
+   */
+  headerVariant?: ToolboxHeaderVariant;
   /**
    * The options to show in the panel.
    * When left undefined, the panel will generate options from the NodeTypeRegistry.

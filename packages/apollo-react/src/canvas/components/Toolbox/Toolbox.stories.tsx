@@ -260,6 +260,23 @@ export const WithSearchEmptySuggestions: Story = {
   },
 };
 
+/**
+ * Drops the title row so search is the first thing in the panel. Inside a
+ * category the search field carries a back button and a chip with the
+ * category's name; hover the chip for the full path. The placeholder follows
+ * the level: `searchPlaceholder` at the top, "Search" inside a category.
+ */
+export const WithoutTitleRow: Story = {
+  args: {
+    title: 'Select activity',
+    headerVariant: 'none',
+    searchPlaceholder: 'Search all activities',
+    initialItems: CONNECTOR_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
 const SECTIONED_ITEMS: ListItem[] = [
   { id: 'placeholder', name: 'Agentic process placeholder', icon: { name: 'plus' }, data: {} },
   { id: 'create', name: 'Create new Agentic process', icon: { name: 'plus' }, data: {} },
