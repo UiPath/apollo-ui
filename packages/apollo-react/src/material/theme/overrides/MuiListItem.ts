@@ -13,16 +13,6 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
     lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
     minHeight: ROW_MIN_HEIGHT,
-    // 8px and 4px (dense) are the MUI paddings. `:where` adds no specificity, so `.header` and a
-    // caller's styles still win.
-    '&:where(.MuiListItem-padding:not(.MuiListItem-dense))': {
-      paddingTop: rowPaddingY('8px'),
-      paddingBottom: rowPaddingY('8px'),
-    },
-    '&:where(.MuiListItem-padding.MuiListItem-dense)': {
-      paddingTop: rowPaddingY('4px'),
-      paddingBottom: rowPaddingY('4px'),
-    },
     '&.header': {
       color: palette.semantic.colorForeground,
       fontWeight: token.FontFamily.FontWeightSemibold,
@@ -94,6 +84,15 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       },
     },
   },
+  // 8px and 4px (dense) are the MUI paddings of an item with padding. Flat declarations in the
+  // `padding` slot, not nested rules in `root`: emotion writes a nested rule after the flat
+  // declarations of the class, so a nested rule wins over a flat padding from a caller
+  // (`styled()` or `sx`). MUI applies the `padding` slot after the `dense` slot, so one slot has
+  // the two values.
+  padding: ({ ownerState }) => ({
+    paddingTop: rowPaddingY(ownerState.dense ? '4px' : '8px'),
+    paddingBottom: rowPaddingY(ownerState.dense ? '4px' : '8px'),
+  }),
   button: {
     '&:hover': {
       backgroundColor: palette.semantic.colorBackgroundHover,

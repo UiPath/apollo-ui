@@ -12,16 +12,11 @@ export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'
     lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
     '&&': { minHeight: rowHeight('40px') },
-    // 6px and 4px (dense) are the MUI paddings. `:where` adds no specificity, so `.header` and a
-    // caller's styles still win.
-    '&:where(:not(.MuiMenuItem-dense))': {
-      paddingTop: rowPaddingY('6px'),
-      paddingBottom: rowPaddingY('6px'),
-    },
-    '&:where(.MuiMenuItem-dense)': {
-      paddingTop: rowPaddingY('4px'),
-      paddingBottom: rowPaddingY('4px'),
-    },
+    // 6px is the MUI padding (4px for a dense item, in the `dense` slot below). Flat declarations,
+    // not nested rules: emotion writes a nested rule after the flat declarations of the class, so
+    // a nested rule wins over a flat padding from a caller (`styled()` or `sx`).
+    paddingTop: rowPaddingY('6px'),
+    paddingBottom: rowPaddingY('6px'),
     '&.header': {
       color: palette.semantic.colorForeground,
       padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
@@ -60,5 +55,9 @@ export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'
       backgroundColor: palette.semantic.colorBackgroundSelected,
       color: palette.semantic.colorForegroundDeEmp,
     },
+  },
+  dense: {
+    paddingTop: rowPaddingY('4px'),
+    paddingBottom: rowPaddingY('4px'),
   },
 });
