@@ -20,7 +20,7 @@ import {
   TOOLBOX_LISTBOX_ID,
 } from './ListView';
 import { QuickActionsRow, type ToolboxQuickAction } from './QuickActionsRow';
-import { SearchBox } from './SearchBox';
+import { SearchBox, type SearchBoxScope } from './SearchBox';
 
 type AnimationDirection = 'forward' | 'back';
 
@@ -111,8 +111,22 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
   currentItems: ListItem<T>[];
 }) => { title?: string; items: ListItem<T>[] } | null;
 
+/**
+ * `title` shows a title row with the panel title, or the category name and a
+ * back button once drilled in. `none` drops that row: the search field comes
+ * first, and inside a category it carries the back button and a chip with the
+ * category's name.
+ */
+export type ToolboxHeaderVariant = 'title' | 'none';
+
 export interface ToolboxProps<T> {
+  /**
+   * Names the panel. Shown in the title row, or with `headerVariant="none"`
+   * kept as the panel's accessible name only.
+   */
   title: string;
+  /** Defaults to `title`. See {@link ToolboxHeaderVariant}. */
+  headerVariant?: ToolboxHeaderVariant;
   /**
    * Heading level of the title (and of the category name after drilling in).
    * Defaults to 2; set it to fit the surrounding document outline.
@@ -231,6 +245,7 @@ export function Toolbox<T>({
   onItemHover,
   title,
   titleHeadingLevel,
+  headerVariant = 'title',
   initialItems,
   loading,
   fullWidth = false,
@@ -492,6 +507,30 @@ export function Toolbox<T>({
     onBack?.();
   }, [navigationStack, onBack, startTransition, listRef]);
 
+  const showTitleRow = headerVariant === 'title';
+  const scopeLabel =
+    !showTitleRow && navigationStack.canGoBack ? currentParentItem?.name : undefined;
+  const navigationTitles = navigationStack.stack.map((entry) => entry.title);
+  // The root entry is the panel title, which the path leaves out.
+  const scopePath = [...navigationTitles.slice(1), scopeLabel].join(' › ');
+  const scopeBackLabel = _({
+    id: 'toolbox.back.to',
+    message: 'Back to {name}',
+    values: { name: navigationTitles.at(-1) ?? title },
+  });
+  const searchScope = useMemo(
+    (): SearchBoxScope | undefined =>
+      scopeLabel === undefined
+        ? undefined
+        : {
+            label: scopeLabel,
+            path: scopePath,
+            backLabel: scopeBackLabel,
+            onBack: handleBackTransition,
+          },
+    [scopeLabel, scopePath, scopeBackLabel, handleBackTransition]
+  );
+
   const handleItemSelect = useCallback(
     async (item: ListItem<T>, index?: number) => {
       if (!item.children) {
@@ -709,6 +748,16 @@ export function Toolbox<T>({
           }
           break;
         }
+        // With no title row the chip reads as part of the field, so deleting
+        // past the start of an empty query removes it, as with a filter chip.
+        // Held keys repeat, so only a fresh press goes back.
+        case 'Backspace': {
+          if (showTitleRow || e.repeat || search.length > 0 || !navigationStack.canGoBack) return;
+
+          e.preventDefault();
+          handleBackTransition();
+          break;
+        }
         case 'ArrowLeft': {
           if (!navigationStack.canGoBack || (activeIndex === SEARCH_BAR_INDEX && search.length > 0))
             return;
@@ -736,6 +785,7 @@ export function Toolbox<T>({
     },
     [
       search,
+      showTitleRow,
       isTransitioning,
       activeIndex,
       navigationStack.canGoBack,
@@ -817,9 +867,12 @@ export function Toolbox<T>({
   );
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names a picker panel.
     <div
       ref={containerRef}
       data-testid="toolbox-container"
+      role="group"
+      aria-label={title}
       style={{ maxHeight: '100%', overflow: 'hidden' }}
       onPointerMove={() => setKeyboardNav(false)}
     >
@@ -832,12 +885,14 @@ export function Toolbox<T>({
         style={responsiveStyle}
       >
         {quickActions && quickActions.length > 0 && <QuickActionsRow actions={quickActions} />}
-        <Header
-          title={currentParentItem?.name || title}
-          headingLevel={titleHeadingLevel}
-          onBack={handleBackTransition}
-          showBackButton={navigationStack.canGoBack}
-        />
+        {showTitleRow && (
+          <Header
+            title={currentParentItem?.name || title}
+            headingLevel={titleHeadingLevel}
+            onBack={handleBackTransition}
+            showBackButton={navigationStack.canGoBack}
+          />
+        )}
         <output aria-live="polite" className="sr-only">
           {searchAnnouncement || categoryAnnouncement}
         </output>
@@ -848,6 +903,7 @@ export function Toolbox<T>({
           clear={clearSearch}
           placeholder={searchPlaceholder}
           ariaLabel={searchAriaLabel}
+          scope={searchScope}
           clearButtonAriaLabel={clearSearchLabel}
           inputRef={searchInputRef}
           onNavigationKeyDown={handleNavigationKeyDown}

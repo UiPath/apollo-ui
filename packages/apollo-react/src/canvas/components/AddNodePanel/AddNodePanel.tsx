@@ -20,6 +20,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   onNodeHover,
   items,
   title,
+  headerVariant,
   loading,
   renderEmptyState,
   getSearchEmptySuggestions,
@@ -84,6 +85,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   return (
     <Toolbox
       title={title ?? 'Add node'}
+      headerVariant={headerVariant}
       initialItems={nodeListOptions}
       loading={loading}
       onItemSelect={handleNodeListItemSelect}

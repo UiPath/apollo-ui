@@ -260,6 +260,91 @@ export const WithSearchEmptySuggestions: Story = {
   },
 };
 
+const NESTED_ITEMS: ListItem[] = [
+  {
+    id: 'uipath-artifacts',
+    name: 'UiPath Artifacts',
+    icon: { name: 'package' },
+    data: {},
+    children: [
+      {
+        id: 'agents',
+        name: 'Agents',
+        icon: { name: 'bot' },
+        data: {},
+        children: [
+          { id: 'invoice-agent', name: 'Invoice Agent', icon: { name: 'bot' }, data: {} },
+          { id: 'support-agent', name: 'Support Agent', icon: { name: 'bot' }, data: {} },
+        ],
+      },
+      {
+        id: 'processes',
+        name: 'Processes',
+        icon: { name: 'workflow' },
+        data: {},
+        children: [
+          { id: 'onboarding', name: 'Employee Onboarding', icon: { name: 'workflow' }, data: {} },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'connectors',
+    name: 'Connectors',
+    icon: { name: 'plug' },
+    data: {},
+    children: [
+      {
+        id: 'salesforce',
+        name: 'Salesforce',
+        icon: { name: 'cloud' },
+        data: {},
+        children: [
+          {
+            id: 'salesforce-records',
+            name: 'Records',
+            icon: { name: 'database' },
+            data: {},
+            children: [
+              { id: 'sf-create', name: 'Create Record', icon: { name: 'plus' }, data: {} },
+              { id: 'sf-update', name: 'Update Record', icon: { name: 'pencil' }, data: {} },
+            ],
+          },
+          {
+            id: 'salesforce-events',
+            name: 'Events',
+            icon: { name: 'zap' },
+            data: {},
+            children: [
+              { id: 'sf-created', name: 'Record Created', icon: { name: 'zap' }, data: {} },
+            ],
+          },
+        ],
+      },
+      ...CONNECTOR_ITEMS,
+    ],
+  },
+];
+
+/**
+ * Drops the title row so search is the first thing in the panel. Inside a
+ * category the search field carries a back button and a chip with the
+ * category's name; hover the chip for the full path. Back names the level it
+ * returns to, and Backspace in an empty field goes back too. Drill into
+ * Connectors, Salesforce, then Records to see three levels. The placeholder
+ * follows the level: `searchPlaceholder` at the top, "Search" inside a category.
+ */
+export const WithoutTitleRow: Story = {
+  args: {
+    title: 'Select activity',
+    headerVariant: 'none',
+    searchPlaceholder: 'Search all activities',
+    initialItems: NESTED_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
 const SECTIONED_ITEMS: ListItem[] = [
   { id: 'placeholder', name: 'Agentic process placeholder', icon: { name: 'plus' }, data: {} },
   { id: 'create', name: 'Create new Agentic process', icon: { name: 'plus' }, data: {} },
