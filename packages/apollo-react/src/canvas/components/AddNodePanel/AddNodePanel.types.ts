@@ -50,8 +50,9 @@ export interface AddNodePanelProps {
    */
   getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<NodeItemData>;
   /**
-   * Placeholder for the search input. Should describe what will be searched,
-   * such as "Search agents". Defaults to "Search nodes".
+   * Placeholder for the search input at the top level. Should describe what
+   * will be searched, such as "Search all agents". Defaults to "Search all
+   * nodes". Inside a category the placeholder is "Search".
    */
   searchPlaceholder?: string;
 }
