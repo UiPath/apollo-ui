@@ -177,3 +177,19 @@ export const getHandleHitRegionClipPath = (
       return `inset(0 ${rest} 0 0)`;
   }
 };
+
+/**
+ * The handles whose label a `stackLabels` group draws one row further out: every second label drawn
+ * beside its handle, on a top or bottom side, in the order given. Renderers and toolbar clearance
+ * both read it, so the toolbar always clears the rows the labels actually take.
+ * `besideLabelIds` lists only handles that draw their label beside them: a source with an add
+ * action draws its label under the "+" instead, so it takes no turn.
+ */
+export function getStaggeredLabelIds(
+  besideLabelIds: readonly string[],
+  position: Position | `${Position}`,
+  stackLabels: boolean | undefined
+): Set<string> {
+  if (!stackLabels || (position !== Position.Top && position !== Position.Bottom)) return new Set();
+  return new Set(besideLabelIds.filter((_, i) => i % 2 === 1));
+}

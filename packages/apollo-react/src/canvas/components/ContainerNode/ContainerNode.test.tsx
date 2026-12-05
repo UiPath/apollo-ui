@@ -224,6 +224,41 @@ describe('ContainerNode root', () => {
   });
 });
 
+describe('ContainerNode toolbar', () => {
+  const TOP_TOOLBAR = {
+    actions: [{ id: 'delete', icon: 'trash', label: 'Delete', onAction: vi.fn() }],
+    position: 'top' as const,
+  };
+  const lastOffset = () => mockNodeToolbar.mock.calls.at(-1)?.[0]?.offsetToolbar;
+  const outerTopTargets = (stackLabels: boolean) => ({
+    display: { label: 'Loop', icon: 'repeat', shape: 'container' },
+    handleConfiguration: [
+      {
+        position: 'top',
+        stackLabels,
+        handles: ['Model', 'Source'].map((label) => ({
+          id: label,
+          type: 'target',
+          handleType: 'input',
+          label,
+        })),
+      },
+    ],
+  });
+
+  it("clears an outer group's stacked labels on the toolbar's side", () => {
+    mockManifest.current = outerTopTargets(true);
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(lastOffset()).toBe('stackedLabels');
+  });
+
+  it('adds no offset when the group does not stack its labels', () => {
+    mockManifest.current = outerTopTargets(false);
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(lastOffset()).toBeUndefined();
+  });
+});
+
 describe('ContainerNode internals', () => {
   const flushFrame = () =>
     act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));

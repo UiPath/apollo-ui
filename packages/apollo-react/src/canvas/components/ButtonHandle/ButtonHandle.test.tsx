@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import type { ButtonHandleConfig, HandleMouseEvent } from './ButtonHandle';
 import { ButtonHandle, ButtonHandles } from './ButtonHandle';
-import { getHandleHitRegionClipPath } from './ButtonHandleLayoutUtils';
+import { getHandleHitRegionClipPath, getStaggeredLabelIds } from './ButtonHandleLayoutUtils';
 
 // Mock @xyflow/react Handle component
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
@@ -275,6 +275,64 @@ describe('ButtonHandles', () => {
     handleElements.forEach((el) => {
       expect(el).toHaveStyle({ bottom: '0' });
       expect(el).not.toHaveStyle({ top: '0' });
+    });
+  });
+
+  describe('getStaggeredLabelIds', () => {
+    it('drops every second label on a top or bottom side, and none on a side or without the flag', () => {
+      const ids = ['a', 'b', 'c', 'd'];
+      expect([...getStaggeredLabelIds(ids, Position.Bottom, true)]).toEqual(['b', 'd']);
+      expect([...getStaggeredLabelIds(ids, Position.Top, true)]).toEqual(['b', 'd']);
+      expect(getStaggeredLabelIds(ids, Position.Left, true).size).toBe(0);
+      expect(getStaggeredLabelIds(ids, Position.Bottom, false).size).toBe(0);
+    });
+  });
+
+  describe('stackLabels', () => {
+    const labelledTargets: ButtonHandleConfig[] = [
+      { id: 'a', type: 'target', handleType: 'input', label: 'First' },
+      { id: 'b', type: 'target', handleType: 'input' },
+      { id: 'c', type: 'target', handleType: 'input', label: 'Second' },
+      { id: 'd', type: 'target', handleType: 'input', label: 'Third' },
+    ];
+    const labelBox = (text: string) => screen.getByText(text).closest('.absolute');
+
+    it('drops every second labelled handle on a bottom group one row', () => {
+      render(
+        <ButtonHandles
+          handles={labelledTargets}
+          nodeId="n"
+          position={Position.Bottom}
+          stackLabels
+        />
+      );
+
+      expect(labelBox('First')).toHaveClass('top-[calc(100%+4px)]');
+      expect(labelBox('Second')).toHaveClass('top-[calc(100%+28px)]');
+      expect(labelBox('Third')).toHaveClass('top-[calc(100%+4px)]');
+    });
+
+    it('skips a source whose label sits under its add button when alternating', () => {
+      const handles: ButtonHandleConfig[] = [
+        { id: 'a', type: 'target', handleType: 'input', label: 'First' },
+        { id: 's', type: 'source', handleType: 'output', label: 'Out', onAction: vi.fn() },
+        { id: 'c', type: 'target', handleType: 'input', label: 'Second' },
+      ];
+      render(<ButtonHandles handles={handles} nodeId="n" position={Position.Bottom} stackLabels />);
+
+      expect(labelBox('Second')).toHaveClass('top-[calc(100%+28px)]');
+    });
+
+    it('leaves labels in one row without the flag or on a side group', () => {
+      const { rerender } = render(
+        <ButtonHandles handles={labelledTargets} nodeId="n" position={Position.Bottom} />
+      );
+      expect(labelBox('Second')).toHaveClass('top-[calc(100%+4px)]');
+
+      rerender(
+        <ButtonHandles handles={labelledTargets} nodeId="n" position={Position.Left} stackLabels />
+      );
+      expect(labelBox('Second')).toHaveClass('right-[calc(100%+4px)]');
     });
   });
 

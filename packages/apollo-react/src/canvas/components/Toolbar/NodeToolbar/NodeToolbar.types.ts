@@ -19,13 +19,14 @@ export interface NodeToolbarProps {
   /**
    * Push the toolbar further from the node to clear a colliding handle affordance.
    * `'button'` clears a source add button (larger offset); `'label'` clears a
-   * label-only handle (smaller offset). Omit/`false` for no offset.
+   * label-only handle (smaller offset); `'stackedLabels'` clears the two label rows
+   * of a `stackLabels` handle group. Omit/`false` for no offset.
    * `'button-only'` clears an add button whose handle has no label.
    * A number is an explicit offset in px, for hosts whose handle affordances have other sizes. A
    * negative one brings the toolbar closer than its 12px rest, for a node with nothing to clear.
    * `true` is accepted as a back-compat alias for `'button'`.
    */
-  offsetToolbar?: boolean | 'button' | 'button-only' | 'label' | number;
+  offsetToolbar?: boolean | 'button' | 'button-only' | 'label' | 'stackedLabels' | number;
   /** Scales the toolbar about the middle of its node-facing edge, so it grows away from the node. */
   scale?: number;
   /** Render the toolbar in the node overlay layer instead of inside the node wrapper. */

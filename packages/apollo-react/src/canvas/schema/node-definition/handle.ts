@@ -143,6 +143,14 @@ export const handleGroupManifestSchema = z.object({
 
   /** Whether the handle group is visible */
   visible: z.boolean().optional(),
+
+  /**
+   * Alternate the labels of a top or bottom group between two rows, for handles set closer
+   * together than their labels are wide. Applies to labels drawn beside the handle, not under an add button.
+   * Meant for groups of labelled targets: a source's label sits under its add button, at its own
+   * offset. Ignored on a node with `useSmartHandles`, whose handles move between sides.
+   */
+  stackLabels: z.boolean().optional(),
 });
 
 /**

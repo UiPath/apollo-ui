@@ -101,6 +101,7 @@ export const useButtonHandles = ({
           isLocked={isLocked}
           showNotches={showNotches}
           customPositionAndOffsets={config.customPositionAndOffsets}
+          stackLabels={config.stackLabels}
           shouldShowAddButtonFn={shouldShowAddButtonFn}
           nodeWidth={nodeWidth}
           nodeHeight={nodeHeight}
