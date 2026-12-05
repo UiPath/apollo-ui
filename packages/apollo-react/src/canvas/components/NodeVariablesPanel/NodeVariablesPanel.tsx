@@ -1220,7 +1220,8 @@ function NodeVariablesPanelRender(
             className={cn(
               // The toggle's focus ring goes around the whole header, inset like the rows' and
               // rounded to the card's inner corners. The + keeps its own.
-              'flex h-9 items-center gap-2 pr-1 pl-2 has-[[data-section-toggle]:focus-visible]:ring-2 has-[[data-section-toggle]:focus-visible]:ring-ring has-[[data-section-toggle]:focus-visible]:ring-inset',
+              // Compact density: the section header follows the host header height.
+              'flex h-[min(calc(var(--spacing)*9),var(--apollo-header-height,calc(var(--spacing)*9)))] items-center gap-2 pr-1 pl-2 has-[[data-section-toggle]:focus-visible]:ring-2 has-[[data-section-toggle]:focus-visible]:ring-ring has-[[data-section-toggle]:focus-visible]:ring-inset',
               open ? 'rounded-t-[7px] border-b border-border-subtle' : 'rounded-[7px]'
             )}
           >

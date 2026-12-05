@@ -67,7 +67,7 @@ const keepSearchFocus = {
 };
 
 const headingClassName =
-  'flex w-full items-center gap-2 py-1.5 pl-3 pr-3 text-left text-sm font-medium text-foreground-muted';
+  'flex w-full items-center gap-2 row-py-1.5 row-min pl-3 pr-3 text-left text-sm font-medium text-foreground-muted';
 
 export interface ResourceGroupHeaderProps extends GroupHeadingProps {
   /** Set while a search force-expands every group, so the toggle is inert. */

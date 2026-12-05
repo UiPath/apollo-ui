@@ -1,5 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { controlPaddingX, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiTooltip = (palette: Palette): ComponentsOverrides['MuiTooltip'] => ({
@@ -21,9 +23,9 @@ export const MuiTooltip = (palette: Palette): ComponentsOverrides['MuiTooltip'] 
     },
   },
   tooltip: {
-    fontSize: token.FontFamily.FontSSize,
-    lineHeight: token.FontFamily.FontSLineHeight,
-    padding: `${token.Padding.PadL} ${token.Padding.PadXxl}`,
+    fontSize: fontVars.FontSSize,
+    lineHeight: fontVars.FontSLineHeight,
+    padding: `${trimmed(token.Padding.PadL)} ${controlPaddingX(token.Padding.PadXxl)}`,
     borderRadius: '3px',
     fontWeight: token.FontFamily.FontWeightSemibold,
     background: palette.semantic.colorBackgroundInverse,
@@ -42,8 +44,8 @@ export const MuiTooltip = (palette: Palette): ComponentsOverrides['MuiTooltip'] 
       '& .spacer': { marginLeft: '4px' },
       '& .icon': {
         marginLeft: '4px',
-        fontSize: token.FontFamily.FontLSize,
-        lineHeight: token.FontFamily.FontSLineHeight,
+        fontSize: fontVars.FontLSize,
+        lineHeight: fontVars.FontSLineHeight,
         fontWeight: 'normal',
         color: palette.semantic.colorBackgroundGray,
       },

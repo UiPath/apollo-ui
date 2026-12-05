@@ -1,0 +1,89 @@
+/*
+ * Studio Desktop overrides for the classic themes.
+ *
+ * Studio Desktop adds the `studio-desktop` class to <html> and <body> in its webviews,
+ * next to the classic `light` or `dark` theme class. No other host adds it.
+ * These blocks change only the tokens that have a `studio-desktop-*` value.
+ * All other tokens stay the classic values.
+ *
+ * No token has a `studio-desktop-*` value now, so the two color blocks are empty and
+ * Studio Desktop shows the classic colors. The Studio dark chrome uses the classic apollo
+ * values (DarkBrushes.xaml colorBackground #182027, colorBackgroundSecondary #273139).
+ * A value added to `color/studio-desktop.json` goes into these blocks.
+ *
+ * Selectors and why each one is necessary:
+ *   body.studio-desktop.dark               (0,2,1) wins over `body.dark` (0,1,1).
+ *   .studio-desktop.dark:not(.react-flow)  (0,3,0) wins over `.apollo-design.dark`
+ *                                          (0,2,0). A shadow-root wrapper that
+ *                                          copies both classes uses this one.
+ *   .studio-desktop .dark:not(.react-flow) (0,3,0) for a nested wrapper that sets
+ *                                          the classic tokens again.
+ */
+body.apollo-design.studio-desktop.dark,
+body.studio-desktop.dark,
+.studio-desktop.dark:not(.react-flow),
+.studio-desktop .dark:not(.react-flow) {
+<% _.each(allProperties, function(property) { if (property.name.endsWith('-studio-desktop-dark')) {
+%>  --<%= property.name.slice(0, -'-studio-desktop-dark'.length) %>: <%= property.value %>;
+<% }}); %>}
+
+body.apollo-design.studio-desktop.light,
+body.studio-desktop.light,
+.studio-desktop.light:not(.react-flow),
+.studio-desktop .light:not(.react-flow) {
+<% _.each(allProperties, function(property) { if (property.name.endsWith('-studio-desktop-light')) {
+%>  --<%= property.name.slice(0, -'-studio-desktop-light'.length) %>: <%= property.value %>;
+<% }}); %>}
+
+/*
+ * Type sizes for Studio Desktop. Studio uses 13px UI text.
+ * `variables.css` declares the type size variables as `var(--apollo-host-..., <token>)` on
+ * `:root, :host`. These host variables are on the document root, so they inherit into each
+ * shadow root, and no shadow host needs a class. The values are initial values and need a design review.
+ */
+:root.studio-desktop {
+  --apollo-control-trim: 4px;
+  /* Compact density (MST-15066). A component reads each variable with its old size as the default,
+     and never grows: `min(<old>, var(--apollo-control-height, <old>))`. */
+  --apollo-control-height: 24px; /* button, input, select, combobox, picker trigger */
+  --apollo-control-padding-x: 8px;
+  --apollo-row-height: 24px; /* menu, list, tree, table and grid rows */
+  --apollo-row-padding-y: 2px;
+  --apollo-header-height: 28px; /* panel, dialog and accordion headers, tab bars */
+  --apollo-icon-size: 16px; /* list and menu icons */
+  --apollo-toolbar-button-size: 24px;
+  --apollo-toolbar-icon-size: 14px;
+  --apollo-dialog-padding: 16px;
+  --apollo-host-font-header-1-size: 28px;
+  --apollo-host-font-header-1-line-height: 36px;
+  --apollo-host-font-header-1-bold-size: 28px;
+  --apollo-host-font-header-1-bold-line-height: 36px;
+  --apollo-host-font-header-2-size: 24px;
+  --apollo-host-font-header-2-line-height: 32px;
+  --apollo-host-font-header-2-bold-size: 24px;
+  --apollo-host-font-header-2-bold-line-height: 32px;
+  --apollo-host-font-header-3-size: 18px;
+  --apollo-host-font-header-3-line-height: 24px;
+  --apollo-host-font-header-3-bold-size: 18px;
+  --apollo-host-font-header-3-bold-line-height: 24px;
+  --apollo-host-font-header-4-size: 16px;
+  --apollo-host-font-header-4-line-height: 22px;
+  --apollo-host-font-header-4-bold-size: 16px;
+  --apollo-host-font-header-4-bold-line-height: 22px;
+  --apollo-host-font-l-size: 14px;
+  --apollo-host-font-l-line-height: 20px;
+  --apollo-host-font-l-bold-size: 14px;
+  --apollo-host-font-l-bold-line-height: 20px;
+  --apollo-host-font-m-size: 13px;
+  --apollo-host-font-m-line-height: 18px;
+  --apollo-host-font-m-bold-size: 13px;
+  --apollo-host-font-m-bold-line-height: 18px;
+  --apollo-host-font-s-size: 11px;
+  --apollo-host-font-s-line-height: 16px;
+  --apollo-host-font-s-bold-size: 11px;
+  --apollo-host-font-s-bold-line-height: 16px;
+  --apollo-host-font-xs-size: 10px;
+  --apollo-host-font-xs-line-height: 14px;
+  --apollo-host-font-xs-bold-size: 10px;
+  --apollo-host-font-xs-bold-line-height: 14px;
+}

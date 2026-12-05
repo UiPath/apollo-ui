@@ -39,7 +39,7 @@ describe('ThinkingIndicator', () => {
     );
     const root = () => screen.getByRole('status');
     expect(root()).toHaveClass(
-      'text-(length:--thinking-indicator-font-size,0.875rem)',
+      'text-(length:--thinking-indicator-font-size,var(--text-sm))',
       compactSize
     );
     expect(root()).toHaveAttribute('data-size', 'md');

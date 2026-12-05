@@ -185,7 +185,7 @@ export function NodePropertyPanel({
         // controls inside the panel.
         <div
           data-slot="node-property-panel-titlebar"
-          className="flex h-10 shrink-0 items-center justify-between [padding-inline:var(--mf-content-inset,1rem)]"
+          className="flex h-[min(calc(var(--spacing)*10),var(--apollo-header-height,calc(var(--spacing)*10)))] shrink-0 items-center justify-between [padding-inline:var(--mf-content-inset,1rem)]"
         >
           <div className="flex items-center gap-1">
             <div

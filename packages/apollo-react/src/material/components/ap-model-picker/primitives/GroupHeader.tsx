@@ -4,6 +4,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
+import { hostIsCompact } from '../../../theme/densityVars';
 
 export interface GroupHeaderProps {
   label: string;
@@ -71,7 +72,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
   hint,
   count,
   countLabel,
-  dense,
+  dense = hostIsCompact(),
   isFirst,
   leadingIcon,
   collapsible,

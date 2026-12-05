@@ -84,6 +84,14 @@ function UiPathLogo() {
   );
 }
 
+// Compact density: the rail buttons and the panel header follow the host sizes. The rail width
+// and the logo keep their size.
+const RAIL_BUTTON_CLASS =
+  'size-[min(calc(var(--spacing)*9),var(--apollo-toolbar-button-size,calc(var(--spacing)*9)))] rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground ' +
+  '[&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-icon-size,calc(var(--spacing)*5)))]';
+const CONTENT_HEADER_CLASS =
+  'flex h-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] shrink-0 items-center justify-between gap-3 px-4';
+
 function RailButton({
   item,
   activeItemId,
@@ -101,10 +109,7 @@ function RailButton({
       onClick={() => onSelect(item.id)}
       disabled={item.disabled}
       ariaPressed={isActive}
-      className={cn(
-        'size-9 rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground [&_svg]:size-5',
-        isActive && 'bg-surface-overlay text-foreground'
-      )}
+      className={cn(RAIL_BUTTON_CLASS, isActive && 'bg-surface-overlay text-foreground')}
     >
       {item.icon}
     </ToolbarButton>
@@ -201,7 +206,7 @@ export const CanvasLeftSidebar = memo(function CanvasLeftSidebar({
         style={{ width: expandedContentWidth }}
       >
         {showContentHeader && (
-          <header className="flex h-12 shrink-0 items-center justify-between gap-3 px-4">
+          <header className={CONTENT_HEADER_CLASS}>
             <h2 className="min-w-0 truncate text-sm font-semibold tracking-[-0.35px]">{title}</h2>
             <div className="flex shrink-0 items-center gap-1">
               {headerActions}

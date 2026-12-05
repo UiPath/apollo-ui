@@ -34,7 +34,7 @@ describe('EmptyState', () => {
     expect(container.firstChild).toHaveAttribute('data-size', 'compact');
     expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByText('No chat history').tagName).toBe('P');
-    expect(screen.getByRole('button', { name: 'New chat' })).toHaveClass('h-9');
+    expect(screen.getByRole('button', { name: 'New chat' })).toHaveClass('control-h-9');
   });
 
   it('keeps the title a heading by default', () => {

@@ -40,7 +40,14 @@ StyleDictionary.registerFormat({
   name: 'css/variables-shadow-host',
   formatter: function (dictionary, platform) {
     const css = StyleDictionary.format['css/variables'].call(this, dictionary, platform);
-    const scoped = css.replace(':root {', ':root, :host {');
+    // The type size variables read `--apollo-host-*` variables with the token
+    // value as the fallback. A host profile (Studio Desktop) sets the host variables on the document
+    // root, and each shadow root that declares these variables on `:host` gets the same values.
+    const hostAware = css.replace(
+      /^(\s*--font-(?:header-[1-4]|l|m|s|xs)(?:-bold)?-(?:size|line-height)): ([^;]+);/gm,
+      (_match, name, value) => `${name}: var(--apollo-host-${name.trim().slice(2)}, ${value});`
+    );
+    const scoped = hostAware.replace(':root {', ':root, :host {');
     // Fail loud if the selector didn't change: a silent no-op (e.g. if a future
     // Style Dictionary version emits `:root{` or reformats the block) would
     // regenerate `variables.css` back to bare `:root {}` and reintroduce the
@@ -53,6 +60,12 @@ StyleDictionary.registerFormat({
     }
     return scoped;
   },
+});
+
+// Studio Desktop overrides, imported by theme-variables.css.
+StyleDictionary.registerFormat({
+  name: 'css/studio-desktop',
+  formatter: _.template(fs.readFileSync(path.join(templateDir, 'css-studio-desktop.template'))),
 });
 
 StyleDictionary.registerFormat({

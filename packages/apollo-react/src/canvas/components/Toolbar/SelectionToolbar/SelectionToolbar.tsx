@@ -11,10 +11,11 @@ import { CanvasIcon } from '../../../utils/icon-registry';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { type ExtendedToolbarAction, ToolbarButton, ToolbarIconButton } from '../shared';
 import {
+  TOOLBAR_COMPACT_CLASS,
   TOOLBAR_CONTAINER_CLASS,
-  TOOLBAR_CONTAINER_DIRECTION_CLASS,
   TOOLBAR_MENU_CLASS,
   TOOLBAR_MENU_ITEM_CLASS,
+  TOOLBAR_MENU_ITEM_COMPACT_CLASS,
   TOOLBAR_SEPARATOR_CLASS,
   TOOLBAR_SEPARATOR_VERTICAL_CLASS,
 } from '../shared/toolbarStyles';
@@ -25,7 +26,9 @@ import type { SelectionToolbarProps } from './SelectionToolbar.types';
 
 // `nodrag nopan` on the whole bar: it is portalled into React Flow's renderer, so a press on its
 // padding or separator would otherwise pan the canvas.
-const CONTAINER_CLASS = `${TOOLBAR_CONTAINER_CLASS} ${TOOLBAR_CONTAINER_DIRECTION_CLASS.top} nodrag nopan`;
+// `flex-row` without the 40px minimum of `TOOLBAR_CONTAINER_DIRECTION_CLASS.top`: the compact class
+// gives the minimum height, and a plain join cannot remove a class.
+const CONTAINER_CLASS = `${TOOLBAR_CONTAINER_CLASS} flex-row ${TOOLBAR_COMPACT_CLASS} nodrag nopan`;
 const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL_CLASS}`;
 
 // apollo-wind's menu restyled to the toolbar menu. Radix places it, and marks the highlighted item by
@@ -34,7 +37,7 @@ const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL
 // stand.
 const MENU_CONTENT_CLASS = `${TOOLBAR_MENU_CLASS} future:rounded-md`;
 const MENU_ITEM_CLASS =
-  `${TOOLBAR_MENU_ITEM_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 ` +
+  `${TOOLBAR_MENU_ITEM_CLASS} ${TOOLBAR_MENU_ITEM_COMPACT_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 ` +
   'focus:bg-(--canvas-background-hover) future:focus:bg-(--canvas-background-overlay) ' +
   'data-[disabled]:opacity-40';
 

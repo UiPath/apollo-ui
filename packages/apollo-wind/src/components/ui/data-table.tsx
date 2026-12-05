@@ -723,11 +723,11 @@ export function DataTable<TData, TValue>({
 
   const bodyCellClasses = allowWrap
     ? compact
-      ? 'min-h-8 px-2 py-1'
-      : 'min-h-12 px-4 py-2'
+      ? 'row-min-h-8 px-2 row-py-1'
+      : 'row-min-h-12 px-4 row-py-2'
     : compact
-      ? 'h-8 truncate px-2 py-0'
-      : 'h-12 truncate px-4 py-0';
+      ? 'row-h-8 truncate px-2 py-0'
+      : 'row-h-12 truncate px-4 py-0';
 
   const skeletonRowCount = Math.min(Math.max(pagination.pageSize, 1), 5);
 
@@ -807,7 +807,7 @@ export function DataTable<TData, TValue>({
                             : undefined
                       }
                       className={cn(
-                        compact ? 'relative h-8 px-2 py-0' : 'relative py-0',
+                        compact ? 'relative row-h-8 px-2 py-0' : 'relative py-0',
                         resizable && 'overflow-visible'
                       )}
                       style={{
@@ -963,7 +963,7 @@ export function DataTable<TData, TValue>({
                   }
                 >
                   <SelectTrigger
-                    className="h-8 w-auto min-w-[4.5rem] gap-2"
+                    className="control-h-8 w-auto min-w-[4.5rem] gap-2"
                     aria-label={strings.rowsPerPage}
                   >
                     <SelectValue />
@@ -1026,7 +1026,7 @@ export function DataTableColumnHeader<TData, TValue>({
     return (
       <span
         data-slot="data-table-column-header"
-        className="flex h-8 max-w-full items-center text-sm font-medium"
+        className="flex row-h-8 max-w-full items-center text-sm font-medium"
       >
         <span className="truncate min-w-0">{title}</span>
         {children}
@@ -1051,7 +1051,7 @@ export function DataTableColumnHeader<TData, TValue>({
       data-slot="data-table-column-header"
       variant="ghost"
       size="sm"
-      className="-ml-3 h-8 max-w-full data-[state=open]:bg-accent"
+      className="-ml-3 control-h-8 max-w-full data-[state=open]:bg-accent"
       onClick={handleClick}
       onMouseEnter={(e) => {
         const span = e.currentTarget.querySelector<HTMLSpanElement>('span');

@@ -1,15 +1,16 @@
 import { useNavigationStack } from '@uipath/apollo-react/canvas/hooks';
 import { Column } from '@uipath/apollo-react/canvas/layouts';
 import { CanvasIcon, cx } from '@uipath/apollo-react/canvas/utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useListRef } from 'react-window';
 import { useSafeLingui } from '../../../i18n';
 import {
   TOOLBOX_GAP,
   TOOLBOX_HEIGHT,
+  TOOLBOX_HEIGHT_CSS,
   TOOLBOX_PADDING_X,
   TOOLBOX_PADDING_Y,
-  TOOLBOX_WIDTH,
+  TOOLBOX_WIDTH_CSS,
 } from '../../constants';
 import { Header, type HeadingLevel } from './Header';
 import {
@@ -283,6 +284,17 @@ export function Toolbox<T>({
   const initialItemsRef = useRef(initialItems);
   const listRef = useListRef(null);
   const listViewRef = useRef<ListViewHandle<ListItem<T>>>(null);
+  // A host profile (`.studio-desktop`) sets `--toolbox-row-scale`. The list is
+  // virtualized and needs numbers, so read the scale from the container, which is always mounted.
+  const [rowScale, setRowScale] = useState(1);
+  useLayoutEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const scale = Number.parseFloat(
+      getComputedStyle(element).getPropertyValue('--toolbox-row-scale')
+    );
+    setRowScale(Number.isFinite(scale) && scale > 0 ? scale : 1);
+  }, []);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const lastScrollTopRef = useRef(0);
   const initialCategoryAppliedRef = useRef(false);
@@ -799,7 +811,8 @@ export function Toolbox<T>({
         : {
             boxSizing: 'border-box',
             overflow: 'hidden',
-            maxHeight: `min(${Math.min(TOOLBOX_HEIGHT, maxHeight ?? TOOLBOX_HEIGHT)}px, var(--floating-available-height, ${TOOLBOX_HEIGHT}px))`,
+            // `--toolbox-height` lets a host profile (`.studio-desktop`) set a smaller panel.
+            maxHeight: `min(${Math.min(TOOLBOX_HEIGHT, maxHeight ?? TOOLBOX_HEIGHT)}px, ${TOOLBOX_HEIGHT_CSS}, var(--floating-available-height, ${TOOLBOX_HEIGHT}px))`,
           },
     [fullHeight, maxHeight]
   );
@@ -815,8 +828,8 @@ export function Toolbox<T>({
         px={TOOLBOX_PADDING_X}
         py={TOOLBOX_PADDING_Y}
         gap={TOOLBOX_GAP}
-        w={fullWidth ? '100%' : TOOLBOX_WIDTH}
-        h={fullHeight ? '100%' : TOOLBOX_HEIGHT}
+        w={fullWidth ? '100%' : TOOLBOX_WIDTH_CSS}
+        h={fullHeight ? '100%' : TOOLBOX_HEIGHT_CSS}
         style={responsiveStyle}
       >
         {quickActions && quickActions.length > 0 && <QuickActionsRow actions={quickActions} />}
@@ -866,6 +879,7 @@ export function Toolbox<T>({
             <div className="flex min-h-0 flex-1 flex-col">
               <ListView
                 ref={listViewRef}
+                rowScale={rowScale}
                 isLoading={awaitingChildren || loading}
                 searchPending={searchLoading}
                 keyboardNav={keyboardNav}

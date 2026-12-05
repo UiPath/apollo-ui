@@ -64,6 +64,10 @@ interface SuggestionGroupNavigatorProps {
   compact?: boolean;
 }
 
+// Compact density: the 32px buttons follow the host toolbar button size.
+const NAVIGATOR_BUTTON_CLASS =
+  'size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))]';
+
 const SuggestionGroupNavigator = ({
   currentIndex,
   total,
@@ -89,7 +93,7 @@ const SuggestionGroupNavigator = ({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8"
+        className={NAVIGATOR_BUTTON_CLASS}
         aria-label={_({
           id: 'canvas.suggestion_group_panel.previous_suggestion',
           message: 'Previous suggestion',
@@ -110,7 +114,7 @@ const SuggestionGroupNavigator = ({
       <Button
         variant="ghost"
         size="icon"
-        className="h-8 w-8"
+        className={NAVIGATOR_BUTTON_CLASS}
         aria-label={_({
           id: 'canvas.suggestion_group_panel.next_suggestion',
           message: 'Next suggestion',
