@@ -141,8 +141,10 @@ export interface ToolboxProps<T> {
   onBack?: () => void;
   onSearch?: ToolboxSearchHandler<T>;
   /**
-   * Placeholder for the search input. Should describe what will be searched,
-   * such as "Search nodes". Defaults to a generic "Search".
+   * Placeholder for the search input at the top level. Should describe what
+   * will be searched, such as "Search all nodes". Defaults to a generic
+   * "Search". Inside a category the placeholder is always "Search" and the
+   * field is labeled with the category's name.
    */
   searchPlaceholder?: string;
   /**
@@ -241,7 +243,7 @@ export function Toolbox<T>({
   initialCategoryId,
 }: ToolboxProps<T>) {
   const { _ } = useSafeLingui();
-  const searchPlaceholder = searchPlaceholderProp ?? _({ id: 'toolbox.search', message: 'Search' });
+  const genericSearchPlaceholder = _({ id: 'toolbox.search', message: 'Search' });
   const clearSearchLabel = _({ id: 'toolbox.search.clear', message: 'Clear search' });
   const searchPendingLabel = _({ id: 'toolbox.search.pending', message: 'Searching' });
   const noMatchesLabel = _({ id: 'toolbox.search.noResults', message: 'No matching nodes found' });
@@ -262,6 +264,16 @@ export function Toolbox<T>({
   const [isSearchingInitialItems, setIsSearchingInitialItems] = useState(true);
   const [searchedItems, setSearchedItems] = useState<ListItem<T>[]>([]);
   const [currentParentItem, setCurrentParentItem] = useState<ListItem<T> | null>(null);
+  const searchPlaceholder = currentParentItem
+    ? genericSearchPlaceholder
+    : (searchPlaceholderProp ?? genericSearchPlaceholder);
+  const searchAriaLabel = currentParentItem
+    ? _({
+        id: 'toolbox.search.inCategory',
+        message: 'Search {name}',
+        values: { name: currentParentItem.name },
+      })
+    : undefined;
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [animationDirection, setAnimationDirection] = useState<AnimationDirection>('forward');
   const [searchAnnouncement, setSearchAnnouncement] = useState('');
@@ -835,6 +847,7 @@ export function Toolbox<T>({
           onChange={handleSearch}
           clear={clearSearch}
           placeholder={searchPlaceholder}
+          ariaLabel={searchAriaLabel}
           clearButtonAriaLabel={clearSearchLabel}
           inputRef={searchInputRef}
           onNavigationKeyDown={handleNavigationKeyDown}
