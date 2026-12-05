@@ -23,6 +23,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   headerVariant,
   loading,
   renderEmptyState,
+  renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder,
 }: AddNodePanelProps) {
@@ -93,6 +94,7 @@ export const AddNodePanel = memo(function AddNodePanel({
       onClose={onClose}
       onItemHover={onNodeHover}
       renderEmptyState={renderEmptyState}
+      renderItemTooltip={renderItemTooltip}
       getSearchEmptySuggestions={getSearchEmptySuggestions}
       searchPlaceholder={
         searchPlaceholder ??

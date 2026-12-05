@@ -2,6 +2,7 @@ import type {
   ListItem,
   ToolboxEmptyStateRenderer,
   ToolboxHeaderVariant,
+  ToolboxItemTooltipRenderer,
   ToolboxSearchEmptySuggestions,
 } from '../Toolbox';
 
@@ -50,6 +51,11 @@ export interface AddNodePanelProps {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<NodeItemData>;
+  /**
+   * Custom content for a row's tooltip. Return `undefined` to keep the
+   * built-in content or `null` for no tooltip.
+   */
+  renderItemTooltip?: ToolboxItemTooltipRenderer<NodeItemData>;
   /**
    * Fallback rows for a search with no results, shown under the "no matches"
    * message. They behave like any other row, so selecting one calls

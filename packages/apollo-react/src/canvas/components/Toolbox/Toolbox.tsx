@@ -112,6 +112,14 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
 }) => { title?: string; items: ListItem<T>[] } | null;
 
 /**
+ * Content for a row's hover and keyboard-focus tooltip. Return `undefined` to
+ * keep the built-in content (name, description and detail) or `null` for no
+ * tooltip. Tooltip content is visual only: text that screen readers need
+ * belongs in `ListItem.detail`, which also becomes the row's description.
+ */
+export type ToolboxItemTooltipRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
+
+/**
  * `title` shows a title row with the panel title, or the category name and a
  * back button once drilled in. `none` drops that row: the search field comes
  * first, and inside a category it carries the back button and a chip with the
@@ -175,6 +183,8 @@ export interface ToolboxProps<T> {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<T>;
+  /** Custom row tooltip content; see {@link ToolboxItemTooltipRenderer}. */
+  renderItemTooltip?: ToolboxItemTooltipRenderer<T>;
   /**
    * Fallback rows for a search with no results, such as a generic action that
    * can do the job. They show under the "no matches" message as ordinary rows:
@@ -253,6 +263,7 @@ export function Toolbox<T>({
   maxHeight,
   quickActions,
   renderEmptyState,
+  renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder: searchPlaceholderProp,
   initialCategoryId,
@@ -945,6 +956,7 @@ export function Toolbox<T>({
                 renderEmptyState={wrappedRenderEmptyState}
                 onItemClick={handleItemSelect}
                 onItemHover={onItemHover}
+                renderItemTooltip={renderItemTooltip}
                 onScroll={handleListScroll}
                 onListboxPresenceChange={setIsListboxPresent}
                 listboxLabel={currentParentItem?.name || title}
