@@ -93,7 +93,8 @@ export const AddNodePanel = memo(function AddNodePanel({
       renderEmptyState={renderEmptyState}
       getSearchEmptySuggestions={getSearchEmptySuggestions}
       searchPlaceholder={
-        searchPlaceholder ?? _({ id: 'add-node-panel.search-nodes', message: 'Search nodes' })
+        searchPlaceholder ??
+        _({ id: 'add-node-panel.search-all-nodes', message: 'Search all nodes' })
       }
     />
   );

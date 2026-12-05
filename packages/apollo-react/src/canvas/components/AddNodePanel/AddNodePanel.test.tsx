@@ -133,14 +133,14 @@ describe('AddNodePanel', () => {
     expect(screen.getByTestId('toolbox-title')).toHaveTextContent('Add node');
   });
 
-  it('should default the search placeholder to "Search nodes"', () => {
+  it('should default the search placeholder to "Search all nodes"', () => {
     render(
       <NodeRegistryProvider manifest={mockManifest}>
         <AddNodePanel {...defaultProps} />
       </NodeRegistryProvider>
     );
 
-    expect(screen.getByTestId('toolbox-search-placeholder')).toHaveTextContent('Search nodes');
+    expect(screen.getByTestId('toolbox-search-placeholder')).toHaveTextContent('Search all nodes');
   });
 
   it('should forward a custom searchPlaceholder to Toolbox', () => {

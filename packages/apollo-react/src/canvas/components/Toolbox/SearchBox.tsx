@@ -14,6 +14,8 @@ interface SearchBoxProps {
   onChange: (value: string) => void;
   clear: () => void;
   placeholder?: string;
+  /** Accessible name when the placeholder alone doesn't say what is searched. */
+  ariaLabel?: string;
   clearButtonAriaLabel?: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   onNavigationKeyDown?: (e: React.KeyboardEvent) => void;
@@ -35,6 +37,7 @@ export const SearchBox = memo(function SearchBox({
   onChange,
   clear,
   placeholder = 'Search...',
+  ariaLabel,
   clearButtonAriaLabel = 'Clear search',
   inputRef: externalInputRef,
   onNavigationKeyDown,
@@ -82,6 +85,7 @@ export const SearchBox = memo(function SearchBox({
           aria-expanded={!!listboxId}
           aria-activedescendant={activeDescendantId}
           placeholder={placeholder}
+          aria-label={ariaLabel}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onNavigationKeyDown}
