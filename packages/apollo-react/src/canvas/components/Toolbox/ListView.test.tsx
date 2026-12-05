@@ -791,6 +791,19 @@ describe('ListView', () => {
       const iconContainer = screen.getByTestId('list-item-icon');
       expect(iconContainer.style.background).toBe('');
     });
+
+    it('mutes a bare icon but keeps the stronger color on a colored tile', () => {
+      const items: ListItem[] = [
+        { id: 'bare', name: 'Bare', data: {}, icon: { name: 'star' } },
+        { id: 'tiled', name: 'Tiled', data: {}, icon: { name: 'star' }, color: 'rgb(1,2,3)' },
+      ];
+
+      render(<ListView {...defaultProps} items={items} />);
+
+      const [bare, tiled] = screen.getAllByTestId('list-item-icon');
+      expect(bare).toHaveClass('text-(--canvas-foreground-de-emp)');
+      expect(tiled).toHaveClass('text-(--canvas-foreground-emp)');
+    });
   });
 
   describe('Edge cases', () => {
