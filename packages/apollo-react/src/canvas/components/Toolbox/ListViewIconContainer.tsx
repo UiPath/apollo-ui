@@ -1,3 +1,4 @@
+import { cx } from '@uipath/apollo-react/canvas/utils';
 import { memo, type ReactNode, useMemo } from 'react';
 
 interface ListViewIconContainerProps {
@@ -29,7 +30,14 @@ export const ListViewIconContainer = memo(function ListViewIconContainer({
 
   return (
     <div
-      className="flex size-6 shrink-0 items-center justify-center rounded-md text-(--canvas-foreground-emp) opacity-90 [z-index:-1] future:rounded-lg"
+      className={cx(
+        'flex size-6 shrink-0 items-center justify-center rounded-md [z-index:-1] future:rounded-lg',
+        // A bare icon is muted below the row's name so the name reads first;
+        // on a colored tile it keeps the stronger color for contrast.
+        background ? 'text-(--canvas-foreground-emp)' : 'text-(--canvas-foreground-de-emp)',
+        // Explicit colors keep the softening they always had.
+        (background || color) && 'opacity-90'
+      )}
       style={style}
       data-testid="list-item-icon"
     >
