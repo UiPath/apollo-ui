@@ -7,6 +7,7 @@ import {
 } from '../../../icons';
 import { ConnectorHandleIcon } from '../../icons';
 import { withCanvasProviders } from '../../storybook-utils';
+import { ListItemBadge } from './ListItemBadge';
 import type { ListItem } from './ListView';
 import type { ToolboxQuickAction } from './QuickActionsRow';
 import { Toolbox, type ToolboxSearchEmptySuggestions } from './Toolbox';
@@ -321,6 +322,63 @@ export const WithSections: Story = {
   args: {
     title: 'Agentic process',
     initialItems: SECTIONED_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+const TRAILING_ITEMS: ListItem[] = [
+  {
+    id: 'record-created',
+    name: 'Record created',
+    icon: { name: 'zap' },
+    badge: 'Trigger',
+    trailing: <ListItemBadge>Preview</ListItemBadge>,
+    data: {},
+  },
+  {
+    id: 'search-soql',
+    name: 'Search using SOQL',
+    icon: { name: 'search' },
+    trailing: (
+      <>
+        <ListItemBadge>Beta</ListItemBadge>
+        <ListItemBadge>BYO</ListItemBadge>
+      </>
+    ),
+    data: {},
+  },
+  {
+    id: 'send-message',
+    name: 'Send message',
+    icon: { name: 'send' },
+    trailing: (
+      <svg
+        role="img"
+        aria-label="Verified"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="var(--canvas-primary)"
+        strokeWidth="2"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    ),
+    data: {},
+  },
+];
+
+/**
+ * `trailing` renders after the badge and before the chevron: several badges
+ * through `ListItemBadge`, an extra icon or other inline decoration. It sits
+ * inside the row's button, so keep it to inline, non-interactive content.
+ */
+export const WithTrailingContent: Story = {
+  args: {
+    title: 'Salesforce',
+    initialItems: TRAILING_ITEMS,
     onClose: () => {},
     onItemSelect: () => {},
   },
