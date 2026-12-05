@@ -1,22 +1,23 @@
-import type { ComponentsOverrides } from '@mui/material/styles';
+import type { ComponentsOverrides, Theme } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
 import { headerHeight, headerPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
-export const MuiTab = (palette: Palette): ComponentsOverrides['MuiTab'] => ({
+export const MuiTab = (palette: Palette): ComponentsOverrides<Theme>['MuiTab'] => ({
   root: {
     minWidth: '50px',
     // 0.875rem, 1.25, 48px and 12px are the MUI values. A selected tab was 44px tall (12 + 20 + 12).
-    // Compact: 4 + 18 + 4, and the min height makes it 28px. `:where` adds no specificity.
+    // Compact: 4 + 18 + 4, and the min height makes it 28px.
+    // These are flat declarations, not nested rules: emotion writes a nested rule after the flat
+    // declarations of the class, so a nested rule wins over a flat value from a caller
+    // (`styled()` or `sx`). The `labelIcon` and `wrapped` slots below put the MUI values back.
     // The host variable, not `--font-m-line-height`: apollo-core always sets that one (20px), and 1.25 must stay the default.
     lineHeight: 'var(--apollo-host-font-m-line-height, 1.25)',
-    '&:where(:not(.MuiTab-wrapped))': { fontSize: 'var(--font-m-size, 0.875rem)' },
-    '&:where(:not(.MuiTab-labelIcon))': {
-      minHeight: headerHeight('48px'),
-      paddingTop: headerPaddingY('12px', '44px'),
-      paddingBottom: headerPaddingY('12px', '44px'),
-    },
+    fontSize: 'var(--font-m-size, 0.875rem)',
+    minHeight: headerHeight('48px'),
+    paddingTop: headerPaddingY('12px', '44px'),
+    paddingBottom: headerPaddingY('12px', '44px'),
     '&:not(.tiny):not(.secondary).Mui-selected': { paddingBottom: headerPaddingY('12px', '44px') },
     '&:hover:not(.Mui-selected):not(.default)': { borderRadius: '3px' },
     '&:focus': { backgroundColor: 'transparent' },
@@ -57,6 +58,11 @@ export const MuiTab = (palette: Palette): ComponentsOverrides['MuiTab'] => ({
       },
     },
   },
+  // The MUI values of a tab with an icon and a label. The flat values in `root` come after the
+  // MUI base styles, so this slot (which comes after `root`) puts them back.
+  labelIcon: { minHeight: 72, paddingTop: 9, paddingBottom: 9 },
+  // The MUI font size of a wrapped tab, for the same reason.
+  wrapped: ({ theme }) => ({ fontSize: theme.typography.pxToRem(12) }),
   textColorPrimary: {
     color: palette.semantic.colorForeground,
     fontWeight: token.FontFamily.FontWeightSemibold,

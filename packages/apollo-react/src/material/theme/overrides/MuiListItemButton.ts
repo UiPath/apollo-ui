@@ -12,16 +12,11 @@ export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiLis
     lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
     minHeight: ROW_MIN_HEIGHT,
-    // 8px and 4px (dense) are the MUI paddings. `:where` adds no specificity, so `.header` and a
-    // caller's styles still win.
-    '&:where(:not(.MuiListItemButton-dense))': {
-      paddingTop: rowPaddingY('8px'),
-      paddingBottom: rowPaddingY('8px'),
-    },
-    '&:where(.MuiListItemButton-dense)': {
-      paddingTop: rowPaddingY('4px'),
-      paddingBottom: rowPaddingY('4px'),
-    },
+    // 8px is the MUI padding (4px for a dense item, in the `dense` slot below). Flat declarations,
+    // not nested rules: emotion writes a nested rule after the flat declarations of the class, so
+    // a nested rule wins over a flat padding from a caller (`styled()` or `sx`).
+    paddingTop: rowPaddingY('8px'),
+    paddingBottom: rowPaddingY('8px'),
     '&.header': {
       color: palette.semantic.colorForeground,
       fontWeight: token.FontFamily.FontWeightSemibold,
@@ -118,5 +113,9 @@ export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiLis
       outline: `${token.Stroke.StrokeM} solid ${palette.semantic.colorPrimaryFocused}`,
     },
     '&.MuiListItemButton-divider': { borderColor: palette.semantic.colorBorderDeEmp },
+  },
+  dense: {
+    paddingTop: rowPaddingY('4px'),
+    paddingBottom: rowPaddingY('4px'),
   },
 });

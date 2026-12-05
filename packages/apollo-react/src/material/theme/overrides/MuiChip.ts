@@ -13,15 +13,16 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&:hover': { backgroundColor: 'transparent' },
     '&.MuiChip-clickable:hover': { backgroundColor: palette.semantic.colorHover },
   },
+  // 32px is the MUI height of a medium chip. A flat declaration in the size slot, not a nested
+  // rule in `root`: emotion writes a nested rule after the flat declarations of the class, so a
+  // nested rule wins over a flat `height` from a caller (`styled()` or `sx`).
+  sizeMedium: { height: controlHeight('32px') },
   root: {
     paddingLeft: token.Padding.PadL,
     paddingRight: token.Padding.PadL,
     paddingTop: token.Padding.PadXs,
     paddingBottom: token.Padding.PadXs,
     minWidth: '32px',
-    // 32px is the MUI height of a medium chip. `:where` adds no specificity, so the mini chips
-    // and a caller's styles still win.
-    '&:where(.MuiChip-sizeMedium)': { height: controlHeight('32px') },
     fontSize: fontVars.FontMSize,
     lineHeight: fontVars.FontMLineHeight,
     fontWeight: token.FontFamily.FontWeightDefault,
