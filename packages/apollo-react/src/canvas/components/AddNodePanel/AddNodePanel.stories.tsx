@@ -1100,6 +1100,27 @@ export const NodePanelStaticItems: Story = {
   ),
 };
 
+/**
+ * Drops the title row so search is the first thing in the panel. Drill into a
+ * category: the search field shows a back button and a chip with the
+ * category's name (hover it for the full path), and Backspace in the empty
+ * field goes back. The panel title stays as the panel's accessible name.
+ */
+export const NodePanelSearchFirst: Story = {
+  name: 'Add node panel without a title row',
+  args: {
+    items: CATEGORY_ITEMS,
+    headerVariant: 'none',
+    onNodeSelect: (node) => console.log('Selected node:', node),
+    onClose: () => console.log('Closed selector'),
+  },
+  render: (args) => (
+    <StandalonePanelWrapper>
+      <AddNodePanel {...args} />
+    </StandalonePanelWrapper>
+  ),
+};
+
 export const NodePanelWithCustomSearch: Story = {
   name: 'Add node panel with custom search',
   args: {
