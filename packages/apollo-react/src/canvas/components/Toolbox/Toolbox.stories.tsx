@@ -10,7 +10,11 @@ import { withCanvasProviders } from '../../storybook-utils';
 import { ListItemBadge } from './ListItemBadge';
 import type { ListItem } from './ListView';
 import type { ToolboxQuickAction } from './QuickActionsRow';
-import { Toolbox, type ToolboxSearchEmptySuggestions } from './Toolbox';
+import {
+  Toolbox,
+  type ToolboxItemTooltipRenderer,
+  type ToolboxSearchEmptySuggestions,
+} from './Toolbox';
 
 const meta: Meta<typeof Toolbox> = {
   title: 'Components/Controls/Toolbox',
@@ -447,6 +451,37 @@ export const WithTrailingContent: Story = {
   args: {
     title: 'Salesforce',
     initialItems: TRAILING_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+const renderActivityTooltip: ToolboxItemTooltipRenderer = (item) => {
+  // Rows without a richer tooltip keep the built-in one.
+  if (item.id !== 'search-soql') return undefined;
+  return (
+    <div className="flex max-w-56 flex-col gap-1">
+      <span className="text-sm font-semibold">{item.name}</span>
+      <span className="text-xs">
+        Runs a SOQL query against Salesforce and returns the matching records.
+      </span>
+      <code className="rounded bg-(--canvas-background-hover) px-1 text-xs">
+        SELECT Id FROM Opportunity
+      </code>
+    </div>
+  );
+};
+
+/**
+ * `renderItemTooltip` replaces a row's tooltip content. Hover "Search using
+ * SOQL", or reach it with the arrow keys, for custom content; the other rows
+ * return `undefined` and keep the built-in tooltip. Return `null` for none.
+ */
+export const WithCustomTooltips: Story = {
+  args: {
+    title: 'Salesforce',
+    initialItems: TRAILING_ITEMS,
+    renderItemTooltip: renderActivityTooltip,
     onClose: () => {},
     onItemSelect: () => {},
   },
