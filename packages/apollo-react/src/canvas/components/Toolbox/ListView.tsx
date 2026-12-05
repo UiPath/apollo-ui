@@ -1,6 +1,6 @@
 import { Column } from '@uipath/apollo-react/canvas/layouts';
 import { CanvasIcon, cx, partition } from '@uipath/apollo-react/canvas/utils';
-import { badgeVariants, cn, Skeleton } from '@uipath/apollo-wind';
+import { Skeleton } from '@uipath/apollo-wind';
 import { motion } from 'motion/react';
 import {
   forwardRef,
@@ -16,6 +16,7 @@ import { useSafeLingui } from '../../../i18n';
 import { useCanvasTheme } from '../BaseCanvas/CanvasThemeContext';
 import { CanvasTooltip } from '../CanvasTooltip';
 import { InitialsBadge } from '../shared/InitialsBadge';
+import { ListItemBadge } from './ListItemBadge';
 import { ListViewIconContainer } from './ListViewIconContainer';
 
 export interface ListItemIcon {
@@ -98,6 +99,14 @@ export type ListItem<T = any> = {
    * drill-in chevron takes that slot otherwise.
    */
   trailingIcon?: { name: string; color?: string };
+  /**
+   * Content at the row's trailing edge, after {@link ListItem.badge} and before
+   * the drill-in chevron or {@link ListItem.trailingIcon}: several badges (see
+   * `ListItemBadge`), extra icons or other decoration. It renders inside the
+   * row's button, so use phrasing content only (spans and svgs, no divs) and
+   * nothing interactive. Its text joins the row's accessible name.
+   */
+  trailing?: React.ReactNode;
   icon?: ListItemIcon;
   color?: string;
   colorDark?: string;
@@ -393,18 +402,10 @@ const ListViewRow = memo(
             <span className="truncate text-xs text-foreground-muted">{item.description}</span>
           )}
         </Column>
-        {item.badge && (
-          // Wind's badge styling on a span rather than <Badge>, which renders a
-          // div: a button only admits phrasing content, so a div here would be
-          // invalid markup. Sharing `badgeVariants` keeps the look in step.
-          <span
-            className={cn(
-              badgeVariants({ variant: 'outline' }),
-              'shrink-0 rounded border-border px-1 py-1 text-[8px] uppercase text-foreground-muted'
-            )}
-            data-testid="list-item-badge"
-          >
-            {item.badge}
+        {item.badge && <ListItemBadge>{item.badge}</ListItemBadge>}
+        {item.trailing != null && (
+          <span data-testid="list-item-trailing" className="flex shrink-0 items-center gap-1">
+            {item.trailing}
           </span>
         )}
         {item.trailingIcon && !item.children && (
