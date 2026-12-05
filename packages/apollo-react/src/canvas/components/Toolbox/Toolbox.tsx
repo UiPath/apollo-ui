@@ -20,7 +20,7 @@ import {
   TOOLBOX_LISTBOX_ID,
 } from './ListView';
 import { QuickActionsRow, type ToolboxQuickAction } from './QuickActionsRow';
-import { SearchBox } from './SearchBox';
+import { SearchBox, type SearchBoxScope } from './SearchBox';
 
 type AnimationDirection = 'forward' | 'back';
 
@@ -111,8 +111,30 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
   currentItems: ListItem<T>[];
 }) => { title?: string; items: ListItem<T>[] } | null;
 
+/**
+ * Content for a row's hover and keyboard-focus tooltip. Return `undefined` to
+ * keep the built-in content (name, description and detail) or `null` for no
+ * tooltip. Tooltip content is visual only: text that screen readers need
+ * belongs in `ListItem.detail`, which also becomes the row's description.
+ */
+export type ToolboxItemTooltipRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
+
+/**
+ * `title` shows a title row with the panel title, or the category name and a
+ * back button once drilled in. `none` drops that row: the search field comes
+ * first, and inside a category it carries the back button and a chip with the
+ * category's name.
+ */
+export type ToolboxHeaderVariant = 'title' | 'none';
+
 export interface ToolboxProps<T> {
+  /**
+   * Names the panel. Shown in the title row, or with `headerVariant="none"`
+   * kept as the panel's accessible name only.
+   */
   title: string;
+  /** Defaults to `title`. See {@link ToolboxHeaderVariant}. */
+  headerVariant?: ToolboxHeaderVariant;
   /**
    * Heading level of the title (and of the category name after drilling in).
    * Defaults to 2; set it to fit the surrounding document outline.
@@ -141,8 +163,10 @@ export interface ToolboxProps<T> {
   onBack?: () => void;
   onSearch?: ToolboxSearchHandler<T>;
   /**
-   * Placeholder for the search input. Should describe what will be searched,
-   * such as "Search nodes". Defaults to a generic "Search".
+   * Placeholder for the search input at the top level. Should describe what
+   * will be searched, such as "Search all nodes". Defaults to a generic
+   * "Search". Inside a category the placeholder is always "Search" and the
+   * field is labeled with the category's name.
    */
   searchPlaceholder?: string;
   /**
@@ -159,6 +183,8 @@ export interface ToolboxProps<T> {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<T>;
+  /** Custom row tooltip content; see {@link ToolboxItemTooltipRenderer}. */
+  renderItemTooltip?: ToolboxItemTooltipRenderer<T>;
   /**
    * Fallback rows for a search with no results, such as a generic action that
    * can do the job. They show under the "no matches" message as ordinary rows:
@@ -229,6 +255,7 @@ export function Toolbox<T>({
   onItemHover,
   title,
   titleHeadingLevel,
+  headerVariant = 'title',
   initialItems,
   loading,
   fullWidth = false,
@@ -236,12 +263,13 @@ export function Toolbox<T>({
   maxHeight,
   quickActions,
   renderEmptyState,
+  renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder: searchPlaceholderProp,
   initialCategoryId,
 }: ToolboxProps<T>) {
   const { _ } = useSafeLingui();
-  const searchPlaceholder = searchPlaceholderProp ?? _({ id: 'toolbox.search', message: 'Search' });
+  const genericSearchPlaceholder = _({ id: 'toolbox.search', message: 'Search' });
   const clearSearchLabel = _({ id: 'toolbox.search.clear', message: 'Clear search' });
   const searchPendingLabel = _({ id: 'toolbox.search.pending', message: 'Searching' });
   const noMatchesLabel = _({ id: 'toolbox.search.noResults', message: 'No matching nodes found' });
@@ -262,6 +290,16 @@ export function Toolbox<T>({
   const [isSearchingInitialItems, setIsSearchingInitialItems] = useState(true);
   const [searchedItems, setSearchedItems] = useState<ListItem<T>[]>([]);
   const [currentParentItem, setCurrentParentItem] = useState<ListItem<T> | null>(null);
+  const searchPlaceholder = currentParentItem
+    ? genericSearchPlaceholder
+    : (searchPlaceholderProp ?? genericSearchPlaceholder);
+  const searchAriaLabel = currentParentItem
+    ? _({
+        id: 'toolbox.search.inCategory',
+        message: 'Search {name}',
+        values: { name: currentParentItem.name },
+      })
+    : undefined;
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [animationDirection, setAnimationDirection] = useState<AnimationDirection>('forward');
   const [searchAnnouncement, setSearchAnnouncement] = useState('');
@@ -480,6 +518,30 @@ export function Toolbox<T>({
     onBack?.();
   }, [navigationStack, onBack, startTransition, listRef]);
 
+  const showTitleRow = headerVariant === 'title';
+  const scopeLabel =
+    !showTitleRow && navigationStack.canGoBack ? currentParentItem?.name : undefined;
+  const navigationTitles = navigationStack.stack.map((entry) => entry.title);
+  // The root entry is the panel title, which the path leaves out.
+  const scopePath = [...navigationTitles.slice(1), scopeLabel].join(' › ');
+  const scopeBackLabel = _({
+    id: 'toolbox.back.to',
+    message: 'Back to {name}',
+    values: { name: navigationTitles.at(-1) ?? title },
+  });
+  const searchScope = useMemo(
+    (): SearchBoxScope | undefined =>
+      scopeLabel === undefined
+        ? undefined
+        : {
+            label: scopeLabel,
+            path: scopePath,
+            backLabel: scopeBackLabel,
+            onBack: handleBackTransition,
+          },
+    [scopeLabel, scopePath, scopeBackLabel, handleBackTransition]
+  );
+
   const handleItemSelect = useCallback(
     async (item: ListItem<T>, index?: number) => {
       if (!item.children) {
@@ -697,6 +759,16 @@ export function Toolbox<T>({
           }
           break;
         }
+        // With no title row the chip reads as part of the field, so deleting
+        // past the start of an empty query removes it, as with a filter chip.
+        // Held keys repeat, so only a fresh press goes back.
+        case 'Backspace': {
+          if (showTitleRow || e.repeat || search.length > 0 || !navigationStack.canGoBack) return;
+
+          e.preventDefault();
+          handleBackTransition();
+          break;
+        }
         case 'ArrowLeft': {
           if (!navigationStack.canGoBack || (activeIndex === SEARCH_BAR_INDEX && search.length > 0))
             return;
@@ -724,6 +796,7 @@ export function Toolbox<T>({
     },
     [
       search,
+      showTitleRow,
       isTransitioning,
       activeIndex,
       navigationStack.canGoBack,
@@ -805,9 +878,12 @@ export function Toolbox<T>({
   );
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names a picker panel.
     <div
       ref={containerRef}
       data-testid="toolbox-container"
+      role="group"
+      aria-label={title}
       style={{ maxHeight: '100%', overflow: 'hidden' }}
       onPointerMove={() => setKeyboardNav(false)}
     >
@@ -820,12 +896,14 @@ export function Toolbox<T>({
         style={responsiveStyle}
       >
         {quickActions && quickActions.length > 0 && <QuickActionsRow actions={quickActions} />}
-        <Header
-          title={currentParentItem?.name || title}
-          headingLevel={titleHeadingLevel}
-          onBack={handleBackTransition}
-          showBackButton={navigationStack.canGoBack}
-        />
+        {showTitleRow && (
+          <Header
+            title={currentParentItem?.name || title}
+            headingLevel={titleHeadingLevel}
+            onBack={handleBackTransition}
+            showBackButton={navigationStack.canGoBack}
+          />
+        )}
         <output aria-live="polite" className="sr-only">
           {searchAnnouncement || categoryAnnouncement}
         </output>
@@ -835,6 +913,8 @@ export function Toolbox<T>({
           onChange={handleSearch}
           clear={clearSearch}
           placeholder={searchPlaceholder}
+          ariaLabel={searchAriaLabel}
+          scope={searchScope}
           clearButtonAriaLabel={clearSearchLabel}
           inputRef={searchInputRef}
           onNavigationKeyDown={handleNavigationKeyDown}
@@ -876,6 +956,7 @@ export function Toolbox<T>({
                 renderEmptyState={wrappedRenderEmptyState}
                 onItemClick={handleItemSelect}
                 onItemHover={onItemHover}
+                renderItemTooltip={renderItemTooltip}
                 onScroll={handleListScroll}
                 onListboxPresenceChange={setIsListboxPresent}
                 listboxLabel={currentParentItem?.name || title}

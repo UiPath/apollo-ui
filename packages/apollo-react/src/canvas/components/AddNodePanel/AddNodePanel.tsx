@@ -20,8 +20,10 @@ export const AddNodePanel = memo(function AddNodePanel({
   onNodeHover,
   items,
   title,
+  headerVariant,
   loading,
   renderEmptyState,
+  renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder,
 }: AddNodePanelProps) {
@@ -84,6 +86,7 @@ export const AddNodePanel = memo(function AddNodePanel({
   return (
     <Toolbox
       title={title ?? 'Add node'}
+      headerVariant={headerVariant}
       initialItems={nodeListOptions}
       loading={loading}
       onItemSelect={handleNodeListItemSelect}
@@ -91,9 +94,11 @@ export const AddNodePanel = memo(function AddNodePanel({
       onClose={onClose}
       onItemHover={onNodeHover}
       renderEmptyState={renderEmptyState}
+      renderItemTooltip={renderItemTooltip}
       getSearchEmptySuggestions={getSearchEmptySuggestions}
       searchPlaceholder={
-        searchPlaceholder ?? _({ id: 'add-node-panel.search-nodes', message: 'Search nodes' })
+        searchPlaceholder ??
+        _({ id: 'add-node-panel.search-all-nodes', message: 'Search all nodes' })
       }
     />
   );

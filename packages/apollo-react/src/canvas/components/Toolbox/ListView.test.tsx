@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '../../utils/testing';
 import { CanvasThemeProvider } from '../BaseCanvas/CanvasThemeContext';
+import { ListItemBadge } from './ListItemBadge';
 import type { ListItem, RenderItem } from './ListView';
 import {
   getRenderItemHeight,
@@ -335,6 +336,44 @@ describe('ListView', () => {
       // which renders a div.
       expect(badge.tagName).toBe('SPAN');
       expect(badge.closest('button')).not.toBeNull();
+    });
+
+    it('renders trailing content after the badge and before the chevron', () => {
+      const items: ListItem[] = [
+        {
+          id: 'item-1',
+          name: 'New record',
+          data: {},
+          badge: 'TRIGGER',
+          trailing: (
+            <>
+              <ListItemBadge>Preview</ListItemBadge>
+              <ListItemBadge>BYO</ListItemBadge>
+            </>
+          ),
+          children: [],
+        },
+      ];
+
+      render(<ListView {...defaultProps} items={items} />);
+
+      const option = screen.getByRole('option');
+      expect(screen.getAllByTestId('list-item-badge').map((badge) => badge.textContent)).toEqual([
+        'TRIGGER',
+        'Preview',
+        'BYO',
+      ]);
+      const trailing = screen.getByTestId('list-item-trailing');
+      expect(trailing.closest('button')).toBe(option);
+      // The chevron follows the trailing slot.
+      expect(trailing.nextElementSibling?.tagName.toLowerCase()).toBe('svg');
+      expect(option).toHaveAccessibleName('New record TRIGGER Preview BYO');
+    });
+
+    it('renders no trailing wrapper without trailing content', () => {
+      render(<ListView {...defaultProps} items={[{ id: 'a', name: 'Alpha', data: {} }]} />);
+
+      expect(screen.queryByTestId('list-item-trailing')).not.toBeInTheDocument();
     });
 
     it('should render a divider before items flagged with dividerBefore', () => {
@@ -790,6 +829,19 @@ describe('ListView', () => {
       // colorless item leaves the inline background unset.
       const iconContainer = screen.getByTestId('list-item-icon');
       expect(iconContainer.style.background).toBe('');
+    });
+
+    it('mutes a bare icon but keeps the stronger color on a colored tile', () => {
+      const items: ListItem[] = [
+        { id: 'bare', name: 'Bare', data: {}, icon: { name: 'star' } },
+        { id: 'tiled', name: 'Tiled', data: {}, icon: { name: 'star' }, color: 'rgb(1,2,3)' },
+      ];
+
+      render(<ListView {...defaultProps} items={items} />);
+
+      const [bare, tiled] = screen.getAllByTestId('list-item-icon');
+      expect(bare).toHaveClass('text-(--canvas-foreground-de-emp)');
+      expect(tiled).toHaveClass('text-(--canvas-foreground-emp)');
     });
   });
 

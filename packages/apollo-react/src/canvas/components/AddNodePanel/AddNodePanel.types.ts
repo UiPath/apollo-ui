@@ -1,6 +1,8 @@
 import type {
   ListItem,
   ToolboxEmptyStateRenderer,
+  ToolboxHeaderVariant,
+  ToolboxItemTooltipRenderer,
   ToolboxSearchEmptySuggestions,
 } from '../Toolbox';
 
@@ -27,6 +29,12 @@ export interface AddNodePanelProps {
   ) => Promise<ListItem[]>;
   title?: string;
   /**
+   * `none` drops the title row so search comes first; inside a category the
+   * search field then carries the back button and the category's name.
+   * Defaults to `title`.
+   */
+  headerVariant?: ToolboxHeaderVariant;
+  /**
    * The options to show in the panel.
    * When left undefined, the panel will generate options from the NodeTypeRegistry.
    *
@@ -44,14 +52,20 @@ export interface AddNodePanelProps {
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<NodeItemData>;
   /**
+   * Custom content for a row's tooltip. Return `undefined` to keep the
+   * built-in content or `null` for no tooltip.
+   */
+  renderItemTooltip?: ToolboxItemTooltipRenderer<NodeItemData>;
+  /**
    * Fallback rows for a search with no results, shown under the "no matches"
    * message. They behave like any other row, so selecting one calls
    * `onNodeSelect`. Return `null` or no items to show the message alone.
    */
   getSearchEmptySuggestions?: ToolboxSearchEmptySuggestions<NodeItemData>;
   /**
-   * Placeholder for the search input. Should describe what will be searched,
-   * such as "Search agents". Defaults to "Search nodes".
+   * Placeholder for the search input at the top level. Should describe what
+   * will be searched, such as "Search all agents". Defaults to "Search all
+   * nodes". Inside a category the placeholder is "Search".
    */
   searchPlaceholder?: string;
 }

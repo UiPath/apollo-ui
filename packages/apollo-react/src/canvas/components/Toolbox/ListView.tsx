@@ -1,6 +1,6 @@
 import { Column } from '@uipath/apollo-react/canvas/layouts';
 import { CanvasIcon, cx, partition } from '@uipath/apollo-react/canvas/utils';
-import { badgeVariants, cn, Skeleton } from '@uipath/apollo-wind';
+import { Skeleton } from '@uipath/apollo-wind';
 import { motion } from 'motion/react';
 import {
   forwardRef,
@@ -16,6 +16,7 @@ import { useSafeLingui } from '../../../i18n';
 import { useCanvasTheme } from '../BaseCanvas/CanvasThemeContext';
 import { CanvasTooltip } from '../CanvasTooltip';
 import { InitialsBadge } from '../shared/InitialsBadge';
+import { ListItemBadge } from './ListItemBadge';
 import { ListViewIconContainer } from './ListViewIconContainer';
 
 export interface ListItemIcon {
@@ -98,6 +99,14 @@ export type ListItem<T = any> = {
    * drill-in chevron takes that slot otherwise.
    */
   trailingIcon?: { name: string; color?: string };
+  /**
+   * Content at the row's trailing edge, after {@link ListItem.badge} and before
+   * the drill-in chevron or {@link ListItem.trailingIcon}: several badges (see
+   * `ListItemBadge`), extra icons or other decoration. It renders inside the
+   * row's button, so use phrasing content only (spans and svgs, no divs) and
+   * nothing interactive. Its text joins the row's accessible name.
+   */
+  trailing?: React.ReactNode;
   icon?: ListItemIcon;
   color?: string;
   colorDark?: string;
@@ -259,6 +268,7 @@ export interface ListViewRowProps<T extends ListItem> {
   isDarkMode?: boolean;
   onItemClick: (item: T, index: number) => void;
   onItemHover?: (item: T) => void;
+  renderItemTooltip?: (item: T) => React.ReactNode;
 }
 
 const ListViewRow = memo(
@@ -273,6 +283,7 @@ const ListViewRow = memo(
     isDarkMode,
     onItemClick,
     onItemHover,
+    renderItemTooltip,
   }: RowComponentProps<ListViewRowProps<T>>) => {
     const renderItem = renderedItems[index]!;
     const { _ } = useSafeLingui();
@@ -339,6 +350,7 @@ const ListViewRow = memo(
     const bgColor = isDarkMode ? (item.colorDark ?? item.color) : item.color;
 
     const isActive = index === activeIndex;
+    const customTooltip = renderItemTooltip?.(item);
 
     // Read the section name with each option: screen readers announce only the
     // active option, never the section header text between options.
@@ -393,18 +405,10 @@ const ListViewRow = memo(
             <span className="truncate text-xs text-foreground-muted">{item.description}</span>
           )}
         </Column>
-        {item.badge && (
-          // Wind's badge styling on a span rather than <Badge>, which renders a
-          // div: a button only admits phrasing content, so a div here would be
-          // invalid markup. Sharing `badgeVariants` keeps the look in step.
-          <span
-            className={cn(
-              badgeVariants({ variant: 'outline' }),
-              'shrink-0 rounded border-border px-1 py-1 text-[8px] uppercase text-foreground-muted'
-            )}
-            data-testid="list-item-badge"
-          >
-            {item.badge}
+        {item.badge && <ListItemBadge>{item.badge}</ListItemBadge>}
+        {item.trailing != null && (
+          <span data-testid="list-item-trailing" className="flex shrink-0 items-center gap-1">
+            {item.trailing}
           </span>
         )}
         {item.trailingIcon && !item.children && (
@@ -429,13 +433,17 @@ const ListViewRow = memo(
       <CanvasTooltip
         key={item.id}
         content={
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm">{item.name}</span>
-            {!!item.description && (
-              <span className="text-xs text-foreground-muted">{item.description}</span>
-            )}
-            {!!item.detail && <span className="text-xs">{item.detail}</span>}
-          </div>
+          customTooltip !== undefined ? (
+            customTooltip
+          ) : (
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm">{item.name}</span>
+              {!!item.description && (
+                <span className="text-xs text-foreground-muted">{item.description}</span>
+              )}
+              {!!item.detail && <span className="text-xs">{item.detail}</span>}
+            </div>
+          )
         }
         placement="right"
         delay
@@ -493,6 +501,8 @@ interface ListViewProps<T extends ListItem> {
    * state and back, so a controlling combobox can keep `aria-controls` valid.
    */
   onListboxPresenceChange?: (present: boolean) => void;
+  /** Replaces a row's tooltip content; see `ToolboxProps.renderItemTooltip`. */
+  renderItemTooltip?: (item: T) => React.ReactNode;
   /** Accessible name of the listbox, such as the toolbox title. */
   listboxLabel?: string;
   /**
@@ -539,6 +549,7 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     onListboxPresenceChange,
     listboxLabel,
     heading,
+    renderItemTooltip,
   }: ListViewProps<T>,
   ref: React.Ref<ListViewHandle<T>>
 ) {
@@ -579,8 +590,18 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
       isDarkMode,
       onItemClick,
       onItemHover,
+      renderItemTooltip,
     }),
-    [renderedItems, activeIndex, keyboardNav, isLoading, isDarkMode, onItemClick, onItemHover]
+    [
+      renderedItems,
+      activeIndex,
+      keyboardNav,
+      isLoading,
+      isDarkMode,
+      onItemClick,
+      onItemHover,
+      renderItemTooltip,
+    ]
   );
 
   const getRowHeight = useCallback(

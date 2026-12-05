@@ -7,9 +7,14 @@ import {
 } from '../../../icons';
 import { ConnectorHandleIcon } from '../../icons';
 import { withCanvasProviders } from '../../storybook-utils';
+import { ListItemBadge } from './ListItemBadge';
 import type { ListItem } from './ListView';
 import type { ToolboxQuickAction } from './QuickActionsRow';
-import { Toolbox, type ToolboxSearchEmptySuggestions } from './Toolbox';
+import {
+  Toolbox,
+  type ToolboxItemTooltipRenderer,
+  type ToolboxSearchEmptySuggestions,
+} from './Toolbox';
 
 const meta: Meta<typeof Toolbox> = {
   title: 'Components/Controls/Toolbox',
@@ -260,6 +265,23 @@ export const WithSearchEmptySuggestions: Story = {
   },
 };
 
+/**
+ * Drops the title row so search is the first thing in the panel. Inside a
+ * category the search field carries a back button and a chip with the
+ * category's name; hover the chip for the full path. The placeholder follows
+ * the level: `searchPlaceholder` at the top, "Search" inside a category.
+ */
+export const WithoutTitleRow: Story = {
+  args: {
+    title: 'Select activity',
+    headerVariant: 'none',
+    searchPlaceholder: 'Search all activities',
+    initialItems: CONNECTOR_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
 const SECTIONED_ITEMS: ListItem[] = [
   { id: 'placeholder', name: 'Agentic process placeholder', icon: { name: 'plus' }, data: {} },
   { id: 'create', name: 'Create new Agentic process', icon: { name: 'plus' }, data: {} },
@@ -304,6 +326,94 @@ export const WithSections: Story = {
   args: {
     title: 'Agentic process',
     initialItems: SECTIONED_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+const TRAILING_ITEMS: ListItem[] = [
+  {
+    id: 'record-created',
+    name: 'Record created',
+    icon: { name: 'zap' },
+    badge: 'Trigger',
+    trailing: <ListItemBadge>Preview</ListItemBadge>,
+    data: {},
+  },
+  {
+    id: 'search-soql',
+    name: 'Search using SOQL',
+    icon: { name: 'search' },
+    trailing: (
+      <>
+        <ListItemBadge>Beta</ListItemBadge>
+        <ListItemBadge>BYO</ListItemBadge>
+      </>
+    ),
+    data: {},
+  },
+  {
+    id: 'send-message',
+    name: 'Send message',
+    icon: { name: 'send' },
+    trailing: (
+      <svg
+        role="img"
+        aria-label="Verified"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="var(--canvas-primary)"
+        strokeWidth="2"
+      >
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+    ),
+    data: {},
+  },
+];
+
+/**
+ * `trailing` renders after the badge and before the chevron: several badges
+ * through `ListItemBadge`, an extra icon or other inline decoration. It sits
+ * inside the row's button, so keep it to inline, non-interactive content.
+ */
+export const WithTrailingContent: Story = {
+  args: {
+    title: 'Salesforce',
+    initialItems: TRAILING_ITEMS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+const renderActivityTooltip: ToolboxItemTooltipRenderer = (item) => {
+  // Rows without a richer tooltip keep the built-in one.
+  if (item.id !== 'search-soql') return undefined;
+  return (
+    <div className="flex max-w-56 flex-col gap-1">
+      <span className="text-sm font-semibold">{item.name}</span>
+      <span className="text-xs">
+        Runs a SOQL query against Salesforce and returns the matching records.
+      </span>
+      <code className="rounded bg-(--canvas-background-hover) px-1 text-xs">
+        SELECT Id FROM Opportunity
+      </code>
+    </div>
+  );
+};
+
+/**
+ * `renderItemTooltip` replaces a row's tooltip content. Hover "Search using
+ * SOQL", or reach it with the arrow keys, for custom content; the other rows
+ * return `undefined` and keep the built-in tooltip. Return `null` for none.
+ */
+export const WithCustomTooltips: Story = {
+  args: {
+    title: 'Salesforce',
+    initialItems: TRAILING_ITEMS,
+    renderItemTooltip: renderActivityTooltip,
     onClose: () => {},
     onItemSelect: () => {},
   },

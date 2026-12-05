@@ -80,6 +80,24 @@ describe('Toolbox', () => {
       expect(screen.queryByPlaceholderText('Search')).not.toBeInTheDocument();
     });
 
+    it('scopes the search field to the drilled-in category', async () => {
+      const user = userEvent.setup();
+      render(<Toolbox {...defaultProps} searchPlaceholder="Search all nodes" />);
+      const searchInput = screen.getByRole('combobox');
+
+      expect(searchInput).toHaveAttribute('placeholder', 'Search all nodes');
+      expect(searchInput).not.toHaveAttribute('aria-label');
+
+      await user.click(screen.getByText('Item 2'));
+
+      expect(searchInput).toHaveAttribute('placeholder', 'Search');
+      expect(searchInput).toHaveAccessibleName('Search Item 2');
+
+      await user.keyboard('{Escape}');
+
+      expect(searchInput).toHaveAttribute('placeholder', 'Search all nodes');
+    });
+
     it('should render all items in ListView', () => {
       render(<Toolbox {...defaultProps} />);
 
