@@ -112,7 +112,9 @@ export const nodeDisplayManifestSchema = z.object({
    * Where the node's lines attach: `'handle'` (the default) at its handles, or `'border'` anywhere
    * on its border. With `'border'`, a graph router that supports it (through `useGraphRouter`)
    * picks each line's own point on the node's facing side. Lines still connect through the
-   * handles; only where they are drawn changes. Without such a router the option does nothing.
+   * handles; only where they are drawn changes. `trackEdgeRouter` routes a line only when both of
+   * its nodes are `'border'` and the edge declares `routing: 'waypoint'`. Without such a router
+   * the option does nothing.
    */
   edgeAttachment: nodeEdgeAttachmentSchema.optional(),
 
