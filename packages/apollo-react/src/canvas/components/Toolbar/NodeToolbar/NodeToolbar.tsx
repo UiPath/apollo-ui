@@ -34,7 +34,7 @@ const POSITIONER_POSITION_CLASS: Record<'top' | 'bottom' | 'left' | 'right', str
 };
 
 /** Extra displacement (px) applied to clear a colliding handle affordance. */
-const TOOLBAR_OFFSET: Record<'button' | 'button-only' | 'label', number> = {
+export const TOOLBAR_OFFSET: Record<'button' | 'button-only' | 'label', number> = {
   button: 48, // Clears the add button + its label + gaps
   'button-only': 36, // Clears an add button that has no label
   label: 24, // 1.5rem — clears a label-only handle
@@ -51,8 +51,10 @@ const POSITIONER_ALIGN_CLASS: Record<'start' | 'center' | 'end', string> = {
 // `mouseleave` and dismisses the toolbar. Each side anchors to the node-facing
 // edge of the positioner and spans the base 12px gap plus the current offset,
 // so it still reaches the node when the toolbar is pushed out for a label.
-// Skipped only for the `'button'` offset — a source add button (and, for the
-// ButtonHandle path, its own `HandleHoverBridge`) already occupies that side.
+// Beside a source add button (the `'button'` offsets, or `clearsAddButton`), the toolbar bridges
+// only what lies beyond the first 60px out from the node (the 12px rest plus the `'button'`
+// offset), never over the "+". On the ButtonHandle path the button's own `HandleHoverBridge`
+// spans those 60px; SmartHandle has none.
 const POSITIONER_BRIDGE_CLASS: Record<'top' | 'bottom' | 'left' | 'right', string> = {
   top: 'top-full left-0 right-0 h-[calc(12px+var(--toolbar-offset,0px))]',
   bottom: 'bottom-full left-0 right-0 h-[calc(12px+var(--toolbar-offset,0px))]',
@@ -137,6 +139,7 @@ const NodeToolbarComponent = ({
   expanded,
   hidden,
   offsetToolbar,
+  clearsAddButton = false,
   scale,
   portalToNodeOverlay,
 }: NodeToolbarProps) => {
@@ -184,6 +187,16 @@ const NodeToolbarComponent = ({
       ),
     [separatorOrientation]
   );
+
+  // How far the bridge reaches back from the toolbar when an add button's bridge covers the rest;
+  // undefined when the toolbar bridges the whole gap.
+  const bridgeReach = useMemo(() => {
+    if (!clearsAddButton && offsetMode !== 'button' && offsetMode !== 'button-only')
+      return undefined;
+    const offset =
+      typeof offsetMode === 'number' ? offsetMode : offsetMode ? TOOLBAR_OFFSET[offsetMode] : 0;
+    return offset - TOOLBAR_OFFSET.button;
+  }, [clearsAddButton, offsetMode]);
 
   const offsetStyle = useMemo(() => {
     const style: React.CSSProperties = {};
@@ -316,7 +329,7 @@ const NodeToolbarComponent = ({
     <AnimatePresence>
       {displayState !== 'hidden' && (
         <div className={positionerClassName} style={offsetStyle}>
-          {offsetMode !== 'button' && offsetMode !== 'button-only' && (
+          {(bridgeReach === undefined || bridgeReach > 0) && (
             <div
               aria-hidden
               data-testid="node-toolbar-hover-bridge"
@@ -324,6 +337,14 @@ const NodeToolbarComponent = ({
                 'absolute pointer-events-auto cursor-default',
                 POSITIONER_BRIDGE_CLASS[position]
               )}
+              style={
+                bridgeReach === undefined
+                  ? undefined
+                  : {
+                      [position === 'top' || position === 'bottom' ? 'height' : 'width']:
+                        bridgeReach,
+                    }
+              }
             />
           )}
           {scale === undefined ? (

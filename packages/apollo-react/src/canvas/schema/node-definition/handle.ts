@@ -115,6 +115,13 @@ export const handleManifestSchema = z.object({
   /** When this handle's label is shown. Defaults to `always`. */
   labelVisibility: handleLabelVisibilitySchema.optional(),
 
+  /**
+   * Draw the label one word per line (split at every space, not wrapped to fit), centred on the
+   * handle, for handles set closer together than their labels are wide. Applies to a label drawn beside the handle, not
+   * one under an add button.
+   */
+  labelWrap: z.boolean().optional(),
+
   /** Connection constraints for this handle */
   constraints: connectionConstraintSchema.optional(),
 

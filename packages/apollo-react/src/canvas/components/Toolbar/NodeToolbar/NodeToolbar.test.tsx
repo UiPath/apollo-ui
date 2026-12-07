@@ -554,6 +554,27 @@ describe('NodeToolbar', () => {
       expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('48px');
     });
 
+    it("beside an add button, bridges only the gap beyond the button's own bridge", () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={72} clearsAddButton />);
+
+      // The add button's bridge spans 12px + 48px out from the node; the toolbar sits 12px + 72px out.
+      expect(bridge()).toBeInTheDocument();
+      expect(bridge()?.style.height).toBe('24px');
+      expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('72px');
+    });
+
+    it("adds no bridge beside an add button when the button's bridge reaches the toolbar", () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={40} clearsAddButton />);
+
+      expect(bridge()).not.toBeInTheDocument();
+    });
+
+    it('keeps the hover bridge for a numeric offset with no add button to clear', () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={72} />);
+
+      expect(bridge()).toBeInTheDocument();
+    });
+
     it('treats offsetToolbar={true} as a back-compat alias for "button"', () => {
       render(<NodeToolbar {...defaultProps} offsetToolbar={true} />);
 

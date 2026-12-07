@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ContainerNodeData } from './ContainerNode.types';
@@ -221,6 +221,94 @@ describe('ContainerNode root', () => {
   // reactflow-reset.css keys the sticky-note stacking rules off [data-container].
   it.each(['container', 'error-handler', 'loop'])('sets data-container for kind %s', (kind) => {
     expect(renderContainer({ kind }).hasAttribute('data-container')).toBe(true);
+  });
+});
+
+describe('ContainerNode toolbar', () => {
+  const TOP_TOOLBAR = {
+    actions: [{ id: 'delete', icon: 'trash', label: 'Delete', onAction: vi.fn() }],
+    position: 'top' as const,
+  };
+  const lastOffset = () => mockNodeToolbar.mock.calls.at(-1)?.[0]?.offsetToolbar;
+  const topTarget = (boundary: 'outer' | 'inner', labelWrap: boolean) => ({
+    display: { label: 'Loop', icon: 'repeat', shape: 'container' },
+    handleConfiguration: [
+      {
+        position: 'top',
+        boundary,
+        handles: [
+          { id: 'in', type: 'target', handleType: 'input', label: 'Knowledge model', labelWrap },
+        ],
+      },
+    ],
+  });
+
+  it("clears a wrapped outer label on the toolbar's side", () => {
+    mockManifest.current = topTarget('outer', true);
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(lastOffset()).toBe(40);
+    expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(false);
+  });
+
+  const withOuterSource = () => {
+    const manifest = topTarget('outer', true);
+    manifest.handleConfiguration[0].handles.push({
+      id: 'out',
+      type: 'source',
+      handleType: 'output',
+      label: 'Out',
+      labelWrap: false,
+    });
+    return manifest;
+  };
+
+  it('keeps the full hover bridge while the outer add button is hidden', () => {
+    mockManifest.current = withOuterSource();
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: false });
+    expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(false);
+    expect(lastOffset()).toBe(40);
+  });
+
+  it('drops the hover bridge when an outer add button shares the wrapped label side', () => {
+    mockManifest.current = withOuterSource();
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(true);
+    // The shown "+" and its label reach further than a two-line wrapped label.
+    expect(lastOffset()).toBe(48);
+  });
+
+  it('clears a three-line wrapped label that reaches past the outer add button', () => {
+    const manifest = withOuterSource();
+    manifest.handleConfiguration[0].handles[0].label = 'One two three';
+    mockManifest.current = manifest;
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(true);
+    expect(lastOffset()).toBe(56);
+  });
+
+  it('adds no wrapped-label offset to a left toolbar', () => {
+    mockManifest.current = {
+      ...topTarget('outer', true),
+      handleConfiguration: [
+        { ...topTarget('outer', true).handleConfiguration[0], position: 'left' },
+      ],
+    };
+    renderContainer({
+      toolbarConfig: { ...TOP_TOOLBAR, position: 'left' as const },
+      selected: true,
+    });
+    expect(lastOffset()).toBeUndefined();
+  });
+
+  it('adds no offset for an unwrapped label or an inner one', () => {
+    mockManifest.current = topTarget('outer', false);
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(lastOffset()).toBeUndefined();
+
+    cleanup();
+    mockManifest.current = topTarget('inner', true);
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(lastOffset()).toBeUndefined();
   });
 });
 

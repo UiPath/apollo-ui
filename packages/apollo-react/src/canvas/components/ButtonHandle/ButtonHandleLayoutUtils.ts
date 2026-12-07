@@ -177,3 +177,31 @@ export const getHandleHitRegionClipPath = (
       return `inset(0 ${rest} 0 0)`;
   }
 };
+
+/**
+ * The lines a wrapped label draws: one per space-separated word, never broken inside a word, so
+ * text without spaces (CJK included) stays on one line. The renderer and the toolbar clearance
+ * both read it, so the label always takes the lines the clearance reserves.
+ */
+export const splitWrappedLabel = (label: string): string[] => label.trim().split(/\s+/);
+
+/**
+ * How far a toolbar must move out to clear the tallest wrapped label among `handles`, in px: one
+ * 16px line per word, plus the label's 4px padding and its 4px gap from the handle. 0 when no
+ * label wraps onto more than one line.
+ * The 8px holds only because the handle's 12px half-height cancels the toolbar's 12px rest; change
+ * either and this must change too.
+ * Only targets count: a node gives every source its add action, which draws the label under the
+ * "+" instead, where it does not wrap.
+ */
+export function getWrappedLabelClearance(
+  handles: readonly { type: string; label?: string; labelWrap?: boolean; visible?: unknown }[]
+): number {
+  const lines = Math.max(
+    0,
+    ...handles
+      .filter((h) => h.type === 'target' && h.labelWrap && h.label && h.visible !== false)
+      .map((h) => splitWrappedLabel(h.label ?? '').length)
+  );
+  return lines > 1 ? 8 + 16 * lines : 0;
+}

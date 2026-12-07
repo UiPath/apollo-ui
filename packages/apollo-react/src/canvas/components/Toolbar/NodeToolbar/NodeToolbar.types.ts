@@ -26,6 +26,12 @@ export interface NodeToolbarProps {
    * `true` is accepted as a back-compat alias for `'button'`.
    */
   offsetToolbar?: boolean | 'button' | 'button-only' | 'label' | number;
+  /**
+   * A source add button shows on this side. Its own hover bridge spans the first 60px out from the
+   * node, so the toolbar bridges only the gap beyond that, never over the "+". Implied by
+   * `'button'` and `'button-only'`; set it with a numeric offset that also clears one.
+   */
+  clearsAddButton?: boolean;
   /** Scales the toolbar about the middle of its node-facing edge, so it grows away from the node. */
   scale?: number;
   /** Render the toolbar in the node overlay layer instead of inside the node wrapper. */
