@@ -620,7 +620,7 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
   // React-window needs row heights as numbers, so a host profile
   // (`.studio-desktop`) gives a scale in `--toolbox-row-scale`. The Toolbox reads it and passes `rowScale`.
   // The row has `box-border` and the height from react-window, so the 4px padding does not add to it.
-  // In that profile the icon tile is 20px (`--toolbox-icon-tile`), which is less than the 24px row.
+  // In that profile the icon tile is 18px (`--toolbox-icon-tile`), so 6px of the 24px row are between two tiles.
 
   const getRowHeight = useCallback(
     (index: number) => {
