@@ -41,7 +41,7 @@ type DefaultTools = any;
 export interface AiChatProps<
   TTools extends ReadonlyArray<AnyClientTool> = DefaultTools,
 > {
-  messages: UIMessage<TTools>[];
+  messages: ReadonlyArray<UIMessage<TTools>>;
   status: ChatClientState;
   onSendMessage: (content: string, parts?: ContentPart[]) => void;
   onStop: () => void;

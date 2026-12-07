@@ -59,9 +59,13 @@ function parseToolInput(
 }
 
 function toToolResultMessage(part: ToolResultPart): NormalizedMessage {
+  const result =
+    typeof part.content === "string"
+      ? part.content
+      : JSON.stringify(part.content);
   return {
     role: "tool",
-    content: { result: part.content, call_id: part.toolCallId },
+    content: { result, call_id: part.toolCallId },
   };
 }
 
@@ -107,6 +111,11 @@ function normalizeMessage(
   msg: UIMessage,
   isAnthropic: boolean,
 ): NormalizedMessage[] {
+  // Activity messages are for the UI only. The model never gets them.
+  if (msg.role === "activity") {
+    return [];
+  }
+
   const textParts = msg.parts.filter((p): p is TextPart => p.type === "text");
   const imageParts = msg.parts.filter(
     (p): p is ImagePart => p.type === "image",

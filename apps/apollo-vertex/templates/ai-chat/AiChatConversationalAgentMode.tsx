@@ -38,7 +38,10 @@ function ConversationalAgentChatInner({
     };
   }, [connection]);
 
+  const [threadId] = useState(() => crypto.randomUUID());
+
   const { messages, sendMessage, status, stop, clear, error } = useChat({
+    threadId,
     connection,
   });
 

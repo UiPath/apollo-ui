@@ -154,8 +154,11 @@ function AgentHubChatInner({
     tools,
   });
 
+  const [threadId] = useState(() => crypto.randomUUID());
+
   const { messages, sendMessage, reload, status, stop, clear, error } = useChat(
     {
+      threadId,
       connection,
       tools,
     },
