@@ -1,4 +1,4 @@
-import { Chip, ListItem, ListItemButton, MenuItem, styled, Tab } from '@mui/material';
+import { Chip, ListItem, ListItemButton, MenuItem, styled, Tab, Typography } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -70,6 +70,20 @@ describe('theme overrides in a default host', () => {
     const badge = renderRoot(<ApBadge label="New" size={size} />, '.MuiChip-root');
     expect(getComputedStyle(badge).height).toBe(height);
     expect(winnerInEmotionClass(badge, 'height')).toBe(height);
+  });
+
+  it('keeps the MUI size of body2 text, and lets a caller size win', () => {
+    const body2 = renderRoot(<Typography variant="body2">a</Typography>, '.MuiTypography-root');
+    expect(winnerInEmotionClass(body2, 'font-size')).toBe(
+      'var(--apollo-host-font-m-size, 0.875rem)'
+    );
+    const caller = renderRoot(
+      <Typography variant="body2" sx={{ fontSize: 12 }}>
+        a
+      </Typography>,
+      '.MuiTypography-root'
+    );
+    expect(winnerInEmotionClass(caller, 'font-size')).toBe('12px');
   });
 
   it('keeps the MUI heights of a chip', () => {
