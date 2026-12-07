@@ -21,6 +21,7 @@ export {
   defaultIsRoutable,
   resolveRouteAnchors,
   toRouteNode,
+  trackEdgeRouter,
   useGraphRouter,
 } from './shared/routing';
 export type {
