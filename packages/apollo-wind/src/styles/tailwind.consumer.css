@@ -95,8 +95,8 @@
   --empty-state-text-opacity: 0.75;
   --empty-state-description-size: var(--apollo-host-text-xs);
   /* Menus and lists */
-  --toolbox-icon-tile: 20px;
-  --toolbox-icon-size: 16px;
+  --toolbox-icon-tile: 18px; /* 6px between two tiles in a 24px row */
+  --toolbox-icon-size: 14px;
   --toolbox-icon-overflow: hidden; /* the smaller tile cuts an icon that is larger than it */
   --empty-state-description-gap: 2px;
   --empty-state-description-style: italic;
