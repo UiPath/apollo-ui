@@ -51,8 +51,8 @@ async function build(candidates: string[]) {
   return compiler.build(candidates);
 }
 
-const escape = (candidate: string) => candidate.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
-const position = (css: string, candidate: string) => css.indexOf(`.${escape(candidate)} {`);
+const escapeClass = (candidate: string) => candidate.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
+const position = (css: string, candidate: string) => css.indexOf(`.${escapeClass(candidate)} {`);
 
 describe('density utilities', () => {
   it('finds the density section of the style sheet', () => {
