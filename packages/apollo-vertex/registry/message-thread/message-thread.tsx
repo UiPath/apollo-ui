@@ -1,22 +1,12 @@
 "use client";
 
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
-import { DateTime } from "luxon";
 import type { ComponentProps, ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { Action } from "@/lib/action";
-import {
-  type DateInput,
-  formatRelativeTime,
-  toDateTime,
-} from "@/lib/relative-time";
+import { type DateInput, toDateTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import { useVertexTranslation } from "@/lib/vertex-translation";
 import { ActionButtons } from "./message-thread-actions";
@@ -24,6 +14,7 @@ import {
   type ExpansionOptions,
   useMessageThreadExpansion,
 } from "./message-thread-expansion";
+import { SentAt, SentAtSpace } from "./message-thread-sent-at";
 
 type MessageThreadNoticeStatus = "info" | "warning" | "error";
 
@@ -93,31 +84,6 @@ function SenderAvatar({ message }: { message: MessageThreadMessage }) {
   );
 }
 
-function SentAt({ date }: { date: DateTime }) {
-  const { i18n } = useVertexTranslation();
-  const absolute = date
-    .setLocale(i18n.language)
-    .toLocaleString(DateTime.DATETIME_MED);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <time
-          dateTime={date.toISO() ?? ""}
-          // Relative text depends on the current time, so server and client can differ by a unit
-          suppressHydrationWarning
-          // Hover-only: the header toggle already takes keyboard focus
-          tabIndex={-1}
-          className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
-        >
-          {formatRelativeTime(date, { locale: i18n.language })}
-        </time>
-      </TooltipTrigger>
-      <TooltipContent>{absolute}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function NoticeBadge({ notice }: { notice: MessageThreadNotice }) {
   const Icon = NOTICE_ICONS[notice.status];
 
@@ -183,11 +149,11 @@ function MessageHeaderContent({
               {`<${message.senderEmail}>`}
             </span>
           )}
-          <span className="ml-auto flex shrink-0 items-center gap-2 self-center pl-4">
+          <span className="ml-auto flex h-5 shrink-0 items-center gap-2 self-start pl-4">
             {!expanded && message.notice != null && (
               <NoticeBadge notice={message.notice} />
             )}
-            {date.isValid && <SentAt date={date} />}
+            {date.isValid && <SentAtSpace date={date} />}
           </span>
         </span>
         {message.subject != null && (
@@ -225,6 +191,7 @@ function MessageThreadItem({
   onToggle: (() => void) | null;
 }) {
   const header = <MessageHeaderContent message={message} expanded={expanded} />;
+  const date = toDateTime(message.sentAt);
 
   return (
     <article
@@ -233,22 +200,30 @@ function MessageThreadItem({
       className="border-t border-border py-1"
     >
       <div className="flex items-start gap-3">
-        {onToggle == null ? (
-          <div className={HEADER_CLASSES}>{header}</div>
-        ) : (
-          <button
-            type="button"
-            data-slot="message-thread-toggle"
-            aria-expanded={expanded}
-            onClick={onToggle}
-            className={cn(
-              HEADER_CLASSES,
-              "cursor-pointer outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            )}
-          >
-            {header}
-          </button>
-        )}
+        <div
+          className={cn(
+            "relative flex min-w-0 flex-1 rounded-lg",
+            onToggle != null && "hover:bg-muted/60",
+          )}
+        >
+          {onToggle == null ? (
+            <div className={HEADER_CLASSES}>{header}</div>
+          ) : (
+            <button
+              type="button"
+              data-slot="message-thread-toggle"
+              aria-expanded={expanded}
+              onClick={onToggle}
+              className={cn(
+                HEADER_CLASSES,
+                "cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              )}
+            >
+              {header}
+            </button>
+          )}
+          {date.isValid && <SentAt date={date} onClick={onToggle} />}
+        </div>
         {expanded && message.actions != null && message.actions.length > 0 && (
           <ActionButtons
             actions={message.actions}
