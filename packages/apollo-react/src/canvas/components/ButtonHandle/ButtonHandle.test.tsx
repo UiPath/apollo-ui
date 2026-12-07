@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import type { ButtonHandleConfig, HandleMouseEvent } from './ButtonHandle';
 import { ButtonHandle, ButtonHandles } from './ButtonHandle';
-import { getHandleHitRegionClipPath } from './ButtonHandleLayoutUtils';
+import { getHandleHitRegionClipPath, getWrappedLabelClearance } from './ButtonHandleLayoutUtils';
 
 // Mock @xyflow/react Handle component
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
@@ -38,7 +38,45 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
   },
 }));
 
+describe('getWrappedLabelClearance', () => {
+  const target = (label: string, extra = {}) => ({
+    type: 'target',
+    label,
+    labelWrap: true,
+    ...extra,
+  });
+
+  it('clears one 16px line per word of the tallest wrapped target label', () => {
+    expect(getWrappedLabelClearance([target('Knowledge model')])).toBe(40);
+    expect(getWrappedLabelClearance([target('Knowledge model'), target('One two three')])).toBe(56);
+  });
+
+  it('ignores one-word, unwrapped, hidden and source labels', () => {
+    expect(getWrappedLabelClearance([target('Model')])).toBe(0);
+    expect(getWrappedLabelClearance([target('Knowledge model', { labelWrap: false })])).toBe(0);
+    expect(getWrappedLabelClearance([target('Knowledge model', { visible: false })])).toBe(0);
+    expect(getWrappedLabelClearance([target('Knowledge model', { type: 'source' })])).toBe(0);
+  });
+});
+
 describe('ButtonHandles', () => {
+  it('draws a labelWrap label one word per line, and keeps other labels on one line', () => {
+    const handles: ButtonHandleConfig[] = [
+      { id: 'a', type: 'target', handleType: 'input', label: 'Knowledge model', labelWrap: true },
+      { id: 'b', type: 'target', handleType: 'input', label: 'Knowledge source' },
+      { id: 'c', type: 'target', handleType: 'input', label: '日本語入力', labelWrap: true },
+    ];
+    render(<ButtonHandles handles={handles} nodeId="n" position={Position.Bottom} />);
+
+    const line = (text: string) => screen.getByText(text);
+    expect(line('Knowledge')).toHaveClass('block');
+    expect(line('model')).toHaveClass('block');
+    expect(line('Knowledge').closest('.absolute')).toHaveClass('whitespace-nowrap', 'text-center');
+    // No spaces, so one line, never broken between characters.
+    expect(line('日本語入力')).toHaveClass('block');
+    expect(line('Knowledge source')).not.toHaveClass('block');
+  });
+
   it('renders multiple handles', () => {
     const handles: ButtonHandleConfig[] = [
       { id: 'handle1', type: 'source', handleType: 'output' },
@@ -333,6 +371,20 @@ describe('ButtonHandles', () => {
     it('reveals the label when the node is selected', () => {
       render(<ButtonHandles handles={[hoverHandle]} nodeId="n" position={Position.Top} selected />);
       expect(getLabelClass()).toContain('opacity-100');
+    });
+
+    it('wraps an inward label with labelWrap', () => {
+      render(
+        <ButtonHandles
+          handles={[{ ...hoverHandle, label: 'Knowledge model', labelWrap: true }]}
+          nodeId="n"
+          position={Position.Top}
+          connectionPosition={Position.Bottom}
+        />
+      );
+      expect(screen.getByText('Knowledge')).toHaveClass('block');
+      expect(screen.getByText('model')).toHaveClass('block');
+      expect(screen.getByText('model').parentElement).toHaveClass('text-center');
     });
 
     it('hover-gates the inward label when connectionPosition differs from position', () => {

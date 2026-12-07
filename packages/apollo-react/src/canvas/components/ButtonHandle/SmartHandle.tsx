@@ -53,6 +53,8 @@ export interface SmartHandleProps extends Omit<HandleProps, 'position'> {
   labelIcon?: React.ReactNode;
   /** Background color for the label */
   labelBackgroundColor?: string;
+  /** Break a label drawn beside the handle at its spaces */
+  labelWrap?: boolean;
   /** Whether to show the add button (for source handles) */
   showButton?: boolean;
   /** Whether the node is selected */
@@ -555,6 +557,7 @@ export function SmartHandle({
   label,
   labelIcon,
   labelBackgroundColor,
+  labelWrap = false,
   showButton = false,
   selected = false,
   showNotches = true,
@@ -735,6 +738,7 @@ export function SmartHandle({
                 backgroundColor={labelBackgroundColor}
                 label={label}
                 labelIcon={labelIcon}
+                wrap={labelWrap}
               />
             )
           )}

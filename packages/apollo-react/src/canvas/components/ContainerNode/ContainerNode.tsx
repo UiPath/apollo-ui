@@ -34,6 +34,8 @@ import { getStatusBorder } from '../BaseNode/BaseNodeContainer';
 import { MissingManifestNode } from '../BaseNode/BaseNodeMissingManifest';
 import type { InlineLabelValues } from '../BaseNode/useInlineLabelEditing';
 import type { HandleActionEvent } from '../ButtonHandle';
+import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
+import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { NodeToolbar } from '../Toolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
@@ -249,6 +251,28 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
 
   useContainerNodeInternalsRefresh(id, containerHandleGroups, containerWidth, containerHeight);
 
+  // Clears a wrapped outer label on the toolbar's side; inner labels sit inside the container. A
+  // wrapped label grows away from the node, so it only pushes a toolbar above or below it.
+  const toolbarPosition = effectiveToolbarConfig?.position ?? 'top';
+  const { wrappedLabelClearance, sideHasAddButton } = useMemo(() => {
+    const side = containerHandleGroups.filter(
+      (group) =>
+        group.boundary === 'outer' && group.position === toolbarPosition && group.visible !== false
+    );
+    return {
+      wrappedLabelClearance:
+        toolbarPosition === 'top' || toolbarPosition === 'bottom'
+          ? Math.max(0, ...side.map((group) => getWrappedLabelClearance(group.handles)))
+          : 0,
+      // Every outer source gets the container's add action, so it shows a "+" unless it opts out.
+      sideHasAddButton: side.some((group) =>
+        group.handles.some(
+          (h) => h.type === 'source' && h.visible !== false && h.showButton !== false
+        )
+      ),
+    };
+  }, [containerHandleGroups, toolbarPosition]);
+
   const handleResize = useCallback(
     (_event: unknown, params: { width: number; height: number }) => {
       onResize?.({
@@ -290,6 +314,20 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     multipleNodesSelected,
   });
   const showEmptyState = canEditNode && !hasChildNodes && hasEmptyState;
+
+  // Only once a wrapped label needs clearing, so the toolbar is otherwise as it was. A "+" shows on
+  // the same condition its ButtonHandles use, and then the toolbar clears whichever reaches further.
+  const clearsShownAddButton =
+    wrappedLabelClearance > 0 &&
+    sideHasAddButton &&
+    showHandleAddButtons &&
+    (selected || isHovered);
+  const wrappedLabelToolbarOffset =
+    wrappedLabelClearance === 0
+      ? undefined
+      : clearsShownAddButton
+        ? Math.max(wrappedLabelClearance, TOOLBAR_OFFSET.button)
+        : wrappedLabelClearance;
 
   const interactionState = resolveInteractionState(dragging, selected, isHovered);
   const activeStatus = suggestionType ?? validationState?.validationStatus ?? executionStatus;
@@ -429,6 +467,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           config={effectiveToolbarConfig}
           expanded={selected || isHovered}
           hidden={dragging || multipleNodesSelected}
+          offsetToolbar={wrappedLabelToolbarOffset}
+          clearsAddButton={clearsShownAddButton}
           portalToNodeOverlay
         />
       )}

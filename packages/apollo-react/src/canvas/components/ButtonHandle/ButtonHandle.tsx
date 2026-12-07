@@ -13,10 +13,11 @@ import {
   getHandleHitRegionClipPath,
   getInwardHandleLayout,
   type InwardHandleLayout,
+  splitWrappedLabel,
 } from './ButtonHandleLayoutUtils';
 import { pixelToPercent } from './ButtonHandleStyleUtils';
 import { HandleButton, HandleHoverBridge } from './HandleButton';
-import { HandleLabel } from './HandleLabel';
+import { HandleLabel, WrappedLabelLines } from './HandleLabel';
 import { HandleNotch, type HandleType } from './HandleNotch';
 import { useButtonHandleSizeAndPosition } from './useButtonHandleSizeAndPosition';
 
@@ -61,6 +62,8 @@ type ButtonHandleProps = {
   labelVisible?: boolean;
   /** When the label is shown. `hover` keeps the add button mounted so the label never reflows. */
   labelVisibility?: HandleLabelVisibility;
+  /** Break a label drawn beside the handle at its spaces; see `HandleLabel`. */
+  labelWrap?: boolean;
   showButton?: boolean;
   isLocked?: boolean;
   selected?: boolean;
@@ -157,6 +160,7 @@ const ButtonHandleBase = ({
   visible = true,
   labelVisible,
   labelVisibility,
+  labelWrap = false,
   showButton = true,
   isLocked = false,
   selected = false,
@@ -372,6 +376,7 @@ const ButtonHandleBase = ({
           labelIcon={labelIcon}
           labelBackgroundColor={labelBackgroundColor}
           labelVisible={resolvedLabelVisible}
+          labelWrap={labelWrap}
           layout={layout}
         />
         <Handle
@@ -472,6 +477,7 @@ const ButtonHandleBase = ({
             label={label}
             labelIcon={labelIcon}
             visible={resolvedLabelVisible}
+            wrap={labelWrap}
           />
         )
       )}
@@ -597,6 +603,7 @@ function InwardHandleContent({
   labelIcon,
   labelBackgroundColor,
   labelVisible = true,
+  labelWrap = false,
   layout,
 }: {
   handleType: HandleType;
@@ -608,20 +615,26 @@ function InwardHandleContent({
   labelIcon?: React.ReactNode;
   labelBackgroundColor?: string;
   labelVisible?: boolean;
+  labelWrap?: boolean;
   layout: InwardHandleLayout;
 }) {
   const labelElement = label ? (
     <div
       aria-hidden={labelVisible ? undefined : true}
       className={cx(
-        'pointer-events-none flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-2 py-0.5',
+        'pointer-events-none flex items-center gap-1.5 border border-border bg-surface px-2 py-0.5',
+        // A pill would pinch a label on two lines, so a multi-line one gets softer corners.
+        'whitespace-nowrap',
+        labelWrap && splitWrappedLabel(label).length > 1 ? 'rounded-lg' : 'rounded-full',
         'text-xs font-medium leading-4 text-foreground-muted transition-opacity duration-250',
         labelVisible ? 'opacity-100' : 'opacity-0'
       )}
       style={labelBackgroundColor ? { backgroundColor: labelBackgroundColor } : undefined}
     >
       {labelIcon}
-      <span>{label}</span>
+      <span className={labelWrap ? 'text-center' : undefined}>
+        {labelWrap ? <WrappedLabelLines label={label} /> : label}
+      </span>
     </div>
   ) : null;
   const notchElement = (
@@ -655,6 +668,8 @@ export interface ButtonHandleConfig {
   labelBackgroundColor?: string;
   /** When the handle's label is shown. Defaults to `always`. */
   labelVisibility?: HandleLabelVisibility;
+  /** Break a label drawn beside the handle at its spaces. */
+  labelWrap?: boolean;
   /** Config-level visibility — controls whether the handle is rendered at all. */
   visible?: boolean;
   /** Runtime visibility — controls opacity (e.g. connected handles stay visible). */
@@ -758,6 +773,7 @@ const ButtonHandlesBase = ({
             labelIcon={handle.labelIcon}
             labelBackgroundColor={handle.labelBackgroundColor}
             labelVisibility={handle.labelVisibility}
+            labelWrap={handle.labelWrap}
             index={index}
             total={visibleHandles.length}
             selected={selected}
