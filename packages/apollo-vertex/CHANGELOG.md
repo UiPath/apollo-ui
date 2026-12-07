@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v4.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.0.0...@uipath/apollo-vertex@4.1.0) (2026-12-07)
+
+### Features
+
+* **apollo-vertex:** add a disabled tooltip, variant and telemetry name to actions ([a774239](https://github.com/UiPath/apollo-ui/commit/a774239117a074d1577b5ccb1ebfd1417acb1ac8))
+
 ## [@uipath/apollo-vertex-v3.3.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.1...@uipath/apollo-vertex@3.3.2) (2026-12-07)
 
 ### Bug Fixes
