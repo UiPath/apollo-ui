@@ -127,10 +127,10 @@ function Sidebar({
         transition={sidebarSpring}
         data-slot="sidebar-container"
         className={cn(
-          "absolute inset-y-0 z-10 hidden h-full transition-[left,right] duration-200 ease-linear md:flex",
+          "absolute inset-y-0 z-10 hidden h-full transition-transform duration-200 ease-(--ease-out-quint) md:flex",
           side === "left"
-            ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
-            : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
+            ? "left-0 group-data-[collapsible=offcanvas]:-translate-x-full"
+            : "right-0 group-data-[collapsible=offcanvas]:translate-x-full",
           variant === "sidebar" &&
             "group-data-[side=left]:border-r group-data-[side=right]:border-l",
         )}
