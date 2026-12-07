@@ -259,8 +259,11 @@ export function NodePropertyTrigger({
     menuAriaLabel ?? _({ id: 'canvas.property_trigger.panel_options', message: 'Panel options' });
   const resolvedBehaviorOptions = behaviorOptions ?? defaultBehaviorOptions(_);
   const resolvedLayoutOptions = layoutOptions ?? defaultLayoutOptions(_);
+  // Compact density (MST-15066): with a host profile both buttons have the host control height
+  // (`h-control-8` and the `max-*` of the menu button). Without one they keep 32px. The 14px icon is
+  // already the toolbar icon size.
   const labelBaseClassName =
-    'flex h-8 items-center rounded-lg px-2.5 text-xs font-medium text-foreground-muted transition';
+    'flex h-8 h-control-8 items-center rounded-lg px-2.5 text-xs font-medium text-foreground-muted transition';
 
   // Uncontrolled fallback — when behavior/layout are not driven by the consumer,
   // the component manages them internally so it works correctly out of the box.
@@ -501,7 +504,7 @@ export function NodePropertyTrigger({
                 type="button"
                 title={resolvedMenuAriaLabel}
                 aria-label={resolvedMenuAriaLabel}
-                className="grid size-8 place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground data-[state=open]:bg-surface-overlay data-[state=open]:text-foreground"
+                className="grid size-8 max-h-(--apollo-control-height) max-w-(--apollo-control-height) place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground data-[state=open]:bg-surface-overlay data-[state=open]:text-foreground"
               >
                 <CanvasIcon icon="sliders-horizontal" size={14} />
               </button>
