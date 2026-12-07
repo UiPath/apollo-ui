@@ -1,3 +1,12 @@
+## [@uipath/apollo-vertex-v3.3.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.1...@uipath/apollo-vertex@3.3.2) (2026-12-07)
+
+### Bug Fixes
+
+* **apollo-vertex:** make the navigation menu grow from its trigger and settle faster ([2ab6b3a](https://github.com/UiPath/apollo-ui/commit/2ab6b3a5ce72f28870bbde42653e3ecb94c2232d))
+* **apollo-vertex:** make the shell sidebar motion quicker and calmer ([51c01a1](https://github.com/UiPath/apollo-ui/commit/51c01a1192a823cb96441ac3be9a40767490855a))
+* **apollo-vertex:** only animate the Button properties that change ([7302b3b](https://github.com/UiPath/apollo-ui/commit/7302b3ba2d6b40d06f461fff62a95477bfd590ea))
+* **apollo-vertex:** slide the offcanvas sidebar smoothly and stop the rail animating layout ([bd4efb2](https://github.com/UiPath/apollo-ui/commit/bd4efb2cd1c11975da91984ff13e8028d3d0b081))
+
 ## [@uipath/apollo-vertex-v3.3.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.0...@uipath/apollo-vertex@3.3.1) (2026-12-07)
 
 ### Bug Fixes
