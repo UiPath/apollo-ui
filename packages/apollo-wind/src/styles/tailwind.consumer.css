@@ -97,6 +97,7 @@
   /* Menus and lists */
   --toolbox-icon-tile: 20px;
   --toolbox-icon-size: 16px;
+  --toolbox-icon-overflow: hidden; /* the smaller tile cuts an icon that is larger than it */
   --empty-state-description-gap: 2px;
   --empty-state-description-style: italic;
 }
