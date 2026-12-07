@@ -48,7 +48,8 @@ import { MessageThreadTemplate } from '../../../templates/MessageThreadTemplate'
 - **New messages open**: messages added to the end of the thread expand, also when several arrive at once. Messages the user collapsed stay collapsed, and earlier messages loaded later, such as history, stay collapsed. A thread that renders empty while it loads starts with only the latest message expanded once the messages arrive.
 - **Stable time and sender**: the sender's e-mail stays visible in both states. The time is always relative, with the full timestamp in a tooltip on hover.
 - **E-mail header**: an expanded message also shows the recipients under the subject.
-- **Notices**: a message can carry an info, warning or error notice. It shows as a badge on the collapsed row and as an alert, with optional actions, above the body.
+- **Notices**: a message can carry an info, warning or error notice. It shows as a badge on the collapsed row and as an alert, with optional content and actions, above the body. The badge and the alert show the same status icon.
+- **Badges**: a message can carry badges beside the date, such as "Done". A badge can show on the collapsed row only, for something the expanded message shows itself.
 - **Thread header**: `MessageThreadHeader` shows the title, a status badge, a meta line and actions such as "Mark solved".
 - **One kind of action**: notices, messages and the thread header take the same actions: a label, a click handler, an optional icon, a reason for a disabled action and a telemetry name. The first action is the primary button, unless the actions set their own `variant`.
 
@@ -104,7 +105,7 @@ The thread doesn't scroll by itself, so put it in a scroll container when it sha
 
 ### Notices
 
-A notice flags something about a message. Its `label` is the badge on the collapsed row and the alert title when the message is expanded. Its `actions` are buttons under the description, and the first one is the primary action:
+A notice flags something about a message. Its `label` is the badge on the collapsed row and the alert title when the message is expanded. Its `actions` are buttons under the description, and the first one is the primary action. The `status` sets the icon: `Info` for info, `TriangleAlert` for warning and `OctagonX` for error, as in [Alert](/components/alert):
 
 ```tsx
 {
@@ -121,6 +122,50 @@ A notice flags something about a message. Its `label` is the badge on the collap
       { label: "Keep current", onClick: () => keepAddress("3") },
     ],
   },
+}
+```
+
+For a control that an action cannot be, such as a picker, pass it as `content`. It shows under the description, above the actions:
+
+```tsx
+notice: {
+  status: "error",
+  label: "Supplier not found",
+  description: "No supplier on file matches the sender.",
+  content: (
+    <div className="flex items-center gap-2">
+      <Select value={supplierId} onValueChange={setSupplierId}>
+        <SelectTrigger size="sm" aria-label="Supplier">
+          <SelectValue placeholder="Choose a supplier" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="acme">Acme Industrial</SelectItem>
+          <SelectItem value="globex">Globex Supply</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button size="sm" disabled={supplierId == null} onClick={linkSupplier}>
+        Use this supplier
+      </Button>
+    </div>
+  ),
+}
+```
+
+### Badges
+
+`badges` show beside the date, in both states. A badge with a `status` is tinted, and one without is outlined. Set `collapsedOnly` for a badge that only the collapsed row needs, for example when the expanded message shows a pending reply itself:
+
+```tsx
+{
+  id: "5",
+  sender: "Ana Costa",
+  sentAt: "2026-11-10T09:00:00Z",
+  body: "The new laptop has shipped.",
+  badges: [
+    { label: "Done", status: "success", icon: CircleCheck },
+    { label: "Auto-reply" },
+    { label: "Reply to review", status: "warning", collapsedOnly: true },
+  ],
 }
 ```
 
@@ -258,6 +303,7 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `subject` | `string` | In the header, above the excerpt when collapsed |
 | `body` | `string` | The message as plain text. Line breaks are kept |
 | `notice` | `MessageThreadNotice` | An info, warning or error notice |
+| `badges` | `MessageThreadMessageBadge[]` | Badges beside the date, such as "Done" |
 | `actions` | `Action[]` | Buttons beside the header when expanded. See [`Action`](#action) |
 | `footer` | `ReactNode` | Below the body when expanded, e.g. a reply form |
 
@@ -268,7 +314,17 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `status` | `"info" \| "warning" \| "error"` | Sets the icon and colors |
 | `label` | `string` | The badge on the collapsed row and the alert title |
 | `description` | `string` | Below the title in the alert |
-| `actions` | `Action[]` | Buttons under the description. See [`Action`](#action) |
+| `content` | `ReactNode` | Under the description, for a control that an action cannot be, such as a picker |
+| `actions` | `Action[]` | Buttons under the description and content. See [`Action`](#action) |
+
+### MessageThreadMessageBadge
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `label` | `string` | The badge text |
+| `status` | `"info" \| "success" \| "warning" \| "error"` | Sets the colors. Without a status, the badge is outlined |
+| `icon` | `ComponentType<{ className?: string }>` | An icon before the label, e.g. one from `lucide-react` |
+| `collapsedOnly` | `boolean` | Shows the badge on the collapsed row only |
 
 ### Action
 
