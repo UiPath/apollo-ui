@@ -51,7 +51,8 @@ async function build(candidates: string[]) {
   return compiler.build(candidates);
 }
 
-const escapeClass = (candidate: string) => candidate.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
+const escapeClass = (candidate: string) =>
+  candidate.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
 const position = (css: string, candidate: string) => css.indexOf(`.${escapeClass(candidate)} {`);
 
 describe('density utilities', () => {
