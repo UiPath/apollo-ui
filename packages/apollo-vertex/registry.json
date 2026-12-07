@@ -2208,6 +2208,10 @@
           "path": "registry/message-thread/message-thread-expansion.ts",
           "type": "registry:ui"
         },
+        {
+          "path": "registry/message-thread/message-thread-sent-at.tsx",
+          "type": "registry:ui"
+        },
         { "path": "lib/action.ts", "type": "registry:lib" },
         { "path": "lib/relative-time.ts", "type": "registry:lib" },
         { "path": "lib/vertex-translation.ts", "type": "registry:lib" }
