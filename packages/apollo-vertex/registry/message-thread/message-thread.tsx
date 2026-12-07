@@ -32,7 +32,7 @@ interface MessageThreadNotice {
   /** A badge on the collapsed row, and the alert title when expanded. */
   label: string;
   description?: string;
-  /** Buttons under the description. The first one is the primary action. */
+  /** Buttons under the description. */
   actions?: readonly Action[];
 }
 
@@ -50,7 +50,7 @@ interface MessageThreadMessage {
   /** Plain text. Line breaks are kept, and the collapsed row shows it on one line. */
   body: string;
   notice?: MessageThreadNotice;
-  /** Buttons beside the header when expanded. The first one is the primary action. */
+  /** Buttons beside the header when expanded. */
   actions?: readonly Action[];
   /** Below the body when expanded, e.g. a reply form. */
   footer?: ReactNode;
@@ -326,7 +326,7 @@ interface MessageThreadHeaderProps
   badge?: { label: string; status: MessageThreadBadgeStatus };
   /** Text on the line below the title, e.g. the message count. */
   meta?: string;
-  /** Buttons beside the title. The first one is the primary action. */
+  /** Buttons beside the title. */
   actions?: readonly Action[];
 }
 
@@ -351,7 +351,6 @@ function MessageThreadHeader({
         {actions != null && actions.length > 0 && (
           <ActionButtons
             actions={actions}
-            size="default"
             className="flex shrink-0 items-center gap-2"
           />
         )}
