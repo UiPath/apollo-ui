@@ -5,8 +5,8 @@ import { forwardRef, type Ref } from 'react';
 /**
  * Base button primitive used by every toolbar (node toolbar actions + overflow
  * ellipsis button + edge toolbar). 24×24 hit target, 16×16 icon that grows to
- * 18×18 on hover (a toolbar outside the zoom can set `--tb-size` and `--tb-icon-size`,
- * see TOOLBAR_COMPACT_CLASS), and a background/color that tracks toggled + optional custom
+ * 18×18 on hover (a toolbar can set `--tb-size` and `--tb-icon-size`,
+ * see TOOLBAR_COMPACT_SIZE_CLASS), and a background/color that tracks toggled + optional custom
  * action colors via CSS custom properties so Tailwind hover variants can pick
  * them up without inline `:hover` styles.
  */
