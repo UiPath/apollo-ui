@@ -84,17 +84,23 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
   const resolvedCountLabel =
     countLabel ?? (count != null ? `${count} ${count === 1 ? 'model' : 'models'}` : null);
 
+  // Compact density: in a host profile the header has the host header height
+  // (`header-min`) and the row padding, so the label is in the middle of it. The bottom
+  // padding has no density twin, so it uses the `host:` variant (this element takes no
+  // `className`). Without a host profile each value is the old value.
   const base = cn(
-    'flex w-full items-center gap-2 bg-surface-raised text-left',
+    'flex w-full items-center gap-2 bg-surface-raised text-left header-min',
     active && 'ring-2 ring-ring ring-inset',
-    dense ? 'px-3 pb-1' : 'px-3.5 pb-1.5',
+    dense
+      ? 'px-3 px-control-3 pb-1 host:pb-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))]'
+      : 'px-3.5 px-control-3.5 pb-1.5 host:pb-[min(calc(var(--spacing)*1.5),var(--apollo-row-padding-y,calc(var(--spacing)*1.5)))]',
     isFirst
       ? dense
-        ? 'pt-1.5'
-        : 'pt-3'
+        ? 'pt-1.5 pt-row-1.5'
+        : 'pt-3 pt-row-3'
       : dense
-        ? 'pt-2.5 border-t border-border'
-        : 'pt-3.5 border-t border-border'
+        ? 'pt-2.5 pt-row-2.5 border-t border-border'
+        : 'pt-3.5 pt-row-3.5 border-t border-border'
   );
 
   const content = (

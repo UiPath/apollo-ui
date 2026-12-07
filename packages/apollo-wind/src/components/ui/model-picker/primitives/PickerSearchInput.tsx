@@ -64,7 +64,11 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
   <div
     className={cn(
       'flex items-center gap-2 border-b border-border bg-popover',
-      dense ? 'p-2.5' : 'p-3',
+      // Compact density: the density twins. In a host profile the toolbar has the row padding.
+      // `px-3` and `py-3` have the same value as `p-3`. Each twin must follow its plain class.
+      dense
+        ? 'p-2.5 px-2.5 px-control-2.5 py-2.5 py-row-2.5'
+        : 'p-3 px-3 px-control-3 py-3 py-row-3',
       className
     )}
     data-slot="model-picker-toolbar"
@@ -72,13 +76,22 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
     {leading && <div className="flex shrink-0 items-center">{leading}</div>}
     <div
       className={cn(
-        'flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border bg-popover px-2.5 transition-colors focus-within:border-ring',
-        dense ? 'py-1' : 'py-1.5'
+        // Compact density: in a host profile the search box is the host control height,
+        // 2 * 1px of border + 2 * 2px of padding + the 18px line of the input.
+        'flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border bg-popover px-2.5 px-control-2.5 transition-colors focus-within:border-ring',
+        dense ? 'py-1 py-row-1' : 'py-1.5 py-row-1.5'
       )}
     >
       <Search
         aria-hidden
-        className={cn('shrink-0 text-foreground-subtle', dense ? 'size-4' : 'size-[18px]')}
+        // The 18px icon has no density twin (`size-4.5` is not in `main`), so the `host:` class gives
+        // the host icon size in a host profile. This element takes no `className`.
+        className={cn(
+          'shrink-0 text-foreground-subtle',
+          dense
+            ? 'size-4 size-list-icon-4'
+            : 'size-[18px] host:size-[min(18px,var(--apollo-icon-size,18px))]'
+        )}
       />
       <input
         aria-activedescendant={activeDescendantId}
@@ -88,7 +101,11 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
         aria-label={ariaLabel ?? placeholder}
         className={cn(
           'min-w-0 flex-1 bg-transparent text-foreground outline-none! placeholder:text-foreground-subtle',
-          dense ? 'text-xs' : 'text-sm'
+          // The `host:` line height is the host control line height in a host profile, and the
+          // line height of `text-sm` without one. This element takes no `className`.
+          dense
+            ? 'text-xs'
+            : 'text-sm host:leading-[var(--apollo-control-line-height,var(--text-sm--line-height))]'
         )}
         data-testid={dataTestId}
         onChange={(e) => onChange(e.target.value)}

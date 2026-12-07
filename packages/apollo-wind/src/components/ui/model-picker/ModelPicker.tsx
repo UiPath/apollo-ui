@@ -924,7 +924,8 @@ const GroupBySegmented: React.FC<GroupBySegmentedProps> = ({ value, onChange, la
           <button
             aria-pressed={active}
             className={cn(
-              'cursor-pointer rounded-md px-2.5 py-1.5 text-xs leading-tight font-semibold transition-colors',
+              // Compact density: the density twins, so the tabs fit in the height of the search box.
+              'cursor-pointer rounded-md px-2.5 px-control-2.5 py-1.5 py-row-1.5 text-xs leading-tight font-semibold transition-colors',
               'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               active
                 ? 'bg-popover text-brand shadow-sm'
