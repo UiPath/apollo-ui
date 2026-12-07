@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.71.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.70.0...@uipath/apollo-react@7.71.0) (2026-12-07)
+
+### Features
+
+* **apollo-react:** add a Toolbox header variant without a title row ([e960461](https://github.com/UiPath/apollo-ui/commit/e960461505e468e70bc2da7b461bb84b72c3b428))
+* **apollo-react:** add a trailing slot to Toolbox rows ([0d33b63](https://github.com/UiPath/apollo-ui/commit/0d33b63d996e36ed8d6b48c2a07fc1b3fbc1c83e))
+* **apollo-react:** let Toolbox consumers render row tooltips ([8bc7fb9](https://github.com/UiPath/apollo-ui/commit/8bc7fb9b718ea07ba9591ef624395a67fa52b434))
+* **apollo-react:** mute bare Toolbox row icons ([f0c31cd](https://github.com/UiPath/apollo-ui/commit/f0c31cd51bcca01420c0dfad363b1e4489ac6f43))
+* **apollo-react:** scope the Toolbox search placeholder to the current level ([d7be7f6](https://github.com/UiPath/apollo-ui/commit/d7be7f6018eb56ec07bb54b5358e547a9a9c1817))
+
 ## [@uipath/apollo-react-v7.70.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.69.0...@uipath/apollo-react@7.70.0) (2026-12-04)
 
 ### Features
