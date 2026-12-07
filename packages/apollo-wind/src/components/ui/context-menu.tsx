@@ -59,7 +59,7 @@ const ContextMenuSubTrigger = React.forwardRef<
     ref={ref}
     data-slot="context-menu-sub-trigger"
     className={cn(
-      'flex cursor-default select-none items-center rounded-sm px-2 row-py-1.5 row-min text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
+      'flex cursor-default select-none items-center rounded-sm px-2 py-1.5 py-row-1.5 row-min text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
       inset && 'pl-8',
       className
     )}
@@ -120,7 +120,7 @@ const ContextMenuItem = React.forwardRef<
     ref={ref}
     data-slot="context-menu-item"
     className={cn(
-      'relative flex cursor-default select-none items-center rounded-sm px-2 row-py-1.5 row-min text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 py-row-1.5 row-min text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       inset && 'pl-8',
       className
     )}
@@ -137,7 +137,7 @@ const ContextMenuCheckboxItem = React.forwardRef<
     ref={ref}
     data-slot="context-menu-checkbox-item"
     className={cn(
-      'relative flex cursor-default select-none items-center rounded-sm row-py-1.5 row-min pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex cursor-default select-none items-center rounded-sm py-1.5 py-row-1.5 row-min pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     checked={checked}
@@ -161,7 +161,7 @@ const ContextMenuRadioItem = React.forwardRef<
     ref={ref}
     data-slot="context-menu-radio-item"
     className={cn(
-      'relative flex cursor-default select-none items-center rounded-sm row-py-1.5 row-min pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+      'relative flex cursor-default select-none items-center rounded-sm py-1.5 py-row-1.5 row-min pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
       className
     )}
     {...props}
@@ -186,7 +186,7 @@ const ContextMenuLabel = React.forwardRef<
     ref={ref}
     data-slot="context-menu-label"
     className={cn(
-      'px-2 row-py-1.5 row-min text-sm font-semibold text-foreground',
+      'px-2 py-1.5 py-row-1.5 row-min text-sm font-semibold text-foreground',
       inset && 'pl-8',
       className
     )}

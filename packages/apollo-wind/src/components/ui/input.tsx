@@ -68,7 +68,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           'future:focus-visible:ring-primary future:aria-invalid:focus-visible:ring-error',
           // Size
           size === 'default' &&
-            'control-h-9 rounded-md control-px-3 py-1 control-text-base placeholder:text-muted-foreground md:text-sm',
+            'h-9 h-control-9 rounded-md px-3 px-control-3 py-1 text-base text-control-base placeholder:text-muted-foreground md:text-sm',
           size === 'xs' && 'h-6 rounded px-2 text-xs placeholder:text-muted-foreground',
           // Variant
           variant === 'default' && 'border border-input bg-transparent',
@@ -77,7 +77,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // Future theme overrides apply only to the default variant + default size
           variant === 'default' &&
             size === 'default' &&
-            'future:control-h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:py-2 future:text-sm future:placeholder:text-foreground-muted future:placeholder:font-normal future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
+            'future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:py-2 future:text-sm future:placeholder:text-foreground-muted future:placeholder:font-normal future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
           group.inGroup && IN_GROUP_CLASS,
           className
         )}

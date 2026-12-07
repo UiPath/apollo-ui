@@ -73,7 +73,7 @@ DrawerContent.displayName = 'DrawerContent';
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     data-slot="drawer-header"
-    className={cn('grid gap-1.5 dialog-p-4 text-center sm:text-left', className)}
+    className={cn('grid gap-1.5 p-4 p-dialog-4 text-center sm:text-left', className)}
     {...props}
   />
 );
@@ -82,7 +82,7 @@ DrawerHeader.displayName = 'DrawerHeader';
 const DrawerFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     data-slot="drawer-footer"
-    className={cn('mt-auto flex flex-col gap-2 dialog-p-4', className)}
+    className={cn('mt-auto flex flex-col gap-2 p-4 p-dialog-4', className)}
     {...props}
   />
 );
@@ -95,7 +95,7 @@ const DrawerTitle = React.forwardRef<
   <DrawerPrimitive.Title
     ref={ref}
     data-slot="drawer-title"
-    className={cn('title-text-lg font-semibold leading-none tracking-tight', className)}
+    className={cn('text-lg text-title-lg font-semibold leading-none tracking-tight', className)}
     {...props}
   />
 ));

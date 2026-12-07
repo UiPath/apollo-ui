@@ -142,7 +142,7 @@ describe('Toggle', () => {
       </Toggle>
     );
     const toggle = screen.getByRole('button');
-    expect(toggle).toHaveClass('control-h-9');
+    expect(toggle).toHaveClass('h-9 h-control-9');
   });
 
   it('applies large size classes', () => {
@@ -152,7 +152,7 @@ describe('Toggle', () => {
       </Toggle>
     );
     const toggle = screen.getByRole('button');
-    expect(toggle).toHaveClass('control-h-11');
+    expect(toggle).toHaveClass('h-11 h-control-11');
   });
 
   it('supports controlled mode', async () => {

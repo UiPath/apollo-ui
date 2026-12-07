@@ -98,7 +98,7 @@ const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<'span'
     data-slot="pagination-ellipsis"
     aria-hidden
     className={cn(
-      'flex control-h-9 control-w-9 items-center justify-center future:control-h-10 future:control-w-10',
+      'flex h-9 h-control-9 w-9 w-control-9 items-center justify-center future:h-10 future:h-control-10 future:w-10 future:w-control-10',
       className
     )}
     {...props}

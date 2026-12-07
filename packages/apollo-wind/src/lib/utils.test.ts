@@ -15,6 +15,43 @@ describe('cn utility', () => {
     expect(cn('h-(--citation-size,1.125rem)', 'h-5')).toBe('h-5');
   });
 
+  it('keeps the plain class and its density twin together', () => {
+    expect(cn('h-9 h-control-9')).toBe('h-9 h-control-9');
+    expect(cn('px-3 px-control-3 py-1.5 py-row-1.5')).toBe('px-3 px-control-3 py-1.5 py-row-1.5');
+    expect(cn('text-base text-control-base')).toBe('text-base text-control-base');
+    expect(cn('future:h-10 future:h-control-10', 'h-9 h-control-9')).toBe(
+      'future:h-10 future:h-control-10 h-9 h-control-9'
+    );
+  });
+
+  it('lets a later plain class replace a density pair', () => {
+    expect(cn('h-9 h-control-9', 'h-12')).toBe('h-12');
+    expect(cn('h-9 h-control-9', 'h-full')).toBe('h-full');
+    expect(cn('h-9 h-control-9', 'size-10')).toBe('size-10');
+    expect(cn('min-h-9 min-h-control-9', 'min-h-0')).toBe('min-h-0');
+    expect(cn('px-3 px-control-3', 'px-5')).toBe('px-5');
+    expect(cn('px-3 px-control-3', 'p-0')).toBe('p-0');
+    expect(cn('py-1.5 py-row-1.5', 'py-0')).toBe('py-0');
+    expect(cn('p-6 p-dialog-6', 'p-2')).toBe('p-2');
+    expect(cn('size-4 size-list-icon-4', 'size-5')).toBe('size-5');
+    expect(cn('[&_svg]:size-4 [&_svg]:size-list-icon-4', '[&_svg]:size-5')).toBe('[&_svg]:size-5');
+    expect(cn('text-base text-control-base', 'text-sm')).toBe('text-sm');
+    expect(cn('future:h-10 future:h-control-10', 'future:h-8')).toBe('future:h-8');
+  });
+
+  it('lets a later density pair replace an earlier pair', () => {
+    expect(cn('h-9 h-control-9', 'h-8 h-control-8')).toBe('h-8 h-control-8');
+    expect(cn('h-9 h-control-9', 'h-7 h-row-7')).toBe('h-7 h-row-7');
+  });
+
+  it('keeps a density pair next to a class of a different kind', () => {
+    expect(cn('h-9 h-control-9', 'md:h-12')).toBe('h-9 h-control-9 md:h-12');
+    expect(cn('px-3 px-control-3', 'pl-1')).toBe('px-3 px-control-3 pl-1');
+    expect(cn('text-base text-control-base', 'text-red-500 leading-5')).toBe(
+      'text-base text-control-base text-red-500 leading-5'
+    );
+  });
+
   it('merges class names', () => {
     expect(cn('class1', 'class2')).toBe('class1 class2');
   });

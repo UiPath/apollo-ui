@@ -138,7 +138,7 @@ export function ResourceRowActionsMenu({
             tabIndex={-1}
             aria-label={action.label}
             className={cn(
-              'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 row-py-1.5 row-min text-left text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover',
+              'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 py-row-1.5 row-min text-left text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover',
               action.tone === 'danger' && 'text-error'
             )}
             onClick={() => {

@@ -33,6 +33,15 @@
    `studio-desktop` class to <html> and <body>. A shadow-root wrapper must copy the class. */
 @custom-variant studio (&:where(.studio-desktop, .studio-desktop *));
 
+/* Variant for a value that a host profile can change with a CSS variable: `mb-3 host:mb-[var(--x,calc(var(--spacing)*3))]`.
+   The selector is the element itself, so the variant is always active. Its purpose is the order:
+   Tailwind puts a class with a variant after each class with no variant, so the `host:` class
+   wins over the plain class before it. The default in the `var()` must be the value of that
+   plain class. A style sheet from an older version of this file does not have the `host:` class,
+   and then the plain class gives the old value. Use it only on an element that takes no
+   `className` from a caller, because `cn()` does not let a caller's class replace a `host:` class. */
+@custom-variant host (&);
+
 /* Host profile for Studio Desktop.
    Studio adds the `studio-desktop` class to <html> and <body>. The values go into `--apollo-host-*` variables on the document root.
    The selector has no `:has()`, so a page outside Studio Desktop has no cost from it. The theme tokens below read them with a fallback.
@@ -68,6 +77,13 @@
   --prompt-editor-line-height: 18px;
   --prompt-editor-padding-y: 4px; /* the Studio field padding */
   --prompt-editor-padding-x: 8px;
+  /* The chat text follows the host text size. A compact chat sets a smaller size on its own element. */
+  --bubble-font-size: var(--apollo-host-text-sm);
+  --markdown-font-size: var(--apollo-host-text-sm);
+  --message-font-size: var(--apollo-host-text-sm);
+  --source-item-font-size: var(--apollo-host-text-sm);
+  --thinking-indicator-font-size: var(--apollo-host-text-sm);
+  --tool-call-font-size: var(--apollo-host-text-sm);
   --table-font-size: 0.75rem; /* 12px, the Studio paragraph text */
   --table-line-height: 1rem;
   /* Empty state, as in the native Studio panels: a 24px icon, a bold de-emphasized title, an italic line below it. */
@@ -104,59 +120,56 @@ body.apollo-design.studio-desktop,
   --text-base: var(--apollo-host-text-base, 1rem);
 }
 
-/* Compact density (MST-15066). Each utility is the plain Tailwind size (`control-h-10` = `h-10`)
-   until a host profile sets the variable. Then the size is the smaller of the two, so it never
-   grows. `cn()` knows these names (src/lib/utils.ts), so a caller's `h-8` still replaces
-   `control-h-10`. */
-@utility control-h-* {
+/* Compact density (MST-15066). A component writes the plain Tailwind class and its density twin
+   together: `h-10 h-control-10`. The twin has the same value as the plain class until a host
+   profile sets the variable. Then the size is the smaller of the two, so it never grows.
+   - The plain class stays, so a style sheet that an older version of this file compiled gives
+     the old size and not "no size".
+   - Tailwind sorts rules for one property by class name, and each twin name sorts after its
+     plain class (`h-10` before `h-control-10`). So the twin wins in a sheet that has the two
+     rules. `tailwind.density.test.ts` compiles this file and checks that order.
+   - `cn()` knows these names (src/lib/utils.ts), so a caller's `h-8` replaces the pair. */
+@utility h-control-* {
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
 }
-@utility control-min-h-* {
+@utility min-h-control-* {
   min-height: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
 }
-@utility control-w-* {
+@utility w-control-* {
   width: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
 }
-@utility control-min-w-* {
+@utility min-w-control-* {
   min-width: min(calc(var(--spacing) * --value(number)), var(--apollo-control-height, calc(var(--spacing) * --value(number))));
 }
-@utility control-px-* {
+@utility px-control-* {
   padding-inline: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
 }
-@utility control-pl-* {
+@utility pl-control-* {
   padding-left: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
 }
-@utility control-pr-* {
+@utility pr-control-* {
   padding-right: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
 }
-@utility row-h-* {
+@utility h-row-* {
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-row-height, calc(var(--spacing) * --value(number))));
 }
-@utility row-min-h-* {
+@utility min-h-row-* {
   min-height: min(calc(var(--spacing) * --value(number)), var(--apollo-row-height, calc(var(--spacing) * --value(number))));
 }
-@utility row-py-* {
+@utility py-row-* {
   padding-block: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-y, calc(var(--spacing) * --value(number))));
 }
-@utility row-pt-* {
+@utility pt-row-* {
   padding-top: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-y, calc(var(--spacing) * --value(number))));
 }
-@utility header-h-* {
+@utility h-header-* {
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-header-height, calc(var(--spacing) * --value(number))));
 }
-@utility tool-size-* {
-  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
-  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
-}
-@utility tool-icon-* {
-  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
-  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
-}
-@utility list-icon-* {
+@utility size-list-icon-* {
   width: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
 }
-@utility dialog-p-* {
+@utility p-dialog-* {
   padding: min(calc(var(--spacing) * --value(number)), var(--apollo-dialog-padding, calc(var(--spacing) * --value(number))));
 }
 
@@ -173,14 +186,20 @@ body.apollo-design.studio-desktop,
   min-height: var(--apollo-header-height, auto);
 }
 
-/* Text that a compact host makes smaller. Without the variables they are `text-base` and `text-lg`. */
-@utility control-text-base {
+/* Text that a compact host makes smaller. A component writes `text-base text-control-base` and
+   `text-lg text-title-lg`. Without the variables the twins are `text-base` and `text-lg`. */
+@utility text-control-base {
   font-size: var(--apollo-control-font-size, var(--text-base));
   line-height: var(--tw-leading, var(--apollo-control-line-height, var(--text-base--line-height)));
 }
-@utility title-text-lg {
+@utility text-title-lg {
   font-size: var(--apollo-title-font-size, var(--text-lg));
   line-height: var(--tw-leading, var(--apollo-title-line-height, var(--text-lg--line-height)));
+}
+/* The text of a table. Without `--table-font-size` it is `text-sm`. A table writes `text-sm text-table-sm`. */
+@utility text-table-sm {
+  font-size: var(--table-font-size, var(--text-sm));
+  line-height: var(--tw-leading, var(--table-line-height, var(--text-sm--line-height)));
 }
 
 /* Apollo theming is class-driven (see apollo-core theme-variables.css), so

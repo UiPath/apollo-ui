@@ -383,11 +383,11 @@ export const RuleCard = React.memo(function RuleCard({
                 ))}
               </SelectContent>
             </Select>
-            <span className="flex control-h-9 shrink-0 items-center text-xs text-muted-foreground future:control-h-10">
+            <span className="flex h-9 h-control-9 shrink-0 items-center text-xs text-muted-foreground future:h-10 future:h-control-10">
               {isUnconditionalRule(rule) ? text.always : text.when}
             </span>
           </div>
-          <div className="ml-auto flex control-h-9 items-center gap-2 future:control-h-10">
+          <div className="ml-auto flex h-9 h-control-9 items-center gap-2 future:h-10 future:h-control-10">
             {showModeToggle && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

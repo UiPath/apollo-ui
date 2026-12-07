@@ -437,8 +437,10 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                 variant="outline"
                 {...triggerProps}
                 className={cn(
-                  'w-full justify-between future:rounded-xl future:border-0 future:bg-surface-overlay future:control-px-4 future:gap-4 future:hover:bg-surface-overlay future:[&:hover:not(:has([data-slot=badge]:hover))]:bg-surface-hover future:font-normal future:text-foreground future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:focus-visible:ring-primary future:aria-invalid:focus-visible:ring-error',
-                  selected.length > 0 && !collapse ? 'h-auto control-min-h-10' : 'control-h-10',
+                  'w-full justify-between future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:px-control-4 future:gap-4 future:hover:bg-surface-overlay future:[&:hover:not(:has([data-slot=badge]:hover))]:bg-surface-hover future:font-normal future:text-foreground future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:focus-visible:ring-primary future:aria-invalid:focus-visible:ring-error',
+                  selected.length > 0 && !collapse
+                    ? 'h-auto min-h-10 min-h-control-10'
+                    : 'h-10 h-control-10',
                   triggerClassName
                 )}
               >

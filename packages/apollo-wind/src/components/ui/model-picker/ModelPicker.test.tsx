@@ -724,8 +724,8 @@ describe('<ModelPicker> trigger chrome', () => {
     expect(trigger).toHaveClass(
       'border-input',
       'bg-transparent',
-      'control-min-h-9',
-      'control-px-3',
+      'min-h-9 min-h-control-9',
+      'px-3 px-control-3',
       'py-1',
       // Flat `text-sm`, not Input's `text-base md:text-sm`: the picker often
       // lives in a narrow side panel, where the responsive pair resolves to

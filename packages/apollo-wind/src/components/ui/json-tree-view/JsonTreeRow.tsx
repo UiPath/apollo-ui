@@ -46,8 +46,8 @@ import { isParentRow, type TreeGridCell } from './treeGrid';
 // occupy layout (at opacity-0) in the view state but are unmounted while
 // editing, which would otherwise let the row collapse to the badge height.
 const ROW_CLASS =
-  'group flex row-min-h-7 cursor-default items-center gap-2 py-1 pr-1 transition hover:bg-surface-overlay';
-/** `row-min-h-7` above (1.75rem) in px at the default root size, or the 24px row of a compact
+  'group flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 pr-1 transition hover:bg-surface-overlay';
+/** `min-h-7 min-h-row-7` above (1.75rem) in px at the default root size, or the 24px row of a compact
  *  host: the virtualizer's estimate until each row is measured, so a different root size costs
  *  accuracy but not correctness. */
 export const ROW_MIN_HEIGHT_PX = hostIsCompact() ? 24 : 28;
