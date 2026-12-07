@@ -38,4 +38,10 @@ export const MuiTypography = (palette: Palette): ComponentsOverrides['MuiTypogra
     lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForegroundDeEmp,
   },
+  // MUI gives `body2` 0.875rem and the theme had no override for it. Not `--font-m-size`: apollo-core sets
+  // it to 14px on each page, and 0.875rem follows the root font size. Only a host profile sets the
+  // variable below, so the size is the same as before on any other page.
+  body2: {
+    fontSize: 'var(--apollo-host-font-m-size, 0.875rem)',
+  },
 });
