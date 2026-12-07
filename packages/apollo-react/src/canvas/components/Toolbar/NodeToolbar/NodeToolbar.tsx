@@ -7,10 +7,13 @@ import { CanvasTooltip } from '../../CanvasTooltip';
 import { NodeViewportOverlay } from '../../NodeViewportOverlay';
 import { type ExtendedToolbarAction, ToolbarButton, ToolbarIconButton } from '../shared';
 import {
+  TOOLBAR_COMPACT_DIRECTION_CLASS,
+  TOOLBAR_COMPACT_SIZE_CLASS,
   TOOLBAR_CONTAINER_CLASS,
   TOOLBAR_CONTAINER_DIRECTION_CLASS,
   TOOLBAR_MENU_CLASS,
   TOOLBAR_MENU_ITEM_CLASS,
+  TOOLBAR_MENU_ITEM_DENSITY_CLASS,
   TOOLBAR_SEPARATOR_CLASS,
   TOOLBAR_SEPARATOR_HORIZONTAL_CLASS,
   TOOLBAR_SEPARATOR_VERTICAL_CLASS,
@@ -26,11 +29,15 @@ const POSITIONER_BASE_CLASS = 'absolute flex pointer-events-none z-10';
 // this offset produces a consistent ~12px gap on every side: 40 + 12 = 52.
 // Main-axis is content-driven, letting a single-action toolbar shrink to fit.
 // `--toolbar-offset` (default 0) adds extra displacement to clear handle buttons.
+// In a host profile the bar is smaller (see TOOLBAR_COMPACT_DIRECTION_CLASS). The `host:` class
+// uses the same bar size, so the gap stays 12px. Without a host profile it is the same -52px.
 const POSITIONER_POSITION_CLASS: Record<'top' | 'bottom' | 'left' | 'right', string> = {
-  top: 'top-[calc(-52px-var(--toolbar-offset,0px))] left-0 right-0 flex-row',
-  bottom: 'bottom-[calc(-52px-var(--toolbar-offset,0px))] left-0 right-0 flex-row',
-  left: 'left-[calc(-52px-var(--toolbar-offset,0px))] top-0 bottom-0 flex-col',
-  right: 'right-[calc(-52px-var(--toolbar-offset,0px))] top-0 bottom-0 flex-col',
+  top: 'top-[calc(-52px-var(--toolbar-offset,0px))] host:top-[calc(-12px_-_var(--toolbar-offset,0px)_-_min(calc(var(--spacing)*10),calc(var(--apollo-toolbar-button-size,calc(var(--spacing)*7.5))_+_10px)))] left-0 right-0 flex-row',
+  bottom:
+    'bottom-[calc(-52px-var(--toolbar-offset,0px))] host:bottom-[calc(-12px_-_var(--toolbar-offset,0px)_-_min(calc(var(--spacing)*10),calc(var(--apollo-toolbar-button-size,calc(var(--spacing)*7.5))_+_10px)))] left-0 right-0 flex-row',
+  left: 'left-[calc(-52px-var(--toolbar-offset,0px))] host:left-[calc(-12px_-_var(--toolbar-offset,0px)_-_min(calc(var(--spacing)*10),calc(var(--apollo-toolbar-button-size,calc(var(--spacing)*7.5))_+_10px)))] top-0 bottom-0 flex-col',
+  right:
+    'right-[calc(-52px-var(--toolbar-offset,0px))] host:right-[calc(-12px_-_var(--toolbar-offset,0px)_-_min(calc(var(--spacing)*10),calc(var(--apollo-toolbar-button-size,calc(var(--spacing)*7.5))_+_10px)))] top-0 bottom-0 flex-col',
 };
 
 /** Extra displacement (px) applied to clear a colliding handle affordance. */
@@ -66,8 +73,10 @@ const POSITIONER_BRIDGE_CLASS: Record<'top' | 'bottom' | 'left' | 'right', strin
 // runtime. None of their parts conflict, so there is nothing to merge.
 const DROPDOWN_MENU_CLASS = `${TOOLBAR_MENU_CLASS} absolute top-[-2px] left-[calc(100%+4px)] pointer-events-auto`;
 
+// The node toolbar and its menu are drawn in the canvas zoom and scale with the nodes. In a host
+// profile they are compact chrome at zoom 100%, as the selection toolbar is.
 const DROPDOWN_ITEM_BASE_CLASS =
-  `${TOOLBAR_MENU_ITEM_CLASS} bg-transparent border-none [transition:background_0.15s_ease] ` +
+  `${TOOLBAR_MENU_ITEM_CLASS} ${TOOLBAR_MENU_ITEM_DENSITY_CLASS} bg-transparent border-none [transition:background_0.15s_ease] ` +
   'enabled:hover:bg-(--canvas-background-hover) future:enabled:hover:bg-(--canvas-background-overlay)';
 
 const DROPDOWN_ITEM_DISABLED_CLASS = 'cursor-not-allowed opacity-40 pointer-events-none';
@@ -173,7 +182,13 @@ const NodeToolbarComponent = ({
   );
 
   const containerClassName = useMemo(
-    () => cn(TOOLBAR_CONTAINER_CLASS, TOOLBAR_CONTAINER_DIRECTION_CLASS[position]),
+    () =>
+      cn(
+        TOOLBAR_CONTAINER_CLASS,
+        TOOLBAR_COMPACT_SIZE_CLASS,
+        TOOLBAR_CONTAINER_DIRECTION_CLASS[position],
+        TOOLBAR_COMPACT_DIRECTION_CLASS[position]
+      ),
     [position]
   );
 
