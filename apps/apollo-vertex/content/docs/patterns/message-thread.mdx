@@ -50,7 +50,7 @@ import { MessageThreadTemplate } from '../../../templates/MessageThreadTemplate'
 - **E-mail header**: an expanded message also shows the recipients under the subject.
 - **Notices**: a message can carry an info, warning or error notice. It shows as a badge on the collapsed row and as an alert, with optional actions, above the body.
 - **Thread header**: `MessageThreadHeader` shows the title, a status badge, a meta line and actions such as "Mark solved".
-- **One kind of action**: notices, messages and the thread header take the same actions: a label, a click handler and an optional icon. The first action is the primary button.
+- **One kind of action**: notices, messages and the thread header take the same actions: a label, a click handler, an optional icon, a reason for a disabled action and a telemetry name. The first action is the primary button, unless the actions set their own `variant`.
 
 ## Installation
 
@@ -152,6 +152,55 @@ A notice flags something about a message. Its `label` is the badge on the collap
 />
 ```
 
+The actions render left to right in the order you pass them. To put the primary action on the right, pass it last and set `variant` on each action. An action with `variant: "outline"` stays an outline button, also when it is the only one:
+
+```tsx
+actions={[
+  { label: "Reply", onClick: reply, variant: "outline" },
+  { label: "Mark solved", onClick: markSolved, variant: "default" },
+]}
+```
+
+### Disabled actions
+
+Give a disabled action a `disabledTooltip` to tell the user why they can't use it. The reason shows in a tooltip on hover and on keyboard focus:
+
+```tsx
+{
+  label: "Mark solved",
+  onClick: markSolved,
+  disabled: !addressConfirmed,
+  disabledTooltip: "Confirm the address change first.",
+}
+```
+
+### Telemetry
+
+Give an action a `telemetryName` to count its clicks. It renders as `data-vs-track` on the button, so it becomes the `TargetName` of the `VS.UI.Click` event:
+
+```tsx
+{ label: "Mark solved", onClick: markSolved, telemetryName: "supplier_comms_mark_solved" }
+```
+
+The name goes to a telemetry sink that is shared across tenants. Use a fixed name only. Never put runtime data in it, such as names, e-mails or ids.
+
+To type-check the names, register them once in your app. `telemetryName` then accepts only these names, so a typo or a runtime string is a type error:
+
+```ts
+export const TELEMETRY_NAMES = [
+  "supplier_comms_reply",
+  "supplier_comms_mark_solved",
+] as const;
+
+declare module "@uipath/apollo-vertex" {
+  interface Register {
+    telemetryName: (typeof TELEMETRY_NAMES)[number];
+  }
+}
+```
+
+If you installed the component with the shadcn CLI, augment `"@/lib/action"` instead. Without a registration, `telemetryName` accepts any string.
+
 ### Order
 
 Set `order="oldest-first"` to read the thread top to bottom, as in a chat. The latest message still starts expanded.
@@ -209,7 +258,7 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `subject` | `string` | In the header, above the excerpt when collapsed |
 | `body` | `string` | The message as plain text. Line breaks are kept |
 | `notice` | `MessageThreadNotice` | An info, warning or error notice |
-| `actions` | `Action[]` | Buttons beside the header when expanded. The first one is the primary action |
+| `actions` | `Action[]` | Buttons beside the header when expanded. See [`Action`](#action) |
 | `footer` | `ReactNode` | Below the body when expanded, e.g. a reply form |
 
 ### MessageThreadNotice
@@ -219,18 +268,21 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `status` | `"info" \| "warning" \| "error"` | Sets the icon and colors |
 | `label` | `string` | The badge on the collapsed row and the alert title |
 | `description` | `string` | Below the title in the alert |
-| `actions` | `Action[]` | Buttons under the description. The first one is the primary action |
+| `actions` | `Action[]` | Buttons under the description. See [`Action`](#action) |
 
 ### Action
 
-The shared action type of Apollo Vertex, exported from the package root. Notices, messages and `MessageThreadHeader` show their actions as buttons: the first one is the primary button and the others are outline buttons.
+The shared action type of Apollo Vertex, exported from the package root. Notices, messages and `MessageThreadHeader` show their actions as buttons, in order. An action without a `variant` is the primary button when it is first, and an outline button otherwise.
 
 | Field | Type | Description |
 | --- | --- | --- |
 | `label` | `string` | The button text |
 | `onClick` | `() => void` | Called when the button is clicked |
 | `disabled` | `boolean` | Disables the button |
+| `disabledTooltip` | `string` | Why the action is disabled. Shown in a tooltip while `disabled` is true |
 | `icon` | `ComponentType<{ className?: string }>` | An icon before the label, e.g. one from `lucide-react` |
+| `variant` | `"default" \| "outline"` | `"default"` for the primary button, `"outline"` for the others. Overrides the position rule |
+| `telemetryName` | `TelemetryName` | A static telemetry name, rendered as `data-vs-track` on the button. Never put runtime data in it. Only the registered names when the app augments `Register` |
 
 ### MessageThreadHeader
 
@@ -241,4 +293,4 @@ Also accepts the props of the `header` element it renders.
 | `title` | `string` | The thread's title, rendered as an `h2` |
 | `badge` | `{ label: string; status: "info" \| "success" \| "warning" \| "error" }` | A status badge below the title |
 | `meta` | `string` | Text below the title, e.g. the message count |
-| `actions` | `Action[]` | Buttons beside the title. The first one is the primary action |
+| `actions` | `Action[]` | Buttons beside the title. See [`Action`](#action) |
