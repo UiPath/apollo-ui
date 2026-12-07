@@ -25,6 +25,7 @@ export {
 export type {
   CanvasEdgeData,
   CanvasEdgeProps,
+  EdgeEndpoint,
   EdgeRouting,
   EdgeStrokeStyle,
   PathJump,
