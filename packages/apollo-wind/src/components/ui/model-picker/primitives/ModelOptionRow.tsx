@@ -141,7 +141,11 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
         // context-window size) in narrow hosts — e.g. a product sidebar —
         // where it would otherwise crowd or overlap the model name.
         '@container relative flex w-full cursor-pointer items-start justify-start text-left',
-        dense ? 'min-h-11 gap-2 px-3 py-1.5' : 'min-h-16 gap-3 px-3.5 py-2.5',
+        // Compact density: the density twins. In a host profile the row is its two lines and
+        // 2 * 2px of padding, and the 24px row height is only a floor.
+        dense
+          ? 'min-h-11 min-h-row-11 gap-2 px-3 px-control-3 py-1.5 py-row-1.5'
+          : 'min-h-16 min-h-row-16 gap-3 px-3.5 px-control-3.5 py-2.5 py-row-2.5',
         // Selected: a 3px left accent bar plus a filled row. Active (the
         // keyboard highlight) and hover share the lighter treatment.
         selected
