@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v3.3.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.0...@uipath/apollo-vertex@3.3.1) (2026-12-07)
+
+### Bug Fixes
+
+* **apollo-vertex:** make the sheet open and close quicker and snappier ([5e86dee](https://github.com/UiPath/apollo-ui/commit/5e86dee17e106e6d3d31f6094262422eacb0bc30))
+
 ## [@uipath/apollo-vertex-v3.3.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.2.0...@uipath/apollo-vertex@3.3.0) (2026-12-04)
 
 ### Features
