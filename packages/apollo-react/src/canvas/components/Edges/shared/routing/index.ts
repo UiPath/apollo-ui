@@ -6,6 +6,7 @@ export type {
   RouteAnchor,
   RoutedEdge,
   RouteEdgeRequest,
+  RouteEndpoint,
   RouteNodeRequest,
   RouteRequest,
 } from './types';

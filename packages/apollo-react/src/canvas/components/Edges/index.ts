@@ -11,6 +11,7 @@ export type {
   RouteAnchorPair,
   RoutedEdge,
   RouteEdgeRequest,
+  RouteEndpoint,
   RouteNodeLookup,
   RouteNodeRequest,
   RouteRequest,
@@ -25,6 +26,7 @@ export {
 export type {
   CanvasEdgeData,
   CanvasEdgeProps,
+  EdgeEndpoint,
   EdgeRouting,
   EdgeStrokeStyle,
   PathJump,

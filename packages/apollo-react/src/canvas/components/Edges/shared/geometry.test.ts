@@ -214,6 +214,19 @@ describe('buildPathVertices', () => {
     expect(isOrthogonal(result)).toBe(true);
   });
 
+  it('clears only the end it is asked to', () => {
+    // Two bends hard against both faces: each end's riser moves only when that end is cleared.
+    const route = [wp('a', 5, 50), wp('b', 195, 50)];
+    const at = (autoRouted: 'source' | 'target') =>
+      buildPathVertices(0, 0, Position.Right, 200, 100, Position.Left, route, autoRouted).filter(
+        (v) => v.waypointIndex >= 0
+      );
+    const src = ARROW_OFFSETS[Position.Right];
+    const tgt = ARROW_OFFSETS[Position.Left];
+    expect(at('source').map((v) => v.x)).toEqual([src.x + EDGE_CONSTANTS.STUB_OFFSET, 195]);
+    expect(at('target').map((v) => v.x)).toEqual([5, 200 + tgt.x - EDGE_CONSTANTS.STUB_OFFSET]);
+  });
+
   it('renders a MANUAL close waypoint exactly where placed (no face-clearance)', () => {
     // Same close bend, user-placed (autoRouted = false) → rendered as-is.
     const result = buildPathVertices(

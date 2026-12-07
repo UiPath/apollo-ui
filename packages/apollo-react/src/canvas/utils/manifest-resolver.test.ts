@@ -111,6 +111,17 @@ describe('resolveDisplay', () => {
     );
   });
 
+  it('lets an instance display.edgeAttachment override the manifest, and keeps it when undefined', () => {
+    const manifest = { label: 'Node', icon: 'box', edgeAttachment: 'border' as const };
+    expect(resolveDisplay(manifest, { display: { edgeAttachment: 'handle' } }).edgeAttachment).toBe(
+      'handle'
+    );
+    expect(
+      resolveDisplay(manifest, { display: { edgeAttachment: undefined } }).edgeAttachment
+    ).toBe('border');
+    expect(resolveDisplay({ label: 'Node', icon: 'box' }).edgeAttachment).toBeUndefined();
+  });
+
   it('lets an instance display.singleLineSubLabel override the manifest, and keeps it when undefined', () => {
     const manifest = { label: 'Node', icon: 'box', singleLineSubLabel: true };
     expect(

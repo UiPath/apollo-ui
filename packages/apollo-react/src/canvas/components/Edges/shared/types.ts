@@ -1,4 +1,9 @@
-import type { Edge, EdgeProps, XYPosition } from '@uipath/apollo-react/canvas/xyflow/react';
+import type {
+  Edge,
+  EdgeProps,
+  Position,
+  XYPosition,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import type { SuggestionType } from '../../../types';
 
 export type Point = XYPosition;
@@ -41,6 +46,11 @@ export type Segment = {
 };
 
 export type EdgeStrokeStyle = 'solid' | 'dashed';
+
+/** Where a line attaches to a node, in absolute canvas coordinates, and the side it is on. */
+export type EdgeEndpoint = Point & {
+  position: Position;
+};
 
 /**
  * Edge routing strategy.
@@ -116,7 +126,8 @@ export type CanvasEdgeData = {
    *
    * Routes supplied here are treated as auto-routed (see {@link autoRouted}),
    * which is what a layout engine wants: bends get node-face clearance, so an
-   * edge leaving a multi-handle node face does not kink at the handle.
+   * edge leaving a multi-handle node face does not kink at the handle. The
+   * exception is an end placed through {@link routedEndpoints}, drawn as given.
    *
    * A host with its own layout engine should match the renderer's fallback
    * convention for the no-route case, or every laid-out edge visibly jumps the
@@ -127,15 +138,33 @@ export type CanvasEdgeData = {
   routedWaypoints?: Waypoint[];
 
   /**
+   * Where a graph router attached this edge, for nodes whose lines attach anywhere on their
+   * border (`display.edgeAttachment: 'border'`). Each end present here is drawn from that point
+   * instead of from its handle. Written by `useGraphRouter` alongside `routedWaypoints` and, like
+   * them, only drawn while there are no manual `waypoints`; removed when the edge leaves router
+   * control. Render-only: not meant to be persisted.
+   *
+   * A router that places an end also keeps its bends clear of it, so the routed waypoints are
+   * drawn as given at that end, without the face clearance in {@link autoRouted}, whatever
+   * `autoRouted` says. While the router places an end, the edge can't be edited by hand
+   * (`enableEditing` is ignored).
+   */
+  routedEndpoints?: {
+    source?: EdgeEndpoint;
+    target?: EdgeEndpoint;
+  };
+
+  /**
    * Whether this edge's route came from a router/layout engine rather than from
    * the user. Auto-routed bends get node-face clearance applied at render time;
    * manual bends are drawn exactly where they were placed.
    *
    * Defaults to `waypoints.length === 0`, i.e. a route arriving in
-   * `routedWaypoints` is auto-routed and one in `waypoints` is manual. Set it
-   * explicitly when that inference is wrong for your graph — for instance when a
-   * host persists both fields and needs the distinction to survive a round trip
-   * independently of which key the route landed in.
+   * `routedWaypoints` is auto-routed and one in `waypoints` is manual. Ignored
+   * at an end drawn from {@link routedEndpoints}: the router's bends are drawn
+   * as given there. Set it explicitly when that inference is wrong for your graph — for
+   * instance when a host persists both fields and needs the distinction to
+   * survive a round trip independently of which key the route landed in.
    *
    * Setting it makes the edge's provenance yours to maintain. The default
    * inference self-corrects when the user drags a routed segment (the points
