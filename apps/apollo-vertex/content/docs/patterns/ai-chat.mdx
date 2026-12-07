@@ -34,7 +34,7 @@ A composable AI chat UI component for Apollo Vertex. Built with React, TypeScrip
 import { useChat } from '@tanstack/ai-react';
 import { AiChat, createAgentHubConnection } from '@uipath/apollo-vertex';
 
-function BasicChat() {
+function BasicChat({ threadId }: { threadId: string }) {
   const connection = createAgentHubConnection({
     baseUrl: 'https://cloud.uipath.com/{org}/{tenant}/agenthub_/llm/api',
     model: { vendor: 'openai' as const, name: 'gpt-4o' },
@@ -43,6 +43,7 @@ function BasicChat() {
   });
 
   const { messages, sendMessage, status, stop, clear, error } = useChat({
+    threadId,
     connection,
   });
 
@@ -59,6 +60,8 @@ function BasicChat() {
   );
 }
 ```
+
+`useChat` requires a `threadId`. Use a stable id for each conversation, for example the id from your route or database. `useChat` creates a new chat when the `threadId` changes.
 
 ## Tool Rendering
 
@@ -88,8 +91,9 @@ const showResults = showResultsDef.client((input) => input);
 const toolDefs = clientTools(showResults);
 
 // 2. Wire it up — return tool output from renderToolPart
-function ChatWithTools() {
+function ChatWithTools({ threadId }: { threadId: string }) {
   const { messages, sendMessage, status, stop } = useChat({
+    threadId,
     connection,
     tools: toolDefs,
   });
@@ -119,7 +123,10 @@ function ChatWithTools() {
 Each message can show inline actions — copy, thumbs-up/down feedback, regenerate, and edit. Pass the optional callbacks directly to `<AiChat>`; it wires them to the right messages (assistant for feedback/regenerate, user for edit) and the action row appears automatically.
 
 ```tsx
-const { messages, sendMessage, reload, status, stop } = useChat({ connection });
+const { messages, sendMessage, reload, status, stop } = useChat({
+  threadId,
+  connection,
+});
 
 <AiChat
   messages={messages}
@@ -240,6 +247,7 @@ const connection = createConversationalAgentConnection({
 });
 
 const { messages, sendMessage, status, stop, clear, error } = useChat({
+  threadId,
   connection,
 });
 
@@ -579,11 +587,11 @@ import {
 
 ### `<AiChat>`
 
-Chat shell component. Owns the message loop, scroll, input, loading indicator, suggestions, errors, and per-message action wiring. Generic over the connection's tools (`AiChat<TTools>`) — pass `UIMessage<TTools>[]` straight from `useChat` and `renderToolPart` gets typed narrowing on `part.name`/`part.output`.
+Chat shell component. Owns the message loop, scroll, input, loading indicator, suggestions, errors, and per-message action wiring. Generic over the connection's tools (`AiChat<TTools>`) — pass `messages` straight from `useChat` and `renderToolPart` gets typed narrowing on `part.name`/`part.output`.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `messages` | `UIMessage<TTools>[]` | required | Messages from `useChat` |
+| `messages` | `ReadonlyArray<UIMessage<TTools>>` | required | Messages from `useChat` |
 | `status` | `'ready' \| 'submitted' \| 'streaming' \| 'error'` | required | Chat lifecycle state from `useChat` |
 | `onSendMessage` | `(content: string, parts?: ContentPart[]) => void` | required | Send handler. `parts` is populated when `acceptedFileTypes` is set and the user attached anything. Attachments arrive as TanStack AI `ContentPart`s (currently `ImagePart` only — files outside the supported set are silently dropped) ready to splice into `sendMessage({ content: [...] })` |
 | `onStop` | `() => void` | required | Stop/abort handler |

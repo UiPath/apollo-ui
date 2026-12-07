@@ -68,13 +68,7 @@ overrides:
 auditConfig:
   ignoreGhsas:
     - GHSA-gcqx-w48m-w2h4   # deepmerge <=4.3.1 (low, mergeObject() prototype poisoning) — no patched release exists (4.3.1 is latest, advisory lists no fix) as of 2026-10-28; via shadcn (dev CLI, apollo-vertex) and @rsbuild/plugin-babel (build tooling, apollo-react); neither ships in a runtime bundle (sanitize-html 2.18.1 dropped it)
-    - GHSA-mrhx-c7xc-m3w5   # zod <4.6.6 (high, memory exhaustion on oversized constrained collections) — all other consumers resolve 4.6.7 (vetted 2026-10-28), but two parents cannot run on a patched zod as of 2026-10-28: @ag-ui/core 0.0.49 (pinned exact by @tanstack/ai 0.14.0) ships zod 3 types, so zod 4 breaks AGUIEvent in apollo-vertex, and nextra 4.6.1 needs zod <4.4 (see nextra>zod). Neither parses untrusted input: @ag-ui/core validates events from the app backend, nextra validates its own config at build time. Remove once @tanstack/ai moves to @ag-ui/core 1.x and nextra supports zod >=4.4
-
-# packageExtensions (moved from package.json#pnpm for the same reason)
-packageExtensions:
-  "@tanstack/ai":
-    dependencies:
-      "@standard-schema/spec": "^1.1.0"
+    - GHSA-mrhx-c7xc-m3w5   # zod <4.6.6 (high, memory exhaustion on oversized constrained collections) — all other consumers resolve 4.6.7 (vetted 2026-10-28), but nextra 4.6.1 cannot run on a patched zod as of 2026-10-28: it needs zod <4.4 (see nextra>zod). It does not parse untrusted input: nextra validates its own config at build time. Remove once nextra supports zod >=4.4
 
 # pnpm 11: build scripts are blocked by default — explicitly allow legitimate native builds.
 # These packages require postinstall scripts to download platform-specific binaries or compile native code.
