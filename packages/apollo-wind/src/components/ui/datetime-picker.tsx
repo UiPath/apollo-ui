@@ -176,7 +176,7 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
                 variant="outline"
                 className={cn(
                   'w-full justify-start text-left font-normal [&>svg]:text-foreground-muted hover:[&>svg]:text-accent-foreground',
-                  'future:control-h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:control-px-4 future:gap-4 future:text-foreground future:hover:bg-surface-hover future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background',
+                  'future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:px-control-4 future:gap-4 future:text-foreground future:hover:bg-surface-hover future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background',
                   className
                 )}
               >

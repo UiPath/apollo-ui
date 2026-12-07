@@ -444,7 +444,7 @@ function TreeItem({
               handleClick(e as unknown as React.MouseEvent);
             }}
           >
-            <div className="flex items-center row-h-8 min-w-0">
+            <div className="flex items-center h-8 h-row-8 min-w-0">
               {item.children ? (
                 <div className="flex items-center gap-2 flex-1 min-w-0 group">
                   <Collapsible open={isOpen} onOpenChange={(open) => onToggleExpand(item.id, open)}>
@@ -1144,7 +1144,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
             placeholder={searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="control-h-10 w-full pl-9"
+            className="h-10 h-control-10 w-full pl-9"
           />
         </div>
         <div className="flex items-center justify-between gap-2 shrink-0">
@@ -1192,7 +1192,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="control-h-8 px-2 text-success hover:text-success-text hover:bg-success-background"
+                    className="h-8 h-control-8 px-2 text-success hover:text-success-text hover:bg-success-background"
                     onClick={() => {
                       const effectiveItems = getEffectiveSelectedItems();
                       const processItem = (item: FileTreeViewItem) => {
@@ -1207,7 +1207,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="control-h-8 px-2 text-error hover:text-error-text hover:bg-error-background"
+                    className="h-8 h-control-8 px-2 text-error hover:text-error-text hover:bg-error-background"
                     onClick={() => {
                       const effectiveItems = getEffectiveSelectedItems();
                       const processItem = (item: FileTreeViewItem) => {

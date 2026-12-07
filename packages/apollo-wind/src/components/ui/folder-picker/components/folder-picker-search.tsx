@@ -37,7 +37,7 @@ export function FolderPickerSearch({
         placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="flex control-h-9 w-full rounded-md bg-transparent py-2 text-sm outline-none! placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-9 h-control-9 w-full rounded-md bg-transparent py-2 text-sm outline-none! placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
         onKeyDown={(event) => {
           // Escape empties the search before the popover treats it as a
           // dismiss, so a typo is undone without losing the browsed folder.

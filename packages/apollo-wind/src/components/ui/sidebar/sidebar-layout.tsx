@@ -13,7 +13,7 @@ const SidebarInput = React.forwardRef<HTMLInputElement, React.ComponentProps<typ
       ref={ref}
       data-slot="sidebar-input"
       data-sidebar="input"
-      className={cn('control-h-8 w-full bg-background shadow-none', className)}
+      className={cn('h-8 h-control-8 w-full bg-background shadow-none', className)}
       {...props}
     />
   )

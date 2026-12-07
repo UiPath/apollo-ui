@@ -42,16 +42,16 @@ describe('Button', () => {
 
   it('applies text size classes', () => {
     const { rerender } = render(<Button size="lg">Large</Button>);
-    expect(screen.getByRole('button')).toHaveClass('control-h-11');
+    expect(screen.getByRole('button')).toHaveClass('h-11 h-control-11');
 
     rerender(<Button size="sm">Small</Button>);
-    expect(screen.getByRole('button')).toHaveClass('control-h-9');
+    expect(screen.getByRole('button')).toHaveClass('h-9 h-control-9');
 
     rerender(<Button size="xs">Extra Small</Button>);
-    expect(screen.getByRole('button')).toHaveClass('control-h-8');
+    expect(screen.getByRole('button')).toHaveClass('h-8 h-control-8');
 
     rerender(<Button size="2xs">2XS</Button>);
-    expect(screen.getByRole('button')).toHaveClass('control-h-7');
+    expect(screen.getByRole('button')).toHaveClass('h-7 h-control-7');
 
     rerender(<Button size="3xs">3XS</Button>);
     expect(screen.getByRole('button')).toHaveClass('h-6');
@@ -62,35 +62,35 @@ describe('Button', () => {
 
   it('applies icon prop for square buttons', () => {
     const { rerender } = render(<Button icon>Icon</Button>);
-    expect(screen.getByRole('button')).toHaveClass('control-h-10', 'aspect-square', 'p-0');
+    expect(screen.getByRole('button')).toHaveClass('h-10 h-control-10', 'aspect-square', 'p-0');
 
     rerender(
       <Button size="lg" icon>
         Icon LG
       </Button>
     );
-    expect(screen.getByRole('button')).toHaveClass('control-h-11', 'aspect-square', 'p-0');
+    expect(screen.getByRole('button')).toHaveClass('h-11 h-control-11', 'aspect-square', 'p-0');
 
     rerender(
       <Button size="sm" icon>
         Icon SM
       </Button>
     );
-    expect(screen.getByRole('button')).toHaveClass('control-h-9', 'aspect-square', 'p-0');
+    expect(screen.getByRole('button')).toHaveClass('h-9 h-control-9', 'aspect-square', 'p-0');
 
     rerender(
       <Button size="xs" icon>
         Icon XS
       </Button>
     );
-    expect(screen.getByRole('button')).toHaveClass('control-h-8', 'aspect-square', 'p-0');
+    expect(screen.getByRole('button')).toHaveClass('h-8 h-control-8', 'aspect-square', 'p-0');
 
     rerender(
       <Button size="2xs" icon>
         Icon 2XS
       </Button>
     );
-    expect(screen.getByRole('button')).toHaveClass('control-h-7', 'aspect-square', 'p-0');
+    expect(screen.getByRole('button')).toHaveClass('h-7 h-control-7', 'aspect-square', 'p-0');
 
     rerender(
       <Button size="3xs" icon>

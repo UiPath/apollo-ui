@@ -144,7 +144,7 @@ export const PickerTrigger = React.forwardRef<HTMLButtonElement, PickerTriggerPr
           // instead of Select's `text-base md:text-sm`, because the picker
           // often sits in a narrow side panel where that pair resolves to 16px
           // and the model name dwarfs the fields around it.
-          'flex control-min-h-9 w-full cursor-pointer items-center justify-start gap-3 rounded-md border border-input bg-transparent control-px-3 py-1 text-left text-sm text-foreground transition-colors',
+          'flex min-h-9 min-h-control-9 w-full cursor-pointer items-center justify-start gap-3 rounded-md border border-input bg-transparent px-3 px-control-3 py-1 text-left text-sm text-foreground transition-colors',
           // Both variants, as Select has them: `focus-visible` alone never
           // fires for a pointer click, so clicking the field showed no ring.
           'focus:ring-2 focus:ring-ring focus:outline-none',
@@ -152,7 +152,7 @@ export const PickerTrigger = React.forwardRef<HTMLButtonElement, PickerTriggerPr
           'disabled:cursor-not-allowed disabled:opacity-50',
           // Attribute-driven, like the other fields — the trigger already sets aria-invalid.
           'aria-invalid:border-error aria-invalid:focus-visible:ring-error',
-          'future:control-h-10 future:gap-4 future:rounded-xl future:border-0 future:bg-surface-overlay future:control-px-4 future:py-2 future:text-sm future:font-normal future:hover:bg-surface-hover future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
+          'future:h-10 future:h-control-10 future:gap-4 future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:px-control-4 future:py-2 future:text-sm future:font-normal future:hover:bg-surface-hover future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
           className
         )}
         data-slot="model-picker-trigger"

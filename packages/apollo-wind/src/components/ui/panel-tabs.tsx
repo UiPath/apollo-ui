@@ -75,7 +75,7 @@ const PanelTabsList = React.forwardRef<React.ElementRef<typeof PanelTabsStrip>, 
     <div
       data-slot="panel-tabs-list"
       className={cn(
-        'flex shrink-0 items-center gap-2 row-pt-3 pb-0.5 [padding-inline:var(--mf-content-inset,0px)]',
+        'flex shrink-0 items-center gap-2 pt-3 pt-row-3 pb-0.5 [padding-inline:var(--mf-content-inset,0px)]',
         rowClassName
       )}
     >

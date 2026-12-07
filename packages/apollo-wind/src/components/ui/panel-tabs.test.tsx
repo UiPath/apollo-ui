@@ -43,7 +43,11 @@ describe('PanelTabs', () => {
     render(<Panel />);
 
     const row = screen.getByRole('tablist').closest('[data-slot="panel-tabs-list"]');
-    expect(row).toHaveClass('row-pt-3', 'pb-0.5', '[padding-inline:var(--mf-content-inset,0px)]');
+    expect(row).toHaveClass(
+      'pt-3 pt-row-3',
+      'pb-0.5',
+      '[padding-inline:var(--mf-content-inset,0px)]'
+    );
     // The strip is flush, so rows that share it with other controls keep their height.
     expect(screen.getByRole('tablist')).toHaveClass('p-0');
     expect(screen.getByText('Parameters body').parentElement).toHaveClass(

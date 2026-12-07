@@ -52,7 +52,7 @@ const dialogContentVariants = cva(
     variants: {
       variant: {
         default:
-          'grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-2xl dialog-p-6 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg',
+          'grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-2xl p-6 p-dialog-6 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:max-w-lg',
         takeover: 'flex min-h-0 w-full flex-col overflow-hidden',
       },
     },
@@ -200,7 +200,7 @@ const DialogContent = React.forwardRef<
       >
         {isTakeover ? (
           <>
-            <header className="flex header-h-12 shrink-0 items-center gap-3 border-b border-border-subtle px-4">
+            <header className="flex h-12 h-header-12 shrink-0 items-center gap-3 border-b border-border-subtle px-4">
               {headerTitle !== undefined && headerTitle !== null ? (
                 <DialogPrimitive.Title
                   data-slot="dialog-takeover-title"
@@ -296,7 +296,7 @@ const DialogTitle = React.forwardRef<
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('title-text-lg leading-none font-semibold', className)}
+      className={cn('text-lg text-title-lg leading-none font-semibold', className)}
       ref={ref}
       {...props}
     />

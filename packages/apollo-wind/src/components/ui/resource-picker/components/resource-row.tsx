@@ -53,7 +53,7 @@ export function ResourceRow({ item, chosen, onSelect, actions }: ResourceRowProp
       // and the search's icon above them. The heading's weight, chevron and
       // count say it is the group.
       className={cn(
-        'group/row flex cursor-pointer items-center gap-2 rounded-none row-py-1.5 pl-3 pr-3 text-sm',
+        'group/row flex cursor-pointer items-center gap-2 rounded-none py-1.5 py-row-1.5 pl-3 pr-3 text-sm',
         chosen
           ? 'bg-brand-subtle font-medium data-[selected=true]:bg-brand-subtle'
           : 'data-[selected=true]:bg-surface-overlay data-[selected=true]:text-foreground'

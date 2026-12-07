@@ -33,7 +33,7 @@ const thinkingIndicatorVariants = cva(
     variants: {
       size: {
         sm: 'gap-1.5 text-xs [&_[data-slot=thinking-indicator-icon]]:size-3.5',
-        md: 'gap-(--thinking-indicator-gap,0.5rem) text-(length:--thinking-indicator-font-size,var(--text-sm)) leading-(--thinking-indicator-leading,1.25rem) [&_[data-slot=thinking-indicator-icon]]:size-4',
+        md: 'gap-(--thinking-indicator-gap,0.5rem) text-(length:--thinking-indicator-font-size,0.875rem) leading-(--thinking-indicator-leading,1.25rem) [&_[data-slot=thinking-indicator-icon]]:size-4',
       },
     },
     defaultVariants: {

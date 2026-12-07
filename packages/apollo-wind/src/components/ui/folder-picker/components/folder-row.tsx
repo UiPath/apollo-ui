@@ -73,7 +73,7 @@ export function FolderRow({
       // carrying its own fill is indistinguishable from the row under the
       // pointer, and the highlight appears to follow the mouse.
       className={cn(
-        'flex w-full items-center gap-2 px-3 row-py-1.5 row-min text-left text-sm text-foreground transition-colors',
+        'flex w-full items-center gap-2 px-3 py-1.5 py-row-1.5 row-min text-left text-sm text-foreground transition-colors',
         entry.disabled
           ? 'cursor-not-allowed opacity-50'
           : 'cursor-pointer hover:bg-surface-overlay',
