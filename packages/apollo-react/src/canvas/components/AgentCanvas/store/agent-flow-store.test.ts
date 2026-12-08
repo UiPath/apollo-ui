@@ -585,6 +585,9 @@ describe('agent-flow-store subagents', () => {
     const toolNode = store
       .getState()
       .nodes.find((node) => node.type === 'resource' && node.data.type === 'tool');
+    // The nodes are never measured here, so the real auto arrange would wait for them on
+    // requestAnimationFrame forever and fire after the test environment is torn down.
+    store.setState({ autoArrangeAndFitView: vi.fn() });
 
     store.getState().expandAgent(toolNode!.id, {
       rawAgentDefinition: baseProps.definition,
