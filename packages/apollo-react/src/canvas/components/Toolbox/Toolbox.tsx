@@ -13,6 +13,7 @@ import {
 } from '../../constants';
 import { Header, type HeadingLevel } from './Header';
 import {
+  isSelectableRenderItem,
   type ListItem,
   ListView,
   type ListViewHandle,
@@ -119,6 +120,9 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
  */
 export type ToolboxItemTooltipRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
 
+/** Draws the details view of an item with `ListItem.opensDetails`, such as an install card. */
+export type ToolboxDetailsRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
+
 /**
  * `title` shows a title row with the panel title, or the category name and a
  * back button once drilled in. `none` drops that row: the search field comes
@@ -186,6 +190,13 @@ export interface ToolboxProps<T> {
   /** Custom row tooltip content; see {@link ToolboxItemTooltipRenderer}. */
   renderItemTooltip?: ToolboxItemTooltipRenderer<T>;
   /**
+   * Draws the details view of an item with `opensDetails`, such as an install
+   * card. It replaces the search box and list while open; Back or Escape
+   * returns to the list. Focus moves into it on open, unless it focuses
+   * something itself, and back to the search box on return.
+   */
+  renderDetails?: ToolboxDetailsRenderer<T>;
+  /**
    * Fallback rows for a search with no results, such as a generic action that
    * can do the job. They show under the "no matches" message as ordinary rows:
    * selected through `onItemSelect`, hovered through `onItemHover`, and drilled
@@ -209,7 +220,7 @@ function getNextSelectableIndex(
   const numericDirection = direction === 'up' ? -1 : 1;
   let next = currentIndex + numericDirection;
   while (next >= 0 && next < renderedItems.length) {
-    if (renderedItems[next]?.type === 'item') return next;
+    if (isSelectableRenderItem(renderedItems[next])) return next;
     next += numericDirection;
   }
   return SEARCH_BAR_INDEX;
@@ -217,14 +228,14 @@ function getNextSelectableIndex(
 
 function getFirstSelectableIndex(renderedItems: RenderItem<ListItem>[]): number {
   for (let i = 0; i < renderedItems.length; i++) {
-    if (renderedItems[i]?.type === 'item') return i;
+    if (isSelectableRenderItem(renderedItems[i])) return i;
   }
   return SEARCH_BAR_INDEX;
 }
 
 function getLastSelectableIndex(renderedItems: RenderItem<ListItem>[]): number {
   for (let i = renderedItems.length - 1; i >= 0; i--) {
-    if (renderedItems[i]?.type === 'item') return i;
+    if (isSelectableRenderItem(renderedItems[i])) return i;
   }
   return SEARCH_BAR_INDEX;
 }
@@ -263,6 +274,7 @@ export function Toolbox<T>({
   maxHeight,
   quickActions,
   renderEmptyState,
+  renderDetails,
   renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder: searchPlaceholderProp,
@@ -322,6 +334,7 @@ export function Toolbox<T>({
   const listRef = useListRef(null);
   const listViewRef = useRef<ListViewHandle<ListItem<T>>>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const detailsRef = useRef<HTMLDivElement>(null);
   const lastScrollTopRef = useRef(0);
   const initialCategoryAppliedRef = useRef(false);
 
@@ -367,8 +380,12 @@ export function Toolbox<T>({
     return isSearching && !isSearchingInitialItems ? searchedItems : items;
   }, [searchEmptySuggestions, isSearching, isSearchingInitialItems, searchedItems, items]);
 
+  const detailsItem =
+    renderDetails && currentParentItem?.opensDetails ? currentParentItem : undefined;
+
   const categoryAnnouncement =
     currentParentItem &&
+    !detailsItem &&
     !isSearching &&
     !awaitingChildren &&
     !loading &&
@@ -518,7 +535,8 @@ export function Toolbox<T>({
     onBack?.();
   }, [navigationStack, onBack, startTransition, listRef]);
 
-  const showTitleRow = headerVariant === 'title';
+  // A details view has no search field to carry the back button and category chip.
+  const showTitleRow = headerVariant === 'title' || !!detailsItem;
   const scopeLabel =
     !showTitleRow && navigationStack.canGoBack ? currentParentItem?.name : undefined;
   const navigationTitles = navigationStack.stack.map((entry) => entry.title);
@@ -544,17 +562,19 @@ export function Toolbox<T>({
 
   const handleItemSelect = useCallback(
     async (item: ListItem<T>, index?: number) => {
-      if (!item.children) {
+      const opensDetails = !!item.opensDetails && !!renderDetails;
+      if (!item.children && !opensDetails) {
         onItemSelect(item);
         return;
       }
       // A drill-in of the user's own, even one still resolving, cancels a pending initialCategoryId.
       initialCategoryAppliedRef.current = true;
       setAwaitingChildren(true);
-      const nestedItems =
-        typeof item.children === 'function'
+      const nestedItems = opensDetails
+        ? []
+        : typeof item.children === 'function'
           ? await item.children(item.id, item.name)
-          : item.children;
+          : (item.children ?? []);
       const savedIndex = isSearching ? SEARCH_BAR_INDEX : (index ?? activeIndex);
       // Do not leak search-time scroll into the branch memory; mirrors the
       // activeIndex guard above.
@@ -595,6 +615,7 @@ export function Toolbox<T>({
       startTransition,
       onItemSelect,
       listRef,
+      renderDetails,
     ]
   );
 
@@ -745,7 +766,7 @@ export function Toolbox<T>({
           if (activeIndex === SEARCH_BAR_INDEX) return;
 
           const renderItem = renderedItems[activeIndex];
-          if (renderItem?.type === 'item') {
+          if (isSelectableRenderItem(renderItem)) {
             e.preventDefault();
             handleItemSelect(renderItem.item);
           }
@@ -753,7 +774,10 @@ export function Toolbox<T>({
         }
         case 'ArrowRight': {
           const renderItem = renderedItems[activeIndex];
-          if (renderItem?.type === 'item' && renderItem.item.children) {
+          const drillsIn =
+            isSelectableRenderItem(renderItem) &&
+            (!!renderItem.item.children || (!!renderItem.item.opensDetails && !!renderDetails));
+          if (drillsIn) {
             e.preventDefault();
             handleItemSelect(renderItem.item);
           }
@@ -804,6 +828,7 @@ export function Toolbox<T>({
       navigateToFirstItem,
       handleItemSelect,
       handleBackTransition,
+      renderDetails,
     ]
   );
 
@@ -862,6 +887,19 @@ export function Toolbox<T>({
     opener,
   ]);
 
+  // The details replace the search box that had focus, so they take it, unless the consumer's
+  // content already focused something there. SearchBox refocuses itself when it comes back.
+  const detailsId = detailsItem?.id;
+  useEffect(() => {
+    if (detailsId === undefined) return;
+    const details = detailsRef.current;
+    const active = document.activeElement;
+    if (details?.contains(active)) return;
+    if (active === document.body || containerRef.current?.contains(active)) {
+      details?.focus({ preventScroll: true });
+    }
+  }, [detailsId]);
+
   // When rendered inside a `FloatingCanvasPanel`, the panel's `size` middleware
   // exposes `--floating-available-height` so the Toolbox can cap its own
   // height to whatever fits the viewport.
@@ -908,23 +946,25 @@ export function Toolbox<T>({
           {searchAnnouncement || categoryAnnouncement}
         </output>
 
-        <SearchBox
-          value={search}
-          onChange={handleSearch}
-          clear={clearSearch}
-          placeholder={searchPlaceholder}
-          ariaLabel={searchAriaLabel}
-          scope={searchScope}
-          clearButtonAriaLabel={clearSearchLabel}
-          inputRef={searchInputRef}
-          onNavigationKeyDown={handleNavigationKeyDown}
-          // The active row's tooltip follows keyboard focus, so it goes when focus leaves the field.
-          onBlur={() => setKeyboardNav(false)}
-          activeDescendantId={activeDescendantId}
-          listboxId={isListboxPresent ? TOOLBOX_LISTBOX_ID : undefined}
-          pending={searchLoading}
-          pendingLabel={searchPendingLabel}
-        />
+        {!detailsItem && (
+          <SearchBox
+            value={search}
+            onChange={handleSearch}
+            clear={clearSearch}
+            placeholder={searchPlaceholder}
+            ariaLabel={searchAriaLabel}
+            scope={searchScope}
+            clearButtonAriaLabel={clearSearchLabel}
+            inputRef={searchInputRef}
+            onNavigationKeyDown={handleNavigationKeyDown}
+            // The active row's tooltip follows keyboard focus, so it goes when focus leaves the field.
+            onBlur={() => setKeyboardNav(false)}
+            activeDescendantId={activeDescendantId}
+            listboxId={isListboxPresent ? TOOLBOX_LISTBOX_ID : undefined}
+            pending={searchLoading}
+            pendingLabel={searchPendingLabel}
+          />
+        )}
 
         <div className="relative flex min-h-[50px] flex-1 flex-col overflow-hidden">
           <div
@@ -933,44 +973,57 @@ export function Toolbox<T>({
               isTransitioning && ENTER_ANIMATION_CLASS[animationDirection]
             )}
           >
-            {searchEmptySuggestions && (
+            {detailsItem ? (
               <div
-                data-testid="toolbox-search-empty-notice"
-                className="flex shrink-0 items-center gap-2 px-2 py-2"
+                ref={detailsRef}
+                tabIndex={-1}
+                data-testid="toolbox-details"
+                className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none"
               >
-                <CanvasIcon icon="search-x" size={20} color="var(--canvas-foreground-de-emp)" />
-                <span className="text-sm text-foreground-muted">{noMatchesLabel}</span>
+                {renderDetails?.(detailsItem)}
               </div>
+            ) : (
+              <>
+                {searchEmptySuggestions && (
+                  <div
+                    data-testid="toolbox-search-empty-notice"
+                    className="flex shrink-0 items-center gap-2 px-2 py-2"
+                  >
+                    <CanvasIcon icon="search-x" size={20} color="var(--canvas-foreground-de-emp)" />
+                    <span className="text-sm text-foreground-muted">{noMatchesLabel}</span>
+                  </div>
+                )}
+                {/* Bounds the list's `max-height: 100%` to what the notice leaves. */}
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <ListView
+                    ref={listViewRef}
+                    isLoading={awaitingChildren || loading}
+                    searchPending={searchLoading}
+                    keyboardNav={keyboardNav}
+                    items={displayedItems}
+                    activeIndex={activeIndex}
+                    listRef={listRef}
+                    emptyStateMessage={isSearching ? noMatchesLabel : 'No nodes found'}
+                    renderEmptyState={wrappedRenderEmptyState}
+                    onItemClick={handleItemSelect}
+                    onItemHover={onItemHover}
+                    renderItemTooltip={renderItemTooltip}
+                    onScroll={handleListScroll}
+                    onListboxPresenceChange={setIsListboxPresent}
+                    listboxLabel={currentParentItem?.name || title}
+                    enableSections={!isSearching}
+                    heading={
+                      searchEmptySuggestions
+                        ? (searchEmptySuggestions.title ?? suggestionsHeadingLabel)
+                        : undefined
+                    }
+                    // Suppress skeletons while searching — the user expects
+                    // search results, not a "more on the way" hint.
+                    loadingSkeleton={isSearching ? undefined : currentParentItem?.childrenLoading}
+                  />
+                </div>
+              </>
             )}
-            {/* Bounds the list's `max-height: 100%` to what the notice leaves. */}
-            <div className="flex min-h-0 flex-1 flex-col">
-              <ListView
-                ref={listViewRef}
-                isLoading={awaitingChildren || loading}
-                searchPending={searchLoading}
-                keyboardNav={keyboardNav}
-                items={displayedItems}
-                activeIndex={activeIndex}
-                listRef={listRef}
-                emptyStateMessage={isSearching ? noMatchesLabel : 'No nodes found'}
-                renderEmptyState={wrappedRenderEmptyState}
-                onItemClick={handleItemSelect}
-                onItemHover={onItemHover}
-                renderItemTooltip={renderItemTooltip}
-                onScroll={handleListScroll}
-                onListboxPresenceChange={setIsListboxPresent}
-                listboxLabel={currentParentItem?.name || title}
-                enableSections={!isSearching}
-                heading={
-                  searchEmptySuggestions
-                    ? (searchEmptySuggestions.title ?? suggestionsHeadingLabel)
-                    : undefined
-                }
-                // Suppress skeletons while searching — the user expects
-                // search results, not a "more on the way" hint.
-                loadingSkeleton={isSearching ? undefined : currentParentItem?.childrenLoading}
-              />
-            </div>
           </div>
         </div>
       </Column>

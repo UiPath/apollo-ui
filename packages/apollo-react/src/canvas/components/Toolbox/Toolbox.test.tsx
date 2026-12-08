@@ -703,6 +703,105 @@ describe('Toolbox', () => {
     });
   });
 
+  describe('renderDetails', () => {
+    const details: ListItem[] = [
+      { id: 'card', name: 'Card', data: {}, opensDetails: true },
+      { id: 'other-card', name: 'Other card', data: {}, opensDetails: true },
+      {
+        id: 'cat',
+        name: 'Category',
+        data: {},
+        children: [{ id: 'child', name: 'Child', data: {} }],
+      },
+    ];
+    const renderCard = (item: ListItem) => <button type="button">Install {item.name}</button>;
+
+    it('shows the details in place of the search box and list, and the list again on Back', async () => {
+      const user = userEvent.setup();
+      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+
+      await user.click(screen.getByText('Card'));
+      expect(screen.getByRole('button', { name: 'Install Card' })).toBeInTheDocument();
+      expect(screen.queryByPlaceholderText('Search')).not.toBeInTheDocument();
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Card' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.getByPlaceholderText('Search')).toHaveFocus();
+      expect(screen.getByText('Other card')).toBeInTheDocument();
+    });
+
+    it('opens from the keyboard, takes focus, and lets Tab reach the content', async () => {
+      const user = userEvent.setup();
+      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+
+      await user.keyboard('{ArrowDown}{ArrowRight}');
+      expect(screen.getByTestId('toolbox-details')).toHaveFocus();
+      await user.tab();
+      expect(screen.getByRole('button', { name: 'Install Card' })).toHaveFocus();
+    });
+
+    it('moves focus into each details view it opens', async () => {
+      const user = userEvent.setup();
+      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+
+      await user.keyboard('{ArrowDown}{Enter}');
+      await user.keyboard('{Escape}');
+      // The keys wait out the slide back to the list.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(screen.getByRole('button', { name: 'Install Other card' })).toBeInTheDocument();
+      expect(screen.getByTestId('toolbox-details')).toHaveFocus();
+    });
+
+    it('leaves focus where the content put it', async () => {
+      const user = userEvent.setup();
+      const Card = () => (
+        <button type="button" ref={(el) => el?.focus()}>
+          Install
+        </button>
+      );
+      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={() => <Card />} />);
+
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(screen.getByRole('button', { name: 'Install' })).toHaveFocus();
+    });
+
+    it('marks the row as one that opens more, with a chevron', () => {
+      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+
+      const row = screen.getByRole('option', { name: /^Card/ });
+      expect(row).toHaveAccessibleDescription('Has submenu');
+      expect(row.querySelector('svg')).not.toBeNull();
+    });
+
+    it('chooses the row like a leaf when no renderDetails is given', async () => {
+      const user = userEvent.setup();
+      const onItemSelect = vi.fn();
+      render(<Toolbox {...defaultProps} initialItems={details} onItemSelect={onItemSelect} />);
+
+      await user.click(screen.getByText('Card'));
+      expect(onItemSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'card' }));
+    });
+
+    it('turns into a list when the open item comes back with children instead', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />
+      );
+      await user.click(screen.getByText('Card'));
+
+      const installed: ListItem[] = [
+        { id: 'card', name: 'Card', data: {}, children: [{ id: 'run', name: 'Run', data: {} }] },
+      ];
+      rerender(<Toolbox {...defaultProps} initialItems={installed} renderDetails={renderCard} />);
+
+      expect(await screen.findByText('Run')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search')).toBeInTheDocument();
+      expect(screen.queryByTestId('toolbox-details')).not.toBeInTheDocument();
+    });
+  });
+
   describe('getSearchEmptySuggestions', () => {
     let user: UserEvent;
 
@@ -1184,6 +1283,94 @@ describe('Toolbox', () => {
       // Third ArrowDown: Sectioned Item 2
       await user.keyboard('{ArrowDown}');
       expect(getActiveItem()).toHaveTextContent('Sectioned Item 2');
+    });
+
+    describe('a row with selectable false', () => {
+      const withInfoRows: ListItem[] = [
+        { id: 'status', name: 'Installed · v1.0.0', data: {}, selectable: false },
+        { id: 'first', name: 'First', data: {} },
+        { id: 'note', name: 'Read only', data: {}, selectable: false },
+        { id: 'last', name: 'Last', data: {} },
+        { id: 'footer', name: 'Footer', data: {}, selectable: false },
+      ];
+
+      it('is skipped by ArrowDown, ArrowUp, Home and End', async () => {
+        render(<Toolbox {...defaultProps} initialItems={withInfoRows} />);
+        const searchInput = screen.getByPlaceholderText('Search');
+
+        await user.keyboard('{ArrowDown}');
+        expect(getActiveItem()).toHaveTextContent('First');
+        await user.keyboard('{ArrowDown}');
+        expect(getActiveItem()).toHaveTextContent('Last');
+        await user.keyboard('{ArrowUp}');
+        expect(getActiveItem()).toHaveTextContent('First');
+        await user.keyboard('{End}');
+        expect(getActiveItem()).toHaveTextContent('Last');
+        await user.keyboard('{Home}');
+        expect(getActiveItem()).toHaveTextContent('First');
+        await user.keyboard('{ArrowUp}');
+        expect(getActiveItem()).not.toBeInTheDocument();
+        expect(searchInput).not.toHaveAttribute('aria-activedescendant');
+      });
+
+      it('leaves the highlight on the search box when no row can take it', async () => {
+        render(<Toolbox {...defaultProps} initialItems={[withInfoRows[0]!]} />);
+
+        await user.keyboard('{ArrowDown}');
+        expect(getActiveItem()).not.toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search')).not.toHaveAttribute('aria-activedescendant');
+      });
+
+      it('ignores a click and reports no hover', async () => {
+        const onItemSelect = vi.fn();
+        const onItemHover = vi.fn();
+        render(
+          <Toolbox
+            {...defaultProps}
+            initialItems={withInfoRows}
+            onItemSelect={onItemSelect}
+            onItemHover={onItemHover}
+          />
+        );
+
+        await user.hover(screen.getByText('Installed · v1.0.0'));
+        await user.click(screen.getByText('Installed · v1.0.0'));
+
+        expect(onItemSelect).not.toHaveBeenCalled();
+        expect(onItemHover).not.toHaveBeenCalled();
+      });
+
+      it('stays in the listbox as an option that cannot be chosen', () => {
+        render(<Toolbox {...defaultProps} initialItems={withInfoRows} />);
+
+        const status = screen.getByRole('option', { name: /Installed · v1\.0\.0/ });
+        expect(status).toHaveAttribute('aria-disabled', 'true');
+        expect(status).toHaveAttribute('aria-selected', 'false');
+        expect(status.tagName).not.toBe('BUTTON');
+        expect(screen.getByRole('option', { name: /First/ }).tagName).toBe('BUTTON');
+      });
+
+      it('keeps focus, and with it the arrow keys, in the search box when clicked', async () => {
+        render(<Toolbox {...defaultProps} initialItems={withInfoRows} />);
+        const searchInput = screen.getByPlaceholderText('Search');
+
+        await user.click(screen.getByText('Installed · v1.0.0'));
+        expect(searchInput).toHaveFocus();
+        await user.keyboard('{ArrowDown}');
+        expect(getActiveItem()).toHaveTextContent('First');
+      });
+
+      it('keeps focus in the search box when the host stops presses from bubbling', async () => {
+        const { container } = render(<Toolbox {...defaultProps} initialItems={withInfoRows} />);
+        // Below React's root listener, as a host's own wrapper would be.
+        container.firstElementChild?.addEventListener('mousedown', (event) =>
+          event.stopPropagation()
+        );
+        const searchInput = screen.getByPlaceholderText('Search');
+
+        await user.click(screen.getByText('Installed · v1.0.0'));
+        expect(searchInput).toHaveFocus();
+      });
     });
 
     it('should work with ArrowDown after search filters results', async () => {

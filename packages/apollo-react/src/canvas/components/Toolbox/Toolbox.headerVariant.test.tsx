@@ -136,3 +136,45 @@ describe('Toolbox headerVariant="none"', () => {
     vi.useRealTimers();
   });
 });
+
+describe('Toolbox headerVariant="none" with a details view', () => {
+  const withDetails: ListItem[] = [
+    {
+      id: 'connectors',
+      name: 'Connectors',
+      data: {},
+      children: [{ id: 'tavily', name: 'Tavily', data: {}, opensDetails: true }],
+    },
+  ];
+  const renderDetails = (item: ListItem) => <button type="button">Install {item.name}</button>;
+
+  it('shows the title row with Back while the details are open, and the field again on Back', async () => {
+    const user = userEvent.setup();
+    renderToolbox({ initialItems: withDetails, renderDetails });
+
+    await user.click(screen.getByText('Connectors'));
+    await user.click(screen.getByText('Tavily'));
+
+    expect(screen.getByRole('heading', { name: 'Tavily' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Install Tavily' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
+    expect(screen.getByRole('combobox')).toHaveFocus();
+  });
+
+  it('goes back from the details on Escape, as with the title row', async () => {
+    const user = userEvent.setup();
+    renderToolbox({ initialItems: withDetails, renderDetails });
+
+    await user.click(screen.getByText('Connectors'));
+    await user.click(screen.getByText('Tavily'));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
+    expect(screen.getByRole('combobox')).toHaveFocus();
+  });
+});
