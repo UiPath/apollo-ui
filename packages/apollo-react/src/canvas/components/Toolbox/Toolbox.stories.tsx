@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Button } from '@uipath/apollo-wind';
 import {
   BpmnBoundaryEventDefault,
   BpmnEndEventDefault,
@@ -7,6 +8,7 @@ import {
 } from '../../../icons';
 import { ConnectorHandleIcon } from '../../icons';
 import { withCanvasProviders } from '../../storybook-utils';
+import { cx } from '../../utils';
 import { ListItemBadge } from './ListItemBadge';
 import type { ListItem } from './ListView';
 import type { ToolboxQuickAction } from './QuickActionsRow';
@@ -15,6 +17,13 @@ import {
   type ToolboxItemTooltipRenderer,
   type ToolboxSearchEmptySuggestions,
 } from './Toolbox';
+import {
+  ListItemDivider,
+  ListItemTooltip,
+  TOOLBOX_FOCUS_RING_CLASS,
+  TOOLBOX_ROW_CLASS,
+  TOOLBOX_SECTION_LABEL_CLASS,
+} from './ToolboxParts';
 
 const meta: Meta<typeof Toolbox> = {
   title: 'Components/Controls/Toolbox',
@@ -484,5 +493,149 @@ export const WithCustomTooltips: Story = {
     renderItemTooltip: renderActivityTooltip,
     onClose: () => {},
     onItemSelect: () => {},
+  },
+};
+
+const CONNECTOR_WITH_STATUS: ListItem[] = [
+  {
+    id: 'weather',
+    name: 'Weather',
+    icon: { name: 'cloud-sun' },
+    badge: 'Community',
+    data: {},
+    children: [
+      {
+        id: 'weather::installed',
+        name: 'Installed · v1.2.0',
+        description: 'by acme',
+        detail: 'Installed from the community catalog.',
+        icon: { name: 'badge-check' },
+        badge: 'Community',
+        selectable: false,
+        data: {},
+      },
+      { id: 'weather.forecast', name: 'Get forecast', icon: { name: 'cloud-sun' }, data: {} },
+      { id: 'weather.alerts', name: 'List alerts', icon: { name: 'cloud-sun' }, data: {} },
+    ],
+  },
+];
+
+/**
+ * A view-only row (`selectable: false`) above a category's activities: it keeps its
+ * tooltip, but the arrow keys, Home and End pass over it and a click does nothing.
+ * Open Weather and press the arrow keys to see the highlight skip the Installed row.
+ */
+export const WithViewOnlyRow: Story = {
+  args: {
+    title: 'Add node',
+    initialItems: CONNECTOR_WITH_STATUS,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+interface CatalogEntry {
+  description: string;
+  activities: { name: string; description: string }[];
+}
+
+const CATALOG: Record<string, CatalogEntry> = {
+  airtable: {
+    description: 'List bases and tables, and read, create, update and delete records.',
+    activities: [
+      { name: 'Create records', description: 'Create one record, or up to ten in one call.' },
+      { name: 'List records', description: 'List the records of a table.' },
+    ],
+  },
+  tavily: {
+    description: 'Search the web and extract page content for agents.',
+    activities: [{ name: 'Search', description: 'Search the web for a query.' }],
+  },
+};
+
+const CATALOG_ITEMS: ListItem[] = [
+  { id: 'http', name: 'HTTP Request', icon: { name: 'globe' }, data: {} },
+  {
+    id: 'airtable',
+    name: 'Airtable',
+    icon: { name: 'table' },
+    badge: 'Community',
+    opensDetails: true,
+    data: {},
+  },
+  {
+    id: 'tavily',
+    name: 'Tavily',
+    icon: { name: 'search' },
+    badge: 'Community',
+    opensDetails: true,
+    data: {},
+  },
+];
+
+/** An install card drawn from the Toolbox's row parts, so it reads as part of the list. */
+const InstallCard = ({ item }: { item: ListItem }) => {
+  const entry = CATALOG[item.id];
+  if (!entry) return null;
+  return (
+    <div className="flex flex-col text-sm">
+      <div className={cx(TOOLBOX_ROW_CLASS, 'py-1')}>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate">{item.name}</span>
+          <div className="flex items-center gap-1 text-xs text-foreground-muted">
+            <ListItemBadge>{item.badge}</ListItemBadge>v1.0.0
+          </div>
+        </div>
+        <Button size="sm">Install</Button>
+      </div>
+      <p className="m-0 px-1.5 pb-2 text-foreground-muted">{entry.description}</p>
+      <ListItemDivider className="py-1.5" />
+      <span className={cx(TOOLBOX_SECTION_LABEL_CLASS, 'px-2 pt-2 pb-1')}>
+        Activities ({entry.activities.length})
+      </span>
+      <ul className="m-0 list-none p-0">
+        {entry.activities.map((activity) => (
+          <ListItemTooltip
+            key={activity.name}
+            name={activity.name}
+            description={activity.description}
+          >
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: focusable only so a keyboard user can open its tooltip */}
+            <li tabIndex={0} className={cx(TOOLBOX_ROW_CLASS, TOOLBOX_FOCUS_RING_CLASS, 'h-8')}>
+              {activity.name}
+            </li>
+          </ListItemTooltip>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+/**
+ * Rows with `opensDetails` open a details view instead of a list: `renderDetails`
+ * draws it in place of the search box and list, and Back or Escape returns. Focus
+ * moves into the view, so Tab reaches Install; on the way back it returns to search.
+ * The card is built from the exported row parts (`TOOLBOX_ROW_CLASS`, `ListItemBadge`,
+ * `ListItemDivider`, `ListItemTooltip` and the focus ring).
+ */
+export const WithDetails: Story = {
+  args: {
+    title: 'Add node',
+    initialItems: CATALOG_ITEMS,
+    renderDetails: (item) => <InstallCard item={item} />,
+    onClose: () => {},
+    onItemSelect: () => {},
+  },
+};
+
+/**
+ * The details view with `headerVariant: 'none'`. That variant puts Back and the
+ * category chip inside the search field, which a details view replaces, so the
+ * view brings back the title row: the item's name and a Back button.
+ */
+export const WithDetailsWithoutTitleRow: Story = {
+  args: {
+    ...WithDetails.args,
+    headerVariant: 'none',
   },
 };
