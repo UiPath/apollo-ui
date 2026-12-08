@@ -337,6 +337,38 @@ export function isContainerNodeManifest(
   return manifest?.display.shape === 'container';
 }
 
+/** `display.container.kind` of a runtime container: a self-contained, inline-expanded subflow. */
+export const RUNTIME_CONTAINER_KIND = 'runtime';
+
+/**
+ * A container whose body is self-contained: a runtime container (`display.container.kind`
+ * is `RUNTIME_CONTAINER_KIND`) that declares no inner-boundary handles, so nothing wires the
+ * frame to its first or last step. Its sequence presentation opens with its own start row,
+ * and adding a first step in flow presentation creates an unconnected child. The kind is
+ * required so a plain container that merely has no inner handles keeps its existing behaviour.
+ */
+export function isSelfContainedContainerManifest(
+  manifest: Pick<NodeManifest, 'display' | 'handleConfiguration'> | undefined
+): boolean {
+  return (
+    isContainerNodeManifest(manifest) &&
+    manifest?.display.container?.kind === RUNTIME_CONTAINER_KIND &&
+    !manifest?.handleConfiguration.some((group) => group.boundary === 'inner')
+  );
+}
+
+/**
+ * Returns whether a manifest describes an artifact-only resource (tool, context, memory):
+ * at least one handle, every one of them `handleType: 'artifact'`. Such nodes attach to a
+ * step rather than taking part in control flow.
+ */
+export function isArtifactOnlyManifest(
+  manifest: Pick<NodeManifest, 'handleConfiguration'> | undefined
+): boolean {
+  const handles = manifest?.handleConfiguration.flatMap((group) => group.handles) ?? [];
+  return handles.length > 0 && handles.every((handle) => handle.handleType === 'artifact');
+}
+
 function getAncestorContainerIds(containerId: string, nodesById: Map<string, Node>): string[] {
   const ancestors: string[] = [];
   let parentId = nodesById.get(containerId)?.parentId;

@@ -12,7 +12,9 @@ import {
   getContainerResizeMinimums,
   getContainerSafeArea,
   getNodeDimensions,
+  isSelfContainedContainerManifest,
   placeContainerNode,
+  RUNTIME_CONTAINER_KIND,
 } from './container';
 
 describe('container sizing', () => {
@@ -869,5 +871,27 @@ describe('placeContainerNode cyclic edges', () => {
     // n1 stays put; n2 moves right to clear the inserted rectangle.
     expect(placedN1?.position).toEqual({ x: 144, y: 112 });
     expect(placedN2?.position.x).toBeGreaterThan(288);
+  });
+});
+
+describe('isSelfContainedContainerManifest', () => {
+  type Manifest = NonNullable<Parameters<typeof isSelfContainedContainerManifest>[0]>;
+  const manifest = (kind: string | undefined, boundary?: 'inner'): Manifest =>
+    ({
+      display: { label: 'Box', shape: 'container', ...(kind ? { container: { kind } } : {}) },
+      handleConfiguration: [{ position: 'left', handles: [], ...(boundary ? { boundary } : {}) }],
+    }) as unknown as Manifest;
+
+  it('is true for a runtime container with no inner-boundary handles', () => {
+    expect(isSelfContainedContainerManifest(manifest(RUNTIME_CONTAINER_KIND))).toBe(true);
+  });
+
+  it('is false for a runtime container that declares inner-boundary handles', () => {
+    expect(isSelfContainedContainerManifest(manifest(RUNTIME_CONTAINER_KIND, 'inner'))).toBe(false);
+  });
+
+  it('is false for a container of another kind that merely has no inner handles', () => {
+    expect(isSelfContainedContainerManifest(manifest(undefined))).toBe(false);
+    expect(isSelfContainedContainerManifest(manifest('loop'))).toBe(false);
   });
 });
