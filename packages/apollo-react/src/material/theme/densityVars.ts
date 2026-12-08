@@ -78,3 +78,35 @@ export const svgIconSizes = (size: (old: string) => string) => ({
   '& .MuiSvgIcon-fontSizeMedium': { fontSize: size('1.5rem') },
   '& .MuiSvgIcon-fontSizeLarge': { fontSize: size('2.1875rem') },
 });
+
+/** Half of the width that a 40px toggle box (radio, checkbox) loses at the control height. */
+const toggleBoxShift = `calc((40px - ${controlHeight('40px')}) / 2)`;
+
+/**
+ * Keeps a radio or a checkbox at its old place when its 40px box is the control height (24px in
+ * Studio Desktop). A margin of half of the lost width on each side keeps the icon center and the
+ * label at the same x as before: the `-11px` margin of `FormControlLabel` is for the 40px box.
+ * An `edge` box keeps the `-12px` margin of MUI on its edge (MUI uses it for each size), plus the
+ * shift. Only a compact host gets these styles. A caller `sx` still wins, because MUI applies it
+ * after the theme variants.
+ */
+export const toggleBoxPlacement = () => ({
+  root: compactOnly({
+    marginLeft: toggleBoxShift,
+    marginRight: toggleBoxShift,
+  }),
+  // Without a compact host there is no `variants` key, so a merge with another theme keeps its
+  // variants.
+  extra: compactOnly({
+    variants: [
+      {
+        props: { edge: 'start' as const },
+        style: { marginLeft: `calc(-12px + ${toggleBoxShift})` },
+      },
+      {
+        props: { edge: 'end' as const },
+        style: { marginRight: `calc(-12px + ${toggleBoxShift})` },
+      },
+    ],
+  }),
+});
