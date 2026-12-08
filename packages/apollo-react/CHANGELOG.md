@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.72.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.71.0...@uipath/apollo-react@7.72.0) (2026-12-08)
+
+### Features
+
+* **apollo-react:** add subagent resources to the agent canvas ([117c4fa](https://github.com/UiPath/apollo-ui/commit/117c4fa172202d16d8509975659741da0922cd38))
+
 ## [@uipath/apollo-react-v7.71.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.70.0...@uipath/apollo-react@7.71.0) (2026-12-07)
 
 ### Features

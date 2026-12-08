@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v4.1.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.0...@uipath/apollo-vertex@4.1.1) (2026-12-08)
+
+### Bug Fixes
+
+* **apollo-vertex:** let the keyboard reach the full sent date in MessageThread ([6fb6043](https://github.com/UiPath/apollo-ui/commit/6fb6043c33442c96b47fc581e2de6543ccb19871))
+
 ## [@uipath/apollo-vertex-v4.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.0.0...@uipath/apollo-vertex@4.1.0) (2026-12-07)
 
 ### Features
