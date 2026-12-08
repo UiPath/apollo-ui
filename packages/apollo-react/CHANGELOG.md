@@ -1,3 +1,14 @@
+## [@uipath/apollo-react-v7.73.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.72.0...@uipath/apollo-react@7.73.0) (2026-12-08)
+
+### Features
+
+* **apollo-react:** let a handle label wrap at its spaces ([98fd69e](https://github.com/UiPath/apollo-ui/commit/98fd69e2c9548ff56cebf315779434d5f17be9ba))
+
+### Bug Fixes
+
+* **apollo-react:** restore the ICU 'other' plural keyword in decision-table catalogs ([bb61714](https://github.com/UiPath/apollo-ui/commit/bb61714fbef6d18091e371d110c5ebb1272f72b7))
+* **apollo-react:** stop the subagent expand test leaving a requestAnimationFrame loop ([6367e05](https://github.com/UiPath/apollo-ui/commit/6367e05382969e0c039f2a45953b2d8101e70726))
+
 ## [@uipath/apollo-react-v7.72.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.71.0...@uipath/apollo-react@7.72.0) (2026-12-08)
 
 ### Features
