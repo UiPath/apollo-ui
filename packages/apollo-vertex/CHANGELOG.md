@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v4.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.1...@uipath/apollo-vertex@4.2.0) (2026-12-09)
+
+### Features
+
+* **apollo-vertex:** add notice content and per-message badges to MessageThread ([da4e89d](https://github.com/UiPath/apollo-ui/commit/da4e89db999981f1b784e1dadc468761dc155c25))
+
 ## [@uipath/apollo-vertex-v4.1.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.0...@uipath/apollo-vertex@4.1.1) (2026-12-08)
 
 ### Bug Fixes
