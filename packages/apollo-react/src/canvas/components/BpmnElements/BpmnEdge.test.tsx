@@ -21,8 +21,12 @@ import {
   BpmnStringsProvider,
 } from '.';
 
-// The shared setup mocks XYFlow; the edge is checked against the real store.
-vi.unmock('@uipath/apollo-react/canvas/xyflow/react');
+// The shared setup mocks XYFlow; the edge is checked against the real store. Only the label
+// layer is stubbed, since it portals into a container that only a mounted ReactFlow provides.
+vi.mock('@uipath/apollo-react/canvas/xyflow/react', async () => ({
+  ...(await vi.importActual<object>('@uipath/apollo-react/canvas/xyflow/react')),
+  EdgeLabelRenderer: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 
 // The label portals into a container that only a mounted ReactFlow provides.
 // The size the mocked label reports, as the real one measures itself.
@@ -799,6 +803,65 @@ describe('BPMN sequence flow', () => {
       );
 
       expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add elementLöschen');
+    });
+  });
+
+  describe('path control', () => {
+    const control = () => document.querySelector('[data-bpmn-path-control]') as HTMLElement;
+    const at = () => control().style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/)!;
+
+    it('centers the host control on the middle of the path', () => {
+      render(tree(edgeProps({ pathControl: { content: <button type="button">Toggle</button> } })));
+
+      expect(screen.getByRole('button', { name: 'Toggle' })).toBeInTheDocument();
+      expect([at()[1], at()[2]]).toEqual(['160', '40']);
+      expect(control()).toHaveClass('nodrag', 'nopan', 'pointer-events-auto');
+    });
+
+    it('places it the given fraction along the drawn path, bends included', () => {
+      render(tree(edgeProps({ waypoints: OFF_CENTER, pathControl: { content: 'x', at: 0.25 } })));
+
+      // A 160 long route: 60 across, 40 down, 60 across, so a quarter is 40 along the first run.
+      expect([at()[1], at()[2]]).toEqual(['140', '20']);
+    });
+
+    it('keeps its clicks from the flow, which would select it', () => {
+      const onToggle = vi.fn();
+      const onFlowClick = vi.fn();
+      render(
+        <div onClick={onFlowClick} onDoubleClick={onFlowClick}>
+          {tree(
+            edgeProps({
+              pathControl: {
+                content: (
+                  <button type="button" onClick={onToggle}>
+                    Toggle
+                  </button>
+                ),
+              },
+            })
+          )}
+        </div>
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle' }));
+      fireEvent.doubleClick(screen.getByRole('button', { name: 'Toggle' }));
+      expect(onToggle).toHaveBeenCalled();
+      expect(onFlowClick).not.toHaveBeenCalled();
+    });
+
+    it('leaves the control as the host renders it on a dimmed flow', () => {
+      render(tree(edgeProps({ dimmed: true, pathControl: { content: 'x' } })));
+
+      expect(control()).toHaveClass('pointer-events-auto');
+      expect(control()).not.toHaveClass('pointer-events-none');
+      expect(control()).not.toHaveClass('opacity-30');
+    });
+
+    it('renders nothing without one', () => {
+      render(tree(edgeProps()));
+
+      expect(control()).toBeNull();
     });
   });
 

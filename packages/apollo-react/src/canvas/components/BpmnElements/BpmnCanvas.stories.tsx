@@ -15,6 +15,7 @@ import {
   type NodeTypes,
   Position,
 } from '@uipath/apollo-react/canvas/xyflow/react';
+import { Toggle } from '@uipath/apollo-wind';
 import {
   memo,
   type ReactNode,
@@ -25,11 +26,18 @@ import {
   useState,
 } from 'react';
 import { StoryInfoPanel, withCanvasProviders } from '../../storybook-utils';
+import { CanvasIcon } from '../../utils/icon-registry';
 import { BaseCanvas } from '../BaseCanvas';
 import type { Point } from '../Edges/shared/types';
 import { bpmnEdgeTypes } from './BpmnEdge';
 import { bpmnNodeTypes } from './BpmnNodes';
-import { type Diagram, defaultSize, elementCatalog, exampleDiagram } from './bpmn.diagram';
+import {
+  type Diagram,
+  defaultSize,
+  elementCatalog,
+  exampleDiagram,
+  PATH_CONTROL_FLOW_ID,
+} from './bpmn.diagram';
 import { BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
 import {
   type BpmnActions,
@@ -415,9 +423,38 @@ export const ElementCatalog: Story = {
   render: () => (
     <BpmnCanvasStory
       title="BPMN element catalog"
-      description="Element kinds, event definitions, markers, layout and flow variants, one per item. The states grid puts every element against every state, with a cell left empty where the element does not render it. Each is set through node or edge data."
-      initial={elementCatalog}
+      description="Element kinds, event definitions, markers, layout and flow variants, one per item. The states grid puts every element against every state, with a cell left empty where the element does not render it. Each is set through node or edge data. The path control row puts a host toggle on a flow through data.pathControl."
+      initial={catalogWithControls}
     />
+  ),
+};
+
+/** A host control on a flow, standing in for the toggle a host draws to pick a simulated path. */
+function SimulationPathToggle() {
+  const [pressed, setPressed] = useState(true);
+  return (
+    <Toggle
+      variant="outline"
+      size="xs"
+      pressed={pressed}
+      onPressedChange={setPressed}
+      aria-label="Simulate this path"
+      className="bg-(--canvas-background-raised) px-1"
+    >
+      <CanvasIcon icon={pressed ? 'eye' : 'eye-off'} size={12} />
+    </Toggle>
+  );
+}
+
+const catalogWithControls: Diagram = {
+  ...elementCatalog,
+  edges: elementCatalog.edges.map((edge) =>
+    edge.id === PATH_CONTROL_FLOW_ID
+      ? {
+          ...edge,
+          data: { ...edge.data, pathControl: { content: <SimulationPathToggle />, at: 0.3 } },
+        }
+      : edge
   ),
 };
 

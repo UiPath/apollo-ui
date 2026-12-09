@@ -7,6 +7,7 @@ import {
   createRoundedPath,
   extractSegments,
   getPathArcMidpoint,
+  getPathArcPoint,
   getSegmentOrientation,
   isSegmentPerpendicular,
   routeAnchorToPoint,
@@ -362,6 +363,24 @@ describe('getPathArcMidpoint', () => {
   it('is safe for degenerate input', () => {
     expect(getPathArcMidpoint([])).toEqual({ x: 0, y: 0 });
     expect(getPathArcMidpoint([{ x: 5, y: 7 }])).toEqual({ x: 5, y: 7 });
+  });
+});
+
+describe('getPathArcPoint', () => {
+  const ell = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 100 },
+  ];
+
+  it('returns the point at the given fraction of the arc length', () => {
+    expect(getPathArcPoint(ell, 0.25)).toEqual({ x: 50, y: 0 });
+    expect(getPathArcPoint(ell, 0.75)).toEqual({ x: 100, y: 50 });
+  });
+
+  it('clamps to the ends, past a zero-length first segment', () => {
+    expect(getPathArcPoint([{ x: 0, y: 0 }, ...ell], -1)).toEqual({ x: 0, y: 0 });
+    expect(getPathArcPoint(ell, 2)).toEqual({ x: 100, y: 100 });
   });
 });
 
