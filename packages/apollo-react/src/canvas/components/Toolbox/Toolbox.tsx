@@ -59,10 +59,11 @@ const canTakeArrowFocus = (element: HTMLElement, container: HTMLElement): boolea
   const unavailable = element.closest(UNAVAILABLE);
   if (unavailable && container.contains(unavailable)) return false;
   if ((element as HTMLButtonElement).disabled) return false;
-  // jsdom has no checkVisibility; browsers use it to skip what CSS hides.
+  // jsdom has no checkVisibility; browsers use it to skip what CSS hides. Chromium before 121
+  // knows only the old name for the visibility option, so both are passed.
   return (
     typeof element.checkVisibility !== 'function' ||
-    element.checkVisibility({ visibilityProperty: true })
+    element.checkVisibility({ visibilityProperty: true, checkVisibilityCSS: true })
   );
 };
 
