@@ -382,6 +382,51 @@ describe('StageNode task activation in a real canvas', () => {
     expect(stopIcon.parentElement).toHaveClass('hidden', 'group-hover/stage-task:flex');
   });
 
+  it.each<StageTaskItem>([
+    { id: 'sequential', label: 'Sequential task', taskGroupType: 'sequential' },
+    { id: 'adhoc', label: 'Manually triggered task', taskGroupType: 'adhoc' },
+    { id: 'event-driven', label: 'Event-driven task', taskGroupType: 'event-driven' },
+  ])('turns the red hover border of $label on for a destructive action only', (task) => {
+    const renderWithAction = (destructive: boolean | undefined) =>
+      renderStage(
+        stageWithTasks({
+          stageDetails: { label: 'Stage 1', tasks: [[task]], isReadOnly: true },
+          execution: {
+            stageStatus: { status: 'InProgress' },
+            taskStatus: {
+              [task.id]: {
+                status: 'Failed',
+                statusAction: {
+                  label: 'Re-run task',
+                  icon: <span>Action icon</span>,
+                  onClick: vi.fn(),
+                  destructive,
+                },
+              },
+            },
+          },
+        })
+      );
+
+    // Happy-dom resolves no Tailwind rules, so the contract is the pair the CSS selector reads: the
+    // card's hover border keys on a destructive action inside it, and the action says which kind it is.
+    const { unmount } = renderWithAction(undefined);
+    const card = screen.getByTestId(`stage-task-card-${task.id}`);
+    expect(card.className).toContain('hover:has-data-[status-action=destructive]:border-');
+    expect(within(card).getByRole('button', { name: 'Re-run task' })).toHaveAttribute(
+      'data-status-action',
+      'destructive'
+    );
+    unmount();
+
+    renderWithAction(false);
+    expect(
+      within(screen.getByTestId(`stage-task-card-${task.id}`)).getByRole('button', {
+        name: 'Re-run task',
+      })
+    ).toHaveAttribute('data-status-action', 'default');
+  });
+
   it('keeps arrow keys and Delete on a task from moving or removing the stage', async () => {
     const user = userEvent.setup();
     renderStage(stageWithTasks({ onTaskClick: vi.fn(), onTaskReorder: vi.fn() }));

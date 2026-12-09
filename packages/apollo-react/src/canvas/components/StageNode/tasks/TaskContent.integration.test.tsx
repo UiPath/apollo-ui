@@ -165,6 +165,73 @@ describe('TaskContent tooltips (real CanvasTooltip)', () => {
     expect(onTaskClick).not.toHaveBeenCalled();
   });
 
+  it.each([
+    {
+      destructive: undefined,
+      tone: 'destructive',
+      iconClass: 'text-destructive',
+      buttonClass: 'hover:bg-destructive/10',
+    },
+    {
+      destructive: true,
+      tone: 'destructive',
+      iconClass: 'text-destructive',
+      buttonClass: 'hover:bg-destructive/10',
+    },
+    {
+      destructive: false,
+      tone: 'default',
+      iconClass: 'text-primary',
+      buttonClass: 'hover:bg-primary/10',
+    },
+  ])('draws a status action with destructive $destructive in the $tone colour', ({
+    destructive,
+    tone,
+    iconClass,
+    buttonClass,
+  }) => {
+    render(
+      <TaskContent
+        task={baseTask}
+        taskExecution={{
+          status: 'Failed',
+          statusAction: {
+            label: 'Re-run task',
+            icon: <span>Action icon</span>,
+            onClick: vi.fn(),
+            destructive,
+          },
+        }}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Re-run task' });
+    expect(action).toHaveAttribute('data-status-action', tone);
+    expect(action).toHaveClass(buttonClass);
+    expect(screen.getByText('Action icon').parentElement).toHaveClass(iconClass);
+  });
+
+  it('keeps the destructive colours off a status action that is not destructive', () => {
+    render(
+      <TaskContent
+        task={baseTask}
+        taskExecution={{
+          status: 'Failed',
+          statusAction: {
+            label: 'Re-run task',
+            icon: <span>Action icon</span>,
+            onClick: vi.fn(),
+            destructive: false,
+          },
+        }}
+      />
+    );
+
+    const action = screen.getByRole('button', { name: 'Re-run task' });
+    expect(action).not.toHaveClass('hover:bg-destructive/10', 'focus-visible:bg-destructive/10');
+    expect(screen.getByText('Action icon').parentElement).not.toHaveClass('text-destructive');
+  });
+
   it('keeps the duration and focus when a task becomes stopped', () => {
     const onClick = vi.fn();
     const onTaskClick = vi.fn();
