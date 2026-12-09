@@ -6,7 +6,10 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ElementStatusValues } from '../../types/execution';
+import { ValidationErrorSeverity } from '../../types/validation';
 import { fireEvent, render, screen } from '../../utils/testing';
+import { EDGE_COLORS } from '../Edges/shared/constants';
 import {
   type BpmnActions,
   BpmnActionsProvider,
@@ -796,6 +799,83 @@ describe('BPMN sequence flow', () => {
       );
 
       expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add elementLöschen');
+    });
+  });
+
+  describe('run state', () => {
+    const outline = () => document.querySelector('.react-flow__edge-outline');
+    const dot = () => document.querySelector('circle animateMotion');
+
+    it('takes its execution status color, along with its arrowhead', () => {
+      render(tree(edgeProps({ executionStatus: ElementStatusValues.Completed })));
+
+      expect(path().style.stroke).toBe('var(--canvas-success-icon)');
+      expect(arrow()).toHaveAttribute('fill', 'var(--canvas-success-icon)');
+      expect(dot()).toBeNull();
+    });
+
+    it('keeps its status color when selected or hovered, with the selection halo', () => {
+      const { rerender } = render(
+        tree(edgeProps({ executionStatus: ElementStatusValues.Failed }, { selected: true }))
+      );
+      expect(path().style.stroke).toBe('var(--canvas-error-icon)');
+      expect(outline()).not.toBeNull();
+
+      rerender(tree(edgeProps({ executionStatus: ElementStatusValues.Failed })));
+      fireEvent.mouseEnter(path().closest('g')!);
+      expect(path().closest('g')).toHaveAttribute('data-edge-hovered', 'true');
+      expect(path().style.stroke).toBe('var(--canvas-error-icon)');
+    });
+
+    it('takes a validation color when it has no execution status', () => {
+      const { rerender } = render(
+        tree(edgeProps({ validationStatus: ValidationErrorSeverity.ERROR }))
+      );
+      expect(path().style.stroke).toBe('var(--canvas-error-icon)');
+
+      rerender(
+        tree(
+          edgeProps({
+            validationStatus: ValidationErrorSeverity.ERROR,
+            executionStatus: ElementStatusValues.Completed,
+          })
+        )
+      );
+      expect(path().style.stroke).toBe('var(--canvas-success-icon)');
+    });
+
+    it.each([
+      ['an info validation', { validationStatus: ValidationErrorSeverity.INFO }],
+      ['no execution', { executionStatus: ElementStatusValues.None }],
+    ])('rests as before for %s', (_, data) => {
+      render(tree(edgeProps(data)));
+
+      expect(path().style.stroke).toBe('var(--foreground-muted)');
+    });
+
+    it('runs a dot along its path while in progress', () => {
+      render(tree(edgeProps({ executionStatus: ElementStatusValues.InProgress })));
+
+      expect(path().style.stroke).toBe('var(--canvas-info-icon)');
+      expect(dot()).toHaveAttribute('path', path().getAttribute('d'));
+    });
+
+    it('shows as an insert target in primary, thick and haloed, over its status', () => {
+      render(
+        tree(edgeProps({ insertTarget: true, executionStatus: ElementStatusValues.Completed }))
+      );
+
+      expect(path().style.stroke).toBe(EDGE_COLORS.selected);
+      expect(path().style.strokeWidth).toBe('4');
+      expect(outline()).not.toBeNull();
+    });
+
+    it('draws thick when emphasized, without the selection halo', () => {
+      render(tree(edgeProps({ emphasized: true })));
+
+      expect(path().style.strokeWidth).toBe('4');
+      expect(outline()).toBeNull();
+      expect(path().style.stroke).toBe('var(--foreground-muted)');
     });
   });
 });
