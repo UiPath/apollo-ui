@@ -30,6 +30,7 @@ import {
   bpmnHandleId,
   bpmnHandleSide,
   bpmnNodeTypes,
+  useBpmnLabelEditing,
 } from '.';
 import { dataStore } from './bpmn.outlines';
 
@@ -51,6 +52,12 @@ const node = (id: string, type: string, x: number, data: BpmnNodeData = {}): Bpm
 let store: ReturnType<typeof useStoreApi>;
 function StoreProbe() {
   store = useStoreApi();
+  return null;
+}
+
+let startLabelEdit: (elementId: string) => boolean;
+function EditProbe() {
+  startLabelEdit = useBpmnLabelEditing().startLabelEdit;
   return null;
 }
 
@@ -86,6 +93,7 @@ const nodeTree = ({
   return (
     <ReactFlowProvider>
       <StoreProbe />
+      <EditProbe />
       {mode ? <BaseCanvasModeProvider mode={mode}>{element}</BaseCanvasModeProvider> : element}
     </ReactFlowProvider>
   );
@@ -904,6 +912,188 @@ describe('BPMN element family', () => {
 
       expect(rename).not.toHaveBeenCalled();
       expect(screen.getByText('Note')).toBeInTheDocument();
+    });
+  });
+
+  describe('host-started label editing', () => {
+    const editor = () => screen.queryByLabelText('Edit label') as HTMLTextAreaElement | null;
+    const renderEditing = (options: NodeOptions = {}) =>
+      renderNode({ value: minimalActions, data: { label: 'Review' }, selected: true, ...options });
+    const start = (id = 'task') => {
+      let opened = false;
+      act(() => {
+        opened = startLabelEdit(id);
+      });
+      return opened;
+    };
+
+    it('opens the editor, focused on the whole label, when the host starts an edit', () => {
+      renderEditing();
+
+      expect(start()).toBe(true);
+
+      expect(editor()).toHaveFocus();
+      expect(editor()).toHaveValue('Review');
+      expect([editor()!.selectionStart, editor()!.selectionEnd]).toEqual([0, 6]);
+    });
+
+    it('reports that nothing opened for an element with no label editor yet', () => {
+      renderEditing();
+
+      expect(start('elsewhere')).toBe(false);
+    });
+
+    it('opens nothing outside design mode', () => {
+      renderEditing({ mode: 'view' });
+
+      expect(start()).toBe(false);
+      expect(editor()).toBeNull();
+    });
+
+    it('opens nothing on an element that is not selected', () => {
+      renderEditing({ selected: false });
+
+      expect(start()).toBe(false);
+      expect(editor()).toBeNull();
+    });
+
+    it('stores on Enter, and ends with a deselection as an edit started by double-click does', () => {
+      const { rerender } = renderEditing();
+      start();
+      fireEvent.change(editor()!, { target: { value: 'Approve' } });
+      fireEvent.keyDown(editor()!, { key: 'Enter' });
+      expect(rename).toHaveBeenCalledWith('task', 'Approve');
+      expect(editor()).toBeNull();
+
+      start();
+      rerender({ selected: false });
+      expect(editor()).toBeNull();
+    });
+
+    it.each([
+      ['an event', BpmnEventNode, 'bpmn:StartEvent'],
+      ['a lane', BpmnSwimlaneNode, 'bpmn:Lane'],
+      ['a group', BpmnGroupNode, 'bpmn:Group'],
+    ] as const)('opens on %s too', (_, Component, type) => {
+      renderEditing({ Component, type });
+      start();
+
+      expect(editor()).toHaveValue('Review');
+    });
+
+    describe('on a canvas', () => {
+      const flow = {
+        id: 'f',
+        type: 'bpmn:SequenceFlow',
+        source: 'a',
+        sourceHandle: bpmnHandleId('a', 'source', Position.Right),
+        target: 'b',
+        targetHandle: bpmnHandleId('b', 'target', Position.Left),
+      };
+      // Declared handles, as happy-dom never measures the nodes' own.
+      const handle = (id: string, type: 'source' | 'target', position: Position) => ({
+        handles: [
+          { id: bpmnHandleId(id, type, position), type, position, x: 0, y: 0, width: 1, height: 1 },
+        ],
+      });
+      /** A canvas with `selected` the one element selected, as a host's Rename command needs. */
+      const canvas = (
+        selected: string,
+        {
+          overlay = null,
+          label = 'Yes',
+        }: { overlay?: { zIndex: number } | null; label?: string } = {}
+      ) =>
+        renderFlow(
+          [
+            {
+              ...node('a', 'bpmn:StartEvent', 0, { label: 'Go' }),
+              ...handle('a', 'source', Position.Right),
+              selected: selected === 'a',
+            },
+            {
+              ...node('b', 'bpmn:Task', 200, { label: 'Review' }),
+              ...handle('b', 'target', Position.Left),
+              selected: selected === 'b',
+            },
+          ],
+          {
+            edges: [{ ...flow, data: { label }, selected: selected === 'f' }],
+            overlay,
+            flowProps: { children: <EditProbe /> },
+          }
+        );
+
+      it('focuses an outside label drawn in the overlay', async () => {
+        canvas('a', { overlay: { zIndex: 5 } });
+
+        start('a');
+
+        await waitFor(() =>
+          expect(
+            document.querySelector(
+              '[data-bpmn-label-overlay="a"] textarea[aria-label="Edit label"]'
+            )
+          ).toHaveFocus()
+        );
+      });
+
+      it.each(['Enter', 'Escape'])('hands focus back to the node on %s', (key) => {
+        canvas('b');
+        start('b');
+
+        fireEvent.keyDown(editor()!, { key });
+
+        expect(editor()).toBeNull();
+        expect(document.activeElement).toBe(
+          document.querySelector('.react-flow__node[data-id="b"]')
+        );
+      });
+
+      it('leaves Tab to the browser', () => {
+        canvas('b');
+        start('b');
+
+        expect(fireEvent.keyDown(editor()!, { key: 'Tab' })).toBe(true);
+      });
+
+      it('keeps the draft when the host starts the edit again', () => {
+        canvas('b');
+        start('b');
+        fireEvent.change(editor()!, { target: { value: 'Reviewed' } });
+
+        expect(start('b')).toBe(true);
+        expect(editor()).toHaveValue('Reviewed');
+      });
+
+      it('opens on a selected flow with no label, and hands focus back to the flow on Enter', () => {
+        canvas('f', { label: '' });
+
+        expect(start('f')).toBe(true);
+        expect(editor()).toHaveFocus();
+
+        fireEvent.keyDown(editor()!, { key: 'Enter' });
+        expect(editor()).toBeNull();
+        expect(document.activeElement).toBe(
+          document.querySelector('.react-flow__edge[data-id="f"]')
+        );
+      });
+
+      it('opens nothing on a flow that is not selected', () => {
+        canvas('b');
+
+        expect(start('f')).toBe(false);
+        expect(editor()).toBeNull();
+      });
+
+      it('keeps a flow label draft when the host starts the edit again', () => {
+        canvas('f');
+        start('f');
+        fireEvent.change(editor()!, { target: { value: 'No' } });
+
+        expect(start('f')).toBe(true);
+        expect(editor()).toHaveValue('No');
+      });
     });
   });
 

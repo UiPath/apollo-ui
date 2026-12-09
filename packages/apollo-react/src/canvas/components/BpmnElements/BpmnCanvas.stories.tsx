@@ -14,12 +14,14 @@ import {
   type NodeProps,
   type NodeTypes,
   Position,
+  useStoreApi,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { Toggle } from '@uipath/apollo-wind';
 import {
   memo,
   type ReactNode,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -39,6 +41,7 @@ import {
   PATH_CONTROL_FLOW_ID,
 } from './bpmn.diagram';
 import { BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
+import { useBpmnLabelEditing } from './bpmn.labelEditing';
 import {
   type BpmnActions,
   BpmnActionsProvider,
@@ -129,6 +132,23 @@ const FIT_VIEW = {
   maxZoom: 1,
   duration: 0,
 } as const;
+
+/** F2 renames the selected element, standing in for a host's Rename command. */
+function RenameOnF2() {
+  const { startLabelEdit } = useBpmnLabelEditing();
+  const store = useStoreApi();
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'F2') return;
+      const { nodes, edges } = store.getState();
+      const selected = nodes.find((node) => node.selected) ?? edges.find((edge) => edge.selected);
+      if (selected && startLabelEdit(selected.id)) event.preventDefault();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [startLabelEdit, store]);
+  return null;
+}
 
 interface BpmnCanvasStoryProps {
   title: string;
@@ -407,6 +427,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           fitView
           fitViewOptions={FIT_VIEW}
         >
+          <RenameOnF2 />
           <StoryInfoPanel title={title} description={description} collapsible defaultCollapsed />
         </BaseCanvas>
       </BpmnActionsProvider>
@@ -467,7 +488,9 @@ export const ExampleDiagram: Story = {
         <>
           An order process across three pools, with lanes, sub-processes, a boundary event and
           sequence, message, data and association flows. The host keeps nodes and edges in its own
-          state and handles every edit through <Code>BpmnActionsProvider</Code>.
+          state and handles every edit through <Code>BpmnActionsProvider</Code>. F2 renames the
+          selected element through <Code>useBpmnLabelEditing</Code>, as a host's Rename command
+          would.
         </>
       }
       initial={exampleDiagram}

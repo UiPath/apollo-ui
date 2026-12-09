@@ -144,6 +144,8 @@ export function useInlineLabelEditing({
     setLocalSubLabel,
     labelInputRef,
     subLabelInputRef,
+    /** Starts an edit from outside the label, say a host's Rename command. */
+    startEditing,
     handleDoubleClick,
     handleKeyDown,
     handleBlur,

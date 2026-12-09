@@ -1,7 +1,7 @@
 import { ReactFlowProvider, useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '../../utils/testing';
-import { BpmnStringsProvider } from '.';
+import { act, fireEvent, render, screen } from '../../utils/testing';
+import { BpmnStringsProvider, useBpmnLabelEditing } from '.';
 import { BpmnEdgeLabel } from './BpmnEdgeLabel';
 
 // The renderer portals into a container only a mounted ReactFlow provides.
@@ -12,8 +12,10 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
 }));
 
 let store: ReturnType<typeof useStoreApi>;
+let startLabelEdit: (elementId: string) => boolean;
 function StoreProbe() {
   store = useStoreApi();
+  startLabelEdit = useBpmnLabelEditing().startLabelEdit;
   return null;
 }
 
@@ -247,6 +249,39 @@ describe('BPMN edge label', () => {
       fireEvent.doubleClick(screen.getByText('Yes'));
 
       expect(screen.queryByLabelText('Edit label')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('host-started editing', () => {
+    const start = () => {
+      let opened = false;
+      act(() => {
+        opened = startLabelEdit('flow');
+      });
+      return opened;
+    };
+
+    it('opens the editor, focused, on a selected flow, and keeps the draft when started again', () => {
+      const onRename = vi.fn();
+      show({ text: 'Yes', onRename });
+
+      expect(start()).toBe(true);
+      expect(screen.getByLabelText('Edit label')).toHaveFocus();
+      fireEvent.change(screen.getByLabelText('Edit label'), { target: { value: 'No' } });
+
+      expect(start()).toBe(true);
+      expect(screen.getByLabelText('Edit label')).toHaveValue('No');
+      fireEvent.keyDown(screen.getByLabelText('Edit label'), { key: 'Enter' });
+      expect(onRename).toHaveBeenCalledWith('flow', 'No');
+    });
+
+    it('opens nothing on a flow that is not selected, or that the host cannot rename', () => {
+      const { rerender } = show({ text: 'Yes', onRename: vi.fn(), selected: false });
+      expect(start()).toBe(false);
+
+      rerender({ selected: true, onRename: undefined });
+      expect(start()).toBe(false);
+      expect(screen.queryByLabelText('Edit label')).toBeNull();
     });
   });
 

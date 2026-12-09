@@ -9,7 +9,8 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
 import { CanvasTooltip } from '../CanvasTooltip';
 import type { Point } from '../Edges/shared/types';
-import { LABEL_HALO } from './BpmnLabel';
+import { LABEL_HALO, useEditorRef, useFocusBackOnClose } from './BpmnLabel';
+import { useLabelEditorRegistration } from './bpmn.labelEditing';
 import { useBpmnStrings } from './bpmn.model';
 
 /**
@@ -115,6 +116,19 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
     discardDraftOnReadonly: true,
     onChange,
   });
+  const { startEditing, labelInputRef: inputRef } = edit;
+  useLabelEditorRegistration(edgeId, () => {
+    if (!onRename || !selected) return false;
+    // A start during an edit keeps the draft.
+    if (!edit.isEditing) startEditing(inputRef);
+    return true;
+  });
+  const editorRef = useEditorRef(inputRef);
+  const markClose = useFocusBackOnClose(edit.isEditing, () =>
+    store
+      .getState()
+      .domNode?.querySelector<HTMLElement>(`.react-flow__edge[data-id="${CSS.escape(edgeId)}"]`)
+  );
   // The hook reads focus leaving for nowhere as a move to its sub-label input, which is not
   // mounted here. Name the document so the blur commits.
   const { handleBlur } = edit;
@@ -337,12 +351,15 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
         >
           {edit.isEditing ? (
             <textarea
-              ref={edit.labelInputRef}
+              ref={editorRef}
               value={edit.localLabel}
               rows={1}
               aria-label={strings.editLabel}
               onChange={(event) => edit.setLocalLabel(event.target.value)}
-              onKeyDown={edit.handleKeyDown}
+              onKeyDown={(event) => {
+                markClose(event);
+                edit.handleKeyDown(event);
+              }}
               onBlur={onBlur}
               // A host's edge menu stays closed during an edit; the browser's own still opens.
               onContextMenu={(event) => event.stopPropagation()}
