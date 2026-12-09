@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.74.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.73.0...@uipath/apollo-react@7.74.0) (2026-12-09)
+
+### Features
+
+* **apollo-react:** add a non-destructive option to stage task status actions [MST-17734] ([c401086](https://github.com/UiPath/apollo-ui/commit/c401086cf05120a2e8c99b8ef5d40e99c6870cfc))
+
 ## [@uipath/apollo-react-v7.73.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.72.0...@uipath/apollo-react@7.73.0) (2026-12-08)
 
 ### Features
