@@ -1,10 +1,12 @@
-import { memo, useCallback, useContext } from 'react';
+import { useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../../utils/CssUtil';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
 import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
 import { NodeOverlayContext } from './BpmnNodeOverlay';
 import { ELEMENT_FOREGROUND } from './bpmn.elementState';
+import { useLabelEditorRegistration } from './bpmn.labelEditing';
 import { useBpmnActions, useBpmnStrings } from './bpmn.model';
 
 const LABEL_PLACEMENT = {
@@ -30,6 +32,50 @@ export const LABEL_HALO = {
   WebkitTextStroke: '4px var(--canvas-background, var(--color-background))',
   paintOrder: 'stroke fill',
 } as const;
+
+/**
+ * Puts focus back on the element once Enter or Escape closes its label editor, as a grid's cell
+ * editor does; Tab still moves on to the next control. Returns a key handler for the editor.
+ */
+export function useFocusBackOnClose(
+  isEditing: boolean,
+  element: () => HTMLElement | null | undefined
+) {
+  const closingByKey = useRef(false);
+  const elementRef = useRef(element);
+  useLayoutEffect(() => {
+    elementRef.current = element;
+  });
+  // After the editor unmounts, so moving focus is no blur that would commit an Escape.
+  useEffect(() => {
+    if (isEditing || !closingByKey.current) return;
+    closingByKey.current = false;
+    elementRef.current()?.focus({ preventScroll: true });
+  }, [isEditing]);
+  return useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // As the editing hook: Enter or Escape in an IME composition is the candidate's, not the edit's.
+    const { isComposing, keyCode } = event.nativeEvent;
+    if ((event.key === 'Enter' || event.key === 'Escape') && !isComposing && keyCode !== 229) {
+      closingByKey.current = true;
+    }
+  }, []);
+}
+
+/**
+ * A ref for the editor's textarea that focuses it on mount, with the text selected. A lifted editor
+ * mounts in the overlay after the edit starts, where the edit's own focusing would miss it.
+ */
+export function useEditorRef(labelInputRef: React.RefObject<HTMLTextAreaElement | null>) {
+  return useCallback(
+    (element: HTMLTextAreaElement | null) => {
+      (labelInputRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = element;
+      if (!element || element.ownerDocument.activeElement === element) return;
+      element.focus();
+      element.select();
+    },
+    [labelInputRef]
+  );
+}
 
 /**
  * BPMN label built on apollo's `useInlineLabelEditing`. `NodeLabel` itself only lays out as
@@ -62,6 +108,9 @@ export const BpmnLabel = memo(function BpmnLabel({
     (values: { label: string }) => rename(nodeId, values.label),
     [nodeId, rename]
   );
+  const outside = OUTSIDE_PLACEMENTS.has(placement);
+  const overlayElement = useContext(NodeOverlayContext);
+  const lifted = outside && overlayElement !== undefined;
   const edit = useInlineLabelEditing({
     label,
     subLabel: '',
@@ -70,6 +119,20 @@ export const BpmnLabel = memo(function BpmnLabel({
     readonly,
     onChange,
   });
+  const { isEditing, startEditing, labelInputRef } = edit;
+  useLabelEditorRegistration(nodeId, () => {
+    if (readonly || !selected) return false;
+    // A start during an edit keeps the draft.
+    if (!isEditing) startEditing(labelInputRef);
+    return true;
+  });
+  const store = useStoreApi();
+  const markClose = useFocusBackOnClose(isEditing, () =>
+    store
+      .getState()
+      .domNode?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(nodeId)}"]`)
+  );
+  const editorRef = useEditorRef(labelInputRef);
 
   // The hook skips the save when focus moves to its sub-label input, and with none mounted it
   // reads focus leaving for nowhere as that case. Name the document so the blur commits.
@@ -84,18 +147,18 @@ export const BpmnLabel = memo(function BpmnLabel({
     [handleBlur]
   );
   const showPlaceholder = !label && !!placeholder && !readonly;
-  const outside = OUTSIDE_PLACEMENTS.has(placement);
-  const overlayElement = useContext(NodeOverlayContext);
-  const lifted = outside && overlayElement !== undefined;
 
   const editor = (
     <textarea
-      ref={edit.labelInputRef}
+      ref={editorRef}
       value={edit.localLabel}
       rows={1}
       aria-label={strings.editLabel}
       onChange={(event) => edit.setLocalLabel(event.target.value)}
-      onKeyDown={edit.handleKeyDown}
+      onKeyDown={(event) => {
+        markClose(event);
+        edit.handleKeyDown(event);
+      }}
       onBlur={onBlur}
       // Selecting a word must not reach a host's node double-click.
       onDoubleClick={(event) => event.stopPropagation()}
