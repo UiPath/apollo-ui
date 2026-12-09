@@ -39,7 +39,7 @@ const config: StorybookConfig = {
     {
       directory: '../../../packages/apollo-react/src/decision-table',
       files: '**/*.stories.@(tsx|ts|jsx|js|mdx)',
-      titlePrefix: 'Apollo React',
+      titlePrefix: 'Apollo React/Decision',
     },
     {
       directory: '../src/introduction',

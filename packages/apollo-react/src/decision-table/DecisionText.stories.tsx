@@ -202,7 +202,7 @@ const TableHost = ({
 };
 
 const meta: Meta = {
-  title: 'Decision Text',
+  title: 'Text',
   parameters: { layout: 'padded' },
 };
 export default meta;

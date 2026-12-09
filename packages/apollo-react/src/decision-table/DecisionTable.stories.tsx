@@ -276,7 +276,7 @@ const DemoGrid = ({
 };
 
 const meta: Meta<typeof DecisionTable> = {
-  title: 'Decision Table',
+  title: 'Table',
   component: DecisionTable,
   parameters: { layout: 'padded' },
 };

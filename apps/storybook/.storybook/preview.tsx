@@ -310,6 +310,8 @@ const preview: Preview = {
               ],
               '*',
             ],
+            'Decision',
+            ['Table', 'Text', 'Graph Text', '*'],
             'Material (Maintenance Only)',
             ['Introduction', 'Components', ['All Components', '*'], '*'],
             '*',
