@@ -16,6 +16,7 @@ export { BpmnNodeShell } from './BpmnNodeShell';
 export { bpmnNodeTypes } from './BpmnNodes';
 export { BpmnSwimlaneNode } from './BpmnSwimlaneNode';
 export { BpmnTextAnnotationNode } from './BpmnTextAnnotationNode';
+export { useBpmnFocus } from './bpmn.focus';
 export { useBpmnLabelEditing } from './bpmn.labelEditing';
 export type {
   BpmnActions,
