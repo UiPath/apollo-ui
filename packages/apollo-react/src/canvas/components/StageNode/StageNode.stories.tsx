@@ -15,7 +15,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@uipath/apollo-wind';
-import { CircleStop } from 'lucide-react';
+import { CircleStop, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fn } from 'storybook/test';
 import { DefaultCanvasTranslations } from '../../types';
@@ -648,6 +648,17 @@ const runningTaskWithStop = (name: string): StageTaskExecution => ({
   },
 });
 
+const failedTaskWithRerun = (name: string): StageTaskExecution => ({
+  status: 'Failed',
+  durationMs: 12000,
+  statusAction: {
+    label: `Re-run ${name}`,
+    icon: <RotateCcw />,
+    onClick: fn(),
+    destructive: false,
+  },
+});
+
 export const TaskStatusAction: Story = {
   args: {
     stageDetails: {
@@ -656,6 +667,7 @@ export const TaskStatusAction: Story = {
       tasks: [
         [{ id: 'review', label: 'Review documents' }],
         [{ id: 'request', label: 'Request documents' }],
+        [{ id: 'upload', label: 'Upload signed forms' }],
         [{ id: 'manual', label: 'Collect additional details', taskGroupType: 'adhoc' }],
         [{ id: 'event', label: 'Check case update', taskGroupType: 'event-driven' }],
       ],
@@ -665,6 +677,7 @@ export const TaskStatusAction: Story = {
       taskStatus: {
         review: runningTaskWithStop('Review documents'),
         request: { status: 'Stopped', durationMs: 4000 },
+        upload: failedTaskWithRerun('Upload signed forms'),
         manual: runningTaskWithStop('Collect additional details'),
         event: runningTaskWithStop('Check case update'),
       },

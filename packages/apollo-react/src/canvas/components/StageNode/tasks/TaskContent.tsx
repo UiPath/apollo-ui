@@ -13,6 +13,17 @@ import type { StageTaskExecution, StageTaskItem } from '../StageNode.types';
 import { useExecutionStatusLabel } from '../useExecutionStatusLabel';
 import { StageTaskEntryConditionIcon } from './StageTaskEntryConditionIcon';
 
+const STATUS_ACTION_TONES = {
+  destructive: {
+    button: 'hover:bg-destructive/10 focus-visible:bg-destructive/10',
+    icon: 'text-destructive',
+  },
+  default: {
+    button: 'hover:bg-primary/10 focus-visible:bg-primary/10',
+    icon: 'text-primary',
+  },
+};
+
 const ProcessCanvasIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
     <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -129,6 +140,7 @@ export const TaskContent = memo(
     const taskStatusFallbackName = hasExecutionStatus ? getStatusName(taskExecution?.status) : '';
     const taskStatusTooltip = taskExecution?.message || taskStatusFallbackName;
     const statusAction = taskExecution?.statusAction;
+    const statusActionTone = statusAction?.destructive === false ? 'default' : 'destructive';
     const isStopped = taskExecution?.status === 'Stopped' && !statusAction;
     const statusDescriptionId = useId();
     const hasStatusActionDescription = Boolean(statusAction && taskStatusTooltip);
@@ -277,7 +289,7 @@ export const TaskContent = memo(
                 size="icon"
                 className={
                   statusAction
-                    ? 'group/status-action size-6 shrink-0 rounded-sm hover:bg-destructive/10 focus-visible:bg-destructive/10 focus-visible:ring-inset focus-visible:ring-offset-0'
+                    ? `group/status-action size-6 shrink-0 rounded-sm ${STATUS_ACTION_TONES[statusActionTone].button} focus-visible:ring-inset focus-visible:ring-offset-0`
                     : isStopped
                       ? 'size-6 shrink-0 rounded-sm focus-visible:ring-inset focus-visible:ring-offset-0 aria-disabled:cursor-default aria-disabled:hover:bg-transparent'
                       : 'h-4 w-4 rounded-sm'
@@ -286,7 +298,7 @@ export const TaskContent = memo(
                 {...(hasStatusActionDescription && { 'aria-describedby': statusDescriptionId })}
                 // Keep the focus target available when an action becomes a stopped status.
                 aria-disabled={isStopped || undefined}
-                data-status-action={statusAction ? '' : undefined}
+                data-status-action={statusAction ? statusActionTone : undefined}
                 data-testid={`stage-task-status-${task.id}`}
                 onPointerDown={stopPropagation}
                 onMouseDown={stopPropagation}
@@ -310,7 +322,7 @@ export const TaskContent = memo(
                     </span>
                     <span
                       aria-hidden
-                      className="hidden text-destructive group-hover/stage-task:flex group-focus-visible/status-action:flex"
+                      className={`hidden ${STATUS_ACTION_TONES[statusActionTone].icon} group-hover/stage-task:flex group-focus-visible/status-action:flex`}
                     >
                       {statusAction.icon}
                     </span>

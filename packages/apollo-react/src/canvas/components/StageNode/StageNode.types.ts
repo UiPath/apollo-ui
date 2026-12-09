@@ -184,7 +184,16 @@ export type StageNodeProps = StageNodeBaseProps &
 export interface StageTaskExecution {
   status?: StageTaskStatus;
   /** Action shown in place of the status icon on task-card hover or button focus. */
-  statusAction?: { label: string; icon: React.ReactElement; onClick: () => void };
+  statusAction?: {
+    label: string;
+    icon: React.ReactElement;
+    onClick: () => void;
+    /**
+     * Draws the action and the card's hover border in the destructive colour. An action that is
+     * not destructive turns this off. Defaults to `true`.
+     */
+    destructive?: boolean;
+  };
   /** Concurrent runs with a localized count label. Counts above one take precedence over retries. */
   activeRuns?: { count: number; label: string };
   message?: string;
