@@ -20,10 +20,11 @@ export const TOOLBOX_FOCUS_RING_CLASS =
 export const TOOLBOX_SECTION_LABEL_CLASS = 'text-xs font-bold uppercase text-foreground-muted';
 
 /**
- * Spread on the elements of a details view that ArrowUp and ArrowDown should stop on. When any
- * element carries it, only those are walked, so a view can leave out controls Tab still reaches
- * and include a row that only shows information: give such a row `tabIndex={-1}` so it can take
- * focus. Without it, the view's Tab stops are walked. Hidden, inert and disabled ones are skipped.
+ * Spread on the elements of a details view that ArrowUp and ArrowDown should stop on: the
+ * focusable element itself, not a wrapper around it. When any element carries it, only those are
+ * walked, so a view can leave out controls Tab still reaches and include a row that only shows
+ * information, given `tabIndex={-1}` so it can take focus. A view that marks none keeps the
+ * default walk over its Tab stops. Hidden, inert and disabled elements are skipped either way.
  */
 export const TOOLBOX_NAV_ITEM_PROPS = { 'data-toolbox-nav-item': '' } as const;
 

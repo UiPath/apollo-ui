@@ -804,6 +804,26 @@ describe('Toolbox', () => {
       expect(screen.getByRole('group', { name: 'Card' })).toHaveFocus();
     });
 
+    it('walks only the Tab stops of a view that marks no targets', async () => {
+      const user = userEvent.setup();
+      const card = () => (
+        <>
+          <button type="button" tabIndex={-1}>
+            Copy
+          </button>
+          <button type="button">Install</button>
+        </>
+      );
+      render(
+        <Toolbox {...defaultProps} initialItems={[{ ...details[0]!, renderDetails: card }]} />
+      );
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'Install' })).toHaveFocus();
+    });
+
     it('walks only the marked targets when the view marks any, informational rows included', async () => {
       const user = userEvent.setup();
       const card = () => (
@@ -812,8 +832,12 @@ describe('Toolbox', () => {
             Version 2.0.0
           </p>
           <a href="https://example.com">View source</a>
+          <button type="button" {...TOOLBOX_NAV_ITEM_PROPS}>
+            Install
+          </button>
+          {/* A marked wrapper takes no focus itself, so it is no stop, and nothing in it is chosen. */}
           <div {...TOOLBOX_NAV_ITEM_PROPS}>
-            <button type="button">Install</button>
+            <button type="button">Inside a wrapper</button>
           </div>
         </>
       );
@@ -827,6 +851,8 @@ describe('Toolbox', () => {
       expect(screen.getByText('Version 2.0.0')).toHaveFocus();
       await user.keyboard('{ArrowDown}');
       const install = screen.getByRole('button', { name: 'Install' });
+      expect(install).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
       expect(install).toHaveFocus();
 
       // From a control left out of the walk, the arrows go on from where it sits.
