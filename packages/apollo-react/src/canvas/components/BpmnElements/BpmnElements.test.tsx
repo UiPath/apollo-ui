@@ -267,6 +267,39 @@ describe('BPMN element family', () => {
     expect(screen.queryByTestId('quick-add-handle-task-left')).not.toBeInTheDocument();
   });
 
+  const addSidesShown = () =>
+    ['top', 'right', 'bottom', 'left'].filter((side) =>
+      screen.queryByTestId(`quick-add-handle-task-${side}`)
+    );
+
+  it.each([
+    ['an end event', 'bpmn:EndEvent', undefined],
+    ['a link throw event', 'bpmn:IntermediateThrowEvent', 'link'],
+  ] as const)('offers %s no "+", since nothing follows it', (_, type, eventDefinition) => {
+    renderNode({ Component: BpmnEventNode, type, data: { eventDefinition }, selected: true });
+
+    expect(addSidesShown()).toEqual([]);
+  });
+
+  it.each([
+    ['a link catch', 'bpmn:IntermediateCatchEvent', 'link'],
+    ['a message throw', 'bpmn:IntermediateThrowEvent', 'message'],
+  ] as const)('still offers %s event a "+"', (_, type, eventDefinition) => {
+    renderNode({ Component: BpmnEventNode, type, data: { eventDefinition }, selected: true });
+
+    expect(addSidesShown()).toEqual(['top', 'right', 'bottom']);
+  });
+
+  it.each([
+    ['a task', BpmnActivityNode, 'bpmn:Task', [Position.Right], ['right']],
+    ['a task', BpmnActivityNode, 'bpmn:Task', [], []],
+    ['an end event', BpmnEventNode, 'bpmn:EndEvent', [Position.Left], ['left']],
+  ] as const)("takes the host's sides on %s, %j", (_, Component, type, addSides, shown) => {
+    renderNode({ Component, type, data: { addSides: [...addSides] }, selected: true });
+
+    expect(addSidesShown()).toEqual(shown);
+  });
+
   it('offers a start event a "+" on its right only', () => {
     renderNode({ Component: BpmnEventNode, type: 'bpmn:StartEvent', selected: true });
 

@@ -70,6 +70,11 @@ export interface BpmnNodeData extends Record<string, unknown> {
   connectionSide?: Position;
   /** Whether the node being dragged over this element can be dropped on it. */
   dropState?: BpmnDropState;
+  /**
+   * Sides whose "+" adds an element, in place of the ones the element picks: every side but the
+   * left, only the right on a start event, none on an end or link throw event. `[]` shows none.
+   */
+  addSides?: Position[];
   /** Side of an event, gateway or data node its label sits on. Defaults to `bottom`. */
   labelPlacement?: 'bottom' | 'top' | 'left' | 'right';
   backgroundColor?: string;
