@@ -575,6 +575,7 @@ function BpmnEdgeBase({
           hoverBridge={toolbarPlacement.bridge}
           config={toolbarConfig}
           layout={toolbarPlacement.layout}
+          variant="bar"
           // Above the flow labels the overlay lifts to the same layer.
           zIndex={overlay ? overlay.zIndex + 1 : undefined}
           onMouseEnter={onMouseEnter}

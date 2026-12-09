@@ -2,7 +2,60 @@ import { EdgeLabelRenderer, ViewportPortal } from '@uipath/apollo-react/canvas/x
 import { AnimatePresence, motion } from 'motion/react';
 import { memo, useMemo } from 'react';
 import { CanvasInlineButton } from '../../ButtonHandle/CanvasInlineButton';
-import type { EdgeToolbarProps } from './EdgeToolbar.types';
+import { ToolbarButton } from '../shared/ToolbarButton';
+import { TOOLBAR_CONTAINER_CLASS } from '../shared/toolbarStyles';
+import { useActionHover } from '../shared/useActionHover';
+import type { EdgeToolbarActionItem, EdgeToolbarProps } from './EdgeToolbar.types';
+
+type ButtonProps = {
+  action: EdgeToolbarActionItem;
+  edgeId: string;
+  pathPosition: { x: number; y: number };
+};
+
+const InlineButton = ({ action, edgeId, pathPosition }: ButtonProps) => {
+  const { onHoverChange } = action;
+  const hoverProps = useActionHover(
+    onHoverChange && ((hovered) => onHoverChange(edgeId, hovered)),
+    action.disabled
+  );
+  return (
+    <CanvasInlineButton
+      aria-label={action.label ?? action.id}
+      data-testid={action.testId}
+      disabled={action.disabled}
+      icon={action.icon ?? 'plus'}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!action.disabled) {
+          action.onAction(edgeId, pathPosition);
+        }
+      }}
+      {...hoverProps}
+    />
+  );
+};
+
+const BarButton = ({ action, edgeId, pathPosition }: ButtonProps) => {
+  const { onHoverChange } = action;
+  return (
+    <ToolbarButton
+      action={{
+        ...action,
+        // As the inline button: an icon-only action keeps a name, and with it a tooltip.
+        label: action.label ?? action.id,
+        onAction: () => action.onAction(edgeId, pathPosition),
+        onHoverChange: undefined,
+        onClick: () => action.onAction(edgeId, pathPosition),
+        onHover: onHoverChange && ((hovered) => onHoverChange(edgeId, hovered)),
+      }}
+    />
+  );
+};
+
+// As the node toolbar: a 40px cross-axis minimum, so a single-action bar still reads as a bar.
+const BAR_CROSS_AXIS = { row: 'min-h-10', column: 'min-w-10' } as const;
 
 const bridgeStyle = (side: 'top' | 'right' | 'bottom' | 'left', size: number) =>
   side === 'top' || side === 'bottom'
@@ -15,6 +68,7 @@ const EdgeToolbarComponent = ({
   positioning,
   config,
   layout = 'row',
+  variant = 'inline',
   zIndex,
   hoverBridge,
   onMouseEnter,
@@ -27,6 +81,7 @@ const EdgeToolbarComponent = ({
   );
 
   const Layer = zIndex === undefined ? EdgeLabelRenderer : ViewportPortal;
+  const Button = variant === 'bar' ? BarButton : InlineButton;
   return (
     <Layer>
       <AnimatePresence>
@@ -35,7 +90,8 @@ const EdgeToolbarComponent = ({
             key={`edge-toolbar-${edgeId}`}
             className={`nodrag nopan absolute top-0 left-0 z-1004 pointer-events-auto flex items-center gap-1 ${
               layout === 'column' ? 'flex-col' : 'flex-row'
-            }`}
+            }${variant === 'bar' ? ` ${TOOLBAR_CONTAINER_CLASS} ${BAR_CROSS_AXIS[layout]}` : ''}`}
+            role={variant === 'bar' ? 'toolbar' : undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -53,18 +109,11 @@ const EdgeToolbarComponent = ({
               />
             )}
             {config.actions.map((action) => (
-              <CanvasInlineButton
+              <Button
                 key={action.id}
-                aria-label={action.label ?? action.id}
-                disabled={action.disabled}
-                icon={action.icon ?? 'plus'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                  if (!action.disabled) {
-                    action.onAction(edgeId, positioning.pathPosition);
-                  }
-                }}
+                action={action}
+                edgeId={edgeId}
+                pathPosition={positioning.pathPosition}
               />
             ))}
           </motion.div>

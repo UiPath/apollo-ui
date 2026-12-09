@@ -1,13 +1,16 @@
 import type { Point } from '../Edges/shared/types';
 import type { EdgeToolbarPositionData } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 
-// Toolbar center, measured from the path.
-const TOOLBAR_OFFSET = 24;
-// `CanvasInlineButton` is 28px across, with 4px between buttons.
-const BUTTON_SIZE = 28;
+// The edge toolbar's bar, as the node toolbar: 24px buttons 4px apart, inside 4px of padding and a
+// 1px border, and at least 40px across.
+const BUTTON_SIZE = 24;
 const BUTTON_GAP = 4;
+const BAR_INSET = 5;
+const BAR_THICKNESS = 40;
 // From the path to the toolbar's near edge. An unplaced label keeps the same gap on the other side.
-const PATH_GAP = TOOLBAR_OFFSET - BUTTON_SIZE / 2;
+const PATH_GAP = 10;
+// Toolbar center, measured from the path.
+const TOOLBAR_OFFSET = PATH_GAP + BAR_THICKNESS / 2;
 // How far a dragged label's center may stray from the path, as BPMN keeps it today.
 const LABEL_REACH = 40;
 // Space kept between a label and a toolbar moved off it.
@@ -105,13 +108,16 @@ export function placeToolbar(
   buttons: number
 ): ToolbarPlacement {
   // A column beside a vertical run, so the buttons do not reach back across the path.
-  const span = buttons * BUTTON_SIZE + (buttons - 1) * BUTTON_GAP;
+  const span = Math.max(
+    2 * BAR_INSET + buttons * BUTTON_SIZE + (buttons - 1) * BUTTON_GAP,
+    BAR_THICKNESS
+  );
   const toolbar: Box = vertical
-    ? { center: { x: anchor.x + TOOLBAR_OFFSET, y: anchor.y }, width: BUTTON_SIZE, height: span }
-    : { center: { x: anchor.x, y: anchor.y - TOOLBAR_OFFSET }, width: span, height: BUTTON_SIZE };
+    ? { center: { x: anchor.x + TOOLBAR_OFFSET, y: anchor.y }, width: BAR_THICKNESS, height: span }
+    : { center: { x: anchor.x, y: anchor.y - TOOLBAR_OFFSET }, width: span, height: BAR_THICKNESS };
 
   if (label && overlaps(toolbar, label, LABEL_GAP)) {
-    const y = label.center.y - label.height / 2 - LABEL_GAP - BUTTON_SIZE / 2;
+    const y = label.center.y - label.height / 2 - LABEL_GAP - BAR_THICKNESS / 2;
     return {
       positioning: { pathPosition: anchor, offsetPosition: { x: label.center.x, y } },
       bridge: { side: 'bottom', size: HOVER_BRIDGE },
