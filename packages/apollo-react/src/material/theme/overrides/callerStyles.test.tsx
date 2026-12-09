@@ -87,6 +87,9 @@ describe('theme overrides in a default host', () => {
     expect(winnerInEmotionClass(body2, 'font-size')).toBe(
       'var(--apollo-host-font-m-size, 0.875rem)'
     );
+    expect(winnerInEmotionClass(body2, 'line-height')).toBe(
+      'var(--apollo-host-font-m-line-height, 1.43)'
+    );
     const caller = renderRoot(
       <Typography variant="body2" sx={{ fontSize: 12 }}>
         a
