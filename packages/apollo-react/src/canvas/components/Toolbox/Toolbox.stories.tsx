@@ -614,9 +614,9 @@ const CATALOG_ITEMS: ListItem[] = [
 /**
  * A row with `renderDetails` opens a details view instead of a list: what it draws
  * takes the list's place, under the search field, which stays but takes no input.
- * ArrowDown moves from the field into the view and through its controls, ArrowUp
- * from the first one back to the field, and ArrowLeft, Back or Escape return to the
- * list. The card is built from the exported row parts (`TOOLBOX_ROW_CLASS`,
+ * Opening it moves focus to the view, named after the row. ArrowDown and ArrowUp
+ * move through its controls, ArrowUp from the first one back to the view, and
+ * ArrowLeft, Back or Escape return to the list with focus in the field. The card is built from the exported row parts (`TOOLBOX_ROW_CLASS`,
  * `ListItemBadge`, `ListItemDivider`, `ListItemTooltip` and the focus ring).
  */
 export const WithDetails: Story = {
