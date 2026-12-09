@@ -775,12 +775,14 @@ describe('Toolbox', () => {
       expect(group).toHaveFocus();
     });
 
-    it('goes back on ArrowLeft from the details or a control in them, but not from a text field', async () => {
+    it('goes back on ArrowLeft from the details or a control in them, but not from one that uses it', async () => {
       const user = userEvent.setup();
       const card = () => (
         <>
           <button type="button">Install</button>
           <input aria-label="Filter activities" />
+          <input type="range" aria-label="Page size" />
+          <input type="radio" aria-label="Latest" />
         </>
       );
       render(
@@ -805,6 +807,12 @@ describe('Toolbox', () => {
       await user.click(screen.getByText('Card'));
       await afterSlide();
       await user.click(screen.getByRole('textbox', { name: 'Filter activities' }));
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'Install' })).toBeInTheDocument();
+
+      await user.click(screen.getByRole('slider', { name: 'Page size' }));
+      await user.keyboard('{ArrowLeft}');
+      await user.click(screen.getByRole('radio', { name: 'Latest' }));
       await user.keyboard('{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'Install' })).toBeInTheDocument();
     });
@@ -1445,6 +1453,21 @@ describe('Toolbox', () => {
 
         await user.click(screen.getByText('Installed · v1.0.0'));
         expect(searchInput).toHaveFocus();
+        await user.keyboard('{ArrowDown}');
+        expect(getActiveItem()).toHaveTextContent('First');
+      });
+
+      it('gives up the highlight when a refresh puts it on the row', async () => {
+        const items: ListItem[] = [withInfoRows[1]!, withInfoRows[3]!];
+        const { rerender } = render(<Toolbox {...defaultProps} initialItems={items} />);
+        const searchInput = screen.getByPlaceholderText('Search');
+
+        await user.keyboard('{ArrowDown}{ArrowDown}');
+        expect(getActiveItem()).toHaveTextContent('Last');
+        rerender(<Toolbox {...defaultProps} initialItems={withInfoRows.slice(1, 4)} />);
+
+        expect(getActiveItem()).not.toBeInTheDocument();
+        expect(searchInput).not.toHaveAttribute('aria-activedescendant');
         await user.keyboard('{ArrowDown}');
         expect(getActiveItem()).toHaveTextContent('First');
       });
