@@ -1,3 +1,17 @@
+## [@uipath/apollo-react-v7.75.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.74.0...@uipath/apollo-react@7.75.0) (2026-12-09)
+
+### Features
+
+* **apollo-react:** draw a Toolbox row's details from the row and focus them [MST-19659] ([a627e83](https://github.com/UiPath/apollo-ui/commit/a627e837294fad1aeab6311aae753259c72ff077))
+* **apollo-react:** view-only Toolbox rows, a details view and exported row parts [MST-19659] ([a969412](https://github.com/UiPath/apollo-ui/commit/a96941261e35677bcb379063d10a66696bf7ea05))
+
+### Bug Fixes
+
+* **apollo-react:** keep arrow keys for sliders and the highlight off view-only rows [MST-19659] ([4092319](https://github.com/UiPath/apollo-ui/commit/40923194e5b472dc4512a0d6582ca3a6a78f9bd2))
+* **apollo-react:** pass both names of checkVisibility's visibility option [MST-19659] ([ede0127](https://github.com/UiPath/apollo-ui/commit/ede0127e1ac7df08aeb9deef3de3f0e90bd7d8ab))
+* **apollo-react:** restore the field's active row and mark details arrow targets [MST-19659] ([1ecd6b7](https://github.com/UiPath/apollo-ui/commit/1ecd6b7dadd110852f0dd98d2c2fb0bbf6448e5f))
+* **apollo-react:** stop only on focusable marked targets in a details view [MST-19659] ([820ff9b](https://github.com/UiPath/apollo-ui/commit/820ff9b9df1409473fe42c94278ed727dcd0d4fb))
+
 ## [@uipath/apollo-react-v7.74.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.73.0...@uipath/apollo-react@7.74.0) (2026-12-09)
 
 ### Features
