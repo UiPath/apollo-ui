@@ -704,9 +704,10 @@ describe('Toolbox', () => {
   });
 
   describe('renderDetails', () => {
+    const renderCard = (item: ListItem) => <button type="button">Install {item.name}</button>;
     const details: ListItem[] = [
-      { id: 'card', name: 'Card', data: {}, opensDetails: true },
-      { id: 'other-card', name: 'Other card', data: {}, opensDetails: true },
+      { id: 'card', name: 'Card', data: {}, renderDetails: renderCard },
+      { id: 'other-card', name: 'Other card', data: {}, renderDetails: renderCard },
       {
         id: 'cat',
         name: 'Category',
@@ -714,44 +715,98 @@ describe('Toolbox', () => {
         children: [{ id: 'child', name: 'Child', data: {} }],
       },
     ];
-    const renderCard = (item: ListItem) => <button type="button">Install {item.name}</button>;
+    // Keys wait out the 150ms slide into or out of a view.
+    const afterSlide = () => act(() => new Promise((resolve) => setTimeout(resolve, 200)));
 
-    it('shows the details in place of the search box and list, and the list again on Back', async () => {
+    it('shows the details in place of the list, focused, under the search field kept inactive', async () => {
       const user = userEvent.setup();
-      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+      render(<Toolbox {...defaultProps} initialItems={details} />);
 
       await user.click(screen.getByText('Card'));
       expect(screen.getByRole('button', { name: 'Install Card' })).toBeInTheDocument();
-      expect(screen.queryByPlaceholderText('Search')).not.toBeInTheDocument();
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Card' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Card' })).toHaveFocus();
+      const field = screen.getByPlaceholderText('Search');
+      expect(field).toHaveAttribute('readonly');
+      expect(field).toHaveAttribute('aria-disabled', 'true');
+      expect(field).toHaveAttribute('tabindex', '-1');
 
-      await user.keyboard('{Escape}');
+      // jsdom has no stylesheet to hit-test against, so the field's own opt-out is read off its class.
+      expect(field).toHaveClass('pointer-events-none');
+      const icon = screen
+        .getByTestId('toolbox-search')
+        .querySelector('[data-slot=input-group-addon]');
+      await user.click(icon!);
+      expect(field).not.toHaveFocus();
+      // With a title row, Backspace has no chip to delete, so it stays, as it does in the field.
+      await user.keyboard('{Backspace}');
+      expect(screen.getByRole('button', { name: 'Install Card' })).toBeInTheDocument();
+
+      await user.keyboard('abc{Escape}');
       expect(screen.getByPlaceholderText('Search')).toHaveFocus();
+      expect(screen.getByPlaceholderText('Search')).toHaveValue('');
+      expect(screen.getByPlaceholderText('Search')).not.toHaveAttribute('readonly');
       expect(screen.getByText('Other card')).toBeInTheDocument();
     });
 
-    it('opens from the keyboard, takes focus, and lets Tab reach the content', async () => {
+    it('moves through the details with the arrow keys, as through a list', async () => {
       const user = userEvent.setup();
-      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+      const card = (item: ListItem) => (
+        <>
+          <button type="button">Install {item.name}</button>
+          <a href="https://example.com">View source</a>
+        </>
+      );
+      render(
+        <Toolbox {...defaultProps} initialItems={[{ ...details[0]!, renderDetails: card }]} />
+      );
 
       await user.keyboard('{ArrowDown}{ArrowRight}');
-      expect(screen.getByTestId('toolbox-details')).toHaveFocus();
-      await user.tab();
+      await afterSlide();
+      const group = screen.getByRole('group', { name: 'Card' });
+      expect(group).toHaveFocus();
+
+      await user.keyboard('{ArrowDown}');
       expect(screen.getByRole('button', { name: 'Install Card' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}{ArrowDown}');
+      expect(screen.getByRole('link', { name: 'View source' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
+      expect(group).toHaveFocus();
     });
 
-    it('moves focus into each details view it opens', async () => {
+    it('goes back on ArrowLeft from the details or a control in them, but not from a text field', async () => {
       const user = userEvent.setup();
-      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+      const card = () => (
+        <>
+          <button type="button">Install</button>
+          <input aria-label="Filter activities" />
+        </>
+      );
+      render(
+        <Toolbox
+          {...defaultProps}
+          initialItems={[{ ...details[0]!, renderDetails: card }, details[1]!]}
+        />
+      );
 
-      await user.keyboard('{ArrowDown}{Enter}');
-      await user.keyboard('{Escape}');
-      // The keys wait out the slide back to the list.
-      await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
-      await user.keyboard('{ArrowDown}{Enter}');
-      expect(screen.getByRole('button', { name: 'Install Other card' })).toBeInTheDocument();
-      expect(screen.getByTestId('toolbox-details')).toHaveFocus();
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByText('Other card')).toBeInTheDocument();
+
+      await afterSlide();
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+      await user.keyboard('{ArrowDown}{ArrowLeft}');
+      expect(screen.getByText('Other card')).toBeInTheDocument();
+
+      await afterSlide();
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+      await user.click(screen.getByRole('textbox', { name: 'Filter activities' }));
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('button', { name: 'Install' })).toBeInTheDocument();
     });
 
     it('leaves focus where the content put it', async () => {
@@ -761,43 +816,77 @@ describe('Toolbox', () => {
           Install
         </button>
       );
-      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={() => <Card />} />);
+      render(
+        <Toolbox
+          {...defaultProps}
+          initialItems={[{ ...details[0]!, renderDetails: () => <Card /> }]}
+        />
+      );
 
       await user.keyboard('{ArrowDown}{Enter}');
       expect(screen.getByRole('button', { name: 'Install' })).toHaveFocus();
     });
 
+    it('takes focus back to the details after a click on something that takes none', async () => {
+      const user = userEvent.setup();
+      const card = () => (
+        <>
+          <p>About this card</p>
+          <button type="button">Install</button>
+        </>
+      );
+      render(
+        <Toolbox {...defaultProps} initialItems={[{ ...details[0]!, renderDetails: card }]} />
+      );
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+      await user.keyboard('{ArrowDown}');
+
+      await user.click(screen.getByText('About this card'));
+      expect(screen.getByRole('group', { name: 'Card' })).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'Install' })).toHaveFocus();
+    });
+
+    it('keeps focus where the user moved it when the open item updates', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<Toolbox {...defaultProps} initialItems={details} />);
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+      await user.keyboard('{ArrowDown}');
+      const install = screen.getByRole('button', { name: 'Install Card' });
+      expect(install).toHaveFocus();
+
+      rerender(
+        <Toolbox
+          {...defaultProps}
+          initialItems={[{ ...details[0]!, data: { installing: true } }, ...details.slice(1)]}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Install Card' })).toHaveFocus();
+    });
+
     it('marks the row as one that opens more, with a chevron', () => {
-      render(<Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />);
+      render(<Toolbox {...defaultProps} initialItems={details} />);
 
       const row = screen.getByRole('option', { name: /^Card/ });
       expect(row).toHaveAccessibleDescription('Has submenu');
       expect(row.querySelector('svg')).not.toBeNull();
     });
 
-    it('chooses the row like a leaf when no renderDetails is given', async () => {
-      const user = userEvent.setup();
-      const onItemSelect = vi.fn();
-      render(<Toolbox {...defaultProps} initialItems={details} onItemSelect={onItemSelect} />);
-
-      await user.click(screen.getByText('Card'));
-      expect(onItemSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'card' }));
-    });
-
     it('turns into a list when the open item comes back with children instead', async () => {
       const user = userEvent.setup();
-      const { rerender } = render(
-        <Toolbox {...defaultProps} initialItems={details} renderDetails={renderCard} />
-      );
+      const { rerender } = render(<Toolbox {...defaultProps} initialItems={details} />);
       await user.click(screen.getByText('Card'));
 
       const installed: ListItem[] = [
         { id: 'card', name: 'Card', data: {}, children: [{ id: 'run', name: 'Run', data: {} }] },
       ];
-      rerender(<Toolbox {...defaultProps} initialItems={installed} renderDetails={renderCard} />);
+      rerender(<Toolbox {...defaultProps} initialItems={installed} />);
 
       expect(await screen.findByText('Run')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Search')).toBeInTheDocument();
+      expect(screen.getByPlaceholderText('Search')).not.toHaveAttribute('readonly');
+      expect(screen.getByPlaceholderText('Search')).toHaveFocus();
       expect(screen.queryByTestId('toolbox-details')).not.toBeInTheDocument();
     });
   });

@@ -47,6 +47,30 @@ const SEARCH_BAR_INDEX = -1;
 // Long enough to wait out a typing burst, so only the settled result is announced.
 const SEARCH_ANNOUNCEMENT_DELAY = 500;
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** The controls in `container` that Tab reaches, in document order. */
+const focusablesIn = (container: HTMLElement | null): HTMLElement[] =>
+  container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+
+const NON_TEXT_INPUTS = new Set([
+  'button',
+  'checkbox',
+  'radio',
+  'submit',
+  'reset',
+  'range',
+  'color',
+]);
+
+/** Whether `element` moves its own caret or selection with the arrow keys. */
+const isTextEntry = (element: HTMLElement): boolean =>
+  element.isContentEditable ||
+  element instanceof HTMLTextAreaElement ||
+  element instanceof HTMLSelectElement ||
+  (element instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(element.type));
+
 /**
  * BFS for item by id.
  */
@@ -120,9 +144,6 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
  */
 export type ToolboxItemTooltipRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
 
-/** Draws the details view of an item with `ListItem.opensDetails`, such as an install card. */
-export type ToolboxDetailsRenderer<T = any> = (item: ListItem<T>) => React.ReactNode;
-
 /**
  * `title` shows a title row with the panel title, or the category name and a
  * back button once drilled in. `none` drops that row: the search field comes
@@ -189,13 +210,6 @@ export interface ToolboxProps<T> {
   renderEmptyState?: ToolboxEmptyStateRenderer<T>;
   /** Custom row tooltip content; see {@link ToolboxItemTooltipRenderer}. */
   renderItemTooltip?: ToolboxItemTooltipRenderer<T>;
-  /**
-   * Draws the details view of an item with `opensDetails`, such as an install
-   * card. It replaces the search box and list while open; Back or Escape
-   * returns to the list. Focus moves into it on open, unless it focuses
-   * something itself, and back to the search box on return.
-   */
-  renderDetails?: ToolboxDetailsRenderer<T>;
   /**
    * Fallback rows for a search with no results, such as a generic action that
    * can do the job. They show under the "no matches" message as ordinary rows:
@@ -274,7 +288,6 @@ export function Toolbox<T>({
   maxHeight,
   quickActions,
   renderEmptyState,
-  renderDetails,
   renderItemTooltip,
   getSearchEmptySuggestions,
   searchPlaceholder: searchPlaceholderProp,
@@ -380,8 +393,7 @@ export function Toolbox<T>({
     return isSearching && !isSearchingInitialItems ? searchedItems : items;
   }, [searchEmptySuggestions, isSearching, isSearchingInitialItems, searchedItems, items]);
 
-  const detailsItem =
-    renderDetails && currentParentItem?.opensDetails ? currentParentItem : undefined;
+  const detailsItem = currentParentItem?.renderDetails ? currentParentItem : undefined;
 
   const categoryAnnouncement =
     currentParentItem &&
@@ -535,8 +547,7 @@ export function Toolbox<T>({
     onBack?.();
   }, [navigationStack, onBack, startTransition, listRef]);
 
-  // A details view has no search field to carry the back button and category chip.
-  const showTitleRow = headerVariant === 'title' || !!detailsItem;
+  const showTitleRow = headerVariant === 'title';
   const scopeLabel =
     !showTitleRow && navigationStack.canGoBack ? currentParentItem?.name : undefined;
   const navigationTitles = navigationStack.stack.map((entry) => entry.title);
@@ -562,7 +573,7 @@ export function Toolbox<T>({
 
   const handleItemSelect = useCallback(
     async (item: ListItem<T>, index?: number) => {
-      const opensDetails = !!item.opensDetails && !!renderDetails;
+      const opensDetails = !!item.renderDetails;
       if (!item.children && !opensDetails) {
         onItemSelect(item);
         return;
@@ -615,7 +626,6 @@ export function Toolbox<T>({
       startTransition,
       onItemSelect,
       listRef,
-      renderDetails,
     ]
   );
 
@@ -776,7 +786,7 @@ export function Toolbox<T>({
           const renderItem = renderedItems[activeIndex];
           const drillsIn =
             isSelectableRenderItem(renderItem) &&
-            (!!renderItem.item.children || (!!renderItem.item.opensDetails && !!renderDetails));
+            (!!renderItem.item.children || !!renderItem.item.renderDetails);
           if (drillsIn) {
             e.preventDefault();
             handleItemSelect(renderItem.item);
@@ -828,7 +838,6 @@ export function Toolbox<T>({
       navigateToFirstItem,
       handleItemSelect,
       handleBackTransition,
-      renderDetails,
     ]
   );
 
@@ -887,17 +896,53 @@ export function Toolbox<T>({
     opener,
   ]);
 
-  // The details replace the search box that had focus, so they take it, unless the consumer's
-  // content already focused something there. SearchBox refocuses itself when it comes back.
+  // The arrow keys move through the details as through a list: up from the first control returns
+  // to the details themselves, and left goes back, as Backspace does where the field holds the chip.
+  // A text field keeps its own keys.
+  const handleDetailsKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.defaultPrevented || isTransitioning || isTextEntry(e.target as HTMLElement)) return;
+      if (e.key === 'ArrowLeft' || (e.key === 'Backspace' && !showTitleRow && !e.repeat)) {
+        e.preventDefault();
+        handleBackTransition();
+        return;
+      }
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const focusables = focusablesIn(detailsRef.current);
+      const index = focusables.indexOf(document.activeElement as HTMLElement);
+      if (e.key === 'ArrowDown') focusables[index + 1]?.focus();
+      else if (index <= 0) detailsRef.current?.focus();
+      else focusables[index - 1]?.focus();
+    },
+    [isTransitioning, showTitleRow, handleBackTransition]
+  );
+
+  // A click on what takes no focus, such as the inactive field or the details' text, leaves focus on
+  // the page, where the arrow keys do nothing; over the details it goes back to them.
+  const handleContainerClick = useCallback(() => {
+    const active = document.activeElement;
+    if (detailsRef.current && (!active || active === document.body)) {
+      detailsRef.current.focus({ preventScroll: true });
+    }
+  }, []);
+
+  // The field is inactive over the details, so focus goes to them and they are announced by name,
+  // unless their content took focus itself. Keyed on the id, so a live update to the open item
+  // does not pull focus back from wherever the user moved it.
   const detailsId = detailsItem?.id;
   useEffect(() => {
-    if (detailsId === undefined) return;
     const details = detailsRef.current;
-    const active = document.activeElement;
-    if (details?.contains(active)) return;
-    if (active === document.body || containerRef.current?.contains(active)) {
-      details?.focus({ preventScroll: true });
-    }
+    if (!detailsId || !details) return;
+    if (!details.contains(document.activeElement)) details.focus({ preventScroll: true });
+    return () => {
+      // Details that close on their own, as when their item comes back with children, would
+      // otherwise drop focus on the page.
+      const active = document.activeElement;
+      if (!details.isConnected && (!active || active === document.body)) {
+        searchInputRef.current?.focus();
+      }
+    };
   }, [detailsId]);
 
   // When rendered inside a `FloatingCanvasPanel`, the panel's `size` middleware
@@ -917,6 +962,7 @@ export function Toolbox<T>({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names a picker panel.
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click only restores focus a press dropped; keys never drop it.
     <div
       ref={containerRef}
       data-testid="toolbox-container"
@@ -924,6 +970,7 @@ export function Toolbox<T>({
       aria-label={title}
       style={{ maxHeight: '100%', overflow: 'hidden' }}
       onPointerMove={() => setKeyboardNav(false)}
+      onClick={handleContainerClick}
     >
       <Column
         px={TOOLBOX_PADDING_X}
@@ -946,25 +993,25 @@ export function Toolbox<T>({
           {searchAnnouncement || categoryAnnouncement}
         </output>
 
-        {!detailsItem && (
-          <SearchBox
-            value={search}
-            onChange={handleSearch}
-            clear={clearSearch}
-            placeholder={searchPlaceholder}
-            ariaLabel={searchAriaLabel}
-            scope={searchScope}
-            clearButtonAriaLabel={clearSearchLabel}
-            inputRef={searchInputRef}
-            onNavigationKeyDown={handleNavigationKeyDown}
-            // The active row's tooltip follows keyboard focus, so it goes when focus leaves the field.
-            onBlur={() => setKeyboardNav(false)}
-            activeDescendantId={activeDescendantId}
-            listboxId={isListboxPresent ? TOOLBOX_LISTBOX_ID : undefined}
-            pending={searchLoading}
-            pendingLabel={searchPendingLabel}
-          />
-        )}
+        {/* Kept, though inactive, over a details view, so the panel keeps its shape at every level. */}
+        <SearchBox
+          value={search}
+          onChange={handleSearch}
+          clear={clearSearch}
+          placeholder={searchPlaceholder}
+          ariaLabel={searchAriaLabel}
+          scope={searchScope}
+          clearButtonAriaLabel={clearSearchLabel}
+          inputRef={searchInputRef}
+          onNavigationKeyDown={handleNavigationKeyDown}
+          // The active row's tooltip follows keyboard focus, so it goes when focus leaves the field.
+          onBlur={() => setKeyboardNav(false)}
+          activeDescendantId={activeDescendantId}
+          listboxId={isListboxPresent && !detailsItem ? TOOLBOX_LISTBOX_ID : undefined}
+          pending={searchLoading}
+          pendingLabel={searchPendingLabel}
+          readOnly={!!detailsItem}
+        />
 
         <div className="relative flex min-h-[50px] flex-1 flex-col overflow-hidden">
           <div
@@ -974,13 +1021,18 @@ export function Toolbox<T>({
             )}
           >
             {detailsItem ? (
+              // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names an item's details.
               <div
                 ref={detailsRef}
-                tabIndex={-1}
+                role="group"
+                aria-label={detailsItem.name}
                 data-testid="toolbox-details"
+                // Focused on open and on ArrowUp from its first control, never by Tab.
+                tabIndex={-1}
                 className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none"
+                onKeyDown={handleDetailsKeyDown}
               >
-                {renderDetails?.(detailsItem)}
+                {detailsItem.renderDetails?.(detailsItem)}
               </div>
             ) : (
               <>
