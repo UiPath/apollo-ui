@@ -18,6 +18,8 @@ export const BpmnEventNode = memo(function BpmnEventNode(props: BpmnNodeProps) {
   const isStart = type === 'bpmn:StartEvent';
   const isIntermediate = !isEnd && !isStart;
   const throwing = isEnd || type === 'bpmn:IntermediateThrowEvent';
+  // A link throw jumps to its catch, so nothing follows it, as nothing follows an end.
+  const leadsNowhere = isEnd || (throwing && data.eventDefinition === 'link');
   const toolbar = useBpmnToolbar('element', data);
   // Optional chaining, since a host can pass a definition this family draws no glyph for.
   const EventGlyph =
@@ -34,7 +36,7 @@ export const BpmnEventNode = memo(function BpmnEventNode(props: BpmnNodeProps) {
       shape="circle"
       radius="50%"
       borderStyle={data.nonInterrupting ? 'dashed' : 'solid'}
-      addSides={isEnd ? NO_ADD : isStart ? START_ADD : undefined}
+      addSides={leadsNowhere ? NO_ADD : isStart ? START_ADD : undefined}
       toolbar={toolbar}
       outside={
         <>

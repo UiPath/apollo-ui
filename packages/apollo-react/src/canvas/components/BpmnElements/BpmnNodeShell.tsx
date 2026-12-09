@@ -385,7 +385,7 @@ export function BpmnNodeShell({
     [canEdit, toolbar, toolbarAlign]
   );
 
-  const sidesWithAdd = canEdit ? addSides : NO_SIDES;
+  const sidesWithAdd = canEdit ? (data.addSides ?? addSides) : NO_SIDES;
   const toolbarOffset = getToolbarOffset(
     interactive,
     isAddButtonVisible && sidesWithAdd.includes(Position.Top),
