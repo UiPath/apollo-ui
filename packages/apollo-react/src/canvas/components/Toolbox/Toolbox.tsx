@@ -54,22 +54,14 @@ const FOCUSABLE =
 const focusablesIn = (container: HTMLElement | null): HTMLElement[] =>
   container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
 
-const NON_TEXT_INPUTS = new Set([
-  'button',
-  'checkbox',
-  'radio',
-  'submit',
-  'reset',
-  'range',
-  'color',
-]);
+const INPUTS_WITHOUT_ARROW_KEYS = new Set(['button', 'checkbox', 'submit', 'reset', 'color']);
 
-/** Whether `element` moves its own caret or selection with the arrow keys. */
-const isTextEntry = (element: HTMLElement): boolean =>
+/** Whether `element` uses the arrow keys itself: to move a caret, or to change a slider or radio group. */
+const usesArrowKeys = (element: HTMLElement): boolean =>
   element.isContentEditable ||
   element instanceof HTMLTextAreaElement ||
   element instanceof HTMLSelectElement ||
-  (element instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(element.type));
+  (element instanceof HTMLInputElement && !INPUTS_WITHOUT_ARROW_KEYS.has(element.type));
 
 /**
  * BFS for item by id.
@@ -729,6 +721,17 @@ export function Toolbox<T>({
     }
   }, [items]);
 
+  // A refresh can leave the highlight on a row that cannot take it, such as a view-only row
+  // inserted above the one that had it, so it goes back to the search field.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rendered rows change with displayedItems
+  useEffect(() => {
+    if (activeIndex === SEARCH_BAR_INDEX) return;
+    const renderedItems = listViewRef.current?.renderedItems;
+    if (renderedItems && !isSelectableRenderItem(renderedItems[activeIndex])) {
+      setActiveIndex(SEARCH_BAR_INDEX);
+    }
+  }, [activeIndex, displayedItems]);
+
   const activeDescendantId = useMemo(() => {
     if (activeIndex < 0) return undefined;
     const renderItem = listViewRef.current?.renderedItems[activeIndex];
@@ -898,10 +901,10 @@ export function Toolbox<T>({
 
   // The arrow keys move through the details as through a list: up from the first control returns
   // to the details themselves, and left goes back, as Backspace does where the field holds the chip.
-  // A text field keeps its own keys.
+  // A text field, slider or radio group keeps its own keys.
   const handleDetailsKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (e.defaultPrevented || isTransitioning || isTextEntry(e.target as HTMLElement)) return;
+      if (e.defaultPrevented || isTransitioning || usesArrowKeys(e.target as HTMLElement)) return;
       if (e.key === 'ArrowLeft' || (e.key === 'Backspace' && !showTitleRow && !e.repeat)) {
         e.preventDefault();
         handleBackTransition();
@@ -962,7 +965,6 @@ export function Toolbox<T>({
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls; this names a picker panel.
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the click only restores focus a press dropped; keys never drop it.
     <div
       ref={containerRef}
       data-testid="toolbox-container"
