@@ -157,6 +157,16 @@ export const LINES_CLASS = 'mt-[var(--sentence-lines-gap)]';
 
 export const LINE_TEXT_CLASS = 'min-w-0 break-words';
 
+export const NOTES_CLASS =
+  'mt-[var(--sentence-lines-gap)] grid grid-cols-[auto_minmax(0,1fr)] gap-x-2';
+
+export const NOTE_LABEL_CLASS = 'font-medium text-foreground-de-emp';
+
+export const NOTE_TEXT_CLASS = 'm-0 min-w-0 break-words whitespace-pre-line';
+
+export const NOTE_FIELD_CLASS =
+  'block w-full min-w-0 resize-none bg-transparent text-foreground outline-none field-sizing-content';
+
 export const CLAMPED_LINE_CLASS = 'flex flex-wrap items-baseline gap-x-2';
 
 export const HEADING_TEXT_CLASS = cn(

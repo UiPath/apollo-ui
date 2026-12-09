@@ -8,6 +8,7 @@ import { type DiffChange, type RuleDiff, removedLineKey } from './decisionTextDi
 import { RuleActions, type RuleActionsLabels } from './RuleActions';
 import { LineEnd } from './LineEnd';
 import { RuleLine } from './RuleLine';
+import { type EditNote, RuleNotes } from './RuleNotes';
 import { type RenameRule, RuleName, type RuleNameLabels } from './RuleName';
 import {
   type CardMode,
@@ -16,7 +17,7 @@ import {
   ruleCardModel,
 } from './ruleCardModel';
 import { StopLabels } from './StopLabels';
-import { ruleTitleOf } from './sentenceParts';
+import { ruleNotesOf, ruleTitleOf } from './sentenceParts';
 import {
   CHANGE_SIGN_CLASS,
   CITED_LINE_CLASS,
@@ -85,6 +86,8 @@ export type RuleCardMode =
       pendingColumnId: string | undefined;
       /** Renames the rule from its name field; without it the name is read-only. */
       onRenameRule: RenameRule | undefined;
+      /** Saves a note from its field; without it the notes are read-only. */
+      onEditNote: EditNote | undefined;
       /** Whether its number pill holds a drag handle. */
       draggable: boolean;
     };
@@ -99,7 +102,7 @@ export type RuleCardProps = RuleCardBase &
     dataTestId: string;
   };
 
-/** One rule as a sentence: its heading, its lead and its condition lines. */
+/** One rule as a sentence: its heading, its lead, its condition lines and its notes. */
 export const RuleCard = memo<RuleCardProps>(
   ({
     rule,
@@ -144,6 +147,10 @@ export const RuleCard = memo<RuleCardProps>(
     const cited = citations.kind === 'cited' ? (citations.rules.get(rule.rowId) ?? []) : [];
     const lined = rule.lines.length + removedLines.length > 0;
     const title = ruleTitleOf(rule);
+    const onEditNote = edit?.onEditNote;
+    // A removed rule has no after-state. An editable note shows blank so it can be filled in.
+    const notes =
+      diff?.change === 'delete' ? [] : onEditNote ? (rule.notes ?? []) : ruleNotesOf(rule);
     const citationButtons =
       citations.kind === 'cited' && cited.length > 0 ? (
         <div className={RULE_CITATIONS_CLASS}>
@@ -285,6 +292,14 @@ export const RuleCard = memo<RuleCardProps>(
                 ))}
               </ul>
             </CitedLine>
+          )}
+          {notes.length > 0 && (
+            <RuleNotes
+              rowId={rule.rowId}
+              notes={notes}
+              edit={onEditNote && { onEdit: onEditNote, selected: rowSelected }}
+              dataTestId={`${dataTestId}-row-${rule.rowId}`}
+            />
           )}
           {!titleRow && actions}
         </div>

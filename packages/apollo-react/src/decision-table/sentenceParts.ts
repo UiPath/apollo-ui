@@ -1,6 +1,7 @@
 import { EMPTY_VALUE_DASH } from './constants';
 import type {
   SentenceBand,
+  SentenceNote,
   SentencePart,
   SentenceRule,
   SentenceToken,
@@ -11,6 +12,10 @@ import type {
 /** Most value tokens one line renders before the rest collapse into a count. */
 /** A rule's name as its card's title, or `null` when it is blank. */
 export const ruleTitleOf = (rule: SentenceRule): string | null => rule.name?.trim() || null;
+
+/** A rule's notes that have text; a blank one shows nothing. */
+export const ruleNotesOf = (rule: SentenceRule): readonly SentenceNote[] =>
+  rule.notes?.filter((note) => note.text.trim() !== '') ?? [];
 
 export const SENTENCE_LINE_VALUE_LIMIT = 20;
 

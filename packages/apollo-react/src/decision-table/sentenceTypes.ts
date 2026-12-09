@@ -26,6 +26,14 @@ export interface SentenceLine {
   parts: readonly SentencePart[];
 }
 
+/** One annotation column of a rule that is not its name: the column's name and the rule's text in it. */
+export interface SentenceNote {
+  /** Unique among the rule's notes; `onEditNote` names the note by it. */
+  id: string;
+  label: string;
+  text: string;
+}
+
 /** One row of the table, worded. */
 export interface SentenceRule {
   /** Unique among the rules, and the key of its row in `TableMarks.rows`. */
@@ -38,6 +46,8 @@ export interface SentenceRule {
   lead: readonly SentencePart[];
   /** One line per condition below the lead; empty when the lead words them all. */
   lines: readonly SentenceLine[];
+  /** The rule's other annotations, shown after its conditions. Outside note editing, a blank note shows nothing. */
+  notes?: readonly SentenceNote[];
 }
 
 /** An input or output of a band, by its column's id and name, with the host's type of it. */
