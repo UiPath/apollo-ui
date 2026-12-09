@@ -41,6 +41,7 @@ import { selectNotSeveral, selectSeveralSelected } from './bpmn.elementState';
 import {
   type BpmnEdgeData,
   type BpmnEdge as BpmnEdgeModel,
+  type BpmnWaypointsChange,
   useBpmnActions,
   useBpmnOverlay,
   useBpmnStrings,
@@ -213,7 +214,7 @@ function BpmnEdgeBase({
   // as is gives the same line back.
   const { setWaypoints } = actions;
   const onWaypointsChange = useCallback(
-    (next: Waypoint[]) => {
+    (next: Waypoint[], source: BpmnWaypointsChange['source']) => {
       const vertices = buildPathVertices(
         sourceX,
         sourceY,
@@ -232,19 +233,29 @@ function BpmnEdgeBase({
       });
       setWaypoints(
         id,
-        vertices.map(({ x, y }) => ({ x, y }))
+        vertices.map(({ x, y }) => ({ x, y })),
+        { source }
       );
     },
     [cache, id, setWaypoints, sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition]
   );
+  const onDragFrame = useCallback(
+    (next: Waypoint[]) => onWaypointsChange(next, 'drag'),
+    [onWaypointsChange]
+  );
+  const onRouteCommit = useCallback(
+    (next: Waypoint[], change: 'drag' | 'edit') =>
+      onWaypointsChange(next, change === 'drag' ? 'drag-end' : 'edit'),
+    [onWaypointsChange]
+  );
 
   // Bends kept as they are, between the docks: for a straight kind, or a route moved whole.
-  const storeAsIs = (next: Waypoint[]) =>
-    setWaypoints(id, [
-      { x: startX, y: startY },
-      ...next.map(({ x, y }) => ({ x, y })),
-      { x: endX, y: endY },
-    ]);
+  const storeAsIs = (next: Waypoint[], source: BpmnWaypointsChange['source']) =>
+    setWaypoints(
+      id,
+      [{ x: startX, y: startY }, ...next.map(({ x, y }) => ({ x, y })), { x: endX, y: endY }],
+      { source }
+    );
 
   // Whether the rebalancer stored the route at the end of this drag, so the fallback below does
   // not write the pre-drag bends over it.
@@ -257,7 +268,7 @@ function BpmnEdgeBase({
   });
   const onRebalance = useCallback((next: Waypoint[]) => {
     rebalanceSaved.current = true;
-    writeRoute.current(next);
+    writeRoute.current(next, 'node-move');
   }, []);
   const waypoints = useNodeDragRebalance({
     edgeId: id,
@@ -295,10 +306,10 @@ function BpmnEdgeBase({
     // A straight kind keeps its bends as they are; routing them would make it orthogonal. A route
     // moved whole is stored as moved, so a diagonal one gains no elbows.
     if (!orthogonal || groupMove) {
-      storeAsIs(waypoints);
+      storeAsIs(waypoints, 'node-move');
       return;
     }
-    onWaypointsChange(waypoints);
+    onWaypointsChange(waypoints, 'node-move');
   });
 
   const filledArrow = kind === 'sequence';
@@ -326,7 +337,8 @@ function BpmnEdgeBase({
     waypoints,
     pathPoints: geometry.pathPoints,
     enabled: editingEnabled,
-    onChange: onWaypointsChange,
+    onChange: onDragFrame,
+    onCommit: onRouteCommit,
     buildPath: geometry.buildPath,
   });
 

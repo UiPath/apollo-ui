@@ -605,6 +605,87 @@ describe('BPMN sequence flow', () => {
     });
   });
 
+  describe('undo steps', () => {
+    const sources = () => setWaypoints.mock.calls.map((call) => call[2]?.source);
+    const bend = () => document.querySelector('circle') as SVGCircleElement;
+    const frame = () => act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+    const move = async (x: number, y: number) => {
+      fireEvent.mouseMove(window, { clientX: x, clientY: y });
+      await frame();
+    };
+
+    it('marks a removed bend as an edit', () => {
+      render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true })));
+
+      fireEvent.doubleClick(bend());
+
+      expect(sources()).toEqual(['edit']);
+    });
+
+    it('marks every frame of a bend drag, then its end', async () => {
+      render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true })));
+
+      fireEvent.mouseDown(bend(), { clientX: 160, clientY: 20 });
+      await move(200, 20);
+      await move(240, 20);
+      fireEvent.mouseUp(window);
+
+      expect(sources()).toEqual(['drag', 'drag', 'drag-end']);
+    });
+
+    it('sends nothing for a press that never moves the route', async () => {
+      render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true })));
+
+      fireEvent.mouseDown(bend(), { clientX: 160, clientY: 20 });
+      fireEvent.mouseUp(window);
+
+      expect(setWaypoints).not.toHaveBeenCalled();
+    });
+
+    it('ends the drag even when its last frame already stored the final route', async () => {
+      render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true })));
+
+      fireEvent.mouseDown(bend(), { clientX: 160, clientY: 20 });
+      await move(240, 20);
+      fireEvent.mouseUp(window);
+
+      const [lastFrame, end] = setWaypoints.mock.calls.slice(-2);
+      expect([lastFrame![2], end![2]]).toEqual([{ source: 'drag' }, { source: 'drag-end' }]);
+      expect(end![1]).toEqual(lastFrame![1]);
+    });
+
+    it('ends a drag cut short by the flow being deselected', async () => {
+      const { rerender } = render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected: true })));
+
+      fireEvent.mouseDown(bend(), { clientX: 160, clientY: 20 });
+      await move(240, 20);
+      rerender(tree(edgeProps({ waypoints: OFF_CENTER })));
+
+      expect(sources()).toEqual(['drag', 'drag-end']);
+    });
+
+    it.each([
+      ['an unselected flow', false],
+      ['a selected flow, whose bends follow', true],
+    ])('marks the route stored after a node drag on %s as a node move', (_, selected) => {
+      const { rerender } = render(tree(edgeProps({ waypoints: OFF_CENTER }, { selected })));
+
+      drag('a', true);
+      rerender(tree(edgeProps({ waypoints: OFF_CENTER }, { selected, sourceY: 70 })));
+      drag('a', false);
+
+      expect(sources()).toEqual(['node-move']);
+    });
+
+    it('marks the route stored after a keyboard nudge as a node move', () => {
+      const { rerender } = render(tree(edgeProps({ waypoints: OFF_CENTER })));
+
+      rerender(tree(edgeProps({ waypoints: OFF_CENTER }, { sourceY: 70 })));
+
+      expect(sources()).toEqual(['node-move']);
+    });
+  });
+
   describe('selected with other elements', () => {
     // Selects this flow in the store, as a canvas does, along with the other element.
     const others = (other: 'node' | 'flow') =>
