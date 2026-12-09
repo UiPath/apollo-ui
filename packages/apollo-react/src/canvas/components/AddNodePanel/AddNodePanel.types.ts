@@ -1,6 +1,5 @@
 import type {
   ListItem,
-  ToolboxDetailsRenderer,
   ToolboxEmptyStateRenderer,
   ToolboxHeaderVariant,
   ToolboxItemTooltipRenderer,
@@ -52,11 +51,6 @@ export interface AddNodePanelProps {
    * When provided, replaces the built-in icon + message empty state.
    */
   renderEmptyState?: ToolboxEmptyStateRenderer<NodeItemData>;
-  /**
-   * Draws the details view of an item with `opensDetails`, such as an install
-   * card, in place of the search box and list. See the Toolbox's `renderDetails`.
-   */
-  renderDetails?: ToolboxDetailsRenderer<NodeItemData>;
   /**
    * Custom content for a row's tooltip. Return `undefined` to keep the
    * built-in content or `null` for no tooltip.

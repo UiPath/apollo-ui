@@ -133,12 +133,12 @@ export type ListItem<T = any> = {
    */
   selectable?: boolean;
   /**
-   * Opens a details view instead of a list: choosing the row shows what the
-   * Toolbox's `renderDetails` draws for it, in place of the search box and
-   * list, and Back or Escape returns. For a row read or acted on in place, such
-   * as an install card. Without `renderDetails` the row is chosen like a leaf.
+   * Opens a details view instead of a list: choosing the row shows what this
+   * draws, in place of the list, under the search field, which stays in place
+   * but takes no input. Back, ArrowLeft or Escape returns. For a row read or
+   * acted on in place, such as an install card. Takes precedence over `children`.
    */
-  opensDetails?: boolean;
+  renderDetails?: (item: ListItem<T>) => React.ReactNode;
 };
 
 /** True for a row the keyboard highlight and a click can land on. */
@@ -368,7 +368,7 @@ const ListViewRow = memo(
     const description = [
       renderItem.sectionName,
       item.detail,
-      item.children || item.opensDetails
+      item.children || item.renderDetails
         ? _({ id: 'toolbox.item.submenu', message: 'Has submenu' })
         : undefined,
     ]
@@ -409,7 +409,7 @@ const ListViewRow = memo(
             {item.trailing}
           </span>
         )}
-        {item.trailingIcon && !item.children && !item.opensDetails && (
+        {item.trailingIcon && !item.children && !item.renderDetails && (
           <span data-testid="list-item-trailing-icon" className="flex shrink-0">
             <CanvasIcon
               icon={item.trailingIcon.name}
@@ -418,7 +418,7 @@ const ListViewRow = memo(
             />
           </span>
         )}
-        {(!!item.children || item.opensDetails) && (
+        {(!!item.children || !!item.renderDetails) && (
           <CanvasIcon icon="chevron-right" size={16} color="var(--canvas-foreground-de-emp)" />
         )}
         <span id={descriptionId} hidden>

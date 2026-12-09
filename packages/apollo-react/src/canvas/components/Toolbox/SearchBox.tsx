@@ -1,4 +1,5 @@
 import {
+  cn,
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
@@ -48,6 +49,8 @@ interface SearchBoxProps {
   pendingLabel?: string;
   /** Replaces the leading search icon with a back button and a category chip. */
   scope?: SearchBoxScope;
+  /** Shown but inactive, as over a details view: it keeps the back button, and takes neither input nor focus. */
+  readOnly?: boolean;
 }
 
 export const SearchBox = memo(function SearchBox({
@@ -65,6 +68,7 @@ export const SearchBox = memo(function SearchBox({
   pending = false,
   pendingLabel = 'Searching',
   scope,
+  readOnly = false,
 }: SearchBoxProps) {
   const internalRef = useRef<HTMLInputElement>(null);
   const inputRef = externalInputRef ?? internalRef;
@@ -85,8 +89,10 @@ export const SearchBox = memo(function SearchBox({
       {/* One step below Wind's stock field height in both theme families: the
           picker stacks quick actions, a title and the field above the list, so
           the roomier default costs list rows the panel can't spare. */}
-      <InputGroup className="h-8 future:h-9">
-        <InputGroupAddon align="inline-start">
+      {/* Read-only takes the group's disabled look (wind's Input has no read-only look of its own),
+          but a scope's back button still works, so with a scope only the input dims. */}
+      <InputGroup className={cn('h-8 future:h-9', readOnly && !scope && 'opacity-50')}>
+        <InputGroupAddon align="inline-start" focusControlOnClick={!readOnly}>
           {scope ? (
             <>
               {/* A pending search shows as a spinner in the back button, where the
@@ -162,8 +168,14 @@ export const SearchBox = memo(function SearchBox({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onNavigationKeyDown}
           onBlur={onBlur}
+          readOnly={readOnly}
+          // Out of Tab's and the pointer's reach too. Not by preventing the press, which a host may
+          // stop before React sees it; a click on the box skips an aria-disabled control.
+          aria-disabled={readOnly || undefined}
+          tabIndex={readOnly ? -1 : undefined}
+          className={cn(readOnly && 'pointer-events-none', readOnly && scope && 'opacity-50')}
         />
-        {value && (
+        {value && !readOnly && (
           <InputGroupAddon align="inline-end">
             <InputGroupButton icon size="3xs" aria-label={clearButtonAriaLabel} onClick={clear}>
               <CanvasIcon icon="x" size={16} />

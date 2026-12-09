@@ -553,26 +553,6 @@ const CATALOG: Record<string, CatalogEntry> = {
   },
 };
 
-const CATALOG_ITEMS: ListItem[] = [
-  { id: 'http', name: 'HTTP Request', icon: { name: 'globe' }, data: {} },
-  {
-    id: 'airtable',
-    name: 'Airtable',
-    icon: { name: 'table' },
-    badge: 'Community',
-    opensDetails: true,
-    data: {},
-  },
-  {
-    id: 'tavily',
-    name: 'Tavily',
-    icon: { name: 'search' },
-    badge: 'Community',
-    opensDetails: true,
-    data: {},
-  },
-];
-
 /** An install card drawn from the Toolbox's row parts, so it reads as part of the list. */
 const InstallCard = ({ item }: { item: ListItem }) => {
   const entry = CATALOG[item.id];
@@ -611,31 +591,90 @@ const InstallCard = ({ item }: { item: ListItem }) => {
   );
 };
 
+const CATALOG_ITEMS: ListItem[] = [
+  { id: 'http', name: 'HTTP Request', icon: { name: 'globe' }, data: {} },
+  {
+    id: 'airtable',
+    name: 'Airtable',
+    icon: { name: 'table' },
+    badge: 'Community',
+    renderDetails: (item) => <InstallCard item={item} />,
+    data: {},
+  },
+  {
+    id: 'tavily',
+    name: 'Tavily',
+    icon: { name: 'search' },
+    badge: 'Community',
+    renderDetails: (item) => <InstallCard item={item} />,
+    data: {},
+  },
+];
+
 /**
- * Rows with `opensDetails` open a details view instead of a list: `renderDetails`
- * draws it in place of the search box and list, and Back or Escape returns. Focus
- * moves into the view, so Tab reaches Install; on the way back it returns to search.
- * The card is built from the exported row parts (`TOOLBOX_ROW_CLASS`, `ListItemBadge`,
- * `ListItemDivider`, `ListItemTooltip` and the focus ring).
+ * A row with `renderDetails` opens a details view instead of a list: what it draws
+ * takes the list's place, under the search field, which stays but takes no input.
+ * ArrowDown moves from the field into the view and through its controls, ArrowUp
+ * from the first one back to the field, and ArrowLeft, Back or Escape return to the
+ * list. The card is built from the exported row parts (`TOOLBOX_ROW_CLASS`,
+ * `ListItemBadge`, `ListItemDivider`, `ListItemTooltip` and the focus ring).
  */
 export const WithDetails: Story = {
   args: {
     title: 'Add node',
     initialItems: CATALOG_ITEMS,
-    renderDetails: (item) => <InstallCard item={item} />,
     onClose: () => {},
     onItemSelect: () => {},
   },
 };
 
 /**
- * The details view with `headerVariant: 'none'`. That variant puts Back and the
- * category chip inside the search field, which a details view replaces, so the
- * view brings back the title row: the item's name and a Back button.
+ * The details view with `headerVariant: 'none'`: the field keeps Back and a chip,
+ * which names the open item, as it names a category over a list.
  */
 export const WithDetailsWithoutTitleRow: Story = {
   args: {
     ...WithDetails.args,
     headerVariant: 'none',
+  },
+};
+
+/**
+ * Details views three levels in (Connectors › Community › Airtable), beside a
+ * category drilled in as far: the panel keeps the same shape at every level, going
+ * in and coming back out. Switch `headerVariant` to compare the two headers.
+ */
+export const WithDetailsSeveralLevelsDeep: Story = {
+  args: {
+    ...WithDetails.args,
+    headerVariant: 'none',
+    initialItems: [
+      { id: 'http', name: 'HTTP Request', icon: { name: 'globe' }, data: {} },
+      {
+        id: 'connectors',
+        name: 'Connectors',
+        icon: { name: 'plug' },
+        data: {},
+        children: [
+          {
+            id: 'gmail',
+            name: 'Gmail',
+            icon: { name: 'mail' },
+            data: {},
+            children: [
+              { id: 'send-email', name: 'Send email', icon: { name: 'send' }, data: {} },
+              { id: 'email-received', name: 'Email received', icon: { name: 'zap' }, data: {} },
+            ],
+          },
+          {
+            id: 'community',
+            name: 'Community',
+            icon: { name: 'layers' },
+            data: {},
+            children: CATALOG_ITEMS.filter((item) => item.renderDetails),
+          },
+        ],
+      },
+    ],
   },
 };

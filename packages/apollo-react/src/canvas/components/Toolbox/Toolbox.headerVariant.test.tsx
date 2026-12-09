@@ -143,38 +143,63 @@ describe('Toolbox headerVariant="none" with a details view', () => {
       id: 'connectors',
       name: 'Connectors',
       data: {},
-      children: [{ id: 'tavily', name: 'Tavily', data: {}, opensDetails: true }],
+      children: [
+        {
+          id: 'tavily',
+          name: 'Tavily',
+          data: {},
+          renderDetails: (item) => <button type="button">Install {item.name}</button>,
+        },
+      ],
     },
   ];
-  const renderDetails = (item: ListItem) => <button type="button">Install {item.name}</button>;
 
-  it('shows the title row with Back while the details are open, and the field again on Back', async () => {
+  it('keeps the field, inactive, with Back and the item as its chip, and the list again on Back', async () => {
     const user = userEvent.setup();
-    renderToolbox({ initialItems: withDetails, renderDetails });
+    renderToolbox({ initialItems: withDetails });
 
     await user.click(screen.getByText('Connectors'));
     await user.click(screen.getByText('Tavily'));
 
-    expect(screen.getByRole('heading', { name: 'Tavily' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Tavily');
+    expect(screen.getByRole('combobox')).toHaveAttribute('readonly');
+    expect(screen.getByRole('group', { name: 'Tavily' })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Install Tavily' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.tab({ shift: true });
+    expect(screen.getByRole('button', { name: 'Back to Connectors' })).toHaveFocus();
 
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to Connectors' }));
+
     expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('readonly');
     expect(screen.getByRole('combobox')).toHaveFocus();
   });
 
-  it('goes back from the details on Escape, as with the title row', async () => {
-    const user = userEvent.setup();
-    renderToolbox({ initialItems: withDetails, renderDetails });
+  it('goes back from the details, or a control in them, on Escape or Backspace, as from a list', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderToolbox({ initialItems: withDetails });
 
     await user.click(screen.getByText('Connectors'));
     await user.click(screen.getByText('Tavily'));
     await user.keyboard('{Escape}');
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
 
+    await user.click(screen.getByText('Tavily'));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    await user.keyboard('{Backspace}');
     expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
     expect(screen.getByRole('combobox')).toHaveFocus();
+
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    await user.click(screen.getByText('Tavily'));
+    await act(() => vi.advanceTimersByTimeAsync(200));
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: 'Install Tavily' })).toHaveFocus();
+    await user.keyboard('{Backspace}');
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Connectors');
+    vi.useRealTimers();
   });
 });
