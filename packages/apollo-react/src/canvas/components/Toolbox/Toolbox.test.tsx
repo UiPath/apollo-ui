@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, type UserEvent, userEvent } from '../../utils/testing';
 import type { ListItem } from './ListView';
 import { Toolbox } from './Toolbox';
+import { TOOLBOX_NAV_ITEM_PROPS } from './ToolboxParts';
 
 vi.mock('@uipath/apollo-wind/components/ui/tooltip', () => ({
   Tooltip: ({ children, open }: PropsWithChildren<{ open?: boolean }>) => (
@@ -775,6 +776,72 @@ describe('Toolbox', () => {
       expect(group).toHaveFocus();
     });
 
+    it('skips hidden, inert and disabled controls with the arrow keys', async () => {
+      const user = userEvent.setup();
+      const card = () => (
+        <>
+          <button type="button" hidden>
+            Hidden
+          </button>
+          <div inert>
+            <button type="button">Inert</button>
+          </div>
+          <button type="button" aria-disabled="true">
+            Unavailable
+          </button>
+          <button type="button">Install</button>
+        </>
+      );
+      render(
+        <Toolbox {...defaultProps} initialItems={[{ ...details[0]!, renderDetails: card }]} />
+      );
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('button', { name: 'Install' })).toHaveFocus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByRole('group', { name: 'Card' })).toHaveFocus();
+    });
+
+    it('walks only the marked targets when the view marks any, informational rows included', async () => {
+      const user = userEvent.setup();
+      const card = () => (
+        <>
+          <p tabIndex={-1} {...TOOLBOX_NAV_ITEM_PROPS}>
+            Version 2.0.0
+          </p>
+          <a href="https://example.com">View source</a>
+          <div {...TOOLBOX_NAV_ITEM_PROPS}>
+            <button type="button">Install</button>
+          </div>
+        </>
+      );
+      render(
+        <Toolbox {...defaultProps} initialItems={[{ ...details[0]!, renderDetails: card }]} />
+      );
+      await user.click(screen.getByText('Card'));
+      await afterSlide();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByText('Version 2.0.0')).toHaveFocus();
+      await user.keyboard('{ArrowDown}');
+      const install = screen.getByRole('button', { name: 'Install' });
+      expect(install).toHaveFocus();
+
+      // From a control left out of the walk, the arrows go on from where it sits.
+      screen.getByRole('link', { name: 'View source' }).focus();
+      await user.keyboard('{ArrowDown}');
+      expect(install).toHaveFocus();
+      screen.getByRole('link', { name: 'View source' }).focus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByText('Version 2.0.0')).toHaveFocus();
+
+      install.focus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getByText('Version 2.0.0')).toHaveFocus();
+    });
+
     it('goes back on ArrowLeft from the details or a control in them, but not from one that uses it', async () => {
       const user = userEvent.setup();
       const card = () => (
@@ -815,6 +882,21 @@ describe('Toolbox', () => {
       await user.click(screen.getByRole('radio', { name: 'Latest' }));
       await user.keyboard('{ArrowLeft}');
       expect(screen.getByRole('button', { name: 'Install' })).toBeInTheDocument();
+    });
+
+    it('points the search field at the restored highlight when the details close', async () => {
+      const user = userEvent.setup();
+      render(<Toolbox {...defaultProps} initialItems={details} />);
+
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowRight}');
+      await afterSlide();
+      expect(screen.getByRole('group', { name: 'Other card' })).toHaveFocus();
+
+      await user.keyboard('{Escape}');
+      await afterSlide();
+      const field = screen.getByPlaceholderText('Search');
+      expect(document.querySelector('[aria-selected="true"]')).toHaveTextContent('Other card');
+      expect(field).toHaveAttribute('aria-activedescendant', 'toolbox-item-other-card');
     });
 
     it('leaves focus where the content put it', async () => {

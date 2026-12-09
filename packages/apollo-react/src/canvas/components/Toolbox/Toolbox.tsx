@@ -1,7 +1,7 @@
 import { useNavigationStack } from '@uipath/apollo-react/canvas/hooks';
 import { Column } from '@uipath/apollo-react/canvas/layouts';
 import { CanvasIcon, cx } from '@uipath/apollo-react/canvas/utils';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useListRef } from 'react-window';
 import { useSafeLingui } from '../../../i18n';
 import {
@@ -50,9 +50,32 @@ const SEARCH_ANNOUNCEMENT_DELAY = 500;
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** The controls in `container` that Tab reaches, in document order. */
-const focusablesIn = (container: HTMLElement | null): HTMLElement[] =>
-  container ? Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+const NAV_ITEM = '[data-toolbox-nav-item]';
+
+const UNAVAILABLE =
+  '[hidden], [inert], [aria-hidden="true"], [aria-disabled="true"], fieldset:disabled';
+
+const canTakeArrowFocus = (element: HTMLElement, container: HTMLElement): boolean => {
+  const unavailable = element.closest(UNAVAILABLE);
+  if (unavailable && container.contains(unavailable)) return false;
+  if ((element as HTMLButtonElement).disabled) return false;
+  // jsdom has no checkVisibility; browsers use it to skip what CSS hides.
+  return (
+    typeof element.checkVisibility !== 'function' ||
+    element.checkVisibility({ visibilityProperty: true })
+  );
+};
+
+/**
+ * What ArrowUp and ArrowDown stop on in the details, in document order: the elements the view
+ * marked with `TOOLBOX_NAV_ITEM_PROPS`, or else its Tab stops.
+ */
+const navTargetsIn = (container: HTMLElement | null): HTMLElement[] => {
+  if (!container) return [];
+  const marked = container.querySelectorAll<HTMLElement>(NAV_ITEM);
+  const candidates = marked.length ? marked : container.querySelectorAll<HTMLElement>(FOCUSABLE);
+  return Array.from(candidates).filter((element) => canTakeArrowFocus(element, container));
+};
 
 const INPUTS_WITHOUT_ARROW_KEYS = new Set(['button', 'checkbox', 'submit', 'reset', 'color']);
 
@@ -732,12 +755,17 @@ export function Toolbox<T>({
     }
   }, [activeIndex, displayedItems]);
 
-  const activeDescendantId = useMemo(() => {
-    if (activeIndex < 0) return undefined;
-    const renderItem = listViewRef.current?.renderedItems[activeIndex];
-    if (renderItem?.type === 'item') return `toolbox-item-${renderItem.item.id}`;
-    return undefined;
-  }, [activeIndex]);
+  // Read after commit: closing the details mounts the list in the same render that restores the
+  // highlight, so the list's rows do not exist yet while that render runs.
+  const [activeDescendantId, setActiveDescendantId] = useState<string>();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the rendered rows change with displayedItems and the details
+  useLayoutEffect(() => {
+    const renderItem =
+      activeIndex < 0 ? undefined : listViewRef.current?.renderedItems[activeIndex];
+    setActiveDescendantId(
+      renderItem?.type === 'item' ? `toolbox-item-${renderItem.item.id}` : undefined
+    );
+  }, [activeIndex, displayedItems, detailsItem]);
 
   const handleNavigationKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -912,11 +940,26 @@ export function Toolbox<T>({
       }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       e.preventDefault();
-      const focusables = focusablesIn(detailsRef.current);
-      const index = focusables.indexOf(document.activeElement as HTMLElement);
-      if (e.key === 'ArrowDown') focusables[index + 1]?.focus();
-      else if (index <= 0) detailsRef.current?.focus();
-      else focusables[index - 1]?.focus();
+      const targets = navTargetsIn(detailsRef.current);
+      const active = document.activeElement;
+      if (!active) return;
+      // Focus can sit inside a marked row, or on a control the view left out of the walk.
+      const current = targets.findIndex((target) => target.contains(active));
+      const follows = (target: HTMLElement) =>
+        (active.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+      const next =
+        e.key === 'ArrowDown'
+          ? current >= 0
+            ? targets[current + 1]
+            : targets.find(follows)
+          : current >= 0
+            ? targets[current - 1]
+            : [...targets].reverse().find((target) => !follows(target) && !target.contains(active));
+      if (next) {
+        // A marked wrapper that takes no focus itself hands it to its first control.
+        const focusable = next.hasAttribute('tabindex') || next.matches(FOCUSABLE);
+        (focusable ? next : (next.querySelector<HTMLElement>(FOCUSABLE) ?? next)).focus();
+      } else if (e.key === 'ArrowUp') detailsRef.current?.focus();
     },
     [isTransitioning, showTitleRow, handleBackTransition]
   );
