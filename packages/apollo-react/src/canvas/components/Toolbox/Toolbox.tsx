@@ -67,15 +67,23 @@ const canTakeArrowFocus = (element: HTMLElement, container: HTMLElement): boolea
   );
 };
 
+/** Whether `element` can take focus at all: a native control, or anything with a tab index. */
+const takesFocus = (element: HTMLElement): boolean =>
+  element.hasAttribute('tabindex') || element.matches(FOCUSABLE);
+
 /**
- * What ArrowUp and ArrowDown stop on in the details, in document order: the elements the view
- * marked with `TOOLBOX_NAV_ITEM_PROPS`, or else its Tab stops.
+ * What ArrowUp and ArrowDown stop on in the details, in document order: the focusable elements
+ * the view marked with `TOOLBOX_NAV_ITEM_PROPS`, or, in a view that marks none, its Tab stops.
  */
 const navTargetsIn = (container: HTMLElement | null): HTMLElement[] => {
   if (!container) return [];
-  const marked = container.querySelectorAll<HTMLElement>(NAV_ITEM);
-  const candidates = marked.length ? marked : container.querySelectorAll<HTMLElement>(FOCUSABLE);
-  return Array.from(candidates).filter((element) => canTakeArrowFocus(element, container));
+  const marked = Array.from(container.querySelectorAll<HTMLElement>(NAV_ITEM));
+  const candidates = marked.length
+    ? marked.filter(takesFocus)
+    : Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (element) => element.tabIndex >= 0
+      );
+  return candidates.filter((element) => canTakeArrowFocus(element, container));
 };
 
 const INPUTS_WITHOUT_ARROW_KEYS = new Set(['button', 'checkbox', 'submit', 'reset', 'color']);
@@ -944,7 +952,7 @@ export function Toolbox<T>({
       const targets = navTargetsIn(detailsRef.current);
       const active = document.activeElement;
       if (!active) return;
-      // Focus can sit inside a marked row, or on a control the view left out of the walk.
+      // Focus can sit on a control inside a target, or on one the view left out of the walk.
       const current = targets.findIndex((target) => target.contains(active));
       const follows = (target: HTMLElement) =>
         (active.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -956,11 +964,8 @@ export function Toolbox<T>({
           : current >= 0
             ? targets[current - 1]
             : [...targets].reverse().find((target) => !follows(target) && !target.contains(active));
-      if (next) {
-        // A marked wrapper that takes no focus itself hands it to its first control.
-        const focusable = next.hasAttribute('tabindex') || next.matches(FOCUSABLE);
-        (focusable ? next : (next.querySelector<HTMLElement>(FOCUSABLE) ?? next)).focus();
-      } else if (e.key === 'ArrowUp') detailsRef.current?.focus();
+      if (next) next.focus();
+      else if (e.key === 'ArrowUp') detailsRef.current?.focus();
     },
     [isTransitioning, showTitleRow, handleBackTransition]
   );
