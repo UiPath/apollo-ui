@@ -23,9 +23,10 @@ export interface CanvasPositionControlsProps {
   onOrganize?: () => void;
 }
 
-// Compact density: the 32px button follows the host toolbar button size.
+// Compact density: the 32px button and its 16px icon follow the host toolbar sizes. The class must set the icon
+// size, because the `[&_svg]:size-4` rule of `Button` wins over the `size` prop of the icon.
 const CONTROL_BUTTON_CLASS =
-  'size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))]';
+  'size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))] [&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]';
 
 export const CanvasPositionControls = memo(
   ({
