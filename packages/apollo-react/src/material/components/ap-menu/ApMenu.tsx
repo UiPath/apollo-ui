@@ -3,7 +3,7 @@ import { Divider, ListItemText, Menu, MenuItem, type SxProps, type Theme } from 
 import * as token from '@uipath/apollo-core';
 import { FontVariantToken } from '@uipath/apollo-core';
 import React, { useCallback, useMemo, useState } from 'react';
-import { rowHeight } from '../../theme/densityVars';
+import { iconSize, rowHeight, rowPaddingX } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApMenuOrigin, ApMenuProps, IMenuItem } from './ApMenu.types';
 import { debugItems } from './constants';
@@ -178,7 +178,7 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                   <ArrowRightIcon
                     sx={{
                       marginLeft: token.Padding.PadS,
-                      width: 16,
+                      width: iconSize('16px'),
                     }}
                   />
                 )}
@@ -209,8 +209,8 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                paddingLeft: token.Padding.PadXxxl,
-                paddingRight: token.Padding.PadL,
+                paddingLeft: rowPaddingX(token.Padding.PadXxxl),
+                paddingRight: rowPaddingX(token.Padding.PadL),
                 height: rowHeight('32px'),
               }}
             >
@@ -240,8 +240,8 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                paddingLeft: token.Padding.PadXxxl,
-                paddingRight: token.Padding.PadL,
+                paddingLeft: rowPaddingX(token.Padding.PadXxxl),
+                paddingRight: rowPaddingX(token.Padding.PadL),
                 minHeight: item.subtitle ? '64px !important' : `${rowHeight('32px')} !important`,
                 height: rowHeight('32px'),
                 ...(item.isSelected && {
@@ -295,7 +295,7 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                 <ArrowRightIcon
                   sx={{
                     marginLeft: token.Padding.PadS,
-                    width: 16,
+                    width: iconSize('16px'),
                   }}
                 />
               )}

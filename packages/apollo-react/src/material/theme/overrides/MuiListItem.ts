@@ -2,7 +2,7 @@ import { alpha } from '@mui/material';
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { ROW_MIN_HEIGHT, rowPaddingY } from '../densityVars';
+import { ROW_MIN_HEIGHT, rowPaddingX, rowPaddingY, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'] => ({
@@ -16,14 +16,14 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
     '&.header': {
       color: palette.semantic.colorForeground,
       fontWeight: token.FontFamily.FontWeightSemibold,
-      padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
+      padding: `${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl} ${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl}`,
       fontStyle: 'normal',
       fontFamily: token.FontFamily.FontNormal,
       fontSize: fontVars.FontMSize,
       lineHeight: fontVars.FontMLineHeight,
     },
     '&.notification-header': {
-      padding: `${token.Padding.PadXxl} ${token.Padding.PadXxxl}`,
+      padding: `${trimmed(token.Padding.PadXxl, 2)} ${token.Padding.PadXxxl}`,
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
@@ -74,7 +74,7 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
       marginRight: 'auto',
     },
     '&.footer': {
-      padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
+      padding: `${rowPaddingY(token.Padding.PadXl)} ${rowPaddingX(token.Padding.PadXxxl)}`,
       textAlign: 'center',
       justifyContent: 'center',
       '& a': {
@@ -89,9 +89,14 @@ export const MuiListItem = (palette: Palette): ComponentsOverrides['MuiListItem'
   // declarations of the class, so a nested rule wins over a flat padding from a caller
   // (`styled()` or `sx`). MUI applies the `padding` slot after the `dense` slot, so one slot has
   // the two values.
+  // 16px is the MUI gutter. A secondary action keeps the 48px right padding of MUI.
   padding: ({ ownerState }) => ({
     paddingTop: rowPaddingY(ownerState.dense ? '4px' : '8px'),
     paddingBottom: rowPaddingY(ownerState.dense ? '4px' : '8px'),
+    ...(!ownerState.disableGutters && { paddingLeft: rowPaddingX('16px') }),
+    ...(!ownerState.disableGutters &&
+      !ownerState.secondaryAction &&
+      !ownerState.hasSecondaryAction && { paddingRight: rowPaddingX('16px') }),
   }),
   button: {
     '&:hover': {

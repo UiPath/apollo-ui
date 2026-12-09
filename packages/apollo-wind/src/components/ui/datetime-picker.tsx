@@ -180,7 +180,7 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
                   className
                 )}
               >
-                <CalendarIcon className="mr-2 h-4 w-4" />
+                <CalendarIcon className="mr-2 size-4 size-list-icon-4" />
                 {selectedDate ? (
                   formatDisplayValue()
                 ) : (
@@ -190,7 +190,7 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
             </PopoverTrigger>
           )}
           <PopoverContent className="w-auto p-0" align="start">
-            <div className="p-3 space-y-3">
+            <div className="p-3 p-dialog-3 space-y-3">
               <Calendar
                 mode="single"
                 selected={selectedDate}
@@ -200,7 +200,7 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
               />
               <div className="border-t pt-3 space-y-2">
                 <div id={timeLabelId} className="text-sm font-medium flex items-center gap-2">
-                  <Clock className="h-4 w-4" aria-hidden="true" />
+                  <Clock className="size-4 size-list-icon-4" aria-hidden="true" />
                   {strings.time}
                 </div>
                 <TimeField

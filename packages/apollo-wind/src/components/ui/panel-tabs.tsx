@@ -56,7 +56,10 @@ const PanelTabsStrip = React.forwardRef<
       'h-auto justify-start gap-0.5 rounded-lg bg-transparent p-0 text-muted-foreground',
       className
     )}
-    scrollButtonClassName={cn('size-6 hover:bg-surface-overlay', scrollButtonClassName)}
+    scrollButtonClassName={cn(
+      'size-6 size-toolbar-6 hover:bg-surface-overlay',
+      scrollButtonClassName
+    )}
     {...props}
   />
 ));
@@ -69,13 +72,16 @@ interface PanelTabsListProps extends ScrollableTabsListProps {
   rowClassName?: string;
 }
 
-/** The pinned tab row: the strip, inset like the content, 12px below what sits above it. */
+/**
+ * The pinned tab row: the strip, inset like the content, 12px below what sits above it. In a host
+ * profile the top padding loses what the 38px row must lose, so the row is the host header height.
+ */
 const PanelTabsList = React.forwardRef<React.ElementRef<typeof PanelTabsStrip>, PanelTabsListProps>(
   ({ trailing, rowClassName, className, containerClassName, ...props }, ref) => (
     <div
       data-slot="panel-tabs-list"
       className={cn(
-        'flex shrink-0 items-center gap-2 pt-3 pt-row-3 pb-0.5 [padding-inline:var(--mf-content-inset,0px)]',
+        'flex shrink-0 items-center gap-2 pt-[max(0px,calc(var(--spacing)*3_-_max(0px,38px_-_var(--apollo-header-height,38px))))] pb-0.5 [padding-inline:var(--mf-content-inset,0px)]',
         rowClassName
       )}
     >
@@ -100,7 +106,7 @@ const PanelTabsTrigger = React.forwardRef<
     ref={ref}
     data-slot="panel-tabs-trigger"
     className={cn(
-      'inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-surface-overlay data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+      'inline-flex h-6 h-control-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-xs font-medium text-muted-foreground shadow-none transition-colors hover:text-foreground data-[state=active]:bg-surface-overlay data-[state=active]:text-foreground data-[state=active]:shadow-sm',
       className
     )}
     {...props}

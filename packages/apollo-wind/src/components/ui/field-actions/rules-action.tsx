@@ -210,14 +210,14 @@ export function RulesAction({
         aria-labelledby={titleId}
         // What the flip and shift left over, so a field near the viewport's edge opens the other
         // way instead of shrinking to a scrolling sliver.
-        className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(29rem,calc(100vw-2rem))] flex-col gap-2.5 overflow-y-auto p-3"
+        className="flex max-h-[var(--radix-popover-content-available-height)] w-[min(29rem,calc(100vw-2rem))] flex-col gap-2.5 overflow-y-auto p-3 p-dialog-3"
       >
         <div id={titleId} className="text-xs font-semibold text-foreground">
           {text.title}
         </div>
         {showSwitch && (
           // A fixed height, so Make conditional appearing does not move the rules below.
-          <div className="flex h-10 items-center gap-2.5 rounded-lg border border-solid border-border bg-card px-3">
+          <div className="flex h-10 h-row-10 items-center gap-2.5 rounded-lg border border-solid border-border bg-card px-3">
             <Switch
               id={requiredId}
               size="sm"

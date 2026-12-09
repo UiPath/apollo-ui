@@ -5,7 +5,7 @@ import Typography from '@mui/material/Typography';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
 import { useSafeLingui } from '../../../../i18n';
-import { controlHeight, trimmed } from '../../../theme/densityVars';
+import { controlHeight, controlPaddingX, iconSize, trimmed } from '../../../theme/densityVars';
 import { fontVars } from '../../../theme/fontVars';
 
 import type { DiscoveryModel } from '../types';
@@ -115,7 +115,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
         sx={{
           width: '100%',
           minHeight: controlHeight('44px'),
-          px: 1.5,
+          px: controlPaddingX('12px'),
           py: trimmed('8px', 2),
           display: 'flex',
           alignItems: 'center',
@@ -222,7 +222,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
             transform: open ? 'rotate(180deg)' : 'rotate(0)',
             flexShrink: 0,
             // 18px per the design handoff's field spec.
-            fontSize: 18,
+            fontSize: iconSize('18px'),
           }}
         />
       </ButtonBase>

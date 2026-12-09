@@ -34,13 +34,13 @@ const AccordionTrigger = React.forwardRef<
       ref={ref}
       data-slot="accordion-trigger"
       className={cn(
-        'flex flex-1 cursor-pointer items-center justify-between py-4 py-row-4 header-min font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180',
+        'flex flex-1 cursor-pointer items-center justify-between py-[max(0px,calc(var(--spacing)*4_-_max(0px,56px_-_var(--apollo-header-height,56px))/2))] header-min font-medium transition-all hover:underline [&[data-state=open]>svg]:rotate-180',
         className
       )}
       {...props}
     >
       {children}
-      <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200" />
+      <ChevronDown className="size-4 size-list-icon-4 shrink-0 transition-transform duration-200" />
     </AccordionPrimitive.Trigger>
   </AccordionPrimitive.Header>
 ));

@@ -55,7 +55,7 @@ export const TOOLBAR_SEPARATOR_HORIZONTAL_CLASS = 'w-full h-px';
 
 /** The "⋮" menu's panel. Each toolbar adds how its menu is placed. */
 export const TOOLBAR_MENU_CLASS =
-  'min-w-[180px] p-1 bg-(--canvas-background-raised) border border-(--canvas-background-overlay) ' +
+  'min-w-[180px] p-1 p-dialog-1 bg-(--canvas-background-raised) border border-(--canvas-background-overlay) ' +
   'rounded-md shadow-[0_4px_12px_rgba(0,0,0,0.08),0_2px_4px_rgba(0,0,0,0.04)]';
 
 /** A "⋮" menu item. Each toolbar adds how its menu marks the highlighted and disabled item. */
@@ -69,7 +69,7 @@ export const TOOLBAR_MENU_ITEM_CLASS =
  */
 export const TOOLBAR_MENU_ITEM_COMPACT_CLASS =
   'py-[min(calc(var(--spacing)*2),var(--apollo-row-padding-y,calc(var(--spacing)*2)))] ' +
-  'px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))]';
+  'px-[min(calc(var(--spacing)*3),var(--apollo-row-padding-x,calc(var(--spacing)*3)))]';
 
 /**
  * Compact density for a "⋮" menu item of the node toolbar: the density twins of `py-2` and `px-3`,
@@ -77,4 +77,4 @@ export const TOOLBAR_MENU_ITEM_COMPACT_CLASS =
  * text, with the floor. Without a host profile the twins have the values of `py-2` and `px-3`, and
  * there is no floor. A style sheet without the twins keeps `py-2` and `px-3`.
  */
-export const TOOLBAR_MENU_ITEM_DENSITY_CLASS = 'py-row-2 px-control-3 row-min';
+export const TOOLBAR_MENU_ITEM_DENSITY_CLASS = 'py-row-2 px-row-3 row-min';

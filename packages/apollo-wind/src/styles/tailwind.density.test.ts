@@ -23,12 +23,19 @@ const TWINS: Record<string, string> = {
   'px-control': 'px',
   'pl-control': 'pl',
   'pr-control': 'pr',
+  'px-button': 'px',
+  'px-row': 'px',
+  'pl-row': 'pl',
+  'pr-row': 'pr',
   'h-row': 'h',
   'min-h-row': 'min-h',
   'py-row': 'py',
   'pt-row': 'pt',
   'h-header': 'h',
   'size-list-icon': 'size',
+  'h-toolbar': 'h',
+  'size-toolbar': 'size',
+  'size-toolbar-icon': 'size',
   'p-dialog': 'p',
 };
 const TEXT_TWINS: Record<string, string> = {
@@ -102,6 +109,21 @@ describe('density utilities', () => {
       expect(position(css, plain)).toBeGreaterThan(-1);
       expect(position(css, host)).toBeGreaterThan(position(css, plain));
     }
+  });
+
+  it('keeps a side padding after an inset twin, so the side padding wins', async () => {
+    const css = await build([
+      'px-2',
+      'px-row-2',
+      'pl-8',
+      'px-4',
+      'px-button-4',
+      'pr-2',
+      'pr-row-2',
+    ]);
+    expect(position(css, 'pl-8')).toBeGreaterThan(position(css, 'px-row-2'));
+    expect(position(css, 'pl-8')).toBeGreaterThan(position(css, 'px-button-4'));
+    expect(position(css, 'pr-row-2')).toBeGreaterThan(position(css, 'px-row-2'));
   });
 
   it('keeps a responsive class of a caller after the twin', async () => {

@@ -183,6 +183,8 @@ export function NodePropertyPanel({
         // (glyph inset) in, and the X's strokes end 5px + 3px before the button's edge.
         // Each pull is capped at the inset, so a compact or zero inset keeps the
         // controls inside the panel.
+        // The grip box has the host toolbar button size, so its pull is half of the box
+        // minus the 14px glyph, + 5px.
         <div
           data-slot="node-property-panel-titlebar"
           className="flex h-[min(calc(var(--spacing)*10),var(--apollo-header-height,calc(var(--spacing)*10)))] shrink-0 items-center justify-between [padding-inline:var(--mf-content-inset,1rem)]"
@@ -191,7 +193,7 @@ export function NodePropertyPanel({
             <div
               {...dragHandleProps}
               data-slot="node-property-panel-drag-handle"
-              className="ml-[calc(-1*min(14px,var(--mf-content-inset,1rem)))] grid size-8 cursor-grab touch-none place-items-center text-foreground-subtle active:cursor-grabbing"
+              className="ml-[calc(-1*min(calc((min(32px,var(--apollo-toolbar-button-size,32px))_-_14px)/2_+_5px),var(--mf-content-inset,1rem)))] grid size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))] cursor-grab touch-none place-items-center text-foreground-subtle active:cursor-grabbing"
             >
               <GripVertical size={14} />
             </div>
@@ -205,7 +207,7 @@ export function NodePropertyPanel({
                 onClick={onClose}
                 title={_({ id: 'canvas.node_property_panel.close', message: 'Close' })}
                 aria-label={_({ id: 'canvas.node_property_panel.close', message: 'Close' })}
-                className="mr-[calc(-1*min(8px,var(--mf-content-inset,1rem)))] grid size-6 place-items-center rounded text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground"
+                className="mr-[calc(-1*min(8px,var(--mf-content-inset,1rem)))] grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] place-items-center rounded text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground"
               >
                 <X size={14} />
               </button>

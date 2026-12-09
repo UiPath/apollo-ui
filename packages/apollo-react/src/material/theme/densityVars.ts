@@ -9,6 +9,10 @@ const clamp = (name: string, old: string): string => `min(${old}, var(--apollo-$
 export const controlHeight = (old: string): string => clamp('control-height', old);
 /** Horizontal padding of those controls. Studio Desktop: 8px. */
 export const controlPaddingX = (old: string): string => clamp('control-padding-x', old);
+/** Horizontal text padding of a text button or an icon+text button. Studio Desktop: 8px. */
+export const buttonPaddingX = (old: string): string => clamp('button-padding-x', old);
+/** Horizontal padding of a menu, list, tree, table, grid or option row. Studio Desktop: 8px. */
+export const rowPaddingX = (old: string): string => clamp('row-padding-x', old);
 /** Height of a menu, list, tree, table, grid or option row. Studio Desktop: 24px. */
 export const rowHeight = (old: string): string => clamp('row-height', old);
 /** Vertical padding of a row whose height comes from padding + line. Studio Desktop: 2px. */
@@ -70,13 +74,15 @@ export const compactOnly = <T extends object>(styles: T): T | Record<string, nev
   hostIsCompact() ? styles : {};
 
 /**
- * Glyph sizes for MUI `SvgIcon` children, by their MUI size class (1.25rem, 1.5rem, 2.1875rem are
- * the MUI defaults). An icon with `fontSize="inherit"` keeps its size. Use inside `compactOnly`.
+ * A maximum box size for MUI `SvgIcon` children of each MUI size class. The rule sets no font size,
+ * so a smaller size from a caller still wins. An icon with `fontSize="inherit"` keeps its size.
+ * Use inside `compactOnly`.
  */
-export const svgIconSizes = (size: (old: string) => string) => ({
-  '& .MuiSvgIcon-fontSizeSmall': { fontSize: size('1.25rem') },
-  '& .MuiSvgIcon-fontSizeMedium': { fontSize: size('1.5rem') },
-  '& .MuiSvgIcon-fontSizeLarge': { fontSize: size('2.1875rem') },
+export const svgIconLimit = (name: 'icon-size' | 'toolbar-icon-size') => ({
+  '& .MuiSvgIcon-fontSizeSmall, & .MuiSvgIcon-fontSizeMedium, & .MuiSvgIcon-fontSizeLarge': {
+    maxWidth: `var(--apollo-${name}, none)`,
+    maxHeight: `var(--apollo-${name}, none)`,
+  },
 });
 
 /** Half of the width that a 40px toggle box (radio, checkbox) loses at the control height. */

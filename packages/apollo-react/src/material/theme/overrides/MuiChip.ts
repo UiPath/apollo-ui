@@ -1,7 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { controlHeight } from '../densityVars';
+import { controlHeight, iconSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
@@ -22,7 +22,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     paddingRight: token.Padding.PadL,
     paddingTop: token.Padding.PadXs,
     paddingBottom: token.Padding.PadXs,
-    minWidth: '32px',
+    minWidth: controlHeight('32px'),
     fontSize: fontVars.FontMSize,
     lineHeight: fontVars.FontMLineHeight,
     fontWeight: token.FontFamily.FontWeightDefault,
@@ -39,7 +39,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&.warning-mini': {
       paddingLeft: '0px',
       paddingRight: '0px',
-      height: '16px',
+      height: controlHeight('16px'),
       fontSize: fontVars.FontXsSize,
       lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
@@ -51,7 +51,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&.mini': {
       paddingLeft: '0px',
       paddingRight: '0px',
-      height: '16px',
+      height: controlHeight('16px'),
       fontSize: fontVars.FontXsSize,
       lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
@@ -63,7 +63,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&.info-mini': {
       paddingLeft: '0px',
       paddingRight: '0px',
-      height: '16px',
+      height: controlHeight('16px'),
       fontSize: fontVars.FontXsSize,
       lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
@@ -75,7 +75,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&.success-mini': {
       paddingLeft: '0px',
       paddingRight: '0px',
-      height: '16px',
+      height: controlHeight('16px'),
       fontSize: fontVars.FontXsSize,
       lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
@@ -87,7 +87,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
     '&.error-mini': {
       paddingLeft: '0px',
       paddingRight: '0px',
-      height: '16px',
+      height: controlHeight('16px'),
       fontSize: fontVars.FontXsSize,
       lineHeight: fontVars.FontXsLineHeight,
       fontStyle: 'normal',
@@ -98,7 +98,7 @@ export const MuiChip = (palette: Palette): ComponentsOverrides['MuiChip'] => ({
 
     '& .MuiChip-icon, .MuiChip-deleteIcon': {
       color: palette.semantic.colorForeground,
-      width: '16px',
+      width: iconSize('16px'),
       height: 'auto',
     },
     '& .MuiChip-deleteIcon:hover': { color: palette.semantic.colorForeground },

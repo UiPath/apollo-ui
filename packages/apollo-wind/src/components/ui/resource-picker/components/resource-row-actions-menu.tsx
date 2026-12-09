@@ -115,7 +115,7 @@ export function ResourceRowActionsMenu({
         data-slot="resource-row-actions-menu"
         align="end"
         sideOffset={2}
-        className="w-auto min-w-36 p-1"
+        className="w-auto min-w-36 p-1 p-dialog-1"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           focusItem(0);
@@ -138,7 +138,7 @@ export function ResourceRowActionsMenu({
             tabIndex={-1}
             aria-label={action.label}
             className={cn(
-              'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 py-row-1.5 row-min text-left text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover',
+              'flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 px-row-2 py-1.5 py-row-1.5 row-min text-left text-sm outline-none hover:bg-surface-hover focus-visible:bg-surface-hover',
               action.tone === 'danger' && 'text-error'
             )}
             onClick={() => {
@@ -147,7 +147,10 @@ export function ResourceRowActionsMenu({
             }}
           >
             {action.icon && (
-              <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+              <span
+                aria-hidden
+                className="grid size-4 size-list-icon-4 shrink-0 place-items-center"
+              >
                 {action.icon}
               </span>
             )}

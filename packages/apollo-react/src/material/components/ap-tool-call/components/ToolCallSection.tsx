@@ -7,6 +7,7 @@ import { isOpenableUrl } from '@uipath/apollo-react/chat/headless/utils/openable
 import type React from 'react';
 import type { ToolCallSectionProps } from '../ApToolCall.types';
 import { NestedValue } from './NestedValue';
+import { iconSize } from '../../../theme/densityVars';
 import { fontVars } from '../../../theme/fontVars';
 
 const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
@@ -77,13 +78,13 @@ const UrlValue = styled('span')({
 });
 
 const CompletedStatus = styled(CheckCircleIcon)({
-  width: fontVars.FontLSize,
+  width: iconSize(token.FontFamily.FontLSize),
   color: 'var(--color-success-icon)',
   fill: 'var(--color-success-icon)',
 });
 
 const WaitingStatus = styled(ErrorIcon)({
-  width: fontVars.FontLSize,
+  width: iconSize(token.FontFamily.FontLSize),
   color: 'var(--color-warning-icon)',
   fill: 'var(--color-warning-icon)',
 });

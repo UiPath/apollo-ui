@@ -103,7 +103,7 @@ function CreateOption({ query, disabled, onCreate, label }: CreateOptionProps) {
         }}
         className={cn(disabled && 'opacity-50 cursor-not-allowed')}
       >
-        <Plus className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+        <Plus className="mr-2 size-4 size-list-icon-4 shrink-0 text-muted-foreground" />
         <span className="truncate">{label}</span>
       </CommandItem>
     </CommandGroup>
@@ -290,7 +290,8 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
             className={cn(
               'flex gap-1 flex-1',
               collapse ? 'relative min-w-0 flex-nowrap items-center overflow-hidden' : 'flex-wrap',
-              grouped && 'min-h-6.5 items-center py-0.5 future:min-h-6 future:py-px'
+              grouped &&
+                'min-h-[min(calc(var(--spacing)*6.5),var(--apollo-control-height,calc(var(--spacing)*6.5)))] items-center py-0.5 future:min-h-6 future:py-px'
             )}
           >
             {selected.length === 0 ? (
@@ -338,7 +339,7 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                         <button
                           type="button"
                           aria-label={text.removeLabel(option?.label ?? value)}
-                          className="-mr-1 ml-0.5 grid size-4 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-background transition-colors hover:bg-foreground/15 focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                          className="-mr-1 ml-0.5 grid size-4 size-toolbar-4 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent p-0 outline-none ring-offset-background transition-colors hover:bg-foreground/15 focus:ring-2 focus:ring-ring focus:ring-offset-2"
                           onMouseDown={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
@@ -349,7 +350,7 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                             handleUnselect(value);
                           }}
                         >
-                          <X className="h-3 w-3 text-muted-foreground group-hover/badge:text-foreground" />
+                          <X className="size-3 size-toolbar-icon-3 text-muted-foreground group-hover/badge:text-foreground" />
                         </button>
                       </TooltipTrigger>
                       <TooltipPortal>
@@ -396,11 +397,11 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
           </div>
         </TooltipProvider>
         {grouped ? (
-          <span className="flex h-6.5 shrink-0 items-center self-start future:h-6">
-            <ChevronsUpDown className="h-4 w-4 opacity-50" />
+          <span className="flex h-[min(calc(var(--spacing)*6.5),var(--apollo-control-height,calc(var(--spacing)*6.5)))] shrink-0 items-center self-start future:h-6">
+            <ChevronsUpDown className="size-4 size-list-icon-4 opacity-50" />
           </span>
         ) : (
-          <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
+          <ChevronsUpDown className="size-4 size-list-icon-4 shrink-0 opacity-50" />
         )}
       </>
     );
@@ -497,7 +498,7 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                           tabIndex={-1}
                         />
                         {option.icon && (
-                          <span className="mr-2 flex shrink-0 items-center text-muted-foreground [&_svg]:size-4">
+                          <span className="mr-2 flex shrink-0 items-center text-muted-foreground [&_svg]:size-4 [&_svg]:size-list-icon-4">
                             {option.icon}
                           </span>
                         )}

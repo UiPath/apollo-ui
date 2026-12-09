@@ -197,7 +197,7 @@ export function EditableCell<TData, TValue>({
       type="button"
       data-slot="editable-cell"
       className={cn(
-        'min-h-[32px] px-2 py-1.5 -mx-2 rounded cursor-pointer w-full text-left',
+        'min-h-[min(32px,var(--apollo-row-height,32px))] px-2 py-1.5 py-row-1.5 -mx-2 rounded cursor-pointer w-full text-left',
         'hover:bg-muted/50 transition-colors',
         'flex items-center bg-transparent border-0'
       )}
@@ -228,7 +228,7 @@ export function EditableCell<TData, TValue>({
               if (!open) finishEditing(true);
             }}
           >
-            <SelectTrigger className="h-8 -mx-2 w-full">
+            <SelectTrigger className="h-8 h-control-8 -mx-2 w-full">
               <SelectValue placeholder={meta?.placeholder ?? 'Select...'} />
             </SelectTrigger>
             <SelectContent>
@@ -265,7 +265,7 @@ export function EditableCell<TData, TValue>({
             onKeyDown={handleKeyDown}
             min={meta?.min}
             max={meta?.max}
-            className="h-8 -mx-2 w-full"
+            className="h-8 h-control-8 -mx-2 w-full"
           />
         );
 
@@ -280,7 +280,7 @@ export function EditableCell<TData, TValue>({
             onBlur={() => handleSave(false)}
             onKeyDown={handleKeyDown}
             placeholder={meta?.placeholder}
-            className="h-8 -mx-2 w-full"
+            className="h-8 h-control-8 -mx-2 w-full"
           />
         );
     }
@@ -357,11 +357,11 @@ function DatePickerCell({
         <Button
           variant="outline"
           className={cn(
-            'h-8 -mx-2 w-full justify-start text-left font-normal text-sm',
+            'h-8 h-control-8 -mx-2 w-full justify-start text-left font-normal text-sm',
             !value && 'text-muted-foreground'
           )}
         >
-          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+          <CalendarIcon className="mr-2 size-4 size-list-icon-4 shrink-0" />
           <span className="truncate">{value ? format(value, 'PP', { locale }) : placeholder}</span>
         </Button>
       </PopoverTrigger>

@@ -18,6 +18,7 @@ import {
   type ListItem,
   ListView,
   type ListViewHandle,
+  ROW_HEIGHT_ITEM,
   type RenderItem,
   TOOLBOX_LISTBOX_ID,
 } from './ListView';
@@ -371,16 +372,19 @@ export function Toolbox<T>({
   const initialItemsRef = useRef(initialItems);
   const listRef = useListRef(null);
   const listViewRef = useRef<ListViewHandle<ListItem<T>>>(null);
-  // A host profile (`.studio-desktop`) sets `--toolbox-row-scale`. The list is
-  // virtualized and needs numbers, so read the scale from the container, which is always mounted.
+  // A host profile (`.studio-desktop`) sets `--apollo-row-height`. The list is virtualized and
+  // needs numbers, so read the variable from the container, which is always mounted. The scale is
+  // never more than 1, so a row never grows.
   const [rowScale, setRowScale] = useState(1);
   useLayoutEffect(() => {
     const element = containerRef.current;
     if (!element) return;
-    const scale = Number.parseFloat(
-      getComputedStyle(element).getPropertyValue('--toolbox-row-scale')
+    const rowHeight = Number.parseFloat(
+      getComputedStyle(element).getPropertyValue('--apollo-row-height')
     );
-    setRowScale(Number.isFinite(scale) && scale > 0 ? scale : 1);
+    setRowScale(
+      Number.isFinite(rowHeight) && rowHeight > 0 ? Math.min(1, rowHeight / ROW_HEIGHT_ITEM) : 1
+    );
   }, []);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const detailsRef = useRef<HTMLDivElement>(null);

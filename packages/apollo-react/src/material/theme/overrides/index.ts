@@ -44,6 +44,7 @@ import { MuiRadio } from './MuiRadio';
 import { MuiSelect } from './MuiSelect';
 import { MuiSlider } from './MuiSlider';
 import { MuiSnackbar } from './MuiSnackbar';
+import { MuiSvgIcon } from './MuiSvgIcon';
 import { MuiStep, MuiStepper } from './MuiStepper';
 import { MuiSwitch } from './MuiSwitch';
 import { MuiTab } from './MuiTab';
@@ -88,6 +89,7 @@ const muiComponents = {
   MuiSelect,
   MuiSlider,
   MuiSnackbar,
+  MuiSvgIcon,
   MuiSwitch,
   MuiTab,
   MuiTabs,

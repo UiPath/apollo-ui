@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  buttonPaddingX,
   compactOnly,
   controlHeight,
   controlPaddingX,
@@ -11,6 +12,7 @@ import {
   hostIsCompact,
   iconSize,
   rowHeight,
+  rowPaddingX,
   rowPaddingY,
   toolbarButtonSize,
   toolbarIconSize,
@@ -23,6 +25,8 @@ describe('densityVars', () => {
   it.each([
     [controlHeight, 'control-height'],
     [controlPaddingX, 'control-padding-x'],
+    [buttonPaddingX, 'button-padding-x'],
+    [rowPaddingX, 'row-padding-x'],
     [rowHeight, 'row-height'],
     [rowPaddingY, 'row-padding-y'],
     [headerHeight, 'header-height'],

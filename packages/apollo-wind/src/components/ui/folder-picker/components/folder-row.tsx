@@ -73,7 +73,7 @@ export function FolderRow({
       // carrying its own fill is indistinguishable from the row under the
       // pointer, and the highlight appears to follow the mouse.
       className={cn(
-        'flex w-full items-center gap-2 px-3 py-1.5 py-row-1.5 row-min text-left text-sm text-foreground transition-colors',
+        'flex w-full items-center gap-2 px-3 px-row-3 py-1.5 py-row-1.5 row-min text-left text-sm text-foreground transition-colors',
         entry.disabled
           ? 'cursor-not-allowed opacity-50'
           : 'cursor-pointer hover:bg-surface-overlay',
@@ -104,8 +104,10 @@ export function FolderRow({
         }
       }}
     >
-      <span className="grid size-3.5 shrink-0 place-items-center">
-        {selected && <Check className="size-3.5 text-foreground-accent" strokeWidth={3} />}
+      <span className="grid size-3.5 size-list-icon-3.5 shrink-0 place-items-center">
+        {selected && (
+          <Check className="size-3.5 size-list-icon-3.5 text-foreground-accent" strokeWidth={3} />
+        )}
       </span>
       <Folder size={14} className="shrink-0 text-foreground-muted" />
       <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -121,7 +123,7 @@ export function FolderRow({
           // stop per row would only lengthen the way through the tree.
           tabIndex={-1}
           disabled={entry.disabled}
-          className="grid size-5 shrink-0 cursor-pointer place-items-center rounded text-foreground-muted transition-colors hover:bg-surface-overlay hover:text-foreground"
+          className="grid size-5 size-toolbar-5 shrink-0 cursor-pointer place-items-center rounded text-foreground-muted transition-colors hover:bg-surface-overlay hover:text-foreground"
           onClick={(event) => {
             event.stopPropagation();
             if (canStartOpen) onOpen();

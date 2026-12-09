@@ -53,19 +53,21 @@ export function ResourceRow({ item, chosen, onSelect, actions }: ResourceRowProp
       // and the search's icon above them. The heading's weight, chevron and
       // count say it is the group.
       className={cn(
-        'group/row flex cursor-pointer items-center gap-2 rounded-none py-1.5 py-row-1.5 pl-3 pr-3 text-sm',
+        'group/row flex cursor-pointer items-center gap-2 rounded-none py-1.5 py-row-1.5 pl-3 pl-row-3 pr-3 pr-row-3 text-sm',
         chosen
           ? 'bg-brand-subtle font-medium data-[selected=true]:bg-brand-subtle'
           : 'data-[selected=true]:bg-surface-overlay data-[selected=true]:text-foreground'
       )}
     >
-      <span className="grid size-4 shrink-0 place-items-center">
-        {chosen && <Check className="size-4 text-foreground-accent" strokeWidth={3} />}
+      <span className="grid size-4 size-list-icon-4 shrink-0 place-items-center">
+        {chosen && (
+          <Check className="size-4 size-list-icon-4 text-foreground-accent" strokeWidth={3} />
+        )}
       </span>
       {item.icon && (
         // 16px, the one glyph size across headings and rows, so an image
         // such as a connector logo keeps its detail.
-        <span className="grid size-4 shrink-0 place-items-center text-foreground-muted">
+        <span className="grid size-4 size-list-icon-4 shrink-0 place-items-center text-foreground-muted">
           {item.icon}
         </span>
       )}
@@ -106,7 +108,7 @@ export function ResourceRow({ item, chosen, onSelect, actions }: ResourceRowProp
               className={cn(
                 'cursor-pointer rounded transition-colors hover:bg-surface-hover',
                 action.icon
-                  ? 'grid size-6 place-items-center text-foreground-muted hover:text-foreground'
+                  ? 'grid size-6 size-toolbar-6 place-items-center text-foreground-muted hover:text-foreground'
                   : 'px-1.5 py-0.5 text-xs font-medium',
                 action.tone === 'danger' && 'text-error hover:text-error'
               )}

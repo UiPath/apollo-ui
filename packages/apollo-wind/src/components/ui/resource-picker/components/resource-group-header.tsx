@@ -26,10 +26,10 @@ interface GroupHeadingProps {
 function GroupHeading({ label, labelId, count, collapsed, showCount, icon }: GroupHeadingProps) {
   return (
     <>
-      <span aria-hidden className="grid size-4 shrink-0 place-items-center">
+      <span aria-hidden className="grid size-4 size-list-icon-4 shrink-0 place-items-center">
         <ChevronRight
           className={cn(
-            'size-4 text-foreground-subtle transition-transform',
+            'size-4 size-list-icon-4 text-foreground-subtle transition-transform',
             !collapsed && 'rotate-90'
           )}
         />
@@ -39,9 +39,9 @@ function GroupHeading({ label, labelId, count, collapsed, showCount, icon }: Gro
           16px on every icon. */}
       <span
         aria-hidden
-        className="grid size-4 shrink-0 place-items-center text-foreground-muted [&_svg]:size-4"
+        className="grid size-4 size-list-icon-4 shrink-0 place-items-center text-foreground-muted [&_svg]:size-4 [&_svg]:size-list-icon-4"
       >
-        {icon ?? <Folder className="size-4" />}
+        {icon ?? <Folder className="size-4 size-list-icon-4" />}
       </span>
       <span id={labelId} className="min-w-0 flex-1 truncate">
         {label}
@@ -67,7 +67,7 @@ const keepSearchFocus = {
 };
 
 const headingClassName =
-  'flex w-full items-center gap-2 py-1.5 py-row-1.5 row-min pl-3 pr-3 text-left text-sm font-medium text-foreground-muted';
+  'flex w-full items-center gap-2 py-1.5 py-row-1.5 row-min pl-3 pl-row-3 pr-3 pr-row-3 text-left text-sm font-medium text-foreground-muted';
 
 export interface ResourceGroupHeaderProps extends GroupHeadingProps {
   /** Set while a search force-expands every group, so the toggle is inert. */

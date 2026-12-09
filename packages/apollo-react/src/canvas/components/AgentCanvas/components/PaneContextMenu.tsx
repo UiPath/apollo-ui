@@ -13,7 +13,7 @@ const MenuContainer = styled(motion.div, {
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.08),
     0 2px 8px rgba(0, 0, 0, 0.04);
-  padding: 6px 0px;
+  padding: min(6px, var(--apollo-dialog-padding, 6px)) 0px;
   z-index: 10000;
   pointer-events: auto;
 `;

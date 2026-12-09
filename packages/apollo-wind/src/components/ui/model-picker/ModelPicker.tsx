@@ -924,8 +924,8 @@ const GroupBySegmented: React.FC<GroupBySegmentedProps> = ({ value, onChange, la
           <button
             aria-pressed={active}
             className={cn(
-              // Compact density: the density twins, so the tabs fit in the height of the search box.
-              'cursor-pointer rounded-md px-2.5 px-control-2.5 py-1.5 py-row-1.5 text-xs leading-tight font-semibold transition-colors',
+              // Compact density: the trim makes the tabs fit in the height of the search box.
+              'cursor-pointer rounded-md px-2.5 px-control-2.5 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-xs leading-tight font-semibold transition-colors',
               'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
               active
                 ? 'bg-popover text-brand shadow-sm'
@@ -970,7 +970,7 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({
 }) => (
   <button
     className={cn(
-      'flex w-full cursor-pointer items-center justify-start gap-3 px-4 py-3 text-left text-brand transition-colors',
+      'flex w-full cursor-pointer items-center justify-start gap-3 px-4 py-3 py-row-3 text-left text-brand transition-colors',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
       'disabled:cursor-default',
       disabled ? 'opacity-55' : 'hover:bg-surface-hover'
@@ -981,8 +981,8 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({
     title={disabled ? labels.useCustomModelDisabledHint : undefined}
     type="button"
   >
-    <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
-      <Plus className="size-[18px]" />
+    <span className="flex size-[30px] host:size-[min(30px,calc(var(--apollo-icon-size,30px)_+_8px))] shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand">
+      <Plus className="size-[18px] host:size-[min(18px,var(--apollo-icon-size,18px))]" />
     </span>
     <span className="flex min-w-0 flex-col">
       <span className="text-sm leading-snug font-semibold">{labels.useCustomModelTitle}</span>

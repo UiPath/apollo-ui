@@ -36,8 +36,8 @@ export const SelectField = memo(function SelectField({
         <select
           id={selectId}
           className={cn(
-            // Compact density: host control height and padding. Without a host value the height stays `auto`.
-            'nodrag w-full h-[var(--apollo-control-height,auto)] px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[min(calc(var(--spacing)*2),var(--apollo-row-padding-y,calc(var(--spacing)*2)))] pr-8 text-[13px] border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors appearance-none cursor-pointer',
+            // Compact density: the box is the host control height, and the height is never more than it.
+            'nodrag w-full max-h-[var(--apollo-control-height,none)] px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[max(0px,calc(var(--spacing)*2_-_max(0px,36px_-_var(--apollo-control-height,36px))/2))] pr-8 text-[length:min(13px,var(--apollo-host-font-m-size,13px))] border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors appearance-none cursor-pointer',
             'focus:border-(--canvas-primary)',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             error && 'border-(--canvas-error)'

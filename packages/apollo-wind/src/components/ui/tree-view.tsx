@@ -188,8 +188,8 @@ const getCheckState = (
 
 // Add this default icon map
 const defaultIconMap: FileTreeViewIconMap = {
-  file: <Box className="h-4 w-4 text-error" />,
-  folder: <Folder className="h-4 w-4 text-primary/80" />,
+  file: <Box className="size-4 size-list-icon-4 text-error" />,
+  folder: <Folder className="size-4 size-list-icon-4 text-primary/80" />,
 };
 
 function TreeItem({
@@ -460,7 +460,7 @@ function TreeItem({
                           animate={{ rotate: isOpen ? 90 : 0 }}
                           transition={{ duration: 0.1 }}
                         >
-                          <ChevronRight className="h-4 w-4" />
+                          <ChevronRight className="size-4 size-list-icon-4" />
                         </motion.div>
                       </Button>
                     </CollapsibleTrigger>
@@ -468,12 +468,12 @@ function TreeItem({
                   {showAccessRights && (
                     <button
                       type="button"
-                      className="relative flex items-center justify-center w-4 h-4 cursor-pointer hover:opacity-80 bg-transparent border-0 p-0"
+                      className="relative flex items-center justify-center size-4 size-list-icon-4 cursor-pointer hover:opacity-80 bg-transparent border-0 p-0"
                       onClick={handleAccessClick}
                       aria-label={`Toggle access for ${item.name}`}
                     >
                       {getCheckState(item, itemMap) === 'checked' && (
-                        <div className="w-4 h-4 border rounded bg-primary border-primary flex items-center justify-center">
+                        <div className="size-4 size-list-icon-4 border rounded bg-primary border-primary flex items-center justify-center">
                           <svg
                             className="h-3 w-3 text-primary-foreground"
                             fill="none"
@@ -490,10 +490,10 @@ function TreeItem({
                         </div>
                       )}
                       {getCheckState(item, itemMap) === 'unchecked' && (
-                        <div className="w-4 h-4 border rounded border-input" />
+                        <div className="size-4 size-list-icon-4 border rounded border-input" />
                       )}
                       {getCheckState(item, itemMap) === 'indeterminate' && (
-                        <div className="w-4 h-4 border rounded bg-primary border-primary flex items-center justify-center">
+                        <div className="size-4 size-list-icon-4 border rounded bg-primary border-primary flex items-center justify-center">
                           <div className="h-0.5 w-2 bg-primary-foreground" />
                         </div>
                       )}
@@ -521,7 +521,7 @@ function TreeItem({
                         <Button
                           variant="ghost"
                           icon
-                          className="h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="size-6 size-toolbar-6 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Actions for ${item.name}`}
                         >
@@ -544,7 +544,7 @@ function TreeItem({
                         ))}
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger>View details</DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="w-64 p-3">
+                          <DropdownMenuSubContent className="w-64 p-3 p-dialog-3">
                             <div className="space-y-2 text-sm">
                               <h4 className="font-semibold">{item.name}</h4>
                               <div className="text-muted-foreground space-y-1">
@@ -576,7 +576,7 @@ function TreeItem({
                         <Button
                           variant="ghost"
                           icon
-                          className="h-6 w-6 shrink-0 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="size-6 size-toolbar-6 shrink-0 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Details for ${item.name}`}
                         >
@@ -634,12 +634,12 @@ function TreeItem({
                   {showAccessRights && (
                     <button
                       type="button"
-                      className="relative flex items-center justify-center w-4 h-4 cursor-pointer hover:opacity-80 bg-transparent border-0 p-0"
+                      className="relative flex items-center justify-center size-4 size-list-icon-4 cursor-pointer hover:opacity-80 bg-transparent border-0 p-0"
                       onClick={handleAccessClick}
                       aria-label={`Toggle access for ${item.name}`}
                     >
                       {item.checked ? (
-                        <div className="w-4 h-4 border rounded bg-primary border-primary flex items-center justify-center">
+                        <div className="size-4 size-list-icon-4 border rounded bg-primary border-primary flex items-center justify-center">
                           <svg
                             className="h-3 w-3 text-primary-foreground"
                             fill="none"
@@ -655,7 +655,7 @@ function TreeItem({
                           </svg>
                         </div>
                       ) : (
-                        <div className="w-4 h-4 border rounded border-input" />
+                        <div className="size-4 size-list-icon-4 border rounded border-input" />
                       )}
                     </button>
                   )}
@@ -673,7 +673,7 @@ function TreeItem({
                         <Button
                           variant="ghost"
                           icon
-                          className="h-6 w-6 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="size-6 size-toolbar-6 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Actions for ${item.name}`}
                         >
@@ -696,7 +696,7 @@ function TreeItem({
                         ))}
                         <DropdownMenuSub>
                           <DropdownMenuSubTrigger>View details</DropdownMenuSubTrigger>
-                          <DropdownMenuSubContent className="w-64 p-3">
+                          <DropdownMenuSubContent className="w-64 p-3 p-dialog-3">
                             <div className="space-y-2 text-sm">
                               <h4 className="font-semibold">{item.name}</h4>
                               <div className="text-muted-foreground space-y-1">
@@ -724,7 +724,7 @@ function TreeItem({
                         <Button
                           variant="ghost"
                           icon
-                          className="h-6 w-6 shrink-0 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="size-6 size-toolbar-6 shrink-0 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={(e) => e.stopPropagation()}
                           aria-label={`Details for ${item.name}`}
                         >
@@ -808,7 +808,7 @@ function TreeItem({
               menuItem.action(items);
             }}
           >
-            {menuItem.icon && <span className="mr-2 h-4 w-4">{menuItem.icon}</span>}
+            {menuItem.icon && <span className="mr-2 size-4 size-list-icon-4">{menuItem.icon}</span>}
             {menuItem.label}
           </ContextMenuItem>
         ))}
@@ -1139,7 +1139,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
       >
         {title && <div className="text-sm font-medium text-foreground shrink-0">{title}</div>}
         <div className="relative w-full shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 size-list-icon-4 text-muted-foreground" />
           <Input
             placeholder={searchPlaceholder}
             value={searchQuery}
@@ -1154,7 +1154,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-xs"
+                  className="h-6 h-control-6 px-1.5 text-xs"
                   onClick={handleExpandAll}
                 >
                   Expand
@@ -1162,7 +1162,7 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-6 px-1.5 text-xs"
+                  className="h-6 h-control-6 px-1.5 text-xs"
                   onClick={handleCollapseAll}
                 >
                   Collapse
@@ -1178,13 +1178,13 @@ const FileTreeView = React.forwardRef<HTMLDivElement, FileTreeViewProps>(functio
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 px-1.5 text-xs"
+                className="h-6 h-control-6 px-1.5 text-xs"
                 onClick={() => {
                   setSelectedIds(new Set());
                   lastSelectedId.current = null;
                 }}
               >
-                <X className="h-3 w-3 mr-1" />
+                <X className="size-3 size-list-icon-3 mr-1" />
                 Clear
               </Button>
               {showCheckboxes && (

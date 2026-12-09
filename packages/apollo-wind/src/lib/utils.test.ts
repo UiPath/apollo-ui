@@ -39,6 +39,32 @@ describe('cn utility', () => {
     expect(cn('future:h-10 future:h-control-10', 'future:h-8')).toBe('future:h-8');
   });
 
+  it('lets a later plain class replace a toolbar pair', () => {
+    expect(cn('h-10 h-toolbar-10', 'h-6')).toBe('h-6');
+    expect(cn('size-8 size-toolbar-8', 'size-6')).toBe('size-6');
+    expect(cn('[&_svg]:size-4 [&_svg]:size-toolbar-icon-4', '[&_svg]:size-5')).toBe(
+      '[&_svg]:size-5'
+    );
+    expect(
+      cn('[&_svg]:size-4 [&_svg]:size-list-icon-4', '[&_svg]:size-4 [&_svg]:size-toolbar-icon-4')
+    ).toBe('[&_svg]:size-4 [&_svg]:size-toolbar-icon-4');
+  });
+
+  it('lets a later plain class replace a button or row inset pair', () => {
+    expect(cn('px-4 px-button-4', 'px-2')).toBe('px-2');
+    expect(cn('px-2 px-row-2', 'p-0')).toBe('p-0');
+    expect(cn('px-2 px-row-2', 'pl-8')).toBe('px-2 px-row-2 pl-8');
+    expect(cn('pl-3 pl-row-3 pr-3 pr-row-3', 'pr-1')).toBe('pl-3 pl-row-3 pr-1');
+    expect(cn('px-3 px-control-3', 'px-3 px-row-3')).toBe('px-3 px-row-3');
+  });
+
+  it('lets a caller height remove a host floor', () => {
+    expect(cn('py-4 header-min', 'h-5')).toBe('py-4 h-5');
+    expect(cn('row-min', 'size-6')).toBe('size-6');
+    expect(cn('header-min', 'min-h-0')).toBe('min-h-0');
+    expect(cn('min-h-10', 'row-min')).toBe('row-min');
+  });
+
   it('lets a later density pair replace an earlier pair', () => {
     expect(cn('h-9 h-control-9', 'h-8 h-control-8')).toBe('h-8 h-control-8');
     expect(cn('h-9 h-control-9', 'h-7 h-row-7')).toBe('h-7 h-row-7');

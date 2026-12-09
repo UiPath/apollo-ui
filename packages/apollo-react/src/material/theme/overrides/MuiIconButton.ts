@@ -1,19 +1,13 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
-import {
-  compactOnly,
-  svgIconSizes,
-  toolbarButtonSize,
-  toolbarIconSize,
-  trimmed,
-} from '../densityVars';
+import { compactOnly, svgIconLimit, toolbarButtonSize, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiIconButton = (palette: Palette): ComponentsOverrides['MuiIconButton'] => ({
   root: {
     padding: trimmed(token.Padding.PadL),
-    // The glyph size comes from the icon's own rule, so there is no old value to fall back to.
-    ...compactOnly(svgIconSizes(toolbarIconSize)),
+    // A cap, not a font size: the icon rule of a caller must still win.
+    ...compactOnly(svgIconLimit('toolbar-icon-size')),
     '&&:hover': { backgroundColor: palette.semantic.colorIconButtonHover },
     '&&:focus-visible': { boxShadow: `inset 0 0 0 1px ${palette.semantic.colorBackground}` },
     '&.MuiIconButton-colorPrimary:not(.Mui-disabled)': {

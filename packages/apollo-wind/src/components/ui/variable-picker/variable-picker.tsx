@@ -161,11 +161,11 @@ function VariableRows({
           onKeyDown={handleKeyDown}
           onSelect={() => (hasChildren ? onToggle(item.id) : selectable && onSelect(item))}
           data-expanded={hasChildren ? expanded : undefined}
-          className="group min-h-0 gap-2 rounded-none py-1 pr-3.5 text-xs hover:bg-surface-overlay data-[selected=true]:bg-surface-overlay data-[selected=true]:text-foreground"
+          className="group min-h-0 gap-2 rounded-none py-1 py-row-1 pr-3.5 pr-row-3.5 text-xs hover:bg-surface-overlay data-[selected=true]:bg-surface-overlay data-[selected=true]:text-foreground"
           style={{ paddingLeft: `${8 + depth * 16}px` }}
         >
           {hasChildren ? (
-            <span className="grid size-3 shrink-0 place-items-center">
+            <span className="grid size-3 size-list-icon-3 shrink-0 place-items-center">
               <ChevronDown
                 size={10}
                 className={cn(
@@ -175,7 +175,7 @@ function VariableRows({
               />
             </span>
           ) : (
-            <span className="size-3 shrink-0" />
+            <span className="size-3 size-list-icon-3 shrink-0" />
           )}
           <VariableTypeBadge item={item} />
           <span className="min-w-0 flex-1 truncate font-mono text-foreground">{item.label}</span>
@@ -189,9 +189,9 @@ function VariableRows({
                 event.stopPropagation();
                 onSelect(item);
               }}
-              className="grid size-5 shrink-0 place-items-center text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-data-[selected=true]:opacity-100 focus-visible:opacity-100"
+              className="grid size-5 size-toolbar-5 shrink-0 place-items-center text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 group-data-[selected=true]:opacity-100 focus-visible:opacity-100"
             >
-              <SquareArrowRightEnter className="!size-3.5" />
+              <SquareArrowRightEnter className="!size-[min(calc(var(--spacing)*3.5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*3.5)))]" />
             </button>
           )}
         </CommandItem>
@@ -299,7 +299,7 @@ export function VariablePicker({
           <button
             type="button"
             aria-label={triggerAriaLabel}
-            className="flex h-7 h-control-7 items-center gap-1 rounded-lg px-2 text-[11px] text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+            className="flex h-7 h-control-7 items-center gap-1 rounded-lg px-2 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
           >
             <Braces size={12} />
             <span>{triggerLabel}</span>

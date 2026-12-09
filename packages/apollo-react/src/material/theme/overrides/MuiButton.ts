@@ -1,7 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { controlHeight, controlPaddingX, iconSize, trimmed } from '../densityVars';
+import { buttonPaddingX, controlHeight, iconSize, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiButton = (palette: Palette): ComponentsOverrides['MuiButton'] => ({
@@ -13,7 +13,7 @@ export const MuiButton = (palette: Palette): ComponentsOverrides['MuiButton'] =>
     fontWeight: token.FontFamily.FontWeightSemibold,
     fontSize: fontVars.FontMSize,
     // Compact: 2px + 18px line + 2px + 2px border = 24px.
-    padding: `${trimmed('6px')} ${controlPaddingX('16px')}`,
+    padding: `${trimmed('6px')} ${buttonPaddingX('16px')}`,
     lineHeight: fontVars.FontMLineHeight,
     textTransform: 'none',
 

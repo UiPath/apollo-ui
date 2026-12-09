@@ -13,7 +13,7 @@ import type { DiscoveryModel } from '../types';
 import { type DeriveModelTagsContext, deriveModelTags } from '../utils';
 import { ModelTagStrip } from './ModelTagStrip';
 import { fontVars } from '../../../theme/fontVars';
-import { hostIsCompact, trimmed } from '../../../theme/densityVars';
+import { hostIsCompact, rowPaddingX, trimmed } from '../../../theme/densityVars';
 
 export interface ModelOptionRowProps {
   model: DiscoveryModel;
@@ -158,7 +158,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
         width: '100%',
         minHeight,
         // 14px horizontal per the design handoff's row spec.
-        px: dense ? 1.5 : 1.75,
+        px: rowPaddingX(dense ? '12px' : '14px'),
         py: trimmed(dense ? '7px' : '11px'),
         display: 'flex',
         alignItems: 'flex-start',
@@ -206,7 +206,9 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               fontWeight: 600,
               color: `var(--color-foreground, ${Colors.ColorGray850})`,
               lineHeight: 1.3,
-              fontSize: dense ? 13 : fontVars.FontMSize,
+              fontSize: dense
+                ? 'min(13px, var(--apollo-host-font-m-size, 13px))'
+                : fontVars.FontMSize,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -232,7 +234,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
               mt: 0.25,
               fontFamily: FontFamily.FontMono,
-              fontSize: 11,
+              fontSize: 'min(11px, var(--apollo-host-font-s-size, 11px))',
               lineHeight: hostIsCompact() ? 1.3 : undefined,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -292,7 +294,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
               variant="caption"
               sx={{
                 color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
-                fontSize: 11,
+                fontSize: 'min(11px, var(--apollo-host-font-s-size, 11px))',
                 lineHeight: 1.2,
               }}
             >

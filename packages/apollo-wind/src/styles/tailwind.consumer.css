@@ -57,8 +57,10 @@
      and never grows: `min(<old>, var(--apollo-control-height, <old>))`. */
   --apollo-control-height: 24px; /* button, input, select, combobox, picker trigger */
   --apollo-control-padding-x: 8px;
+  --apollo-button-padding-x: 8px; /* text inset of text and icon+text buttons, not icon-only */
   --apollo-row-height: 24px; /* menu, list, tree, table and grid rows */
   --apollo-row-padding-y: 2px;
+  --apollo-row-padding-x: 8px; /* inset of menu, list, tree, table, grid and option rows */
   --apollo-header-height: 28px; /* panel, dialog and accordion headers, tab bars */
   --apollo-icon-size: 16px; /* list and menu icons */
   --apollo-toolbar-button-size: 24px;
@@ -71,7 +73,6 @@
   --apollo-title-line-height: 18px;
   --toolbox-width: 280px;
   --toolbox-height: 360px;
-  --toolbox-row-scale: 0.75; /* 32px -> 24px, the Studio small menu item (22px rows are too tight for this list) */
   --prompt-editor-font-family: var(--apollo-host-font-sans);
   --prompt-editor-font-size: var(--apollo-host-text-sm);
   --prompt-editor-line-height: 18px;
@@ -96,7 +97,6 @@
   --empty-state-description-size: var(--apollo-host-text-xs);
   /* Menus and lists */
   --toolbox-icon-tile: 18px; /* 6px between two tiles in a 24px row */
-  --toolbox-icon-size: 14px;
   --toolbox-icon-overflow: hidden; /* the smaller tile cuts an icon that is larger than it */
   --empty-state-description-gap: 2px;
   --empty-state-description-style: italic;
@@ -151,6 +151,20 @@ body.apollo-design.studio-desktop,
 @utility pr-control-* {
   padding-right: min(calc(var(--spacing) * --value(number)), var(--apollo-control-padding-x, calc(var(--spacing) * --value(number))));
 }
+/* The text inset of a text button or an icon+text button. An icon-only button has no text inset. */
+@utility px-button-* {
+  padding-inline: min(calc(var(--spacing) * --value(number)), var(--apollo-button-padding-x, calc(var(--spacing) * --value(number))));
+}
+/* The inset of a menu, list, tree, table, grid or option row. */
+@utility px-row-* {
+  padding-inline: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-x, calc(var(--spacing) * --value(number))));
+}
+@utility pl-row-* {
+  padding-left: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-x, calc(var(--spacing) * --value(number))));
+}
+@utility pr-row-* {
+  padding-right: min(calc(var(--spacing) * --value(number)), var(--apollo-row-padding-x, calc(var(--spacing) * --value(number))));
+}
 @utility h-row-* {
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-row-height, calc(var(--spacing) * --value(number))));
 }
@@ -166,6 +180,18 @@ body.apollo-design.studio-desktop,
 @utility h-header-* {
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-header-height, calc(var(--spacing) * --value(number))));
 }
+/* An icon-only button and its icon. */
+@utility h-toolbar-* {
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
+}
+@utility size-toolbar-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-button-size, calc(var(--spacing) * --value(number))));
+}
+@utility size-toolbar-icon-* {
+  width: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
+  height: min(calc(var(--spacing) * --value(number)), var(--apollo-toolbar-icon-size, calc(var(--spacing) * --value(number))));
+}
 @utility size-list-icon-* {
   width: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
   height: min(calc(var(--spacing) * --value(number)), var(--apollo-icon-size, calc(var(--spacing) * --value(number))));
@@ -175,7 +201,9 @@ body.apollo-design.studio-desktop,
 }
 
 /* A floor for a row whose height is its padding plus a line of text. No floor without a host
-   profile. `row-cell` is the same for a table cell, where `height` is the floor. */
+   profile. `row-cell` is the same for a table cell, where `height` is the floor. In `cn()` a
+   caller `h-*`, `size-*` or `min-h-*` removes `row-min` and `header-min`, so a smaller caller
+   size wins. */
 @utility row-min {
   min-height: var(--apollo-row-height, auto);
 }
@@ -1150,9 +1178,10 @@ body.canvas, .canvas {
     [data-slot="drawer-title"]
   ) {
   font-family: var(--font-sans);
-  font-size: var(--text-lg);
+  /* The same values as the `text-title-lg` twin of the title. This rule is stronger than the twin. */
+  font-size: var(--apollo-title-font-size, var(--text-lg));
   font-weight: var(--font-weight-semibold);
-  line-height: var(--text-lg--line-height);
+  line-height: var(--apollo-title-line-height, var(--text-lg--line-height));
   letter-spacing: var(--tracking-normal);
   margin: 0;
 }
@@ -1178,7 +1207,7 @@ body.canvas, .canvas {
 .mat-typography [data-slot="alert-title"] {
   font-size: var(--text-xs);
   font-weight: var(--font-weight-semibold);
-  line-height: calc(var(--spacing) * 4);
+  line-height: min(calc(var(--spacing) * 4), var(--apollo-host-font-s-line-height, calc(var(--spacing) * 4)));
   letter-spacing: var(--tracking-normal);
   margin: 0;
 }

@@ -141,8 +141,10 @@ export type NodePropertyTriggerProps = {
   canSavePreset?: boolean;
 };
 
+// Compact density: `py-2` removes the row padding twin of the apollo-wind item in `cn()`, so the
+// row has its own twin.
 const ROW_CLASS =
-  'group justify-between gap-2 rounded-none px-3 py-2 text-xs text-foreground-muted focus:bg-surface-overlay focus:text-foreground';
+  'group justify-between gap-2 rounded-none px-3 px-row-3 py-2 py-row-2 text-xs text-foreground-muted focus:bg-surface-overlay focus:text-foreground';
 
 /** Right-aligned state dot driven by Radix's `data-state` on the parent row. */
 const DOT_CLASS =
@@ -159,7 +161,7 @@ export function NodePropertyTriggerSectionLabel({
   return (
     <DropdownMenuLabel
       className={cn(
-        'px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-foreground-subtle',
+        'px-3 px-row-3 pb-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))] pt-2 pt-row-2 text-[length:var(--font-xs-size,10px)] font-semibold uppercase tracking-wide text-foreground-subtle',
         className
       )}
       {...props}
@@ -259,9 +261,9 @@ export function NodePropertyTrigger({
     menuAriaLabel ?? _({ id: 'canvas.property_trigger.panel_options', message: 'Panel options' });
   const resolvedBehaviorOptions = behaviorOptions ?? defaultBehaviorOptions(_);
   const resolvedLayoutOptions = layoutOptions ?? defaultLayoutOptions(_);
-  // Compact density (MST-15066): with a host profile both buttons have the host control height
-  // (`h-control-8` and the `max-*` of the menu button). Without one they keep 32px. The 14px icon is
-  // already the toolbar icon size.
+  // Compact density (MST-15066): with a host profile the label button has the host control height
+  // (`h-control-8`) and the icon-only menu button has the host toolbar button size. Without one
+  // they keep 32px. The 14px icon is already the toolbar icon size.
   const labelBaseClassName =
     'flex h-8 h-control-8 items-center rounded-lg px-2.5 text-xs font-medium text-foreground-muted transition';
 
@@ -367,7 +369,7 @@ export function NodePropertyTrigger({
             {_({ id: 'canvas.property_trigger.saved_presets', message: 'Saved presets' })}
           </NodePropertyTriggerSectionLabel>
           {presets.length === 0 && (
-            <p className="px-3 pb-2 text-[11px] text-foreground-subtle">
+            <p className="px-3 pb-2 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] text-foreground-subtle">
               {_({
                 id: 'canvas.property_trigger.no_saved_presets',
                 message: 'No saved presets yet.',
@@ -382,7 +384,7 @@ export function NodePropertyTrigger({
                 message: 'Apply {label}',
                 values: { label: preset.label },
               })}
-              className={cn(ROW_CLASS, 'pr-1')}
+              className={cn(ROW_CLASS, 'pr-1 pr-row-1')}
               onSelect={() => onPresetApply?.(preset)}
             >
               {/* title: truncated labels are otherwise unreadable. */}
@@ -413,7 +415,7 @@ export function NodePropertyTrigger({
                   // pointerup-select would apply the preset and close the menu.
                   onPointerDown={(e) => e.stopPropagation()}
                   onPointerUp={(e) => e.stopPropagation()}
-                  className="grid size-6 shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
+                  className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
                 >
                   <CanvasIcon icon="pencil" size={11} />
                 </button>
@@ -440,7 +442,7 @@ export function NodePropertyTrigger({
                   // pointerup-select would apply the preset and close the menu.
                   onPointerDown={(e) => e.stopPropagation()}
                   onPointerUp={(e) => e.stopPropagation()}
-                  className="grid size-6 shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
+                  className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
                 >
                   <CanvasIcon icon="trash-2" size={11} />
                 </button>
@@ -504,7 +506,7 @@ export function NodePropertyTrigger({
                 type="button"
                 title={resolvedMenuAriaLabel}
                 aria-label={resolvedMenuAriaLabel}
-                className="grid size-8 max-h-(--apollo-control-height) max-w-(--apollo-control-height) place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground data-[state=open]:bg-surface-overlay data-[state=open]:text-foreground"
+                className="grid size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))] place-items-center rounded-lg text-foreground-muted transition hover:bg-surface-overlay hover:text-foreground data-[state=open]:bg-surface-overlay data-[state=open]:text-foreground"
               >
                 <CanvasIcon icon="sliders-horizontal" size={14} />
               </button>

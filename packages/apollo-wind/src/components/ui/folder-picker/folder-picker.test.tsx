@@ -1253,8 +1253,11 @@ describe('FolderPicker', () => {
       />
     );
 
-    // The measured overlay, its `right-2` offset and a 12px gap.
-    expect(screen.getByRole('combobox')).toHaveStyle({ paddingRight: '60px' });
+    // The measured overlay, its `right-2` offset and a gap that is the leading padding: 12px, or
+    // the host control padding when it is smaller.
+    expect(screen.getByRole('combobox').style.paddingRight).toBe(
+      'calc(48px + min(12px, var(--apollo-control-padding-x, 12px)))'
+    );
     width.mockRestore();
   });
 

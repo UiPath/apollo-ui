@@ -1,6 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
+import { toolbarButtonSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 const dayFocusIndicatorSize = 3;
@@ -62,8 +63,8 @@ export const MuiDatepicker = (palette: Palette): ComponentsOverrides['MuiPopper'
 
         // Month Name Dropdown Icon
         '& .MuiPickersCalendarHeader-switchViewButton, & .MuiPickersArrowSwitcher-button': {
-          width: token.Spacing.SpacingXl,
-          height: token.Spacing.SpacingXl,
+          width: toolbarButtonSize(token.Spacing.SpacingXl),
+          height: toolbarButtonSize(token.Spacing.SpacingXl),
           padding: 0,
 
           '&:focus-visible': { outlineColor: `${palette.semantic.colorFocusIndicator} !important` },

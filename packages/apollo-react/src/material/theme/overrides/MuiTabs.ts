@@ -7,7 +7,7 @@ export const MuiTabs = (palette: Palette): ComponentsOverrides['MuiTabs'] => ({
   root: {
     minHeight: headerHeight('32px'),
     '&.tiny': {
-      minHeight: '22px',
+      minHeight: headerHeight('22px'),
       '& .MuiTabs-indicator': { height: '2px' },
     },
     '&.default': {
