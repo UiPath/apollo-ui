@@ -734,6 +734,13 @@ const flowStates = flowRow(FLOW_ROW + 3, 'Flow states', [
   },
 ]);
 
+// Diagram data holds no React content, so the story puts its host control on this flow.
+const pathControls = flowRow(FLOW_ROW + 4, 'Path control', [
+  { caption: 'Host control at 0.3', type: SEQUENCE, ends: EVENTS },
+]);
+/** The catalog flow a story gives a `pathControl`. */
+export const PATH_CONTROL_FLOW_ID = pathControls.edges[0]!.id;
+
 /** A worked collaboration, wired with sequence, message, data output and association flows. */
 export const exampleDiagram: Diagram = {
   nodes: processNodes,
@@ -754,6 +761,13 @@ export const elementCatalog: Diagram = {
     ...otherFlows.nodes,
     ...associations.nodes,
     ...flowStates.nodes,
+    ...pathControls.nodes,
   ],
-  edges: [...sequenceFlows.edges, ...otherFlows.edges, ...associations.edges, ...flowStates.edges],
+  edges: [
+    ...sequenceFlows.edges,
+    ...otherFlows.edges,
+    ...associations.edges,
+    ...flowStates.edges,
+    ...pathControls.edges,
+  ],
 };

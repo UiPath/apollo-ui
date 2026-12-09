@@ -109,6 +109,12 @@ export interface BpmnEdgeData extends Record<string, unknown> {
   insertTarget?: boolean;
   /** Draws the selected stroke width without selecting the flow, say for a debug run's path. */
   emphasized?: boolean;
+  /**
+   * A host control centered on the path, say a simulation path toggle. `at` is how far along the
+   * drawn path from the source, 0 to 1. Defaults to the middle. It stays as the host renders it
+   * when the flow is dimmed, so the host decides whether it is faded or disabled then.
+   */
+  pathControl?: { content: ReactNode; at?: number };
 }
 
 export type BpmnEdge = Edge<BpmnEdgeData>;

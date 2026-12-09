@@ -1,9 +1,11 @@
 import {
+  EdgeLabelRenderer,
   type EdgeProps,
   type EdgeTypes,
   Position,
   type ReactFlowState,
   useStore,
+  ViewportPortal,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ElementStatusValues } from '../../types/execution';
@@ -14,6 +16,7 @@ import { EDGE_CONSTANTS, EMPTY_WAYPOINTS } from '../Edges/shared/constants';
 import {
   buildPathVertices,
   getPathArcMidpoint,
+  getPathArcPoint,
   isSegmentInteractable,
   isSegmentPerpendicular,
 } from '../Edges/shared/geometry';
@@ -66,6 +69,8 @@ const DIRECTION: Record<Position, Point> = {
 
 // Until the label is measured: one line of a short word.
 const UNMEASURED_LABEL = { width: 48, height: 20 };
+
+const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 
 // Within half a pixel, so a dock rebuilt from its anchor and offset still counts as unmoved.
 const near = (point: Point, x: number, y: number) =>
@@ -401,6 +406,14 @@ function BpmnEdgeBase({
       ),
     [midPoint, vertical, hasLabel, labelPoint, labelSize, toolbarConfig]
   );
+  const pathControl = data?.pathControl;
+  // As the labels and toolbar: in the overlay's layer when the host stacks nodes and edges.
+  const ControlLayer = overlay ? ViewportPortal : EdgeLabelRenderer;
+  const controlAt = pathControl?.at ?? 0.5;
+  const controlPoint = useMemo(
+    () => (pathControl ? getPathArcPoint(drawn, controlAt) : null),
+    [pathControl, drawn, controlAt]
+  );
   const associationDirection = data?.associationDirection ?? 'none';
   const sourceMarker =
     kind === 'message'
@@ -534,6 +547,25 @@ function BpmnEdgeBase({
           />
         )}
       </g>
+
+      {pathControl && controlPoint && (
+        <ControlLayer>
+          <div
+            data-bpmn-path-control={id}
+            className="nodrag nopan pointer-events-auto absolute top-0 left-0"
+            style={{
+              transform: `translate(-50%, -50%) translate(${controlPoint.x}px, ${controlPoint.y}px)`,
+              // Above the flow labels, as the toolbar is.
+              zIndex: overlay ? overlay.zIndex + 1 : undefined,
+            }}
+            // React bubbles a portalled click to xyflow's edge handler, which would select the flow.
+            onClick={stopPropagation}
+            onDoubleClick={stopPropagation}
+          >
+            {pathControl.content}
+          </div>
+        </ControlLayer>
+      )}
 
       {toolbarEnabled && (
         <EdgeToolbar
