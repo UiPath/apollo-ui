@@ -52,4 +52,16 @@ describe('CanvasPositionControls', () => {
     expect(zoomIn).toHaveBeenCalledWith({ duration: 0 });
     expect(fitView).toHaveBeenCalledWith({ padding: 0.1, duration: 0 });
   });
+
+  it('sizes the icons with the host toolbar icon size and not with the Button default', () => {
+    render(<CanvasPositionControls translations={DefaultCanvasTranslations} />);
+
+    for (const label of [DefaultCanvasTranslations.zoomIn, DefaultCanvasTranslations.zoomToFit]) {
+      const classes = screen.getByLabelText(label).classList;
+      expect(classes).toContain(
+        '[&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]'
+      );
+      expect(classes).not.toContain('[&_svg]:size-4');
+    }
+  });
 });
