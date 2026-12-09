@@ -707,6 +707,33 @@ const associations = flowRow(
   320
 );
 
+// Run, validation and host states a flow takes from its data.
+const flowStates = flowRow(FLOW_ROW + 3, 'Flow states', [
+  { caption: 'Completed', type: SEQUENCE, ends: EVENTS, data: { executionStatus: 'Completed' } },
+  { caption: 'In progress', type: SEQUENCE, ends: EVENTS, data: { executionStatus: 'InProgress' } },
+  { caption: 'Failed', type: SEQUENCE, ends: EVENTS, data: { executionStatus: 'Failed' } },
+  {
+    caption: 'Not executed',
+    type: SEQUENCE,
+    ends: EVENTS,
+    data: { executionStatus: 'NotExecuted' },
+  },
+  {
+    caption: 'Warning',
+    type: SEQUENCE,
+    ends: EVENTS,
+    data: { validationStatus: ValidationErrorSeverity.WARNING },
+  },
+  { caption: 'Insert target', type: SEQUENCE, ends: EVENTS, data: { insertTarget: true } },
+  { caption: 'Emphasized', type: SEQUENCE, ends: EVENTS, data: { emphasized: true } },
+  {
+    caption: 'Emphasized, completed',
+    type: SEQUENCE,
+    ends: EVENTS,
+    data: { emphasized: true, executionStatus: 'Completed' },
+  },
+]);
+
 /** A worked collaboration, wired with sequence, message, data output and association flows. */
 export const exampleDiagram: Diagram = {
   nodes: processNodes,
@@ -726,6 +753,7 @@ export const elementCatalog: Diagram = {
     ...sequenceFlows.nodes,
     ...otherFlows.nodes,
     ...associations.nodes,
+    ...flowStates.nodes,
   ],
-  edges: [...sequenceFlows.edges, ...otherFlows.edges, ...associations.edges],
+  edges: [...sequenceFlows.edges, ...otherFlows.edges, ...associations.edges, ...flowStates.edges],
 };

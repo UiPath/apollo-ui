@@ -6,7 +6,10 @@ import {
   useStore,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ElementStatusValues } from '../../types/execution';
+import { ValidationErrorSeverity } from '../../types/validation';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
+import { edgeTargetStatusToEdgeColor, getStatusAnimation } from '../Edges/EdgeUtils';
 import { EDGE_CONSTANTS, EMPTY_WAYPOINTS } from '../Edges/shared/constants';
 import {
   buildPathVertices,
@@ -33,6 +36,7 @@ import {
 } from './bpmn.edgeGeometry';
 import { selectNotSeveral, selectSeveralSelected } from './bpmn.elementState';
 import {
+  type BpmnEdgeData,
   type BpmnEdge as BpmnEdgeModel,
   useBpmnActions,
   useBpmnOverlay,
@@ -74,6 +78,14 @@ function isMoving(state: ReactFlowState, nodeId: string) {
     node = node.parentId ? state.nodeLookup.get(node.parentId) : undefined;
   }
   return false;
+}
+
+/** The status a flow shows, as on nodes: `None` and an info validation are no status. */
+function shownStatus({ executionStatus, validationStatus }: BpmnEdgeData) {
+  if (executionStatus && executionStatus !== ElementStatusValues.None) return executionStatus;
+  if (validationStatus && validationStatus !== ValidationErrorSeverity.INFO)
+    return validationStatus;
+  return undefined;
 }
 
 const samePoints = (a: Point[], b: Point[]) =>
@@ -313,16 +325,18 @@ function BpmnEdgeBase({
     buildPath: geometry.buildPath,
   });
 
+  const status = data && shownStatus(data);
+  const insertTarget = data?.insertTarget === true;
   const color = resolveEdgeColor({
-    selected,
-    isHovered,
+    // As a node keeps its status colors when selected or hovered; the halo still marks selection.
+    selected: selected && !status,
+    isHovered: isHovered && !status,
     isInvalid: false,
     isDiffAdded: false,
     isDiffRemoved: false,
     suggestionType: data?.modification,
-    previewEdge: false,
-    // The lowest-priority slot above the default, so hover, selection and diff colors still win.
-    statusColor: REST_COLOR,
+    previewEdge: insertTarget,
+    statusColor: status ? edgeTargetStatusToEdgeColor[status] : REST_COLOR,
   });
 
   const dimmed = data?.dimmed === true;
@@ -397,6 +411,15 @@ function BpmnEdgeBase({
           ? 'conditional'
           : null;
 
+  const d = orthogonal ? geometry.edgePath : straight;
+  // Only an in-progress flow rebuilds the dot, and only when its path changes.
+  const runningPath = status === ElementStatusValues.InProgress ? d : undefined;
+  const runningDot = useMemo(
+    () => runningPath && getStatusAnimation(ElementStatusValues.InProgress, runningPath),
+    [runningPath]
+  );
+  const thick = selected || insertTarget || data?.emphasized === true;
+
   return (
     <>
       <g
@@ -408,16 +431,17 @@ function BpmnEdgeBase({
       >
         <EdgePath
           id={id}
-          d={orthogonal ? geometry.edgePath : straight}
+          d={d}
           color={color}
-          selected={selected}
+          selected={selected || insertTarget}
           strokeStyle={kind === 'message' ? 'dashed' : 'solid'}
           dasharray={orthogonal ? (kind === 'message' ? MESSAGE_DASH : undefined) : DOTTED}
           isReadOnly={!canEdit}
-          style={selected ? SELECTED_STROKE : STROKE}
+          style={thick ? SELECTED_STROKE : STROKE}
           enforceStrokeWidth
           pathRef={pathRef}
         />
+        {runningDot}
 
         {editingEnabled &&
           geometry.segments.map((segment, index) =>

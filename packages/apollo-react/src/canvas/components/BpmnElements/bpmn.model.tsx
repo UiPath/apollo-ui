@@ -101,6 +101,14 @@ export interface BpmnEdgeData extends Record<string, unknown> {
   modification?: SuggestionType;
   /** Fades the flow and its label and takes them off the pointer, say while a connection runs. */
   dimmed?: boolean;
+  /** Colors the flow, as a node's status colors its border. A dot runs along it while in progress. */
+  executionStatus?: ElementStatusValues;
+  /** Colors the flow when it has no execution status. */
+  validationStatus?: ValidationErrorSeverity;
+  /** The flow a dragged node would be inserted on: primary, with the selection halo. */
+  insertTarget?: boolean;
+  /** Draws the selected stroke width without selecting the flow, say for a debug run's path. */
+  emphasized?: boolean;
 }
 
 export type BpmnEdge = Edge<BpmnEdgeData>;
