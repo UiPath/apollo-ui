@@ -144,6 +144,19 @@ export type BpmnToolbarActionId =
   | 'duplicate';
 
 /**
+ * Why a flow's route was stored, so a host can take one undo step per gesture:
+ * - `drag`: a frame of a bend or segment drag; more follow.
+ * - `drag-end`: that drag's last write, sent even when it repeats the last frame. A press that
+ *   never moves the route sends nothing.
+ * - `edit`: a one-off change, such as adding or removing a bend.
+ * - `node-move`: the route stored once a node's drag or nudge ends, after xyflow's
+ *   `onNodeDragStop`, to fold into that move's step.
+ */
+export interface BpmnWaypointsChange {
+  source: 'drag' | 'drag-end' | 'edit' | 'node-move';
+}
+
+/**
  * What the host (its own store, story state here) does when a primitive fires.
  * Leaving out an optional action leaves out its control.
  */
@@ -183,7 +196,7 @@ export interface BpmnActions {
   insertOnEdge?: (edgeId: string, position: Point) => void;
   deleteEdge: (edgeId: string) => void;
   /** The whole polyline, docks included, whenever an edit or a node drag changes the route. */
-  setWaypoints: (edgeId: string, waypoints: Point[]) => void;
+  setWaypoints: (edgeId: string, waypoints: Point[], change?: BpmnWaypointsChange) => void;
   /**
    * Pointer down on a source handle or its notch. The host tells a click from a drag and runs
    * its own click-to-connect; xyflow still starts a drag connection by itself.
