@@ -144,8 +144,8 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
         // Compact density: the density twins. In a host profile the row is its two lines and
         // 2 * 2px of padding, and the 24px row height is only a floor.
         dense
-          ? 'min-h-11 min-h-row-11 gap-2 px-3 px-control-3 py-1.5 py-row-1.5'
-          : 'min-h-16 min-h-row-16 gap-3 px-3.5 px-control-3.5 py-2.5 py-row-2.5',
+          ? 'min-h-11 min-h-row-11 gap-2 px-3 px-row-3 py-1.5 py-row-1.5'
+          : 'min-h-16 min-h-row-16 gap-3 px-3.5 px-row-3.5 py-2.5 py-row-2.5',
         // Selected: a 3px left accent bar plus a filled row. Active (the
         // keyboard highlight) and hover share the lighter treatment.
         selected
@@ -180,7 +180,7 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
           // Friendly-mode secondary line: the canonical technical id in
           // monospace so users can still copy/audit the actual model
           // string the gateway will call.
-          <span className="mt-0.5 block truncate font-mono text-[11px] text-foreground-muted">
+          <span className="mt-0.5 block truncate font-mono text-[length:min(11px,var(--apollo-host-font-s-size,11px))] text-foreground-muted">
             {techId}
           </span>
         )}
@@ -213,7 +213,9 @@ const ModelOptionRowInner: React.FC<ModelOptionRowProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           {contextLabel && (
-            <span className="text-[11px] leading-tight text-foreground-muted">{contextLabel}</span>
+            <span className="text-[length:min(11px,var(--apollo-host-font-s-size,11px))] leading-tight text-foreground-muted">
+              {contextLabel}
+            </span>
           )}
           {meta}
         </div>
@@ -285,7 +287,7 @@ export function defaultRowActions(
               tabIndex={-1}
               type="button"
             >
-              <Pencil className="size-3.5" />
+              <Pencil className="size-3.5 size-toolbar-icon-3.5" />
             </button>
           </TooltipTrigger>
           <TooltipContent>{editTitle}</TooltipContent>
@@ -302,7 +304,7 @@ export function defaultRowActions(
               tabIndex={-1}
               type="button"
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-3.5 size-toolbar-icon-3.5" />
             </button>
           </TooltipTrigger>
           <TooltipContent>{deleteTitle}</TooltipContent>

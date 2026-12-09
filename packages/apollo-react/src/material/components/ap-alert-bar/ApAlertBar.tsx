@@ -8,7 +8,7 @@ import token, { FontVariantToken } from '@uipath/apollo-core';
 import React, { useCallback, useState } from 'react';
 
 import { StatusTypes } from '../../../types/statusTypes';
-import { headerHeight, headerPaddingY } from '../../theme/densityVars';
+import { headerHeight, headerPaddingY, iconSize, toolbarButtonSize } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { AlertBarStatus, ApAlertBarProps } from './ApAlertBar.types';
 
@@ -69,8 +69,8 @@ const IconContainer = styled('div')({
   // pushes it down in hosts with a taller line-height (e.g. Tailwind's 1.5).
   '& .MuiSvgIcon-root': {
     display: 'block',
-    width: token.Icon.IconS,
-    height: token.Icon.IconS,
+    width: iconSize(token.Icon.IconS),
+    height: iconSize(token.Icon.IconS),
   },
 });
 
@@ -88,12 +88,12 @@ const TextContent = styled('div')({
 
 const CancelButton = styled('div')({
   padding: `${headerPaddingY(token.Padding.PadL, '40px')} ${token.Padding.PadL} ${headerPaddingY(token.Padding.PadL, '40px')} 0`,
-  height: token.Icon.IconM,
+  height: toolbarButtonSize(token.Icon.IconM),
 
   '& .MuiIconButton-root': {
     padding: 0,
-    width: token.Icon.IconM,
-    height: token.Icon.IconM,
+    width: toolbarButtonSize(token.Icon.IconM),
+    height: toolbarButtonSize(token.Icon.IconM),
   },
 });
 

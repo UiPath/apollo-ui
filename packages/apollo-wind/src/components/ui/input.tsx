@@ -69,7 +69,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // Size
           size === 'default' &&
             'h-9 h-control-9 rounded-md px-3 px-control-3 py-1 text-base text-control-base placeholder:text-muted-foreground md:text-sm',
-          size === 'xs' && 'h-6 rounded px-2 text-xs placeholder:text-muted-foreground',
+          size === 'xs' &&
+            'h-6 h-control-6 rounded px-2 px-control-2 text-xs placeholder:text-muted-foreground',
           // Variant
           variant === 'default' && 'border border-input bg-transparent',
           variant === 'ghost' && 'border-0 bg-surface-overlay',

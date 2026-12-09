@@ -84,23 +84,22 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
   const resolvedCountLabel =
     countLabel ?? (count != null ? `${count} ${count === 1 ? 'model' : 'models'}` : null);
 
-  // Compact density: in a host profile the header has the host header height
-  // (`header-min`) and the row padding, so the label is in the middle of it. The bottom
-  // padding has no density twin, so it uses the `host:` variant (this element takes no
-  // `className`). Without a host profile each value is the old value.
+  // Compact density: in a host profile the header has the host header height (`header-min`). Each
+  // padding loses half of what its old box must lose. The `host:` variant puts each value after its
+  // plain class (this element takes no `className`). Without a host profile each value is the old value.
   const base = cn(
     'flex w-full items-center gap-2 bg-surface-raised text-left header-min',
     active && 'ring-2 ring-ring ring-inset',
     dense
-      ? 'px-3 px-control-3 pb-1 host:pb-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))]'
-      : 'px-3.5 px-control-3.5 pb-1.5 host:pb-[min(calc(var(--spacing)*1.5),var(--apollo-row-padding-y,calc(var(--spacing)*1.5)))]',
+      ? 'px-3 px-control-3 pb-1 host:pb-[max(0px,calc(var(--spacing)*1_-_max(0px,29px_-_var(--apollo-header-height,29px))/2))]'
+      : 'px-3.5 px-control-3.5 pb-1.5 host:pb-[max(0px,calc(var(--spacing)*1.5_-_max(0px,37px_-_var(--apollo-header-height,37px))/2))]',
     isFirst
       ? dense
-        ? 'pt-1.5 pt-row-1.5'
-        : 'pt-3 pt-row-3'
+        ? 'pt-1.5 host:pt-[max(0px,calc(var(--spacing)*1.5_-_max(0px,24px_-_var(--apollo-header-height,24px))/2))]'
+        : 'pt-3 host:pt-[max(0px,calc(var(--spacing)*3_-_max(0px,34px_-_var(--apollo-header-height,34px))/2))]'
       : dense
-        ? 'pt-2.5 pt-row-2.5 border-t border-border'
-        : 'pt-3.5 pt-row-3.5 border-t border-border'
+        ? 'pt-2.5 host:pt-[max(0px,calc(var(--spacing)*2.5_-_max(0px,29px_-_var(--apollo-header-height,29px))/2))] border-t border-border'
+        : 'pt-3.5 host:pt-[max(0px,calc(var(--spacing)*3.5_-_max(0px,37px_-_var(--apollo-header-height,37px))/2))] border-t border-border'
   );
 
   const content = (
@@ -113,7 +112,9 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
       <span
         className={cn(
           'flex-auto font-bold tracking-wide text-foreground-muted uppercase',
-          dense ? 'text-[10px] leading-tight' : 'text-[11px] leading-tight'
+          dense
+            ? 'text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] leading-tight'
+            : 'text-[length:min(11px,var(--apollo-host-font-s-size,11px))] leading-tight'
         )}
       >
         {label}
@@ -122,7 +123,9 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
         <span
           className={cn(
             'shrink-0 font-normal text-foreground-subtle',
-            dense ? 'text-[10px]' : 'text-[11px]'
+            dense
+              ? 'text-[length:min(10px,var(--apollo-host-font-xs-size,10px))]'
+              : 'text-[length:min(11px,var(--apollo-host-font-s-size,11px))]'
           )}
         >
           {resolvedCountLabel}
@@ -132,7 +135,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
         <ChevronRight
           aria-hidden
           className={cn(
-            'size-4 shrink-0 text-foreground-muted transition-transform duration-150',
+            'size-4 size-list-icon-4 shrink-0 text-foreground-muted transition-transform duration-150',
             collapsed ? 'rotate-0' : 'rotate-90'
           )}
         />

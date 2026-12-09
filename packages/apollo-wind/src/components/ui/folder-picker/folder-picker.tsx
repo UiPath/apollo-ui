@@ -672,7 +672,13 @@ export function FolderPicker({
               aria-expanded={open}
               // Clears the overlaid controls: their width, the overlay's
               // `right-2` and a gap matching the leading padding.
-              style={trailingWidth > 0 ? { paddingRight: trailingWidth + 20 } : undefined}
+              style={
+                trailingWidth > 0
+                  ? {
+                      paddingRight: `calc(${trailingWidth + 8}px + min(12px, var(--apollo-control-padding-x, 12px)))`,
+                    }
+                  : undefined
+              }
               // Mirrors SelectTrigger, including its `future:` overrides, so a
               // folder field and a select field in the same panel are one control.
               className={cn(
@@ -743,7 +749,7 @@ export function FolderPicker({
             <button
               type="button"
               aria-label={clearAriaLabel}
-              className="pointer-events-auto grid size-4 cursor-pointer place-items-center rounded text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+              className="pointer-events-auto grid size-4 size-toolbar-4 cursor-pointer place-items-center rounded text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
               // The control unmounts once the value is empty, so focus moves
               // to the field first rather than falling to the document, as the
               // search's clear control does.

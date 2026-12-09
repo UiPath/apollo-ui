@@ -44,7 +44,7 @@ describe('PanelTabs', () => {
 
     const row = screen.getByRole('tablist').closest('[data-slot="panel-tabs-list"]');
     expect(row).toHaveClass(
-      'pt-3 pt-row-3',
+      'pt-[max(0px,calc(var(--spacing)*3_-_max(0px,38px_-_var(--apollo-header-height,38px))))]',
       'pb-0.5',
       '[padding-inline:var(--mf-content-inset,0px)]'
     );

@@ -20,32 +20,35 @@ type DensityGroup =
   | 'density-pr'
   | 'density-pt'
   | 'density-p'
-  | 'density-font-size';
+  | 'density-font-size'
+  | 'density-floor';
 const twMerge = extendTailwindMerge<DensityGroup>({
   extend: {
     classGroups: {
-      'density-h': density('h-control', 'h-row', 'h-header'),
+      'density-h': density('h-control', 'h-row', 'h-header', 'h-toolbar'),
       'density-min-h': density('min-h-control', 'min-h-row'),
       'density-w': density('w-control'),
       'density-min-w': density('min-w-control'),
-      'density-size': density('size-list-icon'),
-      'density-px': density('px-control'),
+      'density-size': density('size-list-icon', 'size-toolbar', 'size-toolbar-icon'),
+      'density-px': density('px-control', 'px-button', 'px-row'),
       'density-py': density('py-row'),
-      'density-pl': density('pl-control'),
-      'density-pr': density('pr-control'),
+      'density-pl': density('pl-control', 'pl-row'),
+      'density-pr': density('pr-control', 'pr-row'),
       'density-pt': density('pt-row'),
       'density-p': density('p-dialog'),
       'density-font-size': ['text-control-base', 'text-title-lg', 'text-table-sm'],
       // These have no plain twin. They are a floor that only a host profile gives.
       h: ['row-cell'],
-      'min-h': ['row-min', 'header-min'],
+      'density-floor': ['row-min', 'header-min'],
     },
     conflictingClassGroups: {
-      h: ['density-h'],
-      'min-h': ['density-min-h'],
+      // A caller height removes the floor too, so a smaller caller height wins in a host profile.
+      h: ['density-h', 'density-floor'],
+      'min-h': ['density-min-h', 'density-floor'],
+      'density-floor': ['min-h'],
       w: ['density-w'],
       'min-w': ['density-min-w'],
-      size: ['density-size', 'density-h', 'density-w'],
+      size: ['density-size', 'density-h', 'density-w', 'density-floor'],
       'density-size': ['density-h', 'density-w'],
       px: ['density-px', 'density-pl', 'density-pr'],
       'density-px': ['density-pl', 'density-pr'],

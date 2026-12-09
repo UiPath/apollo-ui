@@ -1,7 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { rowHeight, rowPaddingY } from '../densityVars';
+import { rowHeight, rowPaddingX, rowPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'] => ({
@@ -19,7 +19,7 @@ export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'
     paddingBottom: rowPaddingY('6px'),
     '&.header': {
       color: palette.semantic.colorForeground,
-      padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
+      padding: `${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl} ${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl}`,
       fontStyle: 'normal',
       fontSize: fontVars.FontLSize,
       lineHeight: fontVars.FontLLineHeight,
@@ -59,5 +59,10 @@ export const MuiMenuItem = (palette: Palette): ComponentsOverrides['MuiMenuItem'
   dense: {
     paddingTop: rowPaddingY('4px'),
     paddingBottom: rowPaddingY('4px'),
+  },
+  // 16px is the MUI gutter. MUI applies this slot only when the gutters are on.
+  gutters: {
+    paddingLeft: rowPaddingX('16px'),
+    paddingRight: rowPaddingX('16px'),
   },
 });

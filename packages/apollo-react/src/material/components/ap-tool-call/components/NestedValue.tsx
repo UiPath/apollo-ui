@@ -5,6 +5,7 @@ import type React from 'react';
 import { useState } from 'react';
 
 import type { NestedValueProps } from '../ApToolCall.types';
+import { iconSize } from '../../../theme/densityVars';
 import { fontVars } from '../../../theme/fontVars';
 
 const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
@@ -14,8 +15,8 @@ const SectionArrowIcon = styled(KeyboardArrowRightIcon, {
   transition: 'transform 0.2s ease',
   cursor: 'pointer',
   transform: expanded ? 'rotate(90deg)' : 'none',
-  width: fontVars.FontMSize,
-  height: fontVars.FontMSize,
+  width: iconSize(token.FontFamily.FontMSize),
+  height: iconSize(token.FontFamily.FontMSize),
 }));
 
 const Value = styled('span')({

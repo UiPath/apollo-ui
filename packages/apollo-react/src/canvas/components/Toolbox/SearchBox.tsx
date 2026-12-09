@@ -54,12 +54,14 @@ interface SearchBoxProps {
 }
 
 // Compact density: the field follows the host control height, and its clear button stays inside it.
+// The clear icon has the toolbar icon size.
 const SEARCH_GROUP_CLASS =
   'h-[min(calc(var(--spacing)*8),var(--apollo-control-height,calc(var(--spacing)*8)))] ' +
-  'py-[min(calc(var(--spacing)*1),var(--apollo-row-padding-y,calc(var(--spacing)*1)))] ' +
+  'py-[max(0px,calc(var(--spacing)*1_-_max(0px,32px_-_var(--apollo-control-height,32px))/2))] ' +
   'future:h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))]';
 const CLEAR_BUTTON_CLASS =
-  'h-[min(calc(var(--spacing)*6),calc(var(--apollo-control-height,calc(var(--spacing)*7))_-_4px))]';
+  'h-[min(calc(var(--spacing)*6),calc(var(--apollo-control-height,calc(var(--spacing)*7))_-_4px))] ' +
+  '[&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]';
 
 export const SearchBox = memo(function SearchBox({
   value,
@@ -126,7 +128,7 @@ export const SearchBox = memo(function SearchBox({
                     >
                       <Loader2
                         aria-hidden="true"
-                        className="size-4 animate-spin text-muted-foreground"
+                        className="size-4 size-list-icon-4 animate-spin text-muted-foreground"
                       />
                     </span>
                   )}
@@ -147,7 +149,7 @@ export const SearchBox = memo(function SearchBox({
                 {/* The field's own label names the category, so the chip is not read twice. */}
                 <span
                   aria-hidden="true"
-                  className="max-w-26 truncate rounded border border-border px-1.5 text-xs leading-5 text-foreground"
+                  className="max-w-26 truncate rounded border border-border px-1.5 text-xs leading-[min(20px,var(--apollo-host-font-s-line-height,20px))] text-foreground"
                   data-testid="toolbox-search-scope"
                 >
                   {scope.label}

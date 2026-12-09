@@ -381,7 +381,11 @@ describe('MultiSelect inline validation', () => {
       const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveClass('items-start');
       const caret = trigger.querySelector('svg.lucide-chevrons-up-down')?.parentElement;
-      expect(caret).toHaveClass('self-start', 'h-6.5', 'future:h-6');
+      expect(caret).toHaveClass(
+        'self-start',
+        'h-[min(calc(var(--spacing)*6.5),var(--apollo-control-height,calc(var(--spacing)*6.5)))]',
+        'future:h-6'
+      );
     });
 
     it("takes the group row's free width", () => {

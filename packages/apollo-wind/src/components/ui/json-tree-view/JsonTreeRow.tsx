@@ -46,7 +46,7 @@ import { isParentRow, type TreeGridCell } from './treeGrid';
 // occupy layout (at opacity-0) in the view state but are unmounted while
 // editing, which would otherwise let the row collapse to the badge height.
 const ROW_CLASS =
-  'group flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 pr-1 transition hover:bg-surface-overlay';
+  'group flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 py-row-1 pr-1 transition hover:bg-surface-overlay';
 /** `min-h-7 min-h-row-7` above (1.75rem) in px at the default root size, or the 24px row of a compact
  *  host: the virtualizer's estimate until each row is measured, so a different root size costs
  *  accuracy but not correctness. */
@@ -393,7 +393,7 @@ export const JsonTreeRow = memo(function JsonTreeRow({
               }}
               title={collapsedHere ? strings.expandKey(node.key) : strings.collapseKey(node.key)}
               className={cn(
-                'grid size-2.5 shrink-0 place-items-center text-foreground-muted transition',
+                'grid size-2.5 size-list-icon-2.5 shrink-0 place-items-center text-foreground-muted transition',
                 rowClickable && 'hover:text-foreground'
               )}
             >
@@ -423,7 +423,7 @@ export const JsonTreeRow = memo(function JsonTreeRow({
           {/* Explicit color: the row establishes none, so an inherited indicator would fall back to black. */}
           {showRequired && node.required && (
             <RequiredIndicator
-              className="-ml-1.5 shrink-0 text-[10px] text-foreground"
+              className="-ml-1.5 shrink-0 text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground"
               srLabel={strings.requiredMarker}
             />
           )}
@@ -436,7 +436,7 @@ export const JsonTreeRow = memo(function JsonTreeRow({
           {decoration?.sublabel && (
             <span
               className={cn(
-                'min-w-0 truncate font-mono text-[10px] text-foreground-muted leading-4',
+                'min-w-0 truncate font-mono text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground-muted leading-[min(calc(var(--spacing)*4),var(--apollo-host-font-s-line-height,calc(var(--spacing)*4)))]',
                 decoration.sublabelOnHover &&
                   'hidden group-hover:block group-focus-within/row:block'
               )}
@@ -456,7 +456,7 @@ export const JsonTreeRow = memo(function JsonTreeRow({
             )}
           >
             {showsCount && !decoration?.hideCount && (
-              <span className="shrink-0 whitespace-nowrap font-mono italic text-[10px] text-foreground-muted">
+              <span className="shrink-0 whitespace-nowrap font-mono italic text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground-muted">
                 {node.type === 'array'
                   ? strings.itemCount(childCount)
                   : strings.keyCount(childCount)}

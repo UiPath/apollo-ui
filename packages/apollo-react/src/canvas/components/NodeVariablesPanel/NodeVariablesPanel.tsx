@@ -99,7 +99,8 @@ const SECTION_ICONS: Record<
   nodes: { Icon: SquareStack, className: 'text-chart-pink' },
 };
 
-const COUNT_CLASS = 'ml-auto shrink-0 font-mono text-[10px] text-foreground-muted';
+const COUNT_CLASS =
+  'ml-auto shrink-0 font-mono text-[length:var(--font-xs-size,10px)] text-foreground-muted';
 const SECTION_EMPTY_CLASS = 'px-3 py-2.5 text-xs text-foreground-muted';
 /** Placeholder rows while a section loads, at the rows' indents. */
 const LOADING_ROW_WIDTHS = ['w-2/5', 'w-3/5', 'w-1/2'];
@@ -1161,7 +1162,7 @@ function NodeVariablesPanelRender(
         onClick={() => {
           if (!disabled) onAdd?.(section);
         }}
-        className="shrink-0 rounded text-foreground-muted hover:bg-surface-raised hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted [&_svg]:size-2.75"
+        className="shrink-0 rounded text-foreground-muted hover:bg-surface-raised hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted [&_svg]:size-[min(calc(var(--spacing)*2.75),var(--apollo-toolbar-icon-size,calc(var(--spacing)*2.75)))]"
       >
         <Plus />
       </Button>
@@ -1237,7 +1238,10 @@ function NodeVariablesPanelRender(
                 )}
               />
               <span
-                className={cn('grid size-4.5 shrink-0 place-items-center', iconClassName)}
+                className={cn(
+                  'grid size-[min(calc(var(--spacing)*4.5),var(--apollo-icon-size,calc(var(--spacing)*4.5)))] shrink-0 place-items-center',
+                  iconClassName
+                )}
                 aria-hidden="true"
               >
                 <Icon size={14} />

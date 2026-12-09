@@ -3,7 +3,7 @@ import { Box, Modal } from '@mui/material';
 import token from '@uipath/apollo-core';
 import React, { useCallback } from 'react';
 
-import { dialogPadding } from '../../theme/densityVars';
+import { dialogPadding, toolbarIconSize, trimmed } from '../../theme/densityVars';
 import { ApButton } from '../ap-button';
 import { ApIconButton } from '../ap-icon-button';
 import { ApTypography } from '../ap-typography';
@@ -77,8 +77,8 @@ export const ApModal = React.forwardRef<HTMLDivElement, ApModalProps>((props, re
         {header && (
           <Box
             sx={{
-              paddingTop: token.Padding.PadXl,
-              paddingBottom: token.Padding.PadL,
+              paddingTop: trimmed(token.Padding.PadXl),
+              paddingBottom: trimmed(token.Padding.PadL),
               display: 'flex',
               alignItems: 'center',
             }}
@@ -109,8 +109,8 @@ export const ApModal = React.forwardRef<HTMLDivElement, ApModalProps>((props, re
             >
               <CloseIcon
                 sx={{
-                  width: token.Icon.IconXs,
-                  height: token.Icon.IconXs,
+                  width: toolbarIconSize(token.Icon.IconXs),
+                  height: toolbarIconSize(token.Icon.IconXs),
                 }}
               />
             </ApIconButton>

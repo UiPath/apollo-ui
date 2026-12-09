@@ -47,8 +47,10 @@ body.studio-desktop.light,
      and never grows: `min(<old>, var(--apollo-control-height, <old>))`. */
   --apollo-control-height: 24px; /* button, input, select, combobox, picker trigger */
   --apollo-control-padding-x: 8px;
+  --apollo-button-padding-x: 8px; /* text inset of text and icon+text buttons, not icon-only */
   --apollo-row-height: 24px; /* menu, list, tree, table and grid rows */
   --apollo-row-padding-y: 2px;
+  --apollo-row-padding-x: 8px; /* inset of menu, list, tree, table, grid and option rows */
   --apollo-header-height: 28px; /* panel, dialog and accordion headers, tab bars */
   --apollo-icon-size: 16px; /* list and menu icons */
   --apollo-toolbar-button-size: 24px;

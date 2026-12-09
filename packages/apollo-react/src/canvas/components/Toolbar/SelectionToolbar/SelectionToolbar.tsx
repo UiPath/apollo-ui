@@ -37,7 +37,7 @@ const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL
 // stand.
 const MENU_CONTENT_CLASS = `${TOOLBAR_MENU_CLASS} future:rounded-md`;
 const MENU_ITEM_CLASS =
-  `${TOOLBAR_MENU_ITEM_CLASS} ${TOOLBAR_MENU_ITEM_COMPACT_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 ` +
+  `${TOOLBAR_MENU_ITEM_CLASS} ${TOOLBAR_MENU_ITEM_COMPACT_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 [&_svg]:size-list-icon-4 ` +
   'focus:bg-(--canvas-background-hover) future:focus:bg-(--canvas-background-overlay) ' +
   'data-[disabled]:opacity-40';
 

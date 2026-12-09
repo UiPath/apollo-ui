@@ -23,6 +23,7 @@ import {
 } from '@uipath/apollo-core';
 import React from 'react';
 import { useSafeLingui } from '../../../../i18n';
+import { iconSize, rowPaddingY, trimmed } from '../../../theme/densityVars';
 
 /**
  * A single folder the picker can scope to. `id` is opaque to the
@@ -109,23 +110,23 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
           borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
           borderRadius: `var(--border-radius-l, ${BorderRadiusL})`,
           px: PadXl,
-          py: PadM,
+          py: trimmed(PadM),
           '&:hover': {
             backgroundColor: `var(--color-background-hover, ${Colors.ColorBackgroundHoverLight})`,
           },
         }}
       >
         {isAll ? (
-          <AppsRoundedIcon sx={{ fontSize: IconXs, color: 'inherit' }} />
+          <AppsRoundedIcon sx={{ fontSize: iconSize(IconXs), color: 'inherit' }} />
         ) : (
-          <FolderOutlinedIcon sx={{ fontSize: IconXs, color: 'inherit' }} />
+          <FolderOutlinedIcon sx={{ fontSize: iconSize(IconXs), color: 'inherit' }} />
         )}
         <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
           {isAll ? resolvedAllFoldersLabel : (current?.label ?? resolvedAllFoldersLabel)}
         </Box>
         <KeyboardArrowDownIcon
           sx={{
-            fontSize: IconXs,
+            fontSize: iconSize(IconXs),
             color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
             transition: 'transform 150ms',
             transform: open ? 'rotate(180deg)' : 'rotate(0)',
@@ -165,14 +166,14 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
                     sx={{
                       fontSize: 'var(--font-s-size, 12px)',
                       gap: SpacingXs,
-                      py: PadM,
+                      py: rowPaddingY(PadM),
                       borderRadius: `var(--border-radius-m, ${BorderRadiusM})`,
                       color: `var(--color-foreground, ${Colors.ColorGray850})`,
                     }}
                   >
                     <AppsRoundedIcon
                       sx={{
-                        fontSize: IconXs,
+                        fontSize: iconSize(IconXs),
                         color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
                       }}
                     />
@@ -192,14 +193,14 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
                   sx={{
                     fontSize: 'var(--font-s-size, 12px)',
                     gap: SpacingXs,
-                    py: PadM,
+                    py: rowPaddingY(PadM),
                     borderRadius: `var(--border-radius-m, ${BorderRadiusM})`,
                     color: `var(--color-foreground, ${Colors.ColorGray850})`,
                   }}
                 >
                   <FolderOutlinedIcon
                     sx={{
-                      fontSize: IconXs,
+                      fontSize: iconSize(IconXs),
                       color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
                     }}
                   />

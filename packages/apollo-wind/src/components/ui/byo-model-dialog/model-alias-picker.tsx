@@ -103,7 +103,7 @@ export function ModelAliasPicker({
         <CommandItem
           value={`custom:${custom}`}
           onSelect={() => choose({ kind: 'custom', name: custom })}
-          className="gap-2 py-1"
+          className="gap-2 py-1 py-row-1"
         >
           <Selected on />
           <span className="min-w-0 truncate font-mono text-xs text-foreground">{custom}</span>
@@ -140,7 +140,7 @@ export function ModelAliasPicker({
         <CommandItem
           value="custom:add"
           onSelect={startAdding}
-          className="gap-2 py-1.5 text-foreground-accent"
+          className="gap-2 py-1.5 py-row-1.5 text-foreground-accent"
         >
           <Plus size={14} />
           {labels.addCustomAlias}
@@ -191,7 +191,7 @@ export function ModelAliasPicker({
         }}
       >
         {adding ? (
-          <div className="flex flex-col gap-2 p-2">
+          <div className="flex flex-col gap-2 p-2 p-dialog-2">
             <Input
               autoFocus
               aria-label={labels.customAliasPlaceholder}
@@ -236,7 +236,7 @@ export function ModelAliasPicker({
                       key={m.name}
                       value={`replacement:${m.name}`}
                       onSelect={() => choose({ kind: 'replacement', name: m.name })}
-                      className="gap-2 py-1.5"
+                      className="gap-2 py-1.5 py-row-1.5"
                     >
                       <Selected on={value?.kind === 'replacement' && value.name === m.name} />
                       <span className="min-w-0 truncate font-mono text-xs text-foreground">

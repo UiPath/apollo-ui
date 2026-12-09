@@ -17,7 +17,7 @@ interface ListViewIconContainerProps {
  * focus outline so the outline stays unbroken across the icon.
  *
  * A host profile can make the tile smaller (`--toolbox-icon-tile`) and the icon smaller
- * (`--toolbox-icon-size`). Then a `div` or `span` child that is a tile of its own (for example a
+ * (`--apollo-icon-size`). Then a `div` or `span` child that is a tile of its own (for example a
  * `TaskIcon`, a fixed 24px box with a gradient) gets the tile size as its maximum, an svg or img
  * icon gets the icon size as its maximum, and the tile cuts what is outside it
  * (`--toolbox-icon-overflow`). Without these variables the maximums are the defaults (`none`, and
@@ -38,7 +38,7 @@ export const ListViewIconContainer = memo(function ListViewIconContainer({
   return (
     <div
       className={cx(
-        'flex size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 [&>:is(div,span)]:max-h-[var(--toolbox-icon-tile,none)] [&>:is(div,span)]:max-w-[var(--toolbox-icon-tile,none)] [&_svg]:max-h-[var(--toolbox-icon-size,none)] [&_svg]:max-w-[var(--toolbox-icon-size,none)] [&_img]:max-h-[var(--toolbox-icon-size,none)] [&_img]:max-w-[var(--toolbox-icon-size,100%)] items-center justify-center [overflow:var(--toolbox-icon-overflow,visible)] rounded-md [z-index:-1] future:rounded-lg',
+        'flex size-[min(calc(var(--spacing)*6),var(--toolbox-icon-tile,calc(var(--spacing)*6)))] shrink-0 [&>:is(div,span)]:max-h-[var(--toolbox-icon-tile,none)] [&>:is(div,span)]:max-w-[var(--toolbox-icon-tile,none)] [&_svg]:max-h-[var(--apollo-icon-size,none)] [&_svg]:max-w-[var(--apollo-icon-size,none)] [&_img]:max-h-[var(--apollo-icon-size,none)] [&_img]:max-w-[var(--apollo-icon-size,100%)] items-center justify-center [overflow:var(--toolbox-icon-overflow,visible)] rounded-md [z-index:-1] future:rounded-lg',
         // A bare icon is muted below the row's name so the name reads first;
         // on a colored tile it keeps the stronger color for contrast.
         background ? 'text-(--canvas-foreground-emp)' : 'text-(--canvas-foreground-de-emp)',

@@ -38,7 +38,7 @@ interface PanShortcutTeachingUIProps {
 
 const PanShortcutTeachingUIMessage = styled.div`
   background-color: var(--canvas-background-inverse);
-  padding: 8px 8px;
+  padding: calc(8px - var(--apollo-control-trim, 0px)) min(8px, var(--apollo-control-padding-x, 8px));
   border-radius: 4px;
   box-shadow: 0 5px 10px 0 rgba(0, 0, 0, 0.1);
 
@@ -193,7 +193,7 @@ function PanShortcutTeachingUIInternal({
           style={{
             display: 'inline-flex',
             color: 'var(--canvas-foreground-inverse)',
-            fontSize: '14px',
+            fontSize: 'var(--font-m-size, 14px)',
             textAlign: 'center',
           }}
         >

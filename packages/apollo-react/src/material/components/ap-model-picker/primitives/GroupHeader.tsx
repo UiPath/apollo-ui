@@ -4,7 +4,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
-import { hostIsCompact } from '../../../theme/densityVars';
+import { hostIsCompact, iconSize, trimmed } from '../../../theme/densityVars';
 
 export interface GroupHeaderProps {
   label: string;
@@ -101,7 +101,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
       <Typography
         variant="overline"
         sx={{
-          fontSize: dense ? 9 : 11,
+          fontSize: dense ? 9 : 'min(11px, var(--apollo-host-font-s-size, 11px))',
           fontWeight: 700,
           color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
           letterSpacing: 0.7,
@@ -117,7 +117,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
           variant="caption"
           sx={{
             color: `var(--color-foreground-disable, ${Colors.ColorGray500})`,
-            fontSize: dense ? 10 : 11,
+            fontSize: dense ? 10 : 'min(11px, var(--apollo-host-font-s-size, 11px))',
             fontWeight: 400,
             flexShrink: 0,
           }}
@@ -129,7 +129,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
         <KeyboardArrowRightIcon
           aria-hidden
           sx={{
-            fontSize: 18,
+            fontSize: iconSize('18px'),
             color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
             transition: 'transform 150ms',
             transform: collapsed ? 'rotate(0deg)' : 'rotate(90deg)',
@@ -143,7 +143,7 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({
   const baseSx = {
     width: '100%',
     px: dense ? 1.5 : 1.75,
-    pt: isFirst ? (dense ? 0.75 : 1.5) : dense ? 1.25 : 1.75,
+    pt: trimmed(isFirst ? (dense ? '6px' : '12px') : dense ? '10px' : '14px'),
     pb: dense ? 0.5 : 0.875,
     backgroundColor: `var(--color-background-secondary, ${Colors.ColorGray150})`,
     borderTop: isFirst ? 'none' : `1px solid var(--color-border-grid, ${Colors.ColorGray150})`,

@@ -336,7 +336,7 @@ const ListViewRow = memo(
         <div
           role="presentation"
           style={style}
-          className={`flex items-end box-border ${renderItem.first ? 'px-2 py-1' : 'px-2 pt-3 pb-1'}`}
+          className={`flex items-end box-border ${renderItem.first ? 'px-2 px-row-2 py-1' : 'px-2 px-row-2 pt-3 pb-1'}`}
           data-testid="list-section-header"
         >
           <span className={TOOLBOX_SECTION_LABEL_CLASS}>{renderItem.sectionName}</span>
@@ -384,7 +384,7 @@ const ListViewRow = memo(
               src={item.icon.url}
               alt={item.icon.alt ?? ''}
               draggable={false}
-              className="w-5 h-5"
+              className="size-5 size-list-icon-5"
             />
           )}
           {item.icon?.name && <CanvasIcon icon={item.icon.name} size={20} />}
@@ -617,8 +617,8 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     ]
   );
 
-  // React-window needs row heights as numbers, so a host profile
-  // (`.studio-desktop`) gives a scale in `--toolbox-row-scale`. The Toolbox reads it and passes `rowScale`.
+  // React-window needs row heights as numbers. The Toolbox reads the host row height
+  // (`--apollo-row-height`) and passes the scale to the 32px item row in `rowScale`.
   // The row has `box-border` and the height from react-window, so the 4px padding does not add to it.
   // In that profile the icon tile is 18px (`--toolbox-icon-tile`), so 6px of the 24px row are between two tiles.
 

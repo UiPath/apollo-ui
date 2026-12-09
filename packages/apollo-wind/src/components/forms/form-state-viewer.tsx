@@ -56,18 +56,18 @@ export function FormStateViewer({
             <div className="flex gap-2">
               {stats.isValid ? (
                 <Badge variant="success">
-                  <CheckCircle2 className="w-3 h-3 mr-1" />
+                  <CheckCircle2 className="size-3 size-list-icon-3 mr-1" />
                   Valid
                 </Badge>
               ) : (
                 <Badge variant="destructive">
-                  <XCircle className="w-3 h-3 mr-1" />
+                  <XCircle className="size-3 size-list-icon-3 mr-1" />
                   Invalid
                 </Badge>
               )}
               {stats.isDirty && (
                 <Badge variant="secondary">
-                  <FileEdit className="w-3 h-3 mr-1" />
+                  <FileEdit className="size-3 size-list-icon-3 mr-1" />
                   Dirty
                 </Badge>
               )}
@@ -86,22 +86,22 @@ export function FormStateViewer({
     <Card className={`${className}`}>
       <div className="p-4 border-b">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="text-lg text-title-lg font-semibold">{title}</h3>
           <div className="flex gap-2">
             {stats.isValid ? (
               <Badge variant="success">
-                <CheckCircle2 className="w-3 h-3 mr-1" />
+                <CheckCircle2 className="size-3 size-list-icon-3 mr-1" />
                 Valid
               </Badge>
             ) : (
               <Badge variant="destructive">
-                <XCircle className="w-3 h-3 mr-1" />
+                <XCircle className="size-3 size-list-icon-3 mr-1" />
                 {stats.errorCount} Error{stats.errorCount !== 1 ? 's' : ''}
               </Badge>
             )}
             {stats.isDirty && (
               <Badge variant="secondary">
-                <FileEdit className="w-3 h-3 mr-1" />
+                <FileEdit className="size-3 size-list-icon-3 mr-1" />
                 {stats.dirtyFieldsCount} Changed
               </Badge>
             )}
@@ -132,11 +132,11 @@ export function FormStateViewer({
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="w-full justify-start rounded-none border-b px-4">
           <TabsTrigger value="values" className="gap-2">
-            <Database className="w-4 h-4" />
+            <Database className="size-4 size-list-icon-4" />
             Values
           </TabsTrigger>
           <TabsTrigger value="errors" className="gap-2">
-            <AlertCircle className="w-4 h-4" />
+            <AlertCircle className="size-4 size-list-icon-4" />
             Errors
             {stats.errorCount > 0 && (
               <Badge variant="destructive" className="ml-1 h-5">
@@ -145,11 +145,11 @@ export function FormStateViewer({
             )}
           </TabsTrigger>
           <TabsTrigger value="state" className="gap-2">
-            <Eye className="w-4 h-4" />
+            <Eye className="size-4 size-list-icon-4" />
             State
           </TabsTrigger>
           <TabsTrigger value="fields" className="gap-2">
-            <FileEdit className="w-4 h-4" />
+            <FileEdit className="size-4 size-list-icon-4" />
             Fields
           </TabsTrigger>
         </TabsList>
@@ -221,7 +221,7 @@ export function FormStateViewer({
               <div className="space-y-4">
                 <div>
                   <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
-                    <FileEdit className="w-4 h-4" />
+                    <FileEdit className="size-4 size-list-icon-4" />
                     Dirty Fields ({stats.dirtyFieldsCount})
                   </h4>
                   {Object.keys(formState.dirtyFields).length === 0 ? (
@@ -241,7 +241,7 @@ export function FormStateViewer({
 
                 <div>
                   <h4 className="text-sm font-semibold mb-2 flex items-center gap-2">
-                    <Eye className="w-4 h-4" />
+                    <Eye className="size-4 size-list-icon-4" />
                     Touched Fields ({stats.touchedFieldsCount})
                   </h4>
                   {Object.keys(formState.touchedFields).length === 0 ? (
@@ -277,17 +277,17 @@ function StateItem({
   type?: 'boolean' | 'number';
 }) {
   return (
-    <div className="flex items-center justify-between p-2 bg-muted rounded">
+    <div className="flex items-center justify-between px-2 py-2 py-row-2 bg-muted rounded">
       <span className="text-sm font-medium">{label}</span>
       {type === 'boolean' ? (
         value ? (
           <Badge variant="success">
-            <CheckCircle2 className="w-3 h-3 mr-1" />
+            <CheckCircle2 className="size-3 size-list-icon-3 mr-1" />
             True
           </Badge>
         ) : (
           <Badge variant="secondary">
-            <XCircle className="w-3 h-3 mr-1" />
+            <XCircle className="size-3 size-list-icon-3 mr-1" />
             False
           </Badge>
         )

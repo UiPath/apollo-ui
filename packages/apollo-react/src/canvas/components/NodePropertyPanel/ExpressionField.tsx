@@ -46,7 +46,9 @@ export function ExpressionField({
       {/* Label row */}
       {label && (
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium leading-4 text-foreground">{label}</span>
+          <span className="text-xs font-medium leading-[min(16px,var(--apollo-host-font-s-line-height,16px))] text-foreground">
+            {label}
+          </span>
           <div className="flex items-center gap-0.5">
             <button
               type="button"
@@ -67,14 +69,14 @@ export function ExpressionField({
 
       {/* Editor block */}
       <div className="overflow-hidden rounded-xl border border-border-subtle bg-surface-raised">
-        {/* Block header */}
-        <div className="flex items-center justify-between border-b border-border-subtle bg-surface px-3 py-2">
+        {/* Block header. Compact density: the padding loses half of what the 41px header must lose. */}
+        <div className="flex items-center justify-between border-b border-border-subtle bg-surface px-3 py-[max(0px,calc(var(--spacing)*2_-_max(0px,41px_-_var(--apollo-header-height,41px))/2))]">
           <span className="font-mono text-xs text-foreground-muted">result</span>
           <button
             type="button"
             title="Expand editor"
             aria-label="Expand editor"
-            className="grid size-6 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
+            className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] place-items-center rounded text-foreground-subtle transition hover:text-foreground"
           >
             <Maximize2 size={11} />
           </button>
@@ -86,7 +88,7 @@ export function ExpressionField({
             type="button"
             title="Undo"
             aria-label="Undo"
-            className="grid size-6 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
+            className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] place-items-center rounded text-foreground-subtle transition hover:text-foreground"
           >
             <Undo2 size={12} />
           </button>
@@ -94,7 +96,7 @@ export function ExpressionField({
             type="button"
             title="Redo"
             aria-label="Redo"
-            className="grid size-6 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
+            className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] place-items-center rounded text-foreground-subtle transition hover:text-foreground"
           >
             <Redo2 size={12} />
           </button>
@@ -103,7 +105,7 @@ export function ExpressionField({
             type="button"
             onClick={() => onModeChange?.('expr')}
             aria-pressed={activeMode === 'expr'}
-            className="rounded px-2 py-0.5 text-[11px] transition"
+            className="rounded px-2 py-0.5 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] transition"
             style={{
               color: activeMode === 'expr' ? 'var(--foreground)' : 'var(--foreground-subtle)',
               fontWeight: activeMode === 'expr' ? 600 : 400,
@@ -115,7 +117,7 @@ export function ExpressionField({
             type="button"
             onClick={() => onModeChange?.('json')}
             aria-pressed={activeMode === 'json'}
-            className="rounded px-2 py-0.5 text-[11px] transition"
+            className="rounded px-2 py-0.5 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] transition"
             style={{
               color: activeMode === 'json' ? 'var(--foreground)' : 'var(--foreground-subtle)',
               fontWeight: activeMode === 'json' ? 600 : 400,
@@ -134,14 +136,20 @@ export function ExpressionField({
         <div className="flex items-center justify-between border-t border-border-subtle bg-surface px-3 py-1.5">
           <div className="flex items-center gap-1.5">
             <span className="size-1.5 shrink-0 rounded-full bg-[--success]" />
-            <span className="text-[10px] text-foreground-subtle">No errors</span>
+            <span className="text-[length:var(--font-xs-size,10px)] text-foreground-subtle">
+              No errors
+            </span>
           </div>
-          <span className="text-[10px] text-foreground-subtle">Ln 1, Col 1</span>
+          <span className="text-[length:var(--font-xs-size,10px)] text-foreground-subtle">
+            Ln 1, Col 1
+          </span>
         </div>
       </div>
 
       {description && (
-        <span className="block text-[11px] leading-4 text-foreground-subtle">{description}</span>
+        <span className="block text-[length:min(11px,var(--apollo-host-font-s-size,11px))] leading-[min(16px,var(--apollo-host-font-s-line-height,16px))] text-foreground-subtle">
+          {description}
+        </span>
       )}
     </div>
   );

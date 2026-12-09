@@ -144,7 +144,7 @@ export const PickerTrigger = React.forwardRef<HTMLButtonElement, PickerTriggerPr
           // instead of Select's `text-base md:text-sm`, because the picker
           // often sits in a narrow side panel where that pair resolves to 16px
           // and the model name dwarfs the fields around it.
-          'flex min-h-9 min-h-control-9 w-full cursor-pointer items-center justify-start gap-3 rounded-md border border-input bg-transparent px-3 px-control-3 py-1 text-left text-sm text-foreground transition-colors',
+          'flex min-h-9 min-h-control-9 w-full cursor-pointer items-center justify-start gap-3 rounded-md border border-input bg-transparent px-3 px-control-3 py-[calc(var(--spacing)*1_-_var(--apollo-control-trim,0px))] text-left text-sm text-foreground transition-colors',
           // Both variants, as Select has them: `focus-visible` alone never
           // fires for a pointer click, so clicking the field showed no ring.
           'focus:ring-2 focus:ring-ring focus:outline-none',
@@ -196,7 +196,7 @@ export const PickerTrigger = React.forwardRef<HTMLButtonElement, PickerTriggerPr
         <ChevronDown
           aria-hidden
           className={cn(
-            'size-[18px] shrink-0 text-foreground-muted transition-transform duration-150',
+            'size-[18px] host:size-[min(18px,var(--apollo-icon-size,18px))] shrink-0 text-foreground-muted transition-transform duration-150',
             open && 'rotate-180'
           )}
         />

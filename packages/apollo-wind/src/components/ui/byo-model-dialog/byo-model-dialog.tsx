@@ -831,12 +831,12 @@ function DialogBody({
       strings={{ close: labels.close }}
       className="!flex h-[min(780px,90vh)] !max-w-[600px] flex-col gap-0 overflow-hidden p-0"
     >
-      <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
+      <DialogHeader className="shrink-0 px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pt-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pb-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 pb-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pb-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         {context.status === 'running' && (
           <div className="flex items-center gap-2 text-xs text-foreground-muted">
             <Spinner size="sm" /> {editTarget ? labels.loadingModel : labels.loadingContext}
@@ -1198,7 +1198,7 @@ function DialogBody({
       </div>
 
       {failure && (
-        <div className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border-subtle px-6 py-3">
+        <div className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border-subtle px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] py-[min(calc(var(--spacing)*3),var(--apollo-dialog-padding,calc(var(--spacing)*3)))]">
           <FailureAlert
             failure={failure}
             labels={labels}
@@ -1215,7 +1215,7 @@ function DialogBody({
         </div>
       )}
 
-      <DialogFooter className="shrink-0 items-center border-t border-border-subtle px-6 py-4">
+      <DialogFooter className="shrink-0 items-center border-t border-border-subtle px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] py-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         <Button variant="secondary" onClick={onClose}>
           {labels.cancel}
         </Button>
@@ -1375,7 +1375,10 @@ function ConnectionChangeNotice({
             onCheckedChange={(v) => onAgreedChange(v === true)}
             className="mt-0.5"
           />
-          <Label htmlFor={id} className="text-xs font-normal leading-4">
+          <Label
+            htmlFor={id}
+            className="text-xs font-normal leading-[min(calc(var(--spacing)*4),var(--apollo-host-font-s-line-height,calc(var(--spacing)*4)))]"
+          >
             {change.agreement}
           </Label>
         </div>
@@ -1479,7 +1482,7 @@ function ModelRow({ model, selected, disabled, onSelect }: ModelRowProps) {
       disabled={disabled}
       title={model.reason}
       // Disabled rows keep pointer events so the reason tooltip still shows.
-      className="gap-2 py-1.5 data-[disabled=true]:pointer-events-auto data-[disabled=true]:cursor-default"
+      className="gap-2 py-1.5 py-row-1.5 data-[disabled=true]:pointer-events-auto data-[disabled=true]:cursor-default"
     >
       <Check
         size={14}

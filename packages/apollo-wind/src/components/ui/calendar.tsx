@@ -28,7 +28,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        'bg-background group/calendar p-4 [--cell-size:2.75rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
+        'bg-background group/calendar p-4 p-dialog-4 [--cell-size:min(2.75rem,var(--apollo-row-height,2.75rem))] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -75,12 +75,12 @@ function Calendar({
           'select-none font-medium',
           captionLayout === 'label'
             ? 'text-sm'
-            : '[&>svg]:text-muted-foreground flex h-8 items-center gap-1 rounded-md pl-2 pr-1 text-sm [&>svg]:size-3.5',
+            : '[&>svg]:text-muted-foreground flex h-8 h-control-8 items-center gap-1 rounded-md pl-2 pl-control-2 pr-1 pr-control-1 text-sm [&>svg]:size-3.5 [&>svg]:size-list-icon-3.5',
           defaultClassNames.caption_label
         ),
         weekdays: cn('flex gap-2', defaultClassNames.weekdays),
         weekday: cn(
-          'text-muted-foreground flex-1 select-none rounded-md text-[0.8rem] font-normal',
+          'text-muted-foreground flex-1 select-none rounded-md text-[length:min(0.8rem,var(--apollo-host-font-m-size,0.8rem))] font-normal',
           defaultClassNames.weekday
         ),
         week: cn('mt-2 flex w-full gap-2', defaultClassNames.week),
@@ -89,7 +89,7 @@ function Calendar({
           defaultClassNames.week_number_header
         ),
         week_number: cn(
-          'text-muted-foreground select-none text-[0.8rem]',
+          'text-muted-foreground select-none text-[length:min(0.8rem,var(--apollo-host-font-m-size,0.8rem))]',
           defaultClassNames.week_number
         ),
         day: cn(
@@ -114,14 +114,23 @@ function Calendar({
         },
         Chevron: ({ className, orientation, ...props }) => {
           if (orientation === 'left') {
-            return <ChevronLeftIcon className={cn('size-4', className)} {...props} />;
+            return (
+              <ChevronLeftIcon className={cn('size-4 size-toolbar-icon-4', className)} {...props} />
+            );
           }
 
           if (orientation === 'right') {
-            return <ChevronRightIcon className={cn('size-4', className)} {...props} />;
+            return (
+              <ChevronRightIcon
+                className={cn('size-4 size-toolbar-icon-4', className)}
+                {...props}
+              />
+            );
           }
 
-          return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
+          return (
+            <ChevronDownIcon className={cn('size-4 size-list-icon-4', className)} {...props} />
+          );
         },
         DayButton: CalendarDayButton,
         WeekNumber: ({ children, ...props }) => {

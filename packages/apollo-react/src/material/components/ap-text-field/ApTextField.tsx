@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApTypography } from '../ap-typography';
 import type { ApTextFieldProps, InputType } from './ApTextField.types';
-import { controlHeight } from '../../theme/densityVars';
+import { controlHeight, controlPaddingX } from '../../theme/densityVars';
 import { fontVars } from '../../theme/fontVars';
 
 // Error message component
@@ -119,15 +119,15 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
             size === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl
           ),
           ...((startAdornment || endAdornment) && {
-            paddingLeft: token.Padding.PadL,
-            paddingRight: token.Padding.PadL,
+            paddingLeft: controlPaddingX(token.Padding.PadL),
+            paddingRight: controlPaddingX(token.Padding.PadL),
           }),
         },
         '& .MuiInputBase-input': {
           ...(size === 'small' && { height: '0px' }),
           ...((startAdornment || endAdornment) && {
-            paddingLeft: token.Padding.PadS,
-            paddingRight: token.Padding.PadS,
+            paddingLeft: controlPaddingX(token.Padding.PadS),
+            paddingRight: controlPaddingX(token.Padding.PadS),
           }),
         },
         ...customStyle,

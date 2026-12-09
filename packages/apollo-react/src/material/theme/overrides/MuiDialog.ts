@@ -2,7 +2,7 @@ import { alpha } from '@mui/material';
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token, { FontFamily } from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { controlHeight, dialogPadding } from '../densityVars';
+import { controlHeight, dialogPadding, toolbarButtonSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] => ({
@@ -97,8 +97,8 @@ export const MuiDialog = (palette: Palette): ComponentsOverrides['MuiDialog'] =>
       marginTop: '-8px',
       marginRight: '-8px',
       color: palette.semantic.colorIconDefault,
-      width: token.Icon.IconXs,
-      height: token.Icon.IconXs,
+      width: toolbarButtonSize(token.Icon.IconXs),
+      height: toolbarButtonSize(token.Icon.IconXs),
 
       '&:hover': {
         backgroundColor: alpha(palette.semantic.colorPrimary, 0.1),

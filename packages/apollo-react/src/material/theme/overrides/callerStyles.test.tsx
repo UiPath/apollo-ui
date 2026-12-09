@@ -1,4 +1,14 @@
-import { Chip, ListItem, ListItemButton, MenuItem, styled, Tab, Typography } from '@mui/material';
+import {
+  Button,
+  Chip,
+  ListItem,
+  ListItemButton,
+  MenuItem,
+  OutlinedInput,
+  styled,
+  Tab,
+  Typography,
+} from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -118,6 +128,65 @@ describe('theme overrides in a default host', () => {
     const tab = renderRoot(ui, '.MuiTab-root');
     expect(getComputedStyle(tab).minHeight).toBe('36px');
     expect(winnerInEmotionClass(tab, 'min-height')).toBe('36px');
+  });
+
+  it('gives the text inset of an input and a select the host control padding', () => {
+    const inset = 'min(16px, var(--apollo-control-padding-x, 16px))';
+    const overrides = apolloMaterialUiThemeLight.components as Record<
+      string,
+      { styleOverrides: Record<string, Record<string, unknown>> }
+    >;
+    const input = overrides.MuiOutlinedInput.styleOverrides;
+    expect([input.input.paddingLeft, input.input.paddingRight]).toEqual([inset, inset]);
+    expect([input.inputSizeSmall.paddingLeft, input.inputSizeSmall.paddingRight]).toEqual([
+      inset,
+      inset,
+    ]);
+    expect((input.input['&&.MuiSelect-select'] as Record<string, string>).paddingLeft).toBe(inset);
+    expect(overrides.MuiSelect.styleOverrides.select.paddingLeft).toBe(inset);
+
+    const field = renderRoot(<OutlinedInput />, '.MuiOutlinedInput-input');
+    expect(winnerInEmotionClass(field, 'padding-left')).toBe(inset);
+    const caller = renderRoot(
+      <OutlinedInput inputProps={{ style: { paddingLeft: 4 } }} />,
+      '.MuiOutlinedInput-input'
+    );
+    expect(getComputedStyle(caller).paddingLeft).toBe('4px');
+  });
+
+  it('gives the MUI row gutters and the button text inset the host variables', () => {
+    const inset = (ui: ReactElement, selector: string) => {
+      const row = renderRoot(ui, selector);
+      return [
+        winnerInEmotionClass(row, 'padding-left'),
+        winnerInEmotionClass(row, 'padding-right'),
+      ];
+    };
+    const gutter = 'min(16px, var(--apollo-row-padding-x, 16px))';
+    expect(inset(<MenuItem>a</MenuItem>, '.MuiMenuItem-root')).toEqual([gutter, gutter]);
+    expect(inset(<ListItem>a</ListItem>, '.MuiListItem-root')).toEqual([gutter, gutter]);
+    expect(inset(<ListItemButton>a</ListItemButton>, '.MuiListItemButton-root')).toEqual([
+      gutter,
+      gutter,
+    ]);
+    // No gutters: the theme adds no inset.
+    expect(inset(<MenuItem disableGutters>a</MenuItem>, '.MuiMenuItem-root')).toEqual(['', '']);
+    expect(inset(<ListItem disableGutters>a</ListItem>, '.MuiListItem-root')).toEqual(['', '']);
+    // A secondary action keeps the 48px right padding of MUI.
+    const withAction = getComputedStyle(
+      renderRoot(<ListItem secondaryAction={<span>x</span>}>a</ListItem>, '.MuiListItem-root')
+    );
+    expect(withAction.paddingRight).toBe('48px');
+    // A caller inset still wins.
+    expect(
+      getComputedStyle(renderRoot(<MenuItem sx={{ px: '4px' }}>a</MenuItem>, '.MuiMenuItem-root'))
+        .paddingLeft
+    ).toBe('4px');
+
+    const button = renderRoot(<Button>a</Button>, '.MuiButton-root');
+    expect(winnerInEmotionClass(button, 'padding')).toBe(
+      'calc(6px - 1 * var(--apollo-control-trim, 0px)) min(16px, var(--apollo-button-padding-x, 16px))'
+    );
   });
 
   it('keeps the MUI paddings of menu and list rows', () => {

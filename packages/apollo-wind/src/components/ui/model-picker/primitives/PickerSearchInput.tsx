@@ -64,11 +64,12 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
   <div
     className={cn(
       'flex items-center gap-2 border-b border-border bg-popover',
-      // Compact density: the density twins. In a host profile the toolbar has the row padding.
-      // `px-3` and `py-3` have the same value as `p-3`. Each twin must follow its plain class.
+      // Compact density: `px-3` has the same value as `p-3`, and its twin must follow it. The
+      // vertical padding loses half of what the box (with the 24px host search box) must lose, so
+      // the toolbar is the host header height.
       dense
-        ? 'p-2.5 px-2.5 px-control-2.5 py-2.5 py-row-2.5'
-        : 'p-3 px-3 px-control-3 py-3 py-row-3',
+        ? 'p-2.5 px-2.5 px-control-2.5 py-[max(0px,calc(var(--spacing)*2.5_-_max(0px,44px_-_var(--apollo-header-height,44px))/2))]'
+        : 'p-3 px-3 px-control-3 py-[max(0px,calc(var(--spacing)*3_-_max(0px,48px_-_var(--apollo-header-height,48px))/2))]',
       className
     )}
     data-slot="model-picker-toolbar"
@@ -79,7 +80,9 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
         // Compact density: in a host profile the search box is the host control height,
         // 2 * 1px of border + 2 * 2px of padding + the 18px line of the input.
         'flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-border bg-popover px-2.5 px-control-2.5 transition-colors focus-within:border-ring',
-        dense ? 'py-1 py-row-1' : 'py-1.5 py-row-1.5'
+        dense
+          ? 'py-[max(0px,calc(var(--spacing)*1_-_max(0px,28px_-_var(--apollo-control-height,28px))/2))]'
+          : 'py-[max(0px,calc(var(--spacing)*1.5_-_max(0px,32px_-_var(--apollo-control-height,32px))/2))]'
       )}
     >
       <Search

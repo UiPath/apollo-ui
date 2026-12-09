@@ -1,7 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { controlPaddingY } from '../densityVars';
+import { controlPaddingX, controlPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiSelect = (palette: Palette): ComponentsOverrides['MuiSelect'] => ({
@@ -22,7 +22,7 @@ export const MuiSelect = (palette: Palette): ComponentsOverrides['MuiSelect'] =>
     fontWeight: 'normal',
     paddingTop: controlPaddingY(token.Padding.PadXl, '40px'),
     paddingBottom: controlPaddingY(token.Padding.PadXl, '40px'),
-    paddingLeft: token.Padding.PadXxxl,
+    paddingLeft: controlPaddingX(token.Padding.PadXxxl),
     fontSize: fontVars.FontMSize,
     lineHeight: fontVars.FontMLineHeight,
     color: palette.semantic.colorForeground,

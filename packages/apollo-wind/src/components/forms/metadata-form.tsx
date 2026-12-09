@@ -782,7 +782,7 @@ function TabbedStepForm({
                     role="img"
                     aria-label={`${errorCount} ${errorCount === 1 ? 'issue' : 'issues'}`}
                     title={`${errorCount} ${errorCount === 1 ? 'issue' : 'issues'}`}
-                    className="grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[10px] font-semibold leading-none text-error-background"
+                    className="grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] font-semibold leading-none text-error-background"
                   >
                     {errorCount}
                   </span>
@@ -887,8 +887,13 @@ const FormSection = React.memo(function FormSection({
   // section, card or plain.
   // Leading padding of a plain section's first line (header or bare fields).
   const plainTopClassName = afterTabs ? 'pt-1.5' : 'pt-4';
+  // Compact density: each padding of a plain header loses half of what its box (the paddings and
+  // the 18px host line) must lose, so the header is the host header height.
+  const plainHeaderClassName = afterTabs
+    ? 'pt-[max(0px,calc(var(--spacing)*1.5_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))] pb-[max(0px,calc(var(--spacing)*4_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))]'
+    : 'pt-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))] pb-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))]';
   const triggerClassName = isPlain
-    ? `${plainTopClassName} pb-4 text-sm font-semibold hover:no-underline`
+    ? `${plainHeaderClassName} text-sm font-semibold hover:no-underline`
     : 'text-sm font-medium';
 
   const fieldsGrid = (
@@ -968,8 +973,8 @@ const FormSection = React.memo(function FormSection({
         <span
           className={
             isPlain
-              ? `flex flex-1 items-center justify-start gap-2 pb-4 text-sm font-semibold ${plainTopClassName}`
-              : 'flex flex-1 items-center justify-between py-4 text-sm font-medium'
+              ? `flex flex-1 items-center justify-start gap-2 header-min ${plainHeaderClassName} text-sm font-semibold`
+              : 'flex flex-1 items-center justify-between py-[max(0px,calc(var(--spacing)*4_-_max(0px,56px_-_var(--apollo-header-height,56px))/2))] header-min text-sm font-medium'
           }
         >
           {section.title}

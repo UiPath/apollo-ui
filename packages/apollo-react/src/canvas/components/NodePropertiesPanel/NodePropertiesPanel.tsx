@@ -123,7 +123,7 @@ export const NodePropertiesPanel = memo(function NodePropertiesPanel({
     <Button
       variant="ghost"
       size="icon"
-      className="h-6 w-6"
+      className="size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))]"
       onClick={handleTogglePin}
       title={isPinned ? 'Unpin panel' : 'Pin panel'}
     >

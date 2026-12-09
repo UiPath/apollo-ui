@@ -8,7 +8,9 @@ import { CanvasTooltip } from '../CanvasTooltip';
  */
 
 /** A row's layout: icon, then text, 10px apart, inset 6px from the row's edge. */
-export const TOOLBOX_ROW_CLASS = 'flex items-center gap-2.5 px-1.5';
+// The horizontal inset reads the row inset of a compact host (Studio Desktop), with 6px as the fallback.
+export const TOOLBOX_ROW_CLASS =
+  'flex items-center gap-2.5 px-[min(calc(var(--spacing)*1.5),var(--apollo-row-padding-x,calc(var(--spacing)*1.5)))]';
 
 /**
  * The row outline. Its geometry is reserved while invisible, so showing it only changes the colour;
@@ -96,13 +98,16 @@ export const ListItemDivider = ({
 /** A loading row, the size of a one-line row, so the layout holds when the real rows arrive. */
 export const ListItemSkeleton = () => (
   <div
-    // The same scale and tile size as a real row in a host profile (`--toolbox-row-scale`).
-    className={cn(TOOLBOX_ROW_CLASS, 'h-[calc(var(--spacing)*8*var(--toolbox-row-scale,1))]')}
+    // The same height and tile size as a real row in a host profile (`--apollo-row-height`).
+    className={cn(
+      TOOLBOX_ROW_CLASS,
+      'h-[min(calc(var(--spacing)*8),var(--apollo-row-height,calc(var(--spacing)*8)))]'
+    )}
     role="presentation"
     aria-hidden="true"
     data-testid="list-item-skeleton"
   >
-    <Skeleton className="size-[var(--toolbox-icon-tile,calc(var(--spacing)*6))] shrink-0 rounded-md future:rounded-lg" />
+    <Skeleton className="size-[min(calc(var(--spacing)*6),var(--toolbox-icon-tile,calc(var(--spacing)*6)))] shrink-0 rounded-md future:rounded-lg" />
     <Skeleton className="h-3.5 w-1/2" />
   </div>
 );

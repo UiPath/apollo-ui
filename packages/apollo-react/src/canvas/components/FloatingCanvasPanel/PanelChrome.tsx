@@ -8,11 +8,11 @@ import { CanvasIcon } from '../../utils/icon-registry';
 // The header paints the same surface as the panel and is not clipped by it, so
 // its top corners have to mirror the panel's own radius in both theme families
 // (see PANEL_SHELL_CLASS in CanvasPanelSurface) or they bleed past the shell.
-// Compact density: the header height comes from its padding, so the padding follows the host row
-// padding (2px + the 24px close button = the 28px host header).
+// Compact density: the header height comes from its padding. The padding loses half of what the
+// 41px box (8 + 24 + 8 + 1px border) must lose, so the box is the host header height.
 const PANEL_HEADER_CLASS =
   'shrink-0 rounded-t-lg border-b border-b-(--canvas-border-de-emp) bg-(--canvas-background-raised) px-4 ' +
-  'py-[min(calc(var(--spacing)*2),var(--apollo-row-padding-y,calc(var(--spacing)*2)))] future:rounded-t-2xl';
+  'py-[max(0px,calc(var(--spacing)*2_-_max(0px,41px_-_var(--apollo-header-height,41px))/2))] future:rounded-t-2xl';
 const PANEL_CLOSE_BUTTON_CLASS =
   'size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))]';
 

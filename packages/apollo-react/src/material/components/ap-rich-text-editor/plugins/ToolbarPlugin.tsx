@@ -30,8 +30,10 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useSafeLingui } from '../../../../i18n/useSafeLingui';
+import { toolbarIconSize } from '../../../theme/densityVars';
 
 const LowPriority = 1;
+const TOOLBAR_ICON_SIZE = toolbarIconSize('24px');
 
 function Divider() {
   return <div className="divider" />;
@@ -138,7 +140,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
           aria-pressed={isBold}
           aria-label={_(msg({ id: 'rich-text-editor.format-bold', message: 'Format bold' }))}
         >
-          <FormatBold sx={{ fontSize: '24px' }} />
+          <FormatBold sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Tooltip title={_(msg({ id: 'rich-text-editor.italic', message: 'Italic' }))}>
@@ -152,7 +154,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
           disabled={disabled}
           aria-label={_(msg({ id: 'rich-text-editor.format-italic', message: 'Format italic' }))}
         >
-          <FormatItalic sx={{ fontSize: '24px' }} />
+          <FormatItalic sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Tooltip title={_(msg({ id: 'rich-text-editor.underline', message: 'Underline' }))}>
@@ -168,7 +170,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
             msg({ id: 'rich-text-editor.format-underline', message: 'Format underline' })
           )}
         >
-          <FormatUnderlined sx={{ fontSize: '24px' }} />
+          <FormatUnderlined sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Tooltip title={_(msg({ id: 'rich-text-editor.strikethrough', message: 'Strikethrough' }))}>
@@ -184,7 +186,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
             msg({ id: 'rich-text-editor.format-strikethrough', message: 'Format strikethrough' })
           )}
         >
-          <FormatStrikethrough sx={{ fontSize: '24px' }} />
+          <FormatStrikethrough sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Divider />
@@ -205,7 +207,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
             msg({ id: 'rich-text-editor.format-unordered-list', message: 'Format unordered list' })
           )}
         >
-          <FormatListBulleted sx={{ fontSize: '24px' }} />
+          <FormatListBulleted sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Tooltip title={_(msg({ id: 'rich-text-editor.ordered-list', message: 'Ordered list' }))}>
@@ -225,7 +227,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
             msg({ id: 'rich-text-editor.format-ordered-list', message: 'Format ordered list' })
           )}
         >
-          <FormatListNumbered sx={{ fontSize: '24px' }} />
+          <FormatListNumbered sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Divider />
@@ -251,7 +253,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
           aria-pressed={isLink}
           aria-label={_(msg({ id: 'rich-text-editor.insert-link', message: 'Insert link' }))}
         >
-          <Link sx={{ fontSize: '24px' }} />
+          <Link sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
       <Tooltip title={_(msg({ id: 'rich-text-editor.code', message: 'Code' }))}>
@@ -265,7 +267,7 @@ export default function ToolbarPlugin({ disabled = false }: { disabled?: boolean
           disabled={disabled}
           aria-label={_(msg({ id: 'rich-text-editor.format-code', message: 'Format code' }))}
         >
-          <Code sx={{ fontSize: '24px' }} />
+          <Code sx={{ fontSize: TOOLBAR_ICON_SIZE }} />
         </button>
       </Tooltip>
     </div>

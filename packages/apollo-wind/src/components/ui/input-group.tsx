@@ -72,7 +72,7 @@ const inputGroupVariants = cva(
           'h-9 h-control-9 rounded-md px-3 px-control-3 py-1 future:h-10 future:h-control-10 future:rounded-xl future:py-2',
           ADDON_BUTTON_TRIMS,
         ],
-        xs: 'h-6 gap-1 rounded px-2',
+        xs: 'h-6 h-control-6 gap-1 rounded px-2 px-control-2',
       },
       // Every override is restated under `future:`, because the default size states its own sizing
       // there too and a bare utility does not out-rank a variant one.
@@ -320,7 +320,7 @@ InputGroup.displayName = 'InputGroup';
 const inputGroupAddonVariants = cva(
   // `empty:hidden` because an addon may render nothing (a mode indicator in literal mode), and an
   // empty addon would still open a gap beside the control.
-  'flex h-auto cursor-text empty:hidden items-center justify-center gap-1 text-sm text-muted-foreground select-none group-has-[[data-slot=input-group-control]:disabled]/input-group:opacity-50 [&>svg:not([class*="size-"])]:size-4',
+  'flex h-auto cursor-text empty:hidden items-center justify-center gap-1 text-sm text-muted-foreground select-none group-has-[[data-slot=input-group-control]:disabled]/input-group:opacity-50 [&>svg:not([class*="size-"])]:size-[min(calc(var(--spacing)*4),var(--apollo-icon-size,calc(var(--spacing)*4)))]',
   {
     variants: {
       align: {
@@ -336,9 +336,10 @@ const inputGroupAddonVariants = cva(
       // line is the full row. A `row` box is one line already.
       layout: {
         row: '',
-        grow: 'shrink-0 self-stretch max-h-6.5 future:max-h-6',
-        block: 'shrink-0 self-stretch max-h-9 future:max-h-10',
-        fill: 'shrink-0 self-stretch max-h-9 future:max-h-10',
+        grow: 'shrink-0 self-stretch max-h-[min(calc(var(--spacing)*6.5),calc(var(--apollo-control-height,36px)_-_10px))] future:max-h-6',
+        block:
+          'shrink-0 self-stretch max-h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))] future:max-h-10',
+        fill: 'shrink-0 self-stretch max-h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))] future:max-h-10',
       },
     },
     defaultVariants: {
@@ -492,7 +493,7 @@ const inputGroupTriggerVariants = cva(
     variants: {
       layout: {
         // `min-h-5` keeps an empty trigger one line tall, on the midline.
-        row: 'h-full min-h-5 justify-between p-0 focus-visible:ring-0',
+        row: 'h-full min-h-5 min-h-control-5 justify-between p-0 focus-visible:ring-0',
         // The first row of a `block` group, whose height is its content's. The row rings for it.
         block:
           'h-auto min-h-9 min-h-control-9 justify-start px-0 focus-visible:ring-0 future:min-h-10 future:min-h-control-10',
@@ -612,7 +613,7 @@ const InputGroupText = React.forwardRef<HTMLSpanElement, InputGroupTextProps>(
       <span
         ref={ref}
         className={cn(
-          'flex items-center gap-1 text-sm text-muted-foreground [&>svg:not([class*="size-"])]:size-4',
+          'flex items-center gap-1 text-sm text-muted-foreground [&>svg:not([class*="size-"])]:size-[min(calc(var(--spacing)*4),var(--apollo-icon-size,calc(var(--spacing)*4)))]',
           className
         )}
         {...props}

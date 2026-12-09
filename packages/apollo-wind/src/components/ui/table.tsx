@@ -82,7 +82,7 @@ const TableHead = React.forwardRef<
     ref={ref}
     data-slot="table-head"
     className={cn(
-      'h-12 h-row-12 px-4 text-left align-middle font-medium text-muted-foreground overflow-hidden bg-background [&:has([role=checkbox])]:pr-0',
+      'h-12 h-row-12 px-4 px-row-4 text-left align-middle font-medium text-muted-foreground overflow-hidden bg-background [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}
@@ -98,7 +98,7 @@ const TableCell = React.forwardRef<
     ref={ref}
     data-slot="table-cell"
     className={cn(
-      'p-4 py-4 py-row-4 row-cell align-middle [&:has([role=checkbox])]:pr-0',
+      'p-4 px-4 px-row-4 py-4 py-row-4 row-cell align-middle [&:has([role=checkbox])]:pr-0',
       className
     )}
     {...props}

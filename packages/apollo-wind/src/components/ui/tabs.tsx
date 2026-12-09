@@ -152,7 +152,7 @@ const ScrollableTabsList = React.forwardRef<
     };
 
     const scrollButtonClass = cn(
-      'grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30',
+      'grid size-8 size-toolbar-8 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-30',
       scrollButtonClassName
     );
 
@@ -170,7 +170,7 @@ const ScrollableTabsList = React.forwardRef<
             onClick={() => scroll('left')}
             className={scrollButtonClass}
           >
-            <ChevronLeft className="size-4 rtl:rotate-180" />
+            <ChevronLeft className="size-4 size-toolbar-icon-4 rtl:rotate-180" />
           </button>
         )}
         <TabsList
@@ -190,7 +190,7 @@ const ScrollableTabsList = React.forwardRef<
             onClick={() => scroll('right')}
             className={scrollButtonClass}
           >
-            <ChevronRight className="size-4 rtl:rotate-180" />
+            <ChevronRight className="size-4 size-toolbar-icon-4 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -207,7 +207,7 @@ const TabsTrigger = React.forwardRef<
     ref={ref}
     data-slot="tabs-trigger"
     className={cn(
-      'inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 py-row-1.5 text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-(--tabs-active-shadow)',
+      'inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-sm px-3 py-[max(0px,calc(var(--spacing)*1.5_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))] text-sm font-medium ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-(--tabs-active-shadow)',
       className
     )}
     {...props}

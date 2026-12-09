@@ -1006,13 +1006,21 @@ describe('InputGroup', () => {
 
     it('stretches a growable addon to the row, capped at one line of content', () => {
       const { addon } = addonIn('grow');
-      expect(addon).toHaveClass('shrink-0', 'self-stretch', 'max-h-6.5', 'future:max-h-6');
+      expect(addon).toHaveClass(
+        'shrink-0',
+        'self-stretch',
+        'max-h-[min(calc(var(--spacing)*6.5),calc(var(--apollo-control-height,36px)_-_10px))]',
+        'future:max-h-6'
+      );
     });
 
     it('caps block and fill addons at the full row, since those boxes have no vertical padding', () => {
       for (const layout of ['block', 'fill'] as const) {
         const { addon, unmount } = addonIn(layout);
-        expect(addon).toHaveClass('max-h-9', 'future:max-h-10');
+        expect(addon).toHaveClass(
+          'max-h-[min(calc(var(--spacing)*9),var(--apollo-control-height,calc(var(--spacing)*9)))]',
+          'future:max-h-10'
+        );
         unmount();
       }
     });

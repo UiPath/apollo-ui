@@ -1,6 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
+import { controlHeight, toolbarIconSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
@@ -12,14 +13,14 @@ export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
     textTransform: 'none',
     '&:focus-visible': { outlineOffset: '1px' },
     '& .MuiSvgIcon-root': {
-      width: '14px',
-      height: '14px',
+      width: toolbarIconSize('14px'),
+      height: toolbarIconSize('14px'),
     },
     '&:not(.MuiFab-primary):not(.MuiFab-secondary) .MuiSvgIcon-root': {
       color: palette.semantic.colorForegroundDeEmp,
     },
     '&.MuiFab-extended.MuiFab-sizeSmall': {
-      height: '40px',
+      height: controlHeight('40px'),
       padding: '0 15px',
       borderRadius: '20px',
     },

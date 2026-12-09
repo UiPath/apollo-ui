@@ -344,7 +344,7 @@ export function QuickFormField({
 
   const literalControl =
     fieldType === 'boolean' ? (
-      <div className="flex h-full flex-1 items-center px-3">
+      <div className="flex h-full flex-1 items-center px-3 px-control-3">
         <Switch
           id={fieldId}
           aria-invalid={controlProps['aria-invalid']}

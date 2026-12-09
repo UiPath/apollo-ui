@@ -196,7 +196,7 @@ export const EditorToolbar = ({
           <button
             type="button"
             className={cn(
-              'cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors',
+              'cursor-pointer rounded px-2 py-0.5 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] font-semibold text-foreground transition-colors',
               'hover:bg-accent disabled:pointer-events-none disabled:opacity-50'
             )}
             disabled={disabled}

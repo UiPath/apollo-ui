@@ -1,7 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import { fontVars } from '../fontVars';
-import { ROW_MIN_HEIGHT, rowPaddingY } from '../densityVars';
+import { ROW_MIN_HEIGHT, rowPaddingX, rowPaddingY, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiListItemButton'] => ({
@@ -20,14 +20,14 @@ export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiLis
     '&.header': {
       color: palette.semantic.colorForeground,
       fontWeight: token.FontFamily.FontWeightSemibold,
-      padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl} ${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
+      padding: `${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl} ${rowPaddingY(token.Padding.PadXl)} ${token.Padding.PadXxxl}`,
       fontStyle: 'normal',
       fontFamily: token.FontFamily.FontNormal,
       fontSize: fontVars.FontMSize,
       lineHeight: fontVars.FontMLineHeight,
     },
     '&.notification-header': {
-      padding: `${token.Padding.PadXxl} ${token.Padding.PadXxxl}`,
+      padding: `${trimmed(token.Padding.PadXxl, 2)} ${token.Padding.PadXxxl}`,
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
@@ -78,7 +78,7 @@ export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiLis
       marginRight: 'auto',
     },
     '&.footer': {
-      padding: `${token.Padding.PadXl} ${token.Padding.PadXxxl}`,
+      padding: `${rowPaddingY(token.Padding.PadXl)} ${rowPaddingX(token.Padding.PadXxxl)}`,
       textAlign: 'center',
       justifyContent: 'center',
       '& a': {
@@ -117,5 +117,10 @@ export const MuiListItemButton = (palette: Palette): ComponentsOverrides['MuiLis
   dense: {
     paddingTop: rowPaddingY('4px'),
     paddingBottom: rowPaddingY('4px'),
+  },
+  // 16px is the MUI gutter. MUI applies this slot only when the gutters are on.
+  gutters: {
+    paddingLeft: rowPaddingX('16px'),
+    paddingRight: rowPaddingX('16px'),
   },
 });

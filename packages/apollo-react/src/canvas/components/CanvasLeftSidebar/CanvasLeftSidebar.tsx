@@ -88,7 +88,7 @@ function UiPathLogo() {
 // and the logo keep their size.
 const RAIL_BUTTON_CLASS =
   'size-[min(calc(var(--spacing)*9),var(--apollo-toolbar-button-size,calc(var(--spacing)*9)))] rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground ' +
-  '[&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-icon-size,calc(var(--spacing)*5)))]';
+  '[&_svg]:size-[min(calc(var(--spacing)*5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*5)))]';
 const CONTENT_HEADER_CLASS =
   'flex h-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] shrink-0 items-center justify-between gap-3 px-4';
 
@@ -214,7 +214,7 @@ export const CanvasLeftSidebar = memo(function CanvasLeftSidebar({
                 label="Collapse sidebar"
                 tooltipSide="right"
                 onClick={() => onExpandedChange(false)}
-                className="shrink-0 text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-4"
+                className="shrink-0 text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]"
               >
                 <PanelLeftClose />
               </ToolbarButton>

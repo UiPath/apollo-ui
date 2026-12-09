@@ -39,8 +39,9 @@ function hasButtonAction(
 
 export function AddNodePanelEmptyMessage(props: AddNodePanelEmptyMessageProps) {
   const { icon, message } = props;
+  // Compact density: the button height comes from its padding, so the padding loses the host trim.
   const actionClassName =
-    'rounded-md border border-solid px-3 py-1.5 text-xs font-medium no-underline';
+    'rounded-md border border-solid px-3 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-xs font-medium no-underline';
   const actionStyle = {
     borderColor: 'var(--canvas-border)',
     color: 'var(--canvas-foreground-emp)',

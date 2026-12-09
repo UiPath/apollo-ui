@@ -50,7 +50,7 @@ export const ReferenceChip = forwardRef<HTMLSpanElement, ReferenceChipProps>(
         data-selected={selected || undefined}
         aria-disabled={disabled || undefined}
         className={cn(
-          'relative inline-flex max-w-full min-w-0 items-center align-middle gap-[3px] h-5 rounded px-1 text-[13px] leading-5 outline-offset-1',
+          'relative inline-flex max-w-full min-w-0 items-center align-middle gap-[3px] h-5 rounded px-1 text-[length:min(13px,var(--apollo-host-font-m-size,13px))] leading-[min(calc(var(--spacing)*5),var(--apollo-host-font-m-line-height,calc(var(--spacing)*5)))] outline-offset-1',
           selected && 'z-10',
           disabled && 'opacity-50',
           className
@@ -65,7 +65,7 @@ export const ReferenceChip = forwardRef<HTMLSpanElement, ReferenceChipProps>(
         {icon && (
           <span
             aria-hidden="true"
-            className="inline-flex shrink-0 [&_svg]:size-3.5 [&_img]:size-3.5"
+            className="inline-flex shrink-0 [&_svg]:size-3.5 [&_svg]:size-list-icon-3.5 [&_img]:size-3.5"
             style={{ color: colors.icon }}
           >
             {icon}
@@ -78,7 +78,7 @@ export const ReferenceChip = forwardRef<HTMLSpanElement, ReferenceChipProps>(
             type="button"
             disabled={disabled}
             aria-label={removeLabel ?? (typeof label === 'string' ? `Remove ${label}` : 'Remove')}
-            className="inline-flex shrink-0 items-center justify-center p-px border-0 bg-transparent cursor-pointer rounded-[2px] w-4 h-4 text-inherit enabled:hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current disabled:cursor-default"
+            className="inline-flex shrink-0 items-center justify-center p-px border-0 bg-transparent cursor-pointer rounded-[2px] size-4 size-toolbar-4 text-inherit enabled:hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current disabled:cursor-default"
             onMouseDown={(event) => {
               event.preventDefault();
               event.stopPropagation();

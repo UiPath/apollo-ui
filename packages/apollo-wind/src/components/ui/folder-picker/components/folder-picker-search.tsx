@@ -24,8 +24,8 @@ export function FolderPickerSearch({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex items-center border-b border-border px-3">
-      <Search className="mr-2 size-4 shrink-0 opacity-50" />
+    <div className="flex items-center border-b border-border px-3 px-control-3">
+      <Search className="mr-2 size-4 size-list-icon-4 shrink-0 opacity-50" />
       <input
         ref={inputRef}
         // Lets `keepFolderSearchOnEscape` tell this input from any other in
@@ -56,7 +56,7 @@ export function FolderPickerSearch({
         <button
           type="button"
           aria-label={clearLabel}
-          className="ml-1 grid size-5 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
+          className="ml-1 grid size-5 size-toolbar-5 shrink-0 cursor-pointer place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
           // The button unmounts once the value is empty, so focus moves to the
           // input first rather than falling to the document.
           onClick={() => {
@@ -64,7 +64,7 @@ export function FolderPickerSearch({
             onChange('');
           }}
         >
-          <X className="size-3.5" />
+          <X className="size-3.5 size-toolbar-icon-3.5" />
         </button>
       )}
     </div>
