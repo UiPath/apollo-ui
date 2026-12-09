@@ -5,13 +5,17 @@ import type { ToolbarActionItem } from '../shared/toolbar.types';
  * Edge toolbar action extends the shared ToolbarActionItem but with a different callback signature.
  * The onAction callback receives the edgeId and the position along the edge where the action occurred.
  *
- * `color`, `isToggled`, `testId` and `onHoverChange` are omitted because the edge toolbar renders `CanvasInlineButton`, which
- * does not expose those affordances — exposing them on the config type would mislead consumers into
- * thinking tinted / toggled edge actions are supported when they are not.
+ * `color` and `isToggled` are omitted because the default `inline` variant renders
+ * `CanvasInlineButton`, which has no tinted or toggled look.
  */
 export interface EdgeToolbarActionItem
-  extends Omit<ToolbarActionItem, 'onAction' | 'color' | 'isToggled' | 'testId' | 'onHoverChange'> {
+  extends Omit<ToolbarActionItem, 'onAction' | 'color' | 'isToggled' | 'onHoverChange'> {
   onAction: (edgeId: string, position: { x: number; y: number }) => void;
+  /**
+   * The pointer or keyboard focus entered or left the action, for a host that previews what it
+   * will do. Always ends on `false`, also when the toolbar closes under the pointer.
+   */
+  onHoverChange?: (edgeId: string, hovered: boolean) => void;
 }
 
 /**
@@ -39,6 +43,11 @@ export interface EdgeToolbarProps {
    * not grow back across the edge. Defaults to `row`.
    */
   layout?: 'row' | 'column';
+  /**
+   * `inline` (the default) draws each action as its own floating button. `bar` draws them in one
+   * toolbar, as the node toolbar does, with its icon buttons and tooltips.
+   */
+  variant?: 'inline' | 'bar';
   /**
    * For a canvas that stacks nodes and edges together: the toolbar leaves xyflow's label layer,
    * whose own z-index would cap it below a lifted flow or node, and takes this one.

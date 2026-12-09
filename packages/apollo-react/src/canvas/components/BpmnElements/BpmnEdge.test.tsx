@@ -79,7 +79,9 @@ vi.mock('../Toolbar/EdgeToolbar', () => ({
     positioning,
     hoverBridge,
     layout,
+    variant,
   }: {
+    variant?: string;
     config: { actions: { id: string; label: string }[] };
     positioning: { offsetPosition: { x: number; y: number } };
     hoverBridge?: { side: string; size: number };
@@ -88,6 +90,7 @@ vi.mock('../Toolbar/EdgeToolbar', () => ({
     <g
       data-testid="edge-toolbar"
       data-layout={layout}
+      data-variant={variant}
       data-x={positioning.offsetPosition.x}
       data-y={positioning.offsetPosition.y}
       data-bridge={hoverBridge && `${hoverBridge.side} ${hoverBridge.size}`}
@@ -715,7 +718,7 @@ describe('BPMN sequence flow', () => {
     it('sits above the path midpoint with no label, bridged down to the path', () => {
       render(tree(edgeProps({}, { selected: true })));
 
-      expect(at()).toEqual([160, 16]);
+      expect(at()).toEqual([160, 10]);
       expect(toolbar().dataset.bridge).toBe('bottom 8');
     });
 
@@ -723,7 +726,7 @@ describe('BPMN sequence flow', () => {
       labelSize = { width: 40, height: 20 };
       render(tree(edgeProps({ label: 'Yes' }, { selected: true })));
 
-      expect(at()).toEqual([160, 16]);
+      expect(at()).toEqual([160, 10]);
     });
 
     it('moves just above a label that would sit under it', () => {
@@ -732,8 +735,8 @@ describe('BPMN sequence flow', () => {
         tree(edgeProps({ label: 'Yes', labelPosition: { x: 160, y: 40 } }, { selected: true }))
       );
 
-      // Label center 40, top 30; 4px gap; half the 28px toolbar.
-      expect(at()).toEqual([160, 12]);
+      // Label center 40, top 30; 4px gap; half the 40px toolbar.
+      expect(at()).toEqual([160, 6]);
       expect(toolbar().dataset.bridge).toBe('bottom 8');
     });
 
@@ -748,7 +751,7 @@ describe('BPMN sequence flow', () => {
         )
       );
 
-      expect(at()).toEqual([160, -4]);
+      expect(at()).toEqual([160, -10]);
     });
 
     it('stacks beside a vertical run, and lays out a row once moved above its label', () => {
@@ -762,14 +765,14 @@ describe('BPMN sequence flow', () => {
         selected: true,
       };
       const { unmount } = render(tree(edgeProps({}, vertical)));
-      expect(at()).toEqual([124, 120]);
+      expect(at()).toEqual([130, 120]);
       expect(toolbar().dataset.layout).toBe('column');
       unmount();
 
       labelSize = { width: 48, height: 20 };
       render(tree(edgeProps({ label: 'Yes', labelPosition: { x: 100, y: 120 } }, vertical)));
       // Above the label at the midpoint, so a row, not the column a vertical run gets.
-      expect(at()).toEqual([100, 92]);
+      expect(at()).toEqual([100, 86]);
       expect(toolbar().dataset.layout).toBe('row');
     });
 
@@ -779,7 +782,7 @@ describe('BPMN sequence flow', () => {
         tree(edgeProps({ label: 'Yes', labelPosition: { x: 160, y: 120 } }, { selected: true }))
       );
 
-      expect(at()).toEqual([160, 16]);
+      expect(at()).toEqual([160, 10]);
     });
   });
 
@@ -792,6 +795,12 @@ describe('BPMN sequence flow', () => {
 
       rerender(tree(edgeProps({}, { selected: true }), { actions: inserting }));
       expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add elementDelete');
+    });
+
+    it('draws its actions in one bar, as the node toolbar', () => {
+      render(tree(edgeProps({}, { selected: true })));
+
+      expect(screen.getByTestId('edge-toolbar')).toHaveAttribute('data-variant', 'bar');
     });
 
     it("uses the host's strings", () => {
