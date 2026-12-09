@@ -4,8 +4,10 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
+  useNodesState,
   useStoreApi,
 } from '@uipath/apollo-react/canvas/xyflow/react';
+import { useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ValidationErrorSeverity } from '../../types/validation';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
@@ -30,6 +32,7 @@ import {
   bpmnHandleId,
   bpmnHandleSide,
   bpmnNodeTypes,
+  useBpmnFocus,
   useBpmnLabelEditing,
 } from '.';
 import { dataStore } from './bpmn.outlines';
@@ -693,6 +696,235 @@ describe('BPMN element family', () => {
       expect(
         (screen.getByTestId('quick-add-handle-task-top').parentElement as HTMLElement).style.scale
       ).toBe('3');
+    });
+  });
+
+  describe('toolbar keyboard', () => {
+    const keyboardActions = { ...requiredActions, duplicate: vi.fn() } satisfies BpmnActions;
+    let focusElement: (id: string) => boolean;
+    function FocusApi() {
+      ({ focusElement } = useBpmnFocus());
+      return null;
+    }
+    function KeyboardFlow({
+      overlay,
+      focusable = true,
+    }: {
+      overlay: { zIndex: number } | null;
+      focusable?: boolean;
+    }) {
+      const [nodes, setNodes, onNodesChange] = useNodesState<BpmnNode>([
+        // Selected up front where the keyboard cannot select it.
+        { ...node('a', 'bpmn:Task', 0), selected: !focusable },
+        node('b', 'bpmn:Task', 200),
+      ]);
+      // As a host's add: the new node takes the selection, so the "+" pressed goes away.
+      const actions = useMemo<BpmnActions>(
+        () => ({
+          ...keyboardActions,
+          addAfter: () =>
+            setNodes((list) => [
+              ...list.map((item) => ({ ...item, selected: false })),
+              { ...node('c', 'bpmn:Task', 400), selected: true },
+            ]),
+        }),
+        [setNodes]
+      );
+      return (
+        <div style={{ width: 800, height: 600 }}>
+          <BpmnOverlayProvider value={overlay}>
+            <BpmnActionsProvider value={actions}>
+              <ReactFlow
+                nodes={nodes}
+                onNodesChange={onNodesChange}
+                nodeTypes={bpmnNodeTypes}
+                nodesFocusable={focusable}
+              >
+                <FocusApi />
+              </ReactFlow>
+            </BpmnActionsProvider>
+          </BpmnOverlayProvider>
+        </div>
+      );
+    }
+    const wrapper = (id: string) =>
+      document.querySelector(`.react-flow__node[data-id="${id}"]`) as HTMLElement;
+    const focused = () => document.activeElement as HTMLElement;
+    /** Focuses node `a` and selects it from the keyboard, as Enter does. */
+    const selectA = () => {
+      act(() => wrapper('a').focus());
+      fireEvent.keyDown(wrapper('a'), { key: 'Enter' });
+    };
+
+    describe.each([
+      ['in the node', null],
+      ['in the overlay', { zIndex: 5 }],
+    ])('with the toolbar %s', (_, overlay) => {
+      it('leaves focus on the node when it is selected from the keyboard', () => {
+        render(<KeyboardFlow overlay={overlay} />);
+
+        selectA();
+
+        expect(wrapper('a')).toHaveClass('selected');
+        expect(focused()).toBe(wrapper('a'));
+      });
+
+      it('goes from the node to its toolbar on Tab, and back on Shift+Tab', () => {
+        render(<KeyboardFlow overlay={overlay} />);
+        selectA();
+
+        fireEvent.keyDown(wrapper('a'), { key: 'Tab' });
+        expect(focused()).toHaveAttribute('data-testid', 'toolbar-item-duplicate');
+
+        fireEvent.keyDown(focused(), { key: 'Tab', shiftKey: true });
+        expect(focused()).toBe(wrapper('a'));
+      });
+
+      it('returns to the node on Escape, which leaves it selected', () => {
+        render(<KeyboardFlow overlay={overlay} />);
+        selectA();
+        fireEvent.keyDown(wrapper('a'), { key: 'Tab' });
+
+        fireEvent.keyDown(focused(), { key: 'Escape' });
+
+        expect(focused()).toBe(wrapper('a'));
+        expect(wrapper('a')).toHaveClass('selected');
+      });
+
+      it('goes from the last button through the "+", clockwise, and on to the next node', () => {
+        render(<KeyboardFlow overlay={overlay} />);
+        selectA();
+        act(() => screen.getByTestId('toolbar-item-delete').focus());
+
+        const reached = ['top', 'right', 'bottom'].map(() => {
+          fireEvent.keyDown(focused(), { key: 'Tab' });
+          return focused().dataset.testid;
+        });
+        expect(reached).toEqual([
+          'quick-add-handle-a-top',
+          'quick-add-handle-a-right',
+          'quick-add-handle-a-bottom',
+        ]);
+
+        fireEvent.keyDown(focused(), { key: 'Tab' });
+        expect(focused()).toBe(wrapper('b'));
+      });
+
+      it('goes back from the first "+" to the last button, and to the node on Escape', () => {
+        render(<KeyboardFlow overlay={overlay} />);
+        selectA();
+        act(() => screen.getByTestId('quick-add-handle-a-top').focus());
+
+        fireEvent.keyDown(focused(), { key: 'Tab', shiftKey: true });
+        expect(focused()).toHaveAttribute('data-testid', 'toolbar-item-delete');
+
+        act(() => screen.getByTestId('quick-add-handle-a-right').focus());
+        fireEvent.keyDown(focused(), { key: 'Escape' });
+        expect(focused()).toBe(wrapper('a'));
+      });
+    });
+
+    describe.each([
+      ['in the node', null],
+      ['in the overlay', { zIndex: 5 }],
+    ])('with the controls %s', (_, overlay) => {
+      it('hands focus back to the node when the "+" pressed goes away', async () => {
+        render(<KeyboardFlow overlay={overlay} />);
+        selectA();
+        act(() => screen.getByTestId('quick-add-handle-a-right').focus());
+
+        fireEvent.click(focused());
+
+        await waitFor(() => expect(wrapper('a')).not.toHaveClass('selected'));
+        await waitFor(() => expect(focused()).toBe(wrapper('a')));
+      });
+    });
+
+    it('hands focus back to the node when the focused "+" is pressed with the pointer', async () => {
+      render(<KeyboardFlow overlay={null} />);
+      selectA();
+      act(() => screen.getByTestId('quick-add-handle-a-right').focus());
+
+      fireEvent.pointerDown(focused());
+      fireEvent.click(focused());
+
+      await waitFor(() => expect(wrapper('a')).not.toHaveClass('selected'));
+      await waitFor(() => expect(focused()).toBe(wrapper('a')));
+    });
+
+    it('leaves focus where a press put it when a control goes away', async () => {
+      render(<KeyboardFlow overlay={null} />);
+      selectA();
+      act(() => screen.getByTestId('quick-add-handle-a-right').focus());
+
+      fireEvent.pointerDown(document.body);
+      fireEvent.click(focused());
+
+      await waitFor(() => expect(wrapper('a')).not.toHaveClass('selected'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(focused()).toBe(document.body);
+    });
+
+    describe('focusElement', () => {
+      it('focuses a node by id', () => {
+        render(<KeyboardFlow overlay={null} />);
+
+        let moved = false;
+        act(() => {
+          moved = focusElement('b');
+        });
+
+        expect(moved).toBe(true);
+        expect(focused()).toBe(wrapper('b'));
+      });
+
+      it('returns false for an element not rendered, or that cannot take focus', () => {
+        const { unmount } = render(<KeyboardFlow overlay={null} />);
+        expect(focusElement('missing')).toBe(false);
+        unmount();
+
+        render(<KeyboardFlow overlay={null} focusable={false} />);
+        expect(focusElement('b')).toBe(false);
+      });
+    });
+
+    it('rings a node focused from the keyboard until focus leaves it', () => {
+      render(<KeyboardFlow overlay={null} />);
+      const ring = (id: string) => wrapper(id).querySelector('[data-bpmn-focus-ring]');
+
+      act(() => wrapper('a').focus());
+      expect(ring('a')).toBeInTheDocument();
+
+      act(() => wrapper('b').focus());
+      expect(ring('a')).not.toBeInTheDocument();
+      expect(ring('b')).toBeInTheDocument();
+    });
+
+    it('leaves focus on a node selected with the pointer', () => {
+      render(<KeyboardFlow overlay={null} />);
+      act(() => wrapper('a').focus());
+
+      fireEvent.click(wrapper('a'));
+
+      expect(wrapper('a')).toHaveClass('selected');
+      expect(focused()).toBe(wrapper('a'));
+    });
+
+    it('leaves Tab and Shift+Tab to the browser when nodes cannot take focus', () => {
+      render(<KeyboardFlow overlay={null} focusable={false} />);
+      act(() => screen.getByTestId('toolbar-item-duplicate').focus());
+      expect(fireEvent.keyDown(focused(), { key: 'Tab', shiftKey: true })).toBe(true);
+
+      act(() => screen.getByTestId('quick-add-handle-a-bottom').focus());
+      expect(fireEvent.keyDown(focused(), { key: 'Tab' })).toBe(true);
+    });
+
+    it('leaves Tab alone on a node with no toolbar showing', () => {
+      render(<KeyboardFlow overlay={null} />);
+      act(() => wrapper('a').focus());
+
+      expect(fireEvent.keyDown(wrapper('a'), { key: 'Tab' })).toBe(true);
+      expect(focused()).toBe(wrapper('a'));
     });
   });
 

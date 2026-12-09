@@ -1,5 +1,5 @@
 import { Position, type ReactFlowState, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cx } from '../../utils/CssUtil';
 import { resolveNodeHandleAffordances, selectIsConnecting } from '../../utils/NodeUtils';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
@@ -77,6 +77,117 @@ const selectTargetSide = (nodeId: string) => (state: ReactFlowState) => {
 // dark themes, and slightly translucent so an overlapped element's outline still shows through.
 const ELEMENT_FILL = 'color-mix(in srgb, var(--canvas-background) 92%, transparent)';
 const noop = () => {};
+const TOOLBAR_BUTTONS = '[role="toolbar"] button:not(:disabled)';
+const ADD_BUTTONS = '[data-handle-visuals] button:not(:disabled)';
+// The "+" are reached clockwise from the top, as they sit around the node.
+const CLOCKWISE = [Position.Top, Position.Right, Position.Bottom, Position.Left];
+const addButtonSide = (button: Element) =>
+  CLOCKWISE.indexOf(
+    button.closest('[data-handle-visuals]')?.querySelector<HTMLElement>('[data-handlepos]')?.dataset
+      .handlepos as Position
+  );
+// A node xyflow made focusable; with `nodesFocusable` off, focus() on it would do nothing.
+const canFocus = (element: Element): element is HTMLElement =>
+  element instanceof HTMLElement && element.tabIndex >= 0;
+
+/**
+ * The toolbar and "+" are drawn in the overlay's portal or after the node's own parts, so the
+ * browser's Tab order reaches them late or not at all. This puts them right after their node, the
+ * toolbar first: Tab from the node goes to the first control and on through the rest, Shift+Tab
+ * from the first control and Escape on any go back to the node, and Tab from the last goes on to
+ * the next node. Selecting the node leaves focus on it, so its own keys, such as the arrows that
+ * nudge it, keep working. A control that goes away while focused, as a "+" does once the element it
+ * added takes the selection, hands focus back to the node rather than out of the canvas.
+ */
+function useControlsKeyboard(wrapper: HTMLElement | null, controlsHost: HTMLElement | null) {
+  useEffect(() => {
+    if (!wrapper || !controlsHost) return;
+    const controls = () => [
+      ...controlsHost.querySelectorAll<HTMLElement>(TOOLBAR_BUTTONS),
+      ...[...controlsHost.querySelectorAll<HTMLElement>(ADD_BUTTONS)].sort(
+        (a, b) => addButtonSide(a) - addButtonSide(b)
+      ),
+    ];
+    const onNodeKeyDown = (event: KeyboardEvent) => {
+      if (event.target !== wrapper || event.key !== 'Tab' || event.shiftKey) return;
+      const first = controls()[0];
+      if (!first) return;
+      event.preventDefault();
+      first.focus();
+    };
+    const onControlKeyDown = (event: KeyboardEvent) => {
+      const list = controls();
+      const index = list.indexOf(event.target as HTMLElement);
+      if (index < 0) return;
+      if (event.key === 'Escape' || (event.key === 'Tab' && event.shiftKey && index === 0)) {
+        if (!canFocus(wrapper)) return;
+        event.preventDefault();
+        // Kept from xyflow, which would read an Escape inside the node as a deselect.
+        event.stopPropagation();
+        wrapper.focus();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = [...(wrapper.parentElement?.children ?? [])].filter((node) =>
+        node.classList.contains('react-flow__node')
+      );
+      const next = event.shiftKey
+        ? list[index - 1]
+        : (list[index + 1] ?? nodes.slice(nodes.indexOf(wrapper) + 1).find(canFocus));
+      if (!next) return;
+      event.preventDefault();
+      next.focus();
+    };
+    // Cleared by a press elsewhere, so a pointer that moves focus away keeps its choice. A press on
+    // the control itself keeps it, as a press on one not yet focused focuses it.
+    let focusedControl: HTMLElement | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement;
+      focusedControl = controls().includes(target) ? target : null;
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!focusedControl?.contains(event.target as Node)) focusedControl = null;
+    };
+    const document = wrapper.ownerDocument;
+    const onControlsChange = () => {
+      if (!focusedControl || focusedControl.isConnected) return;
+      focusedControl = null;
+      const active = document.activeElement;
+      if ((!active || active === document.body) && canFocus(wrapper)) wrapper.focus();
+    };
+    const observer = new MutationObserver(onControlsChange);
+    observer.observe(controlsHost, { childList: true, subtree: true });
+    wrapper.addEventListener('keydown', onNodeKeyDown);
+    controlsHost.addEventListener('keydown', onControlKeyDown);
+    controlsHost.addEventListener('focusin', onFocusIn);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      observer.disconnect();
+      wrapper.removeEventListener('keydown', onNodeKeyDown);
+      controlsHost.removeEventListener('keydown', onControlKeyDown);
+      controlsHost.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, [wrapper, controlsHost]);
+}
+
+/** Whether the node has focus from the keyboard, which xyflow's stylesheet leaves undrawn. */
+function useFocusVisible(wrapper: HTMLElement | null) {
+  const [focusVisible, setFocusVisible] = useState(false);
+  useEffect(() => {
+    if (!wrapper) return;
+    const update = () =>
+      setFocusVisible(document.activeElement === wrapper && wrapper.matches(':focus-visible'));
+    update();
+    wrapper.addEventListener('focus', update);
+    wrapper.addEventListener('blur', update);
+    return () => {
+      wrapper.removeEventListener('focus', update);
+      wrapper.removeEventListener('blur', update);
+    };
+  }, [wrapper]);
+  return focusVisible;
+}
 // Flow's container minimums are sized for its cards and would snap a small BPMN element up.
 const RESIZE_MINIMUMS = { left: 60, right: 60, top: 40, bottom: 40 };
 // Important, since the button's own rest and hover border colors are equally specific.
@@ -89,6 +200,9 @@ const SELECTED_TINT =
 // Future Light's pressed surface is white on its near-white canvas, so it takes a subtle border.
 const HALO =
   'pointer-events-none absolute -z-20 outline-6 outline-(--canvas-secondary-pressed) in-[.future-light]:outline-(--canvas-border-subtle)';
+// The focus ring follows the halo's shape, past the halo when the node is selected, in the color
+// and offset of a focused button's ring.
+const FOCUS_RING = 'pointer-events-none absolute outline-2 outline-ring';
 const HALO_SHAPE = {
   circle: 'inset-0 rounded-full',
   square: 'inset-0 rounded-(--node-radius)',
@@ -310,6 +424,11 @@ export function BpmnNodeShell({
   // The handles' visuals go in the overlay or, without one, in this node's own element: one
   // lookup here instead of one per handle.
   const handleVisuals = lifted ? overlayElement : rootElement;
+  // xyflow's node element, which takes focus and selects on Enter or Space.
+  const wrapper = rootElement?.closest<HTMLElement>('.react-flow__node') ?? null;
+  useControlsKeyboard(wrapper, lifted ? overlayElement : rootElement);
+  const focusVisible = useFocusVisible(wrapper);
+  const haloShape = haloClassName ?? HALO_SHAPE[shape];
 
   return (
     <NodeOverlayContext.Provider value={overlayContainer}>
@@ -324,7 +443,17 @@ export function BpmnNodeShell({
       >
         {/* An element with no card has a halo only where it names one. */}
         {selected && (frame || haloClassName) && (
-          <span data-bpmn-selection-halo className={cx(HALO, haloClassName ?? HALO_SHAPE[shape])} />
+          <span data-bpmn-selection-halo className={cx(HALO, haloShape)} />
+        )}
+        {focusVisible && (frame || haloClassName) && (
+          <span
+            data-bpmn-focus-ring
+            className={cx(
+              FOCUS_RING,
+              selected ? 'outline-offset-8' : 'outline-offset-2',
+              haloShape
+            )}
+          />
         )}
         {frame ? (
           <BaseContainer

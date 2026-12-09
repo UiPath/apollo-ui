@@ -40,6 +40,7 @@ import {
   exampleDiagram,
   PATH_CONTROL_FLOW_ID,
 } from './bpmn.diagram';
+import { useBpmnFocus } from './bpmn.focus';
 import { BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
 import { useBpmnLabelEditing } from './bpmn.labelEditing';
 import {
@@ -150,6 +151,23 @@ function RenameOnF2() {
   return null;
 }
 
+/** Focuses the element a "+" added once it renders, as a host would after its own add. */
+function FocusAdded({ id, onDone }: { id: string | null; onDone: () => void }) {
+  const { focusElement } = useBpmnFocus();
+  useEffect(() => {
+    if (!id) return;
+    let frame = 0;
+    // The added node renders a frame or two after the state that holds it.
+    const attempt = (left: number) => {
+      if (focusElement(id) || left === 0) onDone();
+      else frame = requestAnimationFrame(() => attempt(left - 1));
+    };
+    attempt(10);
+    return () => cancelAnimationFrame(frame);
+  }, [id, focusElement, onDone]);
+  return null;
+}
+
 interface BpmnCanvasStoryProps {
   title: string;
   description: ReactNode;
@@ -167,6 +185,8 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
   });
   const counter = useRef(0);
   const newId = useCallback((prefix: string) => `${prefix}_new_${++counter.current}`, []);
+  const [added, setAdded] = useState<string | null>(null);
+  const clearAdded = useCallback(() => setAdded(null), []);
 
   const onNodesChange = useCallback(
     (changes: NodeChange<BpmnNode>[]) => setNodes((current) => applyNodeChanges(changes, current)),
@@ -192,6 +212,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
     return {
       addAfter: (nodeId, side) => {
         const id = newId('Activity');
+        setAdded(id);
         setNodes((current) => {
           const from = byId(current, nodeId);
           if (!from) return current;
@@ -428,6 +449,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           fitViewOptions={FIT_VIEW}
         >
           <RenameOnF2 />
+          <FocusAdded id={added} onDone={clearAdded} />
           <StoryInfoPanel title={title} description={description} collapsible defaultCollapsed />
         </BaseCanvas>
       </BpmnActionsProvider>
@@ -490,7 +512,9 @@ export const ExampleDiagram: Story = {
           sequence, message, data and association flows. The host keeps nodes and edges in its own
           state and handles every edit through <Code>BpmnActionsProvider</Code>. F2 renames the
           selected element through <Code>useBpmnLabelEditing</Code>, as a host's Rename command
-          would.
+          would. From a focused node, Enter selects it, Tab goes through its toolbar and then its
+          "+", and Escape goes back to the node. The element a "+" adds takes focus through{' '}
+          <Code>useBpmnFocus</Code>.
         </>
       }
       initial={exampleDiagram}
