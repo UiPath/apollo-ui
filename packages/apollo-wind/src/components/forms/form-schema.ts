@@ -28,6 +28,10 @@ export interface FieldOption {
   label: string;
   value: string | number | boolean;
   disabled?: boolean;
+  /** Sub-label under the label. Shown by the `cards` radio variant. */
+  description?: string;
+  /** Short badge beside the label, such as a recommendation marker. */
+  tag?: string;
 }
 
 /**
@@ -302,6 +306,8 @@ export interface SelectFieldMetadata extends BaseFieldMetadata {
 export interface MultiSelectFieldMetadata extends BaseFieldMetadata {
   type: 'multiselect';
   options?: FieldOption[];
+  /** `chips` renders the options as a row of toggleable chips instead of a searchable dropdown. */
+  variant?: 'default' | 'chips';
   maxSelected?: number;
   /** Shown when the search matches nothing (default 'No items found.'). */
   emptyMessage?: string;
@@ -312,6 +318,10 @@ export interface MultiSelectFieldMetadata extends BaseFieldMetadata {
 export interface RadioFieldMetadata extends BaseFieldMetadata {
   type: 'radio';
   options?: FieldOption[];
+  /** `segmented`, `cards` (shows option `description`) or `chips`. All keep radio semantics. */
+  variant?: 'default' | 'segmented' | 'cards' | 'chips';
+  /** Keeps the label for screen readers only, for a group already named by its section title. */
+  labelHidden?: boolean;
 }
 
 export interface CheckboxFieldMetadata extends BaseFieldMetadata {
@@ -388,6 +398,26 @@ export interface StringListFieldMetadata extends BaseFieldMetadata {
   removeItemAriaLabel?: string;
 }
 
+/**
+ * A read-only value shown with the field's label. Reads the form value, renders no input and is
+ * never validated.
+ */
+export interface DisplayFieldMetadata extends BaseFieldMetadata {
+  type: 'display';
+  /** `markdown` renders the value as markdown. Default `text`. */
+  format?: 'text' | 'markdown';
+  /** Shows the value in a tinted callout instead of inline text. */
+  callout?: boolean;
+  /** Shown when the value is empty. Without it an empty value renders nothing. */
+  emptyText?: string;
+  /** Shows the label of the option matching the value, joined for array values. */
+  options?: FieldOption[];
+  /** `strong` shows the value bold, for amounts and other key figures. */
+  emphasis?: 'default' | 'strong';
+  /** Shows a trailing parenthetical of the value, such as `$12,450 (threshold $10,000)`, as a hint line under it. */
+  trailingHint?: boolean;
+}
+
 /** Value shapes a `type: 'custom'` field can declare so metadata constraints apply to it. */
 export type CustomValueType = 'string' | 'number' | 'boolean' | 'string-array';
 
@@ -423,6 +453,7 @@ export type FieldMetadata =
   | DateTimeFieldMetadata
   | FileFieldMetadata
   | StringListFieldMetadata
+  | DisplayFieldMetadata
   | CustomFieldMetadata;
 
 /**
@@ -466,6 +497,8 @@ export interface FormSection {
   collapsible?: boolean;
   defaultExpanded?: boolean;
   conditions?: FieldCondition[]; // Show/hide entire section
+  /** `overline` draws the title as a small uppercase label inside the card. */
+  titleStyle?: 'default' | 'overline';
 }
 
 export interface FormStep {
