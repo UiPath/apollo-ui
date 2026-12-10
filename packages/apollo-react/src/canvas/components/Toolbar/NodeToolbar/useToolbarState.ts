@@ -44,9 +44,9 @@ export const useToolbarState = ({
       const item = action as ToolbarActionItem;
       return {
         ...item,
-        onClick: () => {
+        onClick: (trigger) => {
           try {
-            item.onAction(nodeId);
+            item.onAction(nodeId, trigger);
           } catch (error) {
             console.error(`Error executing action ${item.id}:`, error);
           }
@@ -76,9 +76,9 @@ export const useToolbarState = ({
       const item = action as ToolbarActionItem;
       return {
         ...item,
-        onClick: () => {
+        onClick: (trigger) => {
           try {
-            item.onAction(nodeId);
+            item.onAction(nodeId, trigger);
           } catch (error) {
             console.error(`Error executing action ${item.id}:`, error);
           }

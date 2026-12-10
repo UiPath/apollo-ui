@@ -7,7 +7,7 @@ import type { ToolbarActionItem } from './toolbar.types';
 import { useActionHover } from './useActionHover';
 
 export interface ExtendedToolbarAction extends ToolbarActionItem {
-  onClick: () => void;
+  onClick: (trigger?: HTMLElement) => void;
   /** `onHoverChange` bound to the toolbar's node. */
   onHover?: (hovered: boolean) => void;
 }
@@ -30,7 +30,7 @@ export const ToolbarButton = memo(({ action, layoutId }: ToolbarButtonProps) => 
     e.stopPropagation();
     e.preventDefault();
     if (isEnabled) {
-      action.onClick();
+      action.onClick(e.currentTarget as HTMLElement);
     }
   };
 
@@ -46,6 +46,7 @@ export const ToolbarButton = memo(({ action, layoutId }: ToolbarButtonProps) => 
       data-testid={action.testId}
       aria-disabled={!isEnabled}
       aria-pressed={action.isToggled}
+      aria-expanded={action.isExpanded}
       disabled={!isEnabled}
       isToggled={action.isToggled}
       color={action.color}

@@ -129,7 +129,27 @@ describe('EdgeToolbar variants', () => {
     fireEvent.pointerLeave(button);
     expect(onHoverChange).toHaveBeenLastCalledWith('e1', false);
     fireEvent.click(button);
-    expect(onAction).toHaveBeenCalledWith('e1', { x: 5, y: 7 });
+    expect(onAction).toHaveBeenCalledWith('e1', { x: 5, y: 7 }, button);
+  });
+
+  it.each([
+    'inline',
+    'bar',
+  ] as const)('marks an action whose panel is open as expanded, in the %s variant', (variant) => {
+    const expanded: EdgeToolbarConfig = {
+      actions: [{ id: 'more', label: 'More', icon: 'plus', isExpanded: true, onAction }],
+    };
+    render(
+      <EdgeToolbar
+        edgeId="e1"
+        visible
+        positioning={POSITIONING}
+        config={expanded}
+        variant={variant}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it.each([

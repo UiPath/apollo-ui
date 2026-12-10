@@ -13,6 +13,7 @@ import { ValidationErrorSeverity } from '../../types/validation';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { act, fireEvent, render, screen, waitFor, within } from '../../utils/testing';
 import { BaseCanvasModeProvider } from '../BaseCanvas';
+import type { ToolbarAction, ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
 import {
   type BpmnActions,
   BpmnActionsProvider,
@@ -40,7 +41,12 @@ import { dataStore } from './bpmn.outlines';
 // The shared setup mocks XYFlow; these components are checked against the real one.
 vi.unmock('@uipath/apollo-react/canvas/xyflow/react');
 
-const actions = new Proxy({}, { get: () => vi.fn() }) as BpmnActions;
+// Every action handled, but the toolbar builders, which would replace the built-in toolbars.
+const HOST_TOOLBARS = new Set(['nodeToolbar', 'edgeToolbar']);
+const actions = new Proxy(
+  {},
+  { get: (_, key) => (HOST_TOOLBARS.has(String(key)) ? undefined : vi.fn()) }
+) as BpmnActions;
 
 // Without layout in happy-dom a node is never measured, so fixed dimensions make it visible.
 const node = (id: string, type: string, x: number, data: BpmnNodeData = {}): BpmnNode => ({
@@ -684,7 +690,79 @@ describe('BPMN element family', () => {
 
       expect(toolbarButtons()).toEqual(['Add boundary event', 'Kommentar', 'Duplicate', 'Delete']);
       fireEvent.click(screen.getByTestId('toolbar-item-bpmn:TextAnnotation'));
+      // The node id alone: the host's action does not take the button.
       expect(addAnnotation).toHaveBeenCalledWith('task');
+    });
+
+    describe('from the host', () => {
+      const host = (nodeToolbar: BpmnActions['nodeToolbar']) =>
+        ({ ...requiredActions, duplicate: vi.fn(), nodeToolbar }) satisfies BpmnActions;
+      const action = (
+        label: string,
+        extra: Partial<ToolbarActionItem> = {}
+      ): ToolbarActionItem => ({
+        id: label,
+        icon: 'play',
+        label,
+        onAction: vi.fn(),
+        ...extra,
+      });
+
+      it('replaces the built-in toolbar, given the node and the built-in actions', () => {
+        const nodeToolbar = vi.fn((_: unknown, defaults: ToolbarAction[]) => [
+          action('Simulate'),
+          ...defaults.filter((item) => item.id === 'delete'),
+        ]);
+        renderNode({ data: { label: 'Review' }, selected: true, value: host(nodeToolbar) });
+
+        expect(toolbarButtons()).toEqual(['Simulate', 'Delete']);
+        expect(nodeToolbar).toHaveBeenCalledWith(
+          { id: 'task', type: 'bpmn:UserTask', data: { label: 'Review' } },
+          expect.arrayContaining([expect.objectContaining({ id: 'duplicate' })])
+        );
+      });
+
+      it('hands an action the button pressed, and marks an open panel expanded', () => {
+        const onAction = vi.fn();
+        renderNode({
+          selected: true,
+          value: host(() => [action('Change element', { isExpanded: true, onAction })]),
+        });
+        const button = screen.getByRole('button', { name: 'Change element' });
+
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.click(button);
+        expect(onAction).toHaveBeenCalledWith('task', button);
+      });
+
+      it('shows no toolbar for an empty list', () => {
+        renderNode({ selected: true, value: host(() => []) });
+
+        expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+      });
+
+      it('builds it again when the callback changes', () => {
+        const { rerender } = renderNode({ selected: true, value: host(() => [action('Debug')]) });
+
+        rerender({ value: host(() => [action('Simulate')]) });
+
+        expect(toolbarButtons()).toEqual(['Simulate']);
+      });
+
+      it.each([
+        ['a lane', BpmnSwimlaneNode, 'bpmn:Lane'],
+        ['a group', BpmnGroupNode, 'bpmn:Group'],
+      ] as const)('builds it for %s too, separators included', (_, Component, type) => {
+        renderNode({
+          Component,
+          type,
+          selected: true,
+          value: host(() => [action('Add lane above'), { id: 'separator' }, action('Delete')]),
+        });
+
+        expect(toolbarButtons()).toEqual(['Add lane above', 'Delete']);
+        expect(screen.getByTestId('node-toolbar').children).toHaveLength(3);
+      });
     });
 
     it('offers "View" on a collapsed sub-process only when the host can drill in', () => {

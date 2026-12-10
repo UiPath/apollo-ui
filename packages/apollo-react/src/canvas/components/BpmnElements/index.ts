@@ -31,6 +31,7 @@ export type {
   BpmnOverlay,
   BpmnStrings,
   BpmnToolbarActionId,
+  BpmnToolbarElement,
   BpmnWaypointsChange,
 } from './bpmn.model';
 export {

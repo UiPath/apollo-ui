@@ -23,13 +23,14 @@ const InlineButton = ({ action, edgeId, pathPosition }: ButtonProps) => {
     <CanvasInlineButton
       aria-label={action.label ?? action.id}
       data-testid={action.testId}
+      aria-expanded={action.isExpanded}
       disabled={action.disabled}
       icon={action.icon ?? 'plus'}
       onClick={(e) => {
         e.stopPropagation();
         e.preventDefault();
         if (!action.disabled) {
-          action.onAction(edgeId, pathPosition);
+          action.onAction(edgeId, pathPosition, e.currentTarget);
         }
       }}
       {...hoverProps}
@@ -45,9 +46,9 @@ const BarButton = ({ action, edgeId, pathPosition }: ButtonProps) => {
         ...action,
         // As the inline button: an icon-only action keeps a name, and with it a tooltip.
         label: action.label ?? action.id,
-        onAction: () => action.onAction(edgeId, pathPosition),
+        onAction: (_, trigger) => action.onAction(edgeId, pathPosition, trigger),
         onHoverChange: undefined,
-        onClick: () => action.onAction(edgeId, pathPosition),
+        onClick: (trigger) => action.onAction(edgeId, pathPosition, trigger),
         onHover: onHoverChange && ((hovered) => onHoverChange(edgeId, hovered)),
       }}
     />

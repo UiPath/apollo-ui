@@ -10,7 +10,8 @@ import type { ToolbarActionItem } from '../shared/toolbar.types';
  */
 export interface EdgeToolbarActionItem
   extends Omit<ToolbarActionItem, 'onAction' | 'color' | 'isToggled' | 'onHoverChange'> {
-  onAction: (edgeId: string, position: { x: number; y: number }) => void;
+  /** `trigger` is the button pressed, for a panel to anchor to and return focus to. */
+  onAction: (edgeId: string, position: { x: number; y: number }, trigger?: HTMLElement) => void;
   /**
    * The pointer or keyboard focus entered or left the action, for a host that previews what it
    * will do. Always ends on `false`, also when the toolbar closes under the pointer.

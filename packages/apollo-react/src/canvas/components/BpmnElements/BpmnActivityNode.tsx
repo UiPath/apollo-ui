@@ -22,7 +22,7 @@ export const BpmnActivityNode = memo(function BpmnActivityNode(props: BpmnNodePr
   const isSubProcess = type === 'bpmn:SubProcess';
   const isExpanded = isSubProcess && data.isExpanded === true;
   const isCollapsed = isSubProcess && !isExpanded;
-  const toolbar = useBpmnToolbar('activity', data);
+  const toolbar = useBpmnToolbar('activity', id, type, data);
   const { view } = useBpmnActions();
   const strings = useBpmnStrings();
   const TaskGlyph = TASK_GLYPH[type];

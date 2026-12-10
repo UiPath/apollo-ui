@@ -127,7 +127,8 @@ describe('NodeToolbar', () => {
 
       await user.click(screen.getByLabelText('Edit'));
 
-      expect(mockAction1.onAction).toHaveBeenCalledWith('test-node');
+      // With the button pressed, for a panel to anchor to.
+      expect(mockAction1.onAction).toHaveBeenCalledWith('test-node', expect.any(HTMLButtonElement));
     });
 
     it('should not call onAction when disabled action is clicked', async () => {
@@ -174,7 +175,7 @@ describe('NodeToolbar', () => {
 
       await user.click(screen.getByLabelText('Delete'));
 
-      expect(mockAction2.onAction).toHaveBeenCalledWith(differentNodeId);
+      expect(mockAction2.onAction).toHaveBeenCalledWith(differentNodeId, expect.anything());
     });
   });
 
@@ -306,6 +307,23 @@ describe('NodeToolbar', () => {
       expect(screen.getByText('Info')).toBeInTheDocument();
     });
 
+    it('marks an overflow item whose panel is open as expanded', async () => {
+      const configWithOverflow: NodeToolbarConfig = {
+        actions: [mockAction1],
+        overflowActions: [{ ...overflowAction1, isExpanded: true }, overflowAction2],
+        position: 'top',
+      };
+
+      render(<NodeToolbar {...defaultProps} config={configWithOverflow} />);
+      await user.click(screen.getByLabelText('More options'));
+
+      expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
+      expect(screen.getByRole('menuitem', { name: 'Info' })).not.toHaveAttribute('aria-expanded');
+    });
+
     it('should close dropdown menu when overflow button is clicked again', async () => {
       const configWithOverflow: NodeToolbarConfig = {
         actions: [mockAction1],
@@ -338,7 +356,10 @@ describe('NodeToolbar', () => {
       await user.click(screen.getByLabelText('More options'));
       await user.click(screen.getByText('Settings'));
 
-      expect(overflowAction1.onAction).toHaveBeenCalledWith('test-node');
+      expect(overflowAction1.onAction).toHaveBeenCalledWith(
+        'test-node',
+        expect.any(HTMLButtonElement)
+      );
     });
 
     it('should close dropdown after clicking overflow action', async () => {

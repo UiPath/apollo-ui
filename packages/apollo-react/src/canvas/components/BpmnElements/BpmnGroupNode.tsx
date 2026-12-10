@@ -8,8 +8,8 @@ import { useBpmnToolbar } from './useBpmnToolbar';
 
 /** Group: a dashed frame with apollo's border and selection tokens. */
 export const BpmnGroupNode = memo(function BpmnGroupNode(props: BpmnNodeProps) {
-  const { id, data, selected, dragging, width = 300, height = 300 } = props;
-  const toolbar = useBpmnToolbar('container', data);
+  const { id, type, data, selected, dragging, width = 300, height = 300 } = props;
+  const toolbar = useBpmnToolbar('container', id, type, data);
 
   return (
     <BpmnNodeShell

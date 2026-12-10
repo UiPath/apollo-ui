@@ -24,7 +24,7 @@ const SELECTED_OUTLINE = 'outline-2 outline-(--canvas-primary)';
 export const BpmnSwimlaneNode = memo(function BpmnSwimlaneNode(props: BpmnNodeProps) {
   const { id, type, data, selected, dragging, width = 600, height = 250 } = props;
   const isPool = type === 'bpmn:Participant';
-  const toolbar = useBpmnToolbar('container', data);
+  const toolbar = useBpmnToolbar('container', id, type, data);
   const vertical = data.isHorizontal === false;
   const blackBox = isPool && data.isEmpty === true;
   const divided = !isPool && (data.laneIndex ?? 0) > 0;
