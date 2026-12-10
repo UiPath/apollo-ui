@@ -53,13 +53,13 @@ export const pathFor = (shape: OutlineDrawnNodeShape, width: number, height: num
   ].join(' ');
 };
 
-/** The stroke counterpart of `getStatusBorder`, which paints nothing without a border. */
-export const getStatusStroke = (
-  status?: ElementStatusValues | ValidationErrorSeverity | SuggestionType
-): string => {
+type OutlineStatus = ElementStatusValues | ValidationErrorSeverity | SuggestionType;
+
+/** The stroke counterpart of `getStatusBorder`'s color, which paints nothing without a border. */
+export const getStatusStroke = (status?: OutlineStatus): string => {
   switch (status) {
     case 'InProgress':
-      return 'stroke-info animate-glow [--glow-color:var(--info)]';
+      return 'stroke-info';
     case 'Completed':
     case 'add':
       return 'stroke-success';
@@ -68,16 +68,44 @@ export const getStatusStroke = (
     case 'Warning':
     case 'WARNING':
     case 'update':
-      return 'stroke-warning animate-glow [--glow-color:var(--warning)]';
+      return 'stroke-warning';
     case 'Cancelled':
     case 'UserCancelled':
-      return 'stroke-icon-default animate-glow [--glow-color:var(--color-icon-default)]';
+      return 'stroke-icon-default';
     case 'Failed':
     case 'Terminated':
     case 'ERROR':
     case 'CRITICAL':
     case 'delete':
-      return 'stroke-error animate-glow [--glow-color:var(--error)]';
+      return 'stroke-error';
+    default:
+      return '';
+  }
+};
+
+/**
+ * The counterpart of `getStatusBorder`'s `animate-glow-ring`, for the statuses that pulse. That ring
+ * is a box-shadow, which an SVG path never paints, so this one rings the drawn path instead.
+ */
+export const getStatusGlow = (status?: OutlineStatus): string => {
+  switch (status) {
+    case 'InProgress':
+      return 'animate-glow-stroke [--glow-color:var(--info)]';
+    case 'ActionNeeded':
+    case 'Paused':
+    case 'Warning':
+    case 'WARNING':
+    case 'update':
+      return 'animate-glow-stroke [--glow-color:var(--warning)]';
+    case 'Cancelled':
+    case 'UserCancelled':
+      return 'animate-glow-stroke [--glow-color:var(--color-icon-default)]';
+    case 'Failed':
+    case 'Terminated':
+    case 'ERROR':
+    case 'CRITICAL':
+    case 'delete':
+      return 'animate-glow-stroke [--glow-color:var(--error)]';
     default:
       return '';
   }
@@ -114,7 +142,7 @@ interface BaseNodeOutlineProps {
   isDragging?: boolean;
   shadow?: boolean;
   shadowType?: NodeShadowType;
-  status?: ElementStatusValues | ValidationErrorSeverity | SuggestionType;
+  status?: OutlineStatus;
   /** A custom fill, in place of the default surface color. */
   fill?: string;
   /** A stroke color that wins over the rest, hover, selection and status colors. */
@@ -178,6 +206,12 @@ export const BaseNodeOutline = memo(
     }, []);
 
     const statusStroke = getStatusStroke(status);
+    const statusGlow = getStatusGlow(status);
+    const d = path
+      ? path(box.width, box.height)
+      : shape
+        ? pathFor(shape, box.width, box.height)
+        : '';
 
     return (
       <svg
@@ -194,10 +228,10 @@ export const BaseNodeOutline = memo(
         )}
         viewBox={`0 0 ${box.width} ${box.height}`}
       >
+        {/* Before the outline, whose fill then covers the inner half of the ring. */}
+        {statusGlow && <path d={d} data-testid="base-node-outline-glow" className={statusGlow} />}
         <path
-          d={
-            path ? path(box.width, box.height) : shape ? pathFor(shape, box.width, box.height) : ''
-          }
+          d={d}
           className={cn(
             'fill-surface-overlay transition-[stroke,stroke-width] duration-150',
             statusStroke ||
