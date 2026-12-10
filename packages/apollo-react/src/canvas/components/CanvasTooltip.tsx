@@ -88,7 +88,8 @@ interface CanvasTooltipProps extends PropsWithChildren {
   /**
    * When true, the tooltip gets its own provider scope so Radix's global
    * skip-delay window (instant open shortly after another tooltip was shown)
-   * never applies — every open waits its full delay.
+   * never applies — every open waits its full delay. The own scope also keeps
+   * the pointer's path toward this tooltip from blocking other triggers.
    */
   disableSkipDelay?: boolean;
   /**

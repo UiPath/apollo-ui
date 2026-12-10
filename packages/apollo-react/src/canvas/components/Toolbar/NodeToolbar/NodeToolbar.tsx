@@ -271,7 +271,7 @@ const NodeToolbarComponent = ({
         <>
           {actionsToDisplay.length > 0 && <div className={separatorClassName} />}
           <div className="relative">
-            <CanvasTooltip content={overflowLabel} placement="top">
+            <CanvasTooltip content={overflowLabel} placement="top" disableSkipDelay>
               <ToolbarIconButton
                 ref={buttonRef}
                 type="button"
