@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { Button } from '@uipath/apollo-wind';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CYCLE,
@@ -36,6 +37,7 @@ import { DecisionGraphText } from './DecisionGraphText';
 import type {
   DecisionGraphCitations,
   DecisionGraphNode,
+  DecisionGraphRevealRequest,
   DecisionGraphTarget,
 } from './decisionGraphTypes';
 import { liveSelection, sameSelection, selectedColumnOf } from './sentenceSelection';
@@ -103,6 +105,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
     null
   );
   const [revealed, setRevealed] = useState<DecisionGraphTarget | null>(null);
+  const [revealRequest, setRevealRequest] = useState<DecisionGraphRevealRequest | undefined>();
   const [opened, setOpened] = useState<string | null>(null);
   const [moreProperties, setMoreProperties] = useState<string | null>(null);
   const [model, setModel] = useState(() => graphOf(graph.nodes));
@@ -217,6 +220,15 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
     }
   };
   const selectedDecision = selected?.decisionId ?? null;
+  const revealSelected = () => {
+    const selection = selected?.selection;
+    if (!selected || !selection) return;
+    setRevealRequest((current) => ({
+      seq: (current?.seq ?? 0) + 1,
+      decisionId: selected.decisionId,
+      selection,
+    }));
+  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -230,6 +242,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
           }}
           rules={(decisionId) => (isTableNow(decisionId) ? (rulesById.get(decisionId) ?? []) : [])}
           onOpenDecision={setOpened}
+          reveal={revealRequest}
           mode={
             mode === 'edit'
               ? {
@@ -245,6 +258,17 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
           }
           dataTestId="graph"
         />
+      </div>
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!selected?.selection}
+          onClick={revealSelected}
+          data-testid="graph-reveal-selected"
+        >
+          Reveal selected rule
+        </Button>
       </div>
       <p className="text-xs text-foreground-de-emp" data-testid="graph-caption">
         Selected:{' '}
@@ -262,7 +286,8 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
       <p className="text-xs text-foreground-de-emp">
         Double-click a heading, or press Alt+Enter on it, to open that decision on its own. In edit
         mode each heading's menu renames, adds, links, moves and deletes decisions; on a heading, F2
-        renames, Delete deletes and Alt+Shift+arrows move it.
+        renames, Delete deletes and Alt+Shift+arrows move it. Select a rule, scroll away, then press
+        Reveal selected rule: the graph scrolls back to it, as a host asks from an Issues panel.
       </p>
     </div>
   );
