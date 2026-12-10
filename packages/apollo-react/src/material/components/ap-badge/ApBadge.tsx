@@ -3,8 +3,9 @@ import token from '@uipath/apollo-core';
 import React from 'react';
 
 import type { StatusTypes } from '../../../types/statusTypes';
-import { type ApBadgeProps, BadgeSize } from './ApBadge.types';
+import { controlPaddingX } from '../../theme/densityVars';
 import { fontVars } from '../../theme/fontVars';
+import { type ApBadgeProps, BadgeSize } from './ApBadge.types';
 
 interface StyledBadgeProps {
   badgeSize?: BadgeSize;
@@ -53,7 +54,9 @@ const StyledBadge = styled(Chip, {
 
     '.MuiChip-label': {
       padding:
-        badgeSize === 'small' ? '0' : `${token.Spacing.SpacingMicro} ${token.Spacing.SpacingS}`,
+        badgeSize === 'small'
+          ? '0'
+          : `${token.Spacing.SpacingMicro} ${controlPaddingX(token.Spacing.SpacingS)}`,
     },
 
     '&.MuiChip-root:hover': {

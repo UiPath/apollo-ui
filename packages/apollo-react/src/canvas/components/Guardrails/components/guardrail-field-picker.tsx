@@ -160,7 +160,7 @@ export function GuardrailFieldPicker({
             aria-expanded={open}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            className="flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 py-1 text-base transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:hover:bg-surface-hover future:px-4 future:gap-4 future:font-normal aria-invalid:border-error aria-invalid:focus-visible:ring-error future:aria-invalid:ring-1 future:aria-invalid:ring-error/40"
+            className="flex h-9 h-control-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 px-control-3 py-1 text-base transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:text-sm future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:hover:bg-surface-hover future:px-4 future:px-control-4 future:gap-4 future:font-normal aria-invalid:border-error aria-invalid:focus-visible:ring-error future:aria-invalid:ring-1 future:aria-invalid:ring-error/40"
           >
             <span className="truncate">{triggerText({ fields, selected, allFields, labels })}</span>
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" aria-hidden="true" />

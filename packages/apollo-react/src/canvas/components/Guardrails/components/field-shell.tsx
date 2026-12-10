@@ -21,7 +21,8 @@ const FieldShell = React.forwardRef<HTMLDivElement, FieldShellProps>(
       ref={ref}
       data-slot="guardrail-field-shell"
       className={cn(
-        'rounded-md px-3 py-2 future:rounded-xl',
+        // Compact density: the inset is the host control inset, and the padding loses one trim.
+        'rounded-md px-3 px-control-3 py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))] future:rounded-xl',
         'border border-input bg-transparent future:border-0 future:bg-surface-overlay',
         invalid && 'border-error ring-error/20 future:ring-1 future:ring-error/40',
         className

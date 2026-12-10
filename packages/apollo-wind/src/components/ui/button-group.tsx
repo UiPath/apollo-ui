@@ -66,7 +66,7 @@ const ButtonGroupText = React.forwardRef<HTMLSpanElement, ButtonGroupTextProps>(
         ref={ref}
         data-slot="button-group-text"
         className={cn(
-          'inline-flex items-center justify-center px-3 text-sm font-medium text-muted-foreground',
+          'inline-flex items-center justify-center px-3 px-control-3 text-sm font-medium text-muted-foreground',
           className
         )}
         {...props}

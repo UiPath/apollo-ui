@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { ApI18nProvider } from '../../../i18n';
+import { expectArbitrary } from '../../../test/density';
 import { CentralizedGuardrailsSection } from './centralized-guardrails-section';
 import type { CentralizedGuardrail, CentralizedGuardrailDefinition } from './centralized-types';
 
@@ -334,5 +335,16 @@ describe('CentralizedGuardrailsSection', () => {
     );
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('CentralizedGuardrailsSection compact density', () => {
+  it('makes the header the host header height (8 + 20 + 8 = 36px box)', () => {
+    const { container } = render(
+      <CentralizedGuardrailsSection guardrails={[guardrail()]} policyName="Acme policy" />
+    );
+    const header = container.querySelector('[data-slot="centralized-guardrails-section"] > div');
+    // Without a host: the old 8px. With the host: 4px, so 4 + 20 + 4 = 28px.
+    expectArbitrary(header?.className ?? '', 'py', 8, 4);
   });
 });

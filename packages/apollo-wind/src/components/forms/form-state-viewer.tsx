@@ -84,7 +84,8 @@ export function FormStateViewer({
 
   return (
     <Card className={`${className}`}>
-      <div className="p-4 border-b">
+      {/* Compact density: the vertical padding loses two trims. */}
+      <div className="px-4 py-[calc(var(--spacing)*4_-_2_*_var(--apollo-control-trim,0px))] border-b">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-lg text-title-lg font-semibold">{title}</h3>
           <div className="flex gap-2">

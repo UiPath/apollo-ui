@@ -166,3 +166,16 @@ describe('<AutopilotChatInput> attach button', () => {
     await vi.waitFor(() => expect(errors.at(-1)).toMatch(/big\.txt[\s\S]*tool\.exe/));
   });
 });
+
+describe('AutopilotChatInput compact density', () => {
+  it('reads the composer text size and line height from the host type variables', () => {
+    renderInput();
+    const css = [...document.querySelectorAll('style')]
+      .map((style) => style.textContent)
+      .join('\n');
+    const rule = /tiptap-editor-container\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    // The token values stay the fallbacks, so nothing changes without a host.
+    expect(rule).toMatch(/font-size:var\(--font-[\w-]+-size, \d+px\)/);
+    expect(rule).toMatch(/line-height:var\(--font-[\w-]+-line-height, \d+px\)/);
+  });
+});

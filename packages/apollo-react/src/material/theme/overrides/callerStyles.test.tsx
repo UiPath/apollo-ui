@@ -14,6 +14,7 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { withoutHost } from '../../../test/density';
 import { ApBadge, BadgeSize } from '../../components/ap-badge';
 import { apolloMaterialUiThemeLight } from '../index';
 
@@ -119,9 +120,10 @@ describe('theme overrides in a default host', () => {
     const withIcon = getComputedStyle(
       renderRoot(<Tab label="a" icon={<span>i</span>} />, '.MuiTab-root')
     );
-    expect(withIcon.minHeight).toBe('72px');
-    expect(withIcon.paddingTop).toBe('9px');
-    expect(withIcon.paddingBottom).toBe('9px');
+    // The MUI values: 72px and 9px. The values read the host header height (MST-15066).
+    expect(withoutHost(withIcon.minHeight)).toBe(72);
+    expect(withoutHost(withIcon.paddingTop)).toBe(9);
+    expect(withoutHost(withIcon.paddingBottom)).toBe(9);
   });
 
   it.each([

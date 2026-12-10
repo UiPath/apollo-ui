@@ -8,7 +8,7 @@ import React, {
   useLayoutEffect,
   useRef,
 } from 'react';
-import { BODY_ROW_HEIGHT_PX, MIN_COLUMN_WIDTH } from './constants';
+import { defaultBodyRowHeightPx, MIN_COLUMN_WIDTH } from './constants';
 import { hasLostFocus } from './gridEvents';
 import {
   DRAG_PREVIEW_CLASS,
@@ -80,7 +80,10 @@ export interface DecisionTableProps {
    */
   columns: GridColumn[];
   rowCount: number;
-  /** Fixed body row height every window and drop target does arithmetic on. */
+  /**
+   * Fixed body row height every window and drop target does arithmetic on. The default is 40, or 24
+   * in a compact host (see `defaultBodyRowHeightPx`).
+   */
   rowHeightPx?: number;
   /** Width of the leading row-number gutter; 0 (the default) renders no gutter. */
   leadingColumnWidth?: number;
@@ -281,7 +284,7 @@ export const DecisionTable = forwardRef<GridHandle, DecisionTableProps>(
     {
       columns,
       rowCount,
-      rowHeightPx = BODY_ROW_HEIGHT_PX,
+      rowHeightPx = defaultBodyRowHeightPx(),
       leadingColumnWidth = 0,
       trailingColumnWidth = 0,
       pinnedColumnCount = 0,

@@ -36,6 +36,7 @@ import React, {
 } from 'react';
 import type { RowComponentProps } from 'react-window';
 import { List, type ListImperativeAPI, useListRef } from 'react-window';
+import { rowPaddingX } from '../../../../theme/densityVars';
 import { AutopilotChatIconButton } from '../common/icon-button';
 import { AutopilotChatTooltip } from '../common/tooltip';
 
@@ -81,7 +82,7 @@ const DrillDownHeader = styled('div')(() => ({
   display: 'flex',
   alignItems: 'center',
   gap: token.Spacing.SpacingMicro,
-  padding: `${token.Padding.PadXs} ${token.Padding.PadXxxl} ${token.Padding.PadXs} ${token.Padding.PadXxl}`,
+  padding: `${token.Padding.PadXs} ${rowPaddingX(token.Padding.PadXxxl)} ${token.Padding.PadXs} ${rowPaddingX(token.Padding.PadXxl)}`,
   backgroundColor: 'var(--color-background-secondary)',
 }));
 

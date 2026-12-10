@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
-import { GuardrailChip } from './guardrail-chip';
+import { GUARDRAIL_CHIP_GEOMETRY, GuardrailChip } from './guardrail-chip';
 
 describe('GuardrailChip', () => {
   it('renders a pressed toggle button', () => {
@@ -41,5 +41,13 @@ describe('GuardrailChip', () => {
     );
     const results = await axe(container);
     expect(results).toHaveNoViolations();
+  });
+});
+
+describe('GuardrailChip compact density', () => {
+  it('has the control inset twin next to the plain inset', () => {
+    expect(GUARDRAIL_CHIP_GEOMETRY.split(' ')).toEqual(
+      expect.arrayContaining(['px-2.5', 'px-control-2.5'])
+    );
   });
 });

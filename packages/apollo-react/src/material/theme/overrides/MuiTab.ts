@@ -1,8 +1,8 @@
 import type { ComponentsOverrides, Theme } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
-import { fontVars } from '../fontVars';
-import { headerHeight, headerPaddingY, trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
+import { headerHeight, headerPaddingY, trimmed } from '../densityVars';
+import { fontVars } from '../fontVars';
 
 export const MuiTab = (palette: Palette): ComponentsOverrides<Theme>['MuiTab'] => ({
   root: {
@@ -59,8 +59,14 @@ export const MuiTab = (palette: Palette): ComponentsOverrides<Theme>['MuiTab'] =
     },
   },
   // The MUI values of a tab with an icon and a label. The flat values in `root` come after the
-  // MUI base styles, so this slot (which comes after `root`) puts them back.
-  labelIcon: { minHeight: 72, paddingTop: 9, paddingBottom: 9 },
+  // MUI base styles, so this slot (which comes after `root`) puts them back. Compact density: the
+  // min height is the host header height, and the padding loses half of what the 72px box must lose.
+  // A stacked icon and label can be taller than the min height.
+  labelIcon: {
+    minHeight: headerHeight('72px'),
+    paddingTop: headerPaddingY('9px', '72px'),
+    paddingBottom: headerPaddingY('9px', '72px'),
+  },
   // The MUI font size of a wrapped tab, for the same reason. The host variable, not `--font-s-size`:
   // apollo-core always sets that one (12px), and the MUI rem value must stay the default.
   wrapped: ({ theme }) => ({

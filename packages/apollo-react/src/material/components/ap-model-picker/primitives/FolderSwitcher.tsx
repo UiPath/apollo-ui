@@ -23,7 +23,7 @@ import {
 } from '@uipath/apollo-core';
 import React from 'react';
 import { useSafeLingui } from '../../../../i18n';
-import { iconSize, rowPaddingY, trimmed } from '../../../theme/densityVars';
+import { controlPaddingX, iconSize, rowPaddingY, trimmed } from '../../../theme/densityVars';
 
 /**
  * A single folder the picker can scope to. `id` is opaque to the
@@ -109,7 +109,7 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
           border: '1px solid',
           borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
           borderRadius: `var(--border-radius-l, ${BorderRadiusL})`,
-          px: PadXl,
+          px: controlPaddingX(PadXl),
           py: trimmed(PadM),
           '&:hover': {
             backgroundColor: `var(--color-background-hover, ${Colors.ColorBackgroundHoverLight})`,

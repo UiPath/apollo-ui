@@ -70,7 +70,7 @@ const PaginationPrevious = ({
     data-slot="pagination-previous"
     aria-label="Go to previous page"
     size="default"
-    className={cn('gap-1 pl-2.5', className)}
+    className={cn('gap-1 pl-2.5 pl-control-2.5', className)}
     {...props}
   >
     <ChevronLeft className="size-4 size-list-icon-4" />
@@ -84,7 +84,7 @@ const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Pag
     data-slot="pagination-next"
     aria-label="Go to next page"
     size="default"
-    className={cn('gap-1 pr-2.5', className)}
+    className={cn('gap-1 pr-2.5 pr-control-2.5', className)}
     {...props}
   >
     <span>Next</span>

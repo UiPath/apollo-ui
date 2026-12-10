@@ -1,8 +1,8 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
-import { fontVars } from '../fontVars';
-import { controlHeight, toolbarIconSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
+import { controlHeight, controlPaddingX, toolbarIconSize } from '../densityVars';
+import { fontVars } from '../fontVars';
 
 export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
   root: {
@@ -21,7 +21,7 @@ export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
     },
     '&.MuiFab-extended.MuiFab-sizeSmall': {
       height: controlHeight('40px'),
-      padding: '0 15px',
+      padding: `0 ${controlPaddingX('15px')}`,
       borderRadius: '20px',
     },
     '&:hover': {

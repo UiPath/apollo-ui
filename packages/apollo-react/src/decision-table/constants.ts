@@ -11,6 +11,18 @@ export const MIN_COLUMN_WIDTH = 80;
  * sizes, window ranges, drag boundaries and keyboard scroll targets are all derived from it.
  */
 export const BODY_ROW_HEIGHT_PX = 40;
+/** The body row height in a compact host (Studio Desktop): the host row height. */
+export const COMPACT_BODY_ROW_HEIGHT_PX = 24;
+/**
+ * The default body row height for the host page: `COMPACT_BODY_ROW_HEIGHT_PX` when the host asks
+ * for compact controls (`data-density="compact"` on `<body>`), else `BODY_ROW_HEIGHT_PX`. The window
+ * arithmetic needs a number, so a CSS variable is not enough.
+ */
+export const defaultBodyRowHeightPx = (): number =>
+  // The same test as `hostIsCompact` of the Material theme, which the decision table must not import.
+  typeof document !== 'undefined' && document.body?.getAttribute('data-density') === 'compact'
+    ? COMPACT_BODY_ROW_HEIGHT_PX
+    : BODY_ROW_HEIGHT_PX;
 /** The inert band drawn between two column groups */
 export const GROUP_SEPARATOR_WIDTH_PX = 30;
 /** Assumed column width for window fill estimates before real offsets resolve. */
