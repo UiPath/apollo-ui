@@ -75,14 +75,23 @@ vi.mock('./BpmnEdgeLabel', () => ({
 }));
 vi.mock('../Toolbar/EdgeToolbar', () => ({
   EdgeToolbar: ({
+    edgeId,
     config,
     positioning,
     hoverBridge,
     layout,
     variant,
   }: {
+    edgeId: string;
     variant?: string;
-    config: { actions: { id: string; label: string }[] };
+    config: {
+      actions: {
+        id: string;
+        label: string;
+        testId?: string;
+        onAction: (edgeId: string, position: unknown, trigger?: Element) => void;
+      }[];
+    };
     positioning: { offsetPosition: { x: number; y: number } };
     hoverBridge?: { side: string; size: number };
     layout?: string;
@@ -96,7 +105,16 @@ vi.mock('../Toolbar/EdgeToolbar', () => ({
       data-bridge={hoverBridge && `${hoverBridge.side} ${hoverBridge.size}`}
     >
       {config.actions.map((action) => (
-        <text key={action.id}>{action.label}</text>
+        <text
+          key={action.id}
+          data-testid={action.testId}
+          // As the real toolbar: the flow, the toolbar's spot on the path and the button.
+          onClick={(event) =>
+            action.onAction(edgeId, positioning.offsetPosition, event.currentTarget)
+          }
+        >
+          {action.label}
+        </text>
       ))}
     </g>
   ),
@@ -882,6 +900,64 @@ describe('BPMN sequence flow', () => {
       render(tree(edgeProps({}, { selected: true })));
 
       expect(screen.getByTestId('edge-toolbar')).toHaveAttribute('data-variant', 'bar');
+    });
+
+    it("calls the host's actions with what they document, not the button too", () => {
+      const actions = { ...inserting, insertOnEdge: vi.fn(), deleteEdge: vi.fn() };
+      render(tree(edgeProps({}, { selected: true }), { actions }));
+
+      fireEvent.click(screen.getByTestId('toolbar-item-add-element'));
+      fireEvent.click(screen.getByTestId('toolbar-item-delete'));
+
+      expect(actions.insertOnEdge).toHaveBeenCalledWith('flow', expect.any(Object));
+      expect(actions.insertOnEdge.mock.calls[0]).toHaveLength(2);
+      expect(actions.deleteEdge).toHaveBeenCalledWith('flow');
+    });
+
+    it('gives the built-in buttons their node toolbar test ids', () => {
+      render(tree(edgeProps({}, { selected: true }), { actions: inserting }));
+
+      expect(screen.getByTestId('toolbar-item-add-element')).toBeInTheDocument();
+      expect(screen.getByTestId('toolbar-item-delete')).toBeInTheDocument();
+    });
+
+    describe('from the host', () => {
+      const annotate = {
+        id: 'bpmn:TextAnnotation',
+        icon: 'message-square-text',
+        label: 'Add text annotation',
+        onAction: vi.fn(),
+      };
+
+      it('replaces the built-in toolbar, given the flow and the built-in actions', () => {
+        const edgeToolbar = vi.fn((_: unknown, defaults: { id: string }[]) => [
+          ...defaults.filter((item) => item.id === 'add-element'),
+          annotate,
+        ]);
+        render(
+          tree(edgeProps({ label: 'Yes' }, { selected: true, type: 'bpmn:SequenceFlow' }), {
+            actions: { ...inserting, edgeToolbar } as BpmnActions,
+          })
+        );
+
+        expect(screen.getByTestId('edge-toolbar')).toHaveTextContent(
+          'Add elementAdd text annotation'
+        );
+        expect(edgeToolbar).toHaveBeenCalledWith(
+          { id: 'flow', type: 'bpmn:SequenceFlow', data: { label: 'Yes' } },
+          expect.arrayContaining([expect.objectContaining({ id: 'delete' })])
+        );
+      });
+
+      it('shows no toolbar for an empty list', () => {
+        render(
+          tree(edgeProps({}, { selected: true }), {
+            actions: { ...baseActions, edgeToolbar: () => [] },
+          })
+        );
+
+        expect(screen.queryByTestId('edge-toolbar')).toBeNull();
+      });
     });
 
     it("uses the host's strings", () => {

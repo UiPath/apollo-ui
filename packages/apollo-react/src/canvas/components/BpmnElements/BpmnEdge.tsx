@@ -26,7 +26,10 @@ import { resolveEdgeColor } from '../Edges/shared/resolveEdgeColor';
 import type { Point, Waypoint } from '../Edges/shared/types';
 import { generateWaypointId } from '../Edges/shared/waypoints';
 import { EdgeToolbar } from '../Toolbar/EdgeToolbar';
-import type { EdgeToolbarConfig } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
+import type {
+  EdgeToolbarActionItem,
+  EdgeToolbarConfig,
+} from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 import { BpmnEdgeLabel } from './BpmnEdgeLabel';
 import { Arrowhead, HOLLOW_FILL, SourceMarker } from './BpmnEdgeMarkers';
 import {
@@ -122,6 +125,7 @@ type Dock = { stored: Point[]; source: Point; target: Point };
 function BpmnEdgeBase({
   kind,
   id,
+  type,
   selected,
   source,
   target,
@@ -357,20 +361,46 @@ function BpmnEdgeBase({
   });
 
   const dimmed = data?.dimmed === true;
-  const toolbarEnabled =
-    canEdit && (selected ? soleSelected : isHovered) && !editor.isDragging && !dimmed;
-  const { insertOnEdge, deleteEdge, startReconnect } = actions;
-  const toolbarConfig = useMemo<EdgeToolbarConfig>(
-    () => ({
-      actions: [
-        ...(kind === 'sequence' && insertOnEdge
-          ? [{ id: 'add-element', icon: 'plus', label: strings.addElement, onAction: insertOnEdge }]
-          : []),
-        { id: 'delete', icon: 'trash-2', label: strings.delete, onAction: deleteEdge },
-      ],
-    }),
+  const { insertOnEdge, deleteEdge, startReconnect, edgeToolbar } = actions;
+  // Test ids as on the node toolbar, so one end-to-end suite drives both.
+  const defaultToolbar = useMemo<EdgeToolbarActionItem[]>(
+    () => [
+      ...(kind === 'sequence' && insertOnEdge
+        ? [
+            {
+              id: 'add-element',
+              icon: 'plus',
+              label: strings.addElement,
+              testId: 'toolbar-item-add-element',
+              // The host's actions take what they document, not the button pressed too.
+              onAction: (edgeId: string, position: Point) => insertOnEdge(edgeId, position),
+            },
+          ]
+        : []),
+      {
+        id: 'delete',
+        icon: 'trash-2',
+        label: strings.delete,
+        testId: 'toolbar-item-delete',
+        onAction: (edgeId: string) => deleteEdge(edgeId),
+      },
+    ],
     [deleteEdge, insertOnEdge, kind, strings.addElement, strings.delete]
   );
+  const toolbarConfig = useMemo<EdgeToolbarConfig>(
+    () => ({
+      actions: edgeToolbar
+        ? edgeToolbar({ id, type: type ?? '', data: data ?? {} }, defaultToolbar)
+        : defaultToolbar,
+    }),
+    [edgeToolbar, id, type, data, defaultToolbar]
+  );
+  const toolbarEnabled =
+    canEdit &&
+    (selected ? soleSelected : isHovered) &&
+    !editor.isDragging &&
+    !dimmed &&
+    toolbarConfig.actions.length > 0;
 
   const pathPoints = geometry.pathPoints;
   // Without a stored route the ends are the anchors; with one, its docks.

@@ -11,16 +11,26 @@ type ToolbarItem = Omit<ToolbarActionItem, 'testId' | 'id' | 'onHoverChange'> & 
   id: BpmnToolbarActionId;
 };
 
-/** The node toolbar for an element kind: each action the host leaves out takes its button with it. */
-export function useBpmnToolbar(kind: 'activity' | 'element' | 'container', data: BpmnNodeData) {
+/**
+ * The node toolbar for an element kind: each action the host leaves out takes its button with it.
+ * A host's `nodeToolbar` gets these as its defaults and has the last word.
+ */
+export function useBpmnToolbar(
+  kind: 'activity' | 'element' | 'container',
+  id: string,
+  type: string,
+  data: BpmnNodeData
+) {
   const actions = useBpmnActions();
   const strings = useBpmnStrings();
-  return useMemo<ToolbarAction[]>(() => {
+  const defaults = useMemo<ToolbarAction[]>(() => {
     const hover = actions.hoverToolbarAction;
     // Test ids match the ones the host's own toolbar gives its buttons, so one end-to-end suite
     // drives both.
-    const tested = (action: ToolbarItem): ToolbarActionItem => ({
+    const tested = ({ onAction, ...action }: ToolbarItem): ToolbarActionItem => ({
       ...action,
+      // The host's action takes the node id alone, not the button pressed too.
+      onAction: (nodeId) => onAction(nodeId),
       testId: `toolbar-item-${action.id}`,
       onHoverChange: hover && ((nodeId, hovered) => hover(nodeId, action.id, hovered)),
     });
@@ -108,4 +118,9 @@ export function useBpmnToolbar(kind: 'activity' | 'element' | 'container', data:
       ? [...leading, { id: 'separator' }, ...trailing]
       : [...leading, ...trailing];
   }, [actions, strings, kind, data.loopCharacteristics, data.breakpoint]);
+  const { nodeToolbar } = actions;
+  return useMemo(
+    () => (nodeToolbar ? nodeToolbar({ id, type, data }, defaults) : defaults),
+    [nodeToolbar, id, type, data, defaults]
+  );
 }

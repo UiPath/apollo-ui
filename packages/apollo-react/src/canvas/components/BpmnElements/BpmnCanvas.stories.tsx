@@ -351,6 +351,26 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
       },
 
       view: (nodeId) => console.info('View', nodeId),
+      // A host adds its own actions to a flow's toolbar; linking an annotation to a flow is the
+      // host's model, so the story only logs the request.
+      edgeToolbar: (edge, defaults) =>
+        edge.type === 'bpmn:Association'
+          ? defaults
+          : [
+              ...defaults.slice(0, -1),
+              {
+                id: 'bpmn:TextAnnotation',
+                icon: 'message-square-text',
+                label: 'Add text annotation',
+                testId: 'toolbar-item-bpmn:TextAnnotation',
+                onAction: (edgeId, position) =>
+                  console.info('Add text annotation', edgeId, position),
+                onHoverChange: (edgeId, hovered) => {
+                  if (hovered) console.info('Hover flow toolbar action', edgeId);
+                },
+              },
+              ...defaults.slice(-1),
+            ],
       rename: (nodeId, label) =>
         patch(nodeId, (node) => ({ ...node, data: { ...node.data, label } })),
 

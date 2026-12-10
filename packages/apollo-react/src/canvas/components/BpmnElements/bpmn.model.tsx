@@ -4,6 +4,8 @@ import type { SuggestionType } from '../../types';
 import type { ElementStatusValues } from '../../types/execution';
 import type { ValidationErrorSeverity } from '../../types/validation';
 import type { Point } from '../Edges/shared/types';
+import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
+import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
 
 /**
  * The shapes below mirror a BPMN host's own model on purpose: the xyflow `type` is the BPMN
@@ -156,6 +158,14 @@ export interface BpmnWaypointsChange {
   source: 'drag' | 'drag-end' | 'edit' | 'node-move';
 }
 
+/** The element a host-supplied toolbar is for. */
+export interface BpmnToolbarElement<Data> {
+  id: string;
+  /** The BPMN `$type`. */
+  type: string;
+  data: Data;
+}
+
 /**
  * What the host (its own store, story state here) does when a primitive fires.
  * Leaving out an optional action leaves out its control.
@@ -175,6 +185,21 @@ export interface BpmnActions {
    * the action (say, outlining what Delete would remove). Always ends on `false`.
    */
   hoverToolbarAction?: (nodeId: string, action: BpmnToolbarActionId, hovered: boolean) => void;
+  /**
+   * A node's toolbar (any kind: tasks, events, pools, lanes, groups, annotations) in place of the
+   * built-in one, which comes as `defaults` to keep, filter or add to. `[]` shows no toolbar. Runs
+   * again when the node's data or this callback changes, so pass a new callback when outside
+   * state the toolbar reads changes. Memoize it, as the rest of the actions.
+   */
+  nodeToolbar?: (
+    node: BpmnToolbarElement<BpmnNodeData>,
+    defaults: ToolbarAction[]
+  ) => ToolbarAction[];
+  /** A flow's toolbar, as `nodeToolbar` is a node's. `[]` shows none. */
+  edgeToolbar?: (
+    edge: BpmnToolbarElement<BpmnEdgeData>,
+    defaults: EdgeToolbarActionItem[]
+  ) => EdgeToolbarActionItem[];
   /**
    * A resize control was dragged. The controls only render when this is given; xyflow reports
    * the new position and size through `onNodesChange` as well.

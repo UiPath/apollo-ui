@@ -102,11 +102,12 @@ const OverflowMenuItem = ({
         e.stopPropagation();
         e.preventDefault();
         if (!item.disabled) {
-          item.onClick();
+          item.onClick(e.currentTarget);
           onDone();
         }
       }}
       aria-label={item.label}
+      aria-expanded={item.isExpanded}
       data-testid={item.testId}
       aria-disabled={item.disabled}
       disabled={item.disabled}

@@ -9,8 +9,8 @@ import { useBpmnToolbar } from './useBpmnToolbar';
 
 /** Text annotation: no apollo card applies, so only handles, toolbar and label are shared. */
 export const BpmnTextAnnotationNode = memo(function BpmnTextAnnotationNode(props: BpmnNodeProps) {
-  const { id, data, selected, dragging, width = 100, height = 40 } = props;
-  const toolbar = useBpmnToolbar('container', data);
+  const { id, type, data, selected, dragging, width = 100, height = 40 } = props;
+  const toolbar = useBpmnToolbar('container', id, type, data);
   const strings = useBpmnStrings();
 
   return (
