@@ -107,9 +107,9 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
         id: 'decision-graph.add_decision_after',
         message: 'Add decision after',
       }),
-      addRequiredInput: _({
-        id: 'decision-graph.add_required_input',
-        message: 'Add required input',
+      addRequiredDecision: _({
+        id: 'decision-graph.add_required_decision',
+        message: 'Add required decision',
       }),
       chooseInputs: _({ id: 'decision-graph.choose_inputs', message: 'Choose inputs' }),
       usedByMenu: _({ id: 'decision-graph.used_by_menu', message: 'Used by…' }),

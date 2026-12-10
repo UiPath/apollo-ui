@@ -187,7 +187,7 @@ const addEntriesOf = <Refusal, Logic>(
   return [
     add(labels.addDecisionBefore, placeOf(position)),
     add(labels.addDecisionAfter, placeOf(position, position.index + 1)),
-    add(labels.addRequiredInput, {
+    add(labels.addRequiredDecision, {
       kind: 'under',
       parentId: node.id,
       index: node.children.length,
