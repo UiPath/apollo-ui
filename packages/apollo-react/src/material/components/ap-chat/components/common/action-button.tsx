@@ -4,9 +4,13 @@ import { useChatState } from '@uipath/apollo-react/chat/headless/providers/chat-
 import { AutopilotChatMode } from '@uipath/apollo-react/chat/service';
 import { ApIcon } from '@uipath/apollo-react/material/components/ap-icon';
 import React from 'react';
+import { trimmed } from '../../../../theme/densityVars';
+import { fontVars } from '../../../../theme/fontVars';
 import { AutopilotChatIconButton } from './icon-button';
 import { AutopilotChatTooltip } from './tooltip';
-import { fontVars } from '../../../../theme/fontVars';
+
+// The padding of a custom icon button. Compact density: each side loses one trim.
+const CUSTOM_PADDING = `${trimmed('8px')} ${trimmed('6px')} ${trimmed('6px')} ${trimmed('8px')}`;
 
 const StyledButtonContainer = styled('div')(() => ({
   '& .MuiButton-root': {
@@ -165,7 +169,7 @@ const AutopilotChatActionButtonComponent = React.forwardRef<
           }
         }}
         data-testid={dataTestId}
-        sx={variant === 'custom' ? { padding: '8px 6px 6px 8px' } : undefined}
+        sx={variant === 'custom' ? { padding: CUSTOM_PADDING } : undefined}
       >
         <ApIcon
           name={iconName}

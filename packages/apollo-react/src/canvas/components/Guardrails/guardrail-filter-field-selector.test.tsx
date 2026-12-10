@@ -220,3 +220,19 @@ describe('GuardrailFilterFieldSelector', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('GuardrailFieldPicker compact density', () => {
+  it('has the host control twins next to the plain sizes on its trigger', () => {
+    render(<GuardrailFilterFieldSelector fields={FIELDS} value={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole('combobox')).toHaveClass(
+      'h-9',
+      'h-control-9',
+      'px-3',
+      'px-control-3',
+      'future:h-10',
+      'future:h-control-10',
+      'future:px-4',
+      'future:px-control-4'
+    );
+  });
+});

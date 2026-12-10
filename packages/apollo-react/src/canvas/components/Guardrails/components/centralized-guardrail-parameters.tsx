@@ -35,7 +35,7 @@ export function CentralizedGuardrailParameters({
                 {row.thresholds.map((threshold) => (
                   <li
                     key={threshold.key}
-                    className="flex items-center justify-between gap-3 px-2 py-1.5"
+                    className="flex items-center justify-between gap-3 px-2 py-1.5 py-row-1.5"
                   >
                     <span className="min-w-0 truncate text-foreground">{threshold.label}</span>
                     <span className="shrink-0 tabular-nums">

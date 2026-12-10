@@ -13,7 +13,8 @@ import { deepFind, recursivelyExpand } from './utils';
 
 const ICON_SIZE = parseInt(token.Spacing.SpacingM, 10);
 const CHEVRON_ICON_SIZE = ICON_SIZE;
-// The glyph size. The icon boxes keep the old width, because the indent math needs that number.
+// The size of the icon boxes and glyphs. The indent is a whole number of icon boxes, so it uses
+// this size too (see `--ap-tree-level-padding`).
 const ICON_CSS_SIZE = iconSize(`${ICON_SIZE}px`);
 const ICON_GAP = parseInt(token.Spacing.SpacingS, 10);
 
@@ -51,8 +52,8 @@ const StyledTreeItem = styled(TreeItem, {
 
     '.MuiTreeItem-iconContainer': {
       display: disableExpandCollapse ? 'none' : 'flex',
-      width: `${ICON_SIZE}px`,
-      height: `${ICON_SIZE}px`,
+      width: ICON_CSS_SIZE,
+      height: ICON_CSS_SIZE,
       '& > svg': {
         fontSize: `${ICON_CSS_SIZE} !important`,
       },
@@ -186,8 +187,8 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
               sx={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                width: `${ICON_SIZE}px`,
-                height: `${ICON_SIZE}px`,
+                width: ICON_CSS_SIZE,
+                height: ICON_CSS_SIZE,
                 color: iconColor || 'inherit',
               }}
             >
@@ -245,7 +246,8 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
         data-is-focusable={!disabled}
         style={
           {
-            '--ap-tree-level-padding': `${levelPadding}px`,
+            // `levelPadding` is a whole number of icon boxes, so the indent follows the box size.
+            '--ap-tree-level-padding': `calc(${levelPadding / ICON_SIZE} * ${ICON_CSS_SIZE})`,
           } as React.CSSProperties
         }
         onKeyDown={handleKeyDown}

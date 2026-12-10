@@ -49,11 +49,13 @@ export function WindChatHeader({ className, layout }: { className?: string; layo
         'flex shrink-0 items-center justify-between gap-2 data-separator:border-b data-separator:border-border-de-emp',
         // Material's header: a 32px row with 16px above and below (8px each when compact), or 8px
         // above and a 4px gap over the separator. Heights include the padding.
+        // Compact density: the min height is at most the host header height, and each padding
+        // loses one trim (two for the 16px padding).
         layout.showHeaderSeparator
-          ? 'min-h-11 pt-2 pb-1'
+          ? 'min-h-[min(calc(var(--spacing)*11),var(--apollo-header-height,calc(var(--spacing)*11)))] pt-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))] pb-1'
           : compact
-            ? 'min-h-12 py-2'
-            : 'min-h-16 py-4',
+            ? 'min-h-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))]'
+            : 'min-h-[min(calc(var(--spacing)*16),var(--apollo-header-height,calc(var(--spacing)*16)))] py-[calc(var(--spacing)*4_-_2_*_var(--apollo-control-trim,0px))]',
         className
       )}
     >

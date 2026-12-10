@@ -59,12 +59,18 @@ describe('WindChatRenderer', () => {
     render(<ApChat chatServiceInstance={service} />);
 
     expect(getRoot()).not.toHaveAttribute('data-density');
-    expect(screen.getByRole('banner')).toHaveClass('py-4');
+    // 16px, or 8px in a compact host (MST-15066).
+    expect(screen.getByRole('banner')).toHaveClass(
+      'py-[calc(var(--spacing)*4_-_2_*_var(--apollo-control-trim,0px))]'
+    );
 
     act(() => service.patchConfig({ spacing: { compactMode: true } }));
 
     expect(getRoot()).toHaveAttribute('data-density', 'compact');
-    expect(screen.getByRole('banner')).toHaveClass('py-2');
+    // 8px, or 4px in a compact host.
+    expect(screen.getByRole('banner')).toHaveClass(
+      'py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))]'
+    );
   });
 
   it('renders the title, preview badge and override labels', () => {

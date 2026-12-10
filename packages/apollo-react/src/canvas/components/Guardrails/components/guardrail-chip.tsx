@@ -7,7 +7,7 @@ import * as React from 'react';
  * label chips stay one system. h-6/px-2.5/text-xs is the compact chip scale.
  */
 export const GUARDRAIL_CHIP_GEOMETRY =
-  'min-w-0 gap-1 rounded-full border px-2.5 text-xs font-medium [&_svg]:size-3';
+  'min-w-0 gap-1 rounded-full border px-2.5 px-control-2.5 text-xs font-medium [&_svg]:size-3';
 
 // `cn` is twMerge(clsx(...)), and a `future:`-prefixed class sits in a different merge group from
 // its unprefixed counterpart — so Toggle's own `future:text-muted-foreground` and

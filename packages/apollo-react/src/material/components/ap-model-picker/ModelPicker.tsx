@@ -13,7 +13,13 @@ import { Colors, FontFamily } from '@uipath/apollo-core';
 import { type ByoEditTarget, ByoModelDialog, type ByoSavedModel } from '@uipath/apollo-wind';
 import React from 'react';
 import { useSafeLingui } from '../../../i18n';
-import { trimmed } from '../../theme/densityVars';
+import {
+  controlPaddingX,
+  iconSize,
+  rowPaddingX,
+  rowPaddingY,
+  trimmed,
+} from '../../theme/densityVars';
 import { fontVars } from '../../theme/fontVars';
 import type { ModelBadgeKind } from './badges';
 import { createCommunityByoApi } from './communityByoApi';
@@ -1270,7 +1276,7 @@ const GroupBySegmented: React.FC<GroupBySegmentedProps> = ({ value, onChange }) 
               fontSize: 'min(12.5px, var(--apollo-host-font-m-size, 12.5px))',
               fontWeight: 600,
               lineHeight: 1.2,
-              px: 1.25,
+              px: controlPaddingX('10px'),
               py: trimmed('5px'),
               borderRadius: '6px',
               color: active
@@ -1337,8 +1343,8 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
         alignItems: 'center',
         justifyContent: 'flex-start',
         gap: 1.25,
-        px: 2,
-        py: 1.5,
+        px: rowPaddingX('16px'),
+        py: rowPaddingY('12px'),
         textAlign: 'left',
         color: `var(--color-primary, ${Colors.ColorBlue500})`,
         transition: 'background-color 120ms',
@@ -1369,10 +1375,17 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
           color: `var(--color-primary, ${Colors.ColorBlue500})`,
         }}
       >
-        <AddIcon sx={{ fontSize: 18 }} />
+        <AddIcon sx={{ fontSize: iconSize('18px') }} />
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Box component="span" sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3 }}>
+        <Box
+          component="span"
+          sx={{
+            fontSize: 'min(13.5px, var(--apollo-host-font-m-size, 13.5px))',
+            fontWeight: 600,
+            lineHeight: 1.3,
+          }}
+        >
           {_({
             id: 'modelPicker.useCustomModel.title',
             message: 'Use custom model',

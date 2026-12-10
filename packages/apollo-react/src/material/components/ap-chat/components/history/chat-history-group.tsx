@@ -4,6 +4,7 @@ import type { TitledChatHistoryGroup } from '@uipath/apollo-react/chat/headless/
 import { useChatState } from '@uipath/apollo-react/chat/headless/providers/chat-state-provider';
 import { ApTypography } from '@uipath/apollo-react/material/components/ap-typography';
 import React from 'react';
+import { trimmed } from '../../../../theme/densityVars';
 import { AutopilotChatHistoryItem } from './chat-history-item';
 
 const GroupContainer = styled('div')<{ compactMode: boolean }>(({ compactMode }) => ({
@@ -12,7 +13,7 @@ const GroupContainer = styled('div')<{ compactMode: boolean }>(({ compactMode })
 
 const GroupTitle = styled('h2')(() => ({
   '&&': {
-    padding: `${token.Padding.PadXl} ${token.Padding.PadL}`,
+    padding: `${trimmed(token.Padding.PadXl)} ${token.Padding.PadL}`,
     margin: `0 ${token.Spacing.SpacingBase}`,
   },
 }));

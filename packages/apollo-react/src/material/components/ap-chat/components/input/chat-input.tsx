@@ -1,5 +1,5 @@
 import { Box, styled } from '@mui/material';
-import token, { type FontVariantToken } from '@uipath/apollo-core';
+import token, { FontVariantToken } from '@uipath/apollo-core';
 import { useChatLabels } from '@uipath/apollo-react/chat/headless/hooks/use-chat-labels';
 import { useComposerSend } from '@uipath/apollo-react/chat/headless/hooks/use-composer-send';
 import { useAttachments } from '@uipath/apollo-react/chat/headless/providers/attachments-provider';
@@ -14,6 +14,7 @@ import {
   type AutopilotChatPrompt,
 } from '@uipath/apollo-react/chat/service';
 import React from 'react';
+import { typographyVars } from '../../../../theme/fontVars';
 import { fontByVariant } from '../../utils/font-by-variant';
 import { AutopilotChatInputActions } from './chat-input-actions';
 import { AutopilotChatInputAttachments } from './chat-input-attachments';
@@ -53,11 +54,15 @@ const InputContainer = styled('div')<{ primaryFontToken: FontVariantToken }>(
       ...(primaryFontToken &&
         (() => {
           const fontToken = fontByVariant(primaryFontToken);
+          // The size and line height as CSS variables, so that a host profile can change them.
+          const variantKey =
+            Object.keys(FontVariantToken).find(
+              (key) => FontVariantToken[key as keyof typeof FontVariantToken] === primaryFontToken
+            ) ?? '';
           return fontToken
             ? {
-                fontSize: fontToken.fontSize,
+                ...typographyVars(variantKey, fontToken.fontSize, fontToken.lineHeight),
                 fontFamily: fontToken.fontFamily,
-                lineHeight: fontToken.lineHeight,
                 fontWeight: fontToken.fontWeight,
               }
             : {};

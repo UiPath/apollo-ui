@@ -6,6 +6,7 @@ import { useChatScroll } from '@uipath/apollo-react/chat/headless/providers/chat
 import { useChatService } from '@uipath/apollo-react/chat/headless/providers/chat-service.provider';
 import { AutopilotChatEvent, AutopilotChatInternalEvent } from '@uipath/apollo-react/chat/service';
 import React from 'react';
+import { toolbarButtonSize } from '../../../../theme/densityVars';
 import { AutopilotChatActionButton } from '../common/action-button';
 
 const ScrollButtonContainer = styled('div')<{ visible: boolean; bottom: number; left: number }>(
@@ -37,8 +38,8 @@ const ScrollButtonWrapper = styled('div')(() => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
-  width: token.Spacing.SpacingXxl,
-  height: token.Spacing.SpacingXxl,
+  width: toolbarButtonSize(token.Spacing.SpacingXxl),
+  height: toolbarButtonSize(token.Spacing.SpacingXxl),
   backgroundColor: 'transparent',
 }));
 

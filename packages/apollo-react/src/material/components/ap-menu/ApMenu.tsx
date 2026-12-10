@@ -147,8 +147,9 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                 }
                 disabled={subItem.disabled}
                 sx={{
+                  // A two-line item is two host rows high at most.
                   minHeight: subItem.subtitle
-                    ? '64px !important'
+                    ? `min(64px, calc(2 * var(--apollo-row-height, 32px))) !important`
                     : `${rowHeight('32px')} !important`,
                 }}
               >

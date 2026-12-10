@@ -161,7 +161,7 @@ export function ClassifierQuestionPicker({
                   })}
                   onCheckedChange={(checked) => toggle(names, checked === true)}
                 />
-                <CollapsibleTrigger className="flex min-h-8 flex-1 items-center gap-2 rounded-sm text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <CollapsibleTrigger className="flex min-h-8 min-h-row-8 flex-1 items-center gap-2 rounded-sm text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span>
                     {category.label}{' '}
                     <span className="text-xs font-normal text-muted-foreground">
@@ -243,7 +243,7 @@ function QuestionRow({
   );
 
   return (
-    <div className="group/row grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md py-1 pr-1 pl-7 hover:bg-accent">
+    <div className="group/row grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md py-1 py-row-1 pr-1 pl-7 hover:bg-accent">
       <Checkbox
         id={id}
         className={ROW_HOVER_CHECKBOX}

@@ -4,7 +4,8 @@ import { TEXT_COLUMN_CLASS } from './sentenceStyles';
 export const GRAPH_FRAME_CLASS =
   'relative flex min-h-0 flex-1 flex-col bg-background-secondary future:bg-background';
 
-export const GRAPH_SCROLLER_CLASS = 'min-h-0 flex-1 scroll-pt-12 overflow-auto';
+export const GRAPH_SCROLLER_CLASS =
+  'min-h-0 flex-1 scroll-pt-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] overflow-auto';
 
 export const GRAPH_COLUMN_CLASS = cn(TEXT_COLUMN_CLASS, 'flex flex-col gap-4 py-8 pr-8');
 
@@ -29,13 +30,13 @@ export const GRAPH_CARD_TONE_CLASS = {
 } as const;
 
 export const GRAPH_HEADER_CLASS =
-  'sticky top-0 z-[2] m-0 flex h-12 items-center gap-2 rounded-t-[10px] border-b border-border-de-emp bg-background px-3 text-base font-normal';
+  'sticky top-0 z-[2] m-0 flex h-12 h-header-12 items-center gap-2 rounded-t-[10px] border-b border-border-de-emp bg-background px-3 text-base font-normal';
 
 export const GRAPH_TOGGLE_CLASS =
   'flex min-w-0 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-foreground-de-emp';
 
 export const GRAPH_NAME_CLASS =
-  'min-w-0 truncate text-base leading-6 font-semibold text-foreground';
+  'min-w-0 truncate text-base leading-[min(24px,var(--apollo-host-font-l-line-height,24px))] font-semibold text-foreground';
 
 export const GRAPH_REVEAL_CLASS =
   'opacity-0 transition-opacity group-hover/chapter:opacity-100 group-focus-within/chapter:opacity-100 group-data-[open]/chapter:opacity-100 motion-reduce:transition-none';
@@ -58,7 +59,7 @@ export const MENU_BUTTON_CLASS =
 export const GRAPH_MENU_BUTTON_CLASS = cn(MENU_BUTTON_CLASS, GRAPH_REVEAL_CLASS);
 
 export const GRAPH_ADD_DECISION_CLASS =
-  'flex w-fit cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1.5 text-start text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5';
+  'flex w-fit cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-start text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5';
 
 export const GRAPH_BODY_CLASS =
   'flex flex-col gap-3 rounded-b-[9px] bg-background-secondary px-3.5 pt-3.5 pb-4 future:bg-background';
@@ -69,7 +70,7 @@ export const GRAPH_BRANCH_CLASS =
   'relative before:absolute before:-top-3 before:-bottom-3 before:-start-6 before:border-s before:border-border last:before:bottom-auto last:before:h-[29px] after:absolute after:top-[9px] after:-start-6 after:h-4 after:w-6 after:rounded-es-lg after:border-b after:border-s after:border-border';
 
 export const GRAPH_REFERENCE_CLASS =
-  'group/chapter flex h-12 items-center gap-1.5 rounded-[10px] border border-dashed border-border bg-background px-3.5 text-xs text-foreground-de-emp';
+  'group/chapter flex h-12 h-header-12 items-center gap-1.5 rounded-[10px] border border-dashed border-border bg-background px-3.5 text-xs text-foreground-de-emp';
 
 export const GRAPH_REFERENCE_CHIP_CLASS =
   'inline-flex h-6 cursor-pointer items-center gap-1 rounded-md border border-[color-mix(in_srgb,var(--sentence-output-hue)_35%,transparent)] bg-background px-2 align-middle text-xs font-medium text-[var(--sentence-output-hue)] hover:bg-[color-mix(in_srgb,var(--sentence-output-hue)_8%,var(--color-background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -81,7 +82,7 @@ export const MINIMAP_FLOATING_CLASS =
   'rounded-xl border border-border-subtle bg-surface-raised p-1 text-foreground shadow-lg backdrop-blur-sm';
 
 export const MINIMAP_TRIGGER_CLASS =
-  'h-8 gap-2 rounded-md px-3 text-sm font-medium text-foreground future:text-foreground hover:bg-muted data-[state=open]:bg-accent [&_svg]:size-4';
+  'h-8 h-control-8 gap-2 rounded-md px-3 px-button-3 text-sm font-medium text-foreground future:text-foreground hover:bg-muted data-[state=open]:bg-accent [&_svg]:size-4';
 
 export const MINIMAP_CONTENT_CLASS =
   'flex max-h-[min(440px,var(--radix-popover-content-available-height))] w-[296px] flex-col overflow-hidden border-border-subtle bg-background p-0 shadow-lg';

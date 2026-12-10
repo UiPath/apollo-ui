@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { expectArbitrary } from '../../../test/density';
 import { fireEvent, render, screen } from '../../utils/testing';
 import { ProbeCardFrame } from './ProbeCardFrame';
 
@@ -287,5 +288,14 @@ describe('ProbeCardFrame', () => {
     const [pan] = onCanvasPan.mock.calls[0];
     expect(pan.x).toBe(-20);
     expect(pan.y === 0).toBe(true);
+  });
+});
+
+describe('ProbeCardFrame compact density', () => {
+  it('makes the header the host header height (8 + 24 + 8 + 1px border = 41px box)', () => {
+    setup({ title: 'Probe' });
+    const header = screen.getByText('Probe').parentElement as HTMLElement;
+    // Without a host: the old 8px. With the host: 1.5px, so 1.5 + 24 + 1.5 + 1 = 28px.
+    expectArbitrary(header.className, 'py', 8, 1.5);
   });
 });

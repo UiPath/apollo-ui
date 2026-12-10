@@ -750,3 +750,11 @@ describe('GuardrailPalette', () => {
     expect(await axe(failed)).toHaveNoViolations();
   });
 });
+
+describe('GuardrailPalette compact density', () => {
+  it('has the host control height twins on the search box', () => {
+    renderPalette({ searchable: true });
+    const group = screen.getByRole('searchbox').closest('[data-slot="input-group"]');
+    expect(group).toHaveClass('h-8', 'h-control-8', 'future:h-9', 'future:h-control-9');
+  });
+});
