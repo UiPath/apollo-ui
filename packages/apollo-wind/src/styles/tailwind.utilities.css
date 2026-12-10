@@ -95,6 +95,32 @@
   }
 }
 
+/* `animate-glow-stroke` is `animate-glow-ring` for an SVG shape, which paints no box-shadow: the
+ * same 8px ring, as the stroke of a copy of the shape drawn behind it, with the same opacity pulse.
+ * The stroke is centred on the path, so it is twice the ring's width, and the shape's own fill
+ * covers the inner half. */
+
+@utility animate-glow-stroke {
+  fill: none;
+  stroke: color-mix(
+    in srgb,
+    var(--glow-color, var(--brand, currentColor)) var(--glow-strength, 40%),
+    transparent
+  );
+  stroke-width: 16px;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: apollo-glow-ring 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-glow-stroke {
+    animation: none;
+    opacity: 1;
+    stroke-width: 10px;
+  }
+}
+
 @keyframes apollo-fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }
