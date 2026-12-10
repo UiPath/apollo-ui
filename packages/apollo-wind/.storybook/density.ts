@@ -38,16 +38,35 @@ const STORED_DENSITY_KEY = 'apollo-storybook-density';
 let loadedDensity = 'default';
 
 /**
- * Applies the density that `reloadOnDensityChange` stored. Call it before a module that reads the
- * host when it loads: the apollo-react Material theme reads `data-density` one time, when its
- * module loads, as a Studio Desktop page sets the mark before it loads its scripts.
+ * The query parameter that keeps the density through a reload when the preview has no session
+ * storage (for example a blocked storage).
+ */
+const DENSITY_QUERY_PARAM = 'apolloDensity';
+
+const asDensity = (value: unknown): string | undefined =>
+  value === 'compact' || value === 'default' ? value : undefined;
+
+/**
+ * Applies the density that `reloadOnDensityChange` kept: from the preview URL, else from session
+ * storage. Call it before a module that reads the host when it loads: the apollo-react Material
+ * theme reads `data-density` one time, when its module loads, as a Studio Desktop page sets the
+ * mark before it loads its scripts.
  */
 export function applyStoredDensity(): void {
+  let stored: string | undefined;
   try {
-    loadedDensity = sessionStorage.getItem(STORED_DENSITY_KEY) ?? 'default';
+    stored = asDensity(new URLSearchParams(window.location.search).get(DENSITY_QUERY_PARAM));
   } catch {
-    // No session storage (for example a blocked storage): the preview starts with no density.
+    // No URL: the value comes from storage.
   }
+  if (!stored) {
+    try {
+      stored = asDensity(sessionStorage.getItem(STORED_DENSITY_KEY));
+    } catch {
+      // No session storage: the URL is the only source.
+    }
+  }
+  loadedDensity = stored ?? 'default';
   if (typeof document !== 'undefined' && document.body) applyDensity(loadedDensity);
 }
 
@@ -59,13 +78,19 @@ export function applyStoredDensity(): void {
 export function reloadOnDensityChange(density: unknown): boolean {
   const next = density === 'compact' ? 'compact' : 'default';
   if (next === loadedDensity) return false;
+  loadedDensity = next;
+  const url = new URL(window.location.href);
   try {
     sessionStorage.setItem(STORED_DENSITY_KEY, next);
+    // The URL value wins over storage, so it must follow the new density too.
+    if (!url.searchParams.has(DENSITY_QUERY_PARAM)) {
+      window.location.reload();
+      return true;
+    }
   } catch {
-    // Without session storage a reload cannot keep the density, so the preview does not reload.
-    return false;
+    // No session storage: the preview URL keeps the density through the reload.
   }
-  loadedDensity = next;
-  window.location.reload();
+  url.searchParams.set(DENSITY_QUERY_PARAM, next);
+  window.location.replace(url.toString());
   return true;
 }
