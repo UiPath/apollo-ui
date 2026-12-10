@@ -3,15 +3,23 @@
  *
  * A micro-frontend's CSS lands in its host's document. Preflight is written for a page you own:
  * left global it restyles the host's markup, and its `[hidden] { display: none !important }` beats
- * the host's own unlayered `display` rules. This plugin wraps the Preflight rules, and the bare `*`
- * resets apollo-wind adds to `@layer base`, in `@scope (roots) { … }`, so they match only inside the
- * consumer's own root elements.
+ * the host's own unlayered `display` rules. This plugin rewrites the Preflight rules, and the bare `*`
+ * resets apollo-wind adds to `@layer base`, so they match only inside the consumer's own root
+ * elements.
  *
- * `@scope` is the cheap way to do this. The older `X:where(R1, …, Rn, R1 *, …, Rn *)` wrapper makes
- * Chrome walk every element's ancestor chain once per root for every universal Preflight rule, which
- * showed up as 100+ ms style recalcs in Studio Web (MST-17369). Inside `@scope`, a bare selector
- * matches descendants of the root only, so each rule also gets an `X:where(:scope)` copy for the root
- * itself. `:where()` keeps Preflight at zero specificity, as upstream.
+ * Each selector `X` becomes `X:where(R1, …, Rn)` for the roots themselves, plus one
+ * `:where(Ri) X` per root for their descendants. `:where()` keeps Preflight at zero specificity, as
+ * upstream. The shape matters for style recalc cost in the host, which pays for these rules on every
+ * element of its own document:
+ *
+ * - `X:where(R1, …, Rn, R1 *, …, Rn *)` makes Chrome walk every element's ancestor chain once per
+ *   root for every universal Preflight rule (100+ ms style recalcs in Studio Web, MST-17369).
+ * - `@scope (R1, …, Rn) { X }` is cheap in Chrome, but WebKit resolves the scope for every element
+ *   and rule: styling 800 new elements in Studio Web took 38 ms in Safari, against 4 ms with these
+ *   rules removed.
+ * - One plain descendant selector per root lets both engines reject a rule from the ancestor
+ *   filter: 4 ms in Safari and 6 ms in Chrome for the same 800 elements. Do not merge the roots
+ *   into one `:where(R1, …, Rn) X`: a selector list in the ancestor compound defeats Chrome's filter.
  *
  * Runs after Tailwind. Preflight is found by shape, not source file: Tailwind's production optimise
  * pass re-parses its output, so every rule reports the entry file as its source. The run starts at
@@ -22,14 +30,13 @@
  *
  * Two cascade details for consumers:
  *
- * - Scoping proximity ranks below specificity but above source order. A scoped Preflight
- *   declaration therefore beats an unscoped one of equal specificity in the same layer, whatever
- *   the order, which the old wrapper did not. Override Preflight from an unlayered rule or with
- *   higher specificity, not from a later rule in `@layer base`.
- * - Safari 26.0 to 26.3 do not apply `@scope` rules to elements with a UA shadow root (`input`,
- *   `textarea`; WebKit 305369, fixed in 26.4). Form controls render with UA styles there. Those
- *   versions are outside UiPath's support matrix (Safari: latest version only), and `@supports`
- *   cannot detect the bug, so there is no workaround.
+ * - The rewritten rules have zero specificity and no scoping proximity, so source order decides
+ *   between them and another zero-specificity rule in `@layer base`, as with upstream Preflight.
+ *   The `@scope` form this replaced won such a tie whatever the order. Micro-frontends that share
+ *   a document load their CSS in no fixed order, so do not rely on that order: override Preflight
+ *   from an unlayered rule or with higher specificity.
+ * - The output grows with the number of roots: one descendant selector per root for every Preflight
+ *   selector. With 12 roots that is about 90 KB before compression and about 6 KB after it.
  *
  * Usage, in a consumer's postcss config:
  *
@@ -78,10 +85,11 @@ const DOCUMENT_FONT_PROPS = new Set([
 const LEGACY_PSEUDO_ELEMENT = /^:(before|after|first-line|first-letter)(?![\w-])/;
 
 /**
- * Inserts `:where(:scope)` into the subject (last compound) of a selector, ahead of any pseudo-element.
+ * Inserts `scope` into the subject (last compound) of a selector, ahead of any pseudo-element.
  * @param {string} selector
+ * @param {string} [scope] Defaults to `:where(:scope)`, for use inside an `@scope` block.
  */
-export function scopeSelector(selector) {
+export function scopeSelector(selector, scope = ':where(:scope)') {
   const s = selector.trim();
   let depth = 0;
   let subjectStart = 0;
@@ -102,9 +110,9 @@ export function scopeSelector(selector) {
       c === ':' &&
       (s[i + 1] === ':' || LEGACY_PSEUDO_ELEMENT.test(s.slice(i)))
     )
-      return `${s.slice(0, i)}:where(:scope)${s.slice(i)}`;
+      return `${s.slice(0, i)}${scope}${s.slice(i)}`;
   }
-  return `${s}:where(:scope)`;
+  return `${s}${scope}`;
 }
 
 /**
@@ -123,18 +131,22 @@ const scopePreflight = (options) => {
   // into `:-webkit-any()`/`:-moz-any()` copies.
   const SCOPE_TOP = `:where(${ROOTS}):where(:not(${roots.map((r) => `${r} *`).join(', ')}))`;
 
+  const IN_ROOTS = `:where(${ROOTS})`;
+
   /**
-   * Rewrites one rule for use inside the `@scope` block: a `:where(:scope)` copy for the root, the
-   * bare selector for its descendants.
+   * Rewrites one rule: a copy for the roots themselves, then one descendant copy per root.
    * @param {import('postcss').Rule} rule
    */
   const scopeRule = (rule) => {
     const selectors = rule.selectors.map((s) => s.trim());
-    rule.selectors = [...selectors.map(scopeSelector), ...selectors];
+    rule.selectors = [
+      ...selectors.map((s) => scopeSelector(s, IN_ROOTS)),
+      ...roots.flatMap((r) => selectors.map((s) => `:where(${r}) ${s}`)),
+    ];
   };
 
   /**
-   * `html, :host` becomes a rule on the outermost root, outside the block. Its font declarations move
+   * `html, :host` becomes a rule on the outermost root. Its font declarations move
    * to `documentRoot`, or are dropped, when the consumer asked for that.
    * @param {import('postcss').Rule} rule
    * @param {import('postcss').Helpers} helpers
@@ -158,7 +170,6 @@ const scopePreflight = (options) => {
   return {
     postcssPlugin: 'scope-preflight',
     OnceExit(root, helpers) {
-      const { AtRule } = helpers;
       root.walkAtRules('layer', (layer) => {
         if (layer.params !== 'base') return;
         // Collect the nodes to scope first, so the walk is not disturbed by the rewrite.
@@ -189,25 +200,11 @@ const scopePreflight = (options) => {
           );
         }
 
-        // One `@scope` block per run of consecutive nodes. Chrome resolves scope activations per
-        // block, so hundreds of single-rule blocks cost measurably more than a handful.
-        /** @type {import('postcss').AtRule | null} */
-        let block = null;
         for (const node of toScope) {
-          if (!block || node.prev() !== block) {
-            block = new AtRule({ name: 'scope', params: `(${ROOTS})` });
-            node.before(block);
-          }
-          if (node.type === 'rule' && node.selectors.map((s) => s.trim()).every(isDocumentRoot)) {
-            // Stays outside the block, ahead of it, so its position in the cascade does not change.
-            block.before(node);
+          if (node.type !== 'rule') node.walkRules(scopeRule);
+          else if (node.selectors.map((s) => s.trim()).every(isDocumentRoot))
             scopeDocumentRule(node, helpers);
-            // The next node is still adjacent to the block.
-            continue;
-          }
-          if (node.type === 'rule') scopeRule(node);
-          else node.walkRules(scopeRule);
-          block.append(node);
+          else scopeRule(node);
         }
       });
     },
