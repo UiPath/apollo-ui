@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.77.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.76.0...@uipath/apollo-react@7.77.0) (2026-12-10)
+
+### Features
+
+* **apollo-react:** refactor of stage node for less re-renders ([ecfd65e](https://github.com/UiPath/apollo-ui/commit/ecfd65e5fcdcb0d76106c806353bf3a1ea3d8142))
+
 ## [@uipath/apollo-react-v7.76.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.75.0...@uipath/apollo-react@7.76.0) (2026-12-10)
 
 ### Features
