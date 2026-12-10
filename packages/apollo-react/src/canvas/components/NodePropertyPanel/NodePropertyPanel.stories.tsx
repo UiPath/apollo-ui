@@ -202,7 +202,7 @@ function RunButton() {
   return (
     <button
       type="button"
-      className="flex h-8 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-foreground-on-accent transition hover:bg-brand-hover"
+      className="flex h-8 h-control-8 items-center gap-2 rounded-lg bg-brand px-4 px-button-4 text-sm font-semibold text-foreground-on-accent transition hover:bg-brand-hover"
     >
       <Play size={14} />
       Run
@@ -215,7 +215,7 @@ function RunButtonIconOnly() {
     <button
       type="button"
       aria-label="Run"
-      className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand text-foreground-on-accent transition hover:bg-brand-hover"
+      className="grid size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))] shrink-0 place-items-center rounded-lg bg-brand text-foreground-on-accent transition hover:bg-brand-hover"
     >
       <Play size={14} />
     </button>
@@ -786,7 +786,7 @@ function FullEditorStory() {
                     type="button"
                     aria-label="AI assist"
                     title="AI assist"
-                    className="grid size-7 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
+                    className="grid size-[min(calc(var(--spacing)*7),var(--apollo-toolbar-button-size,calc(var(--spacing)*7)))] place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
                   >
                     <Sparkles size={12} />
                   </button>
@@ -1046,7 +1046,7 @@ function CasePanel({
                 type="button"
                 aria-label="AI assist"
                 title="AI assist"
-                className="grid size-7 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
+                className="grid size-[min(calc(var(--spacing)*7),var(--apollo-toolbar-button-size,calc(var(--spacing)*7)))] place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
               >
                 <Sparkles size={12} />
               </button>
@@ -2666,7 +2666,7 @@ export function QuickFormPanel({
                           <button
                             type="button"
                             aria-label="Generate with AI"
-                            className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground aria-expanded:bg-surface-overlay aria-expanded:text-foreground"
+                            className="grid size-[min(calc(var(--spacing)*7),var(--apollo-toolbar-button-size,calc(var(--spacing)*7)))] shrink-0 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground aria-expanded:bg-surface-overlay aria-expanded:text-foreground"
                           >
                             <Sparkles size={14} />
                           </button>

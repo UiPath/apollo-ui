@@ -439,6 +439,9 @@ const MultiSelect = React.forwardRef<HTMLDivElement, MultiSelectProps>(
                 {...triggerProps}
                 className={cn(
                   'w-full justify-between future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:px-control-4 future:gap-4 future:hover:bg-surface-overlay future:[&:hover:not(:has([data-slot=badge]:hover))]:bg-surface-hover future:font-normal future:text-foreground future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:focus-visible:ring-primary future:aria-invalid:focus-visible:ring-error',
+                  // Compact density: the padding gives back what the height loses, so a row of
+                  // badges stays the control height (0px in Studio Desktop, 8px without a host).
+                  'py-[max(0px,calc(var(--spacing)*2_-_max(0px,40px_-_var(--apollo-control-height,40px))/2))]',
                   selected.length > 0 && !collapse
                     ? 'h-auto min-h-10 min-h-control-10'
                     : 'h-10 h-control-10',

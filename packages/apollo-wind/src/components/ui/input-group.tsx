@@ -69,7 +69,9 @@ const inputGroupVariants = cva(
       // box pads its own row instead, which takes the same trims.
       size: {
         default: [
-          'h-9 h-control-9 rounded-md px-3 px-control-3 py-1 future:h-10 future:h-control-10 future:rounded-xl future:py-2',
+          // Compact density: the padding gives back what the height loses, so the control keeps the
+          // room of a text line (0px in Studio Desktop, the old padding without a host).
+          'h-9 h-control-9 rounded-md px-3 px-control-3 py-[max(0px,calc(var(--spacing)*1_-_max(0px,36px_-_var(--apollo-control-height,36px))/2))] future:h-10 future:h-control-10 future:rounded-xl future:py-[max(0px,calc(var(--spacing)*2_-_max(0px,40px_-_var(--apollo-control-height,40px))/2))]',
           ADDON_BUTTON_TRIMS,
         ],
         xs: 'h-6 h-control-6 gap-1 rounded px-2 px-control-2',
