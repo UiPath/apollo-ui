@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { StorybookConfig } from '@storybook/react-vite';
-import { mergeAlias } from 'vite';
 import type { PluginOption } from 'vite';
+import { mergeAlias } from 'vite';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -26,6 +26,13 @@ try {
 } catch {
   // react-scan optional; Storybook works without it
 }
+
+// Adds the Studio Desktop host markers when the URL globals have `density:compact`.
+const densityFromUrl = `if (/(^|;)density:compact(;|$)/.test(new URLSearchParams(location.search).get('globals') || '')) {
+  document.documentElement.classList.add('studio-desktop');
+  document.body.classList.add('studio-desktop');
+  document.body.setAttribute('data-density', 'compact');
+}`;
 
 const config: StorybookConfig = {
   stories: [
@@ -137,10 +144,15 @@ const config: StorybookConfig = {
   // Only delete the stale devtools hook when we actually have react-scan's
   // installer to put back. Without it, deleting the hook would break React
   // DevTools while reinstalling nothing (react-scan is optional).
-  previewBody: reactScanHook
-    ? (body) =>
-        `<script>delete window.__REACT_DEVTOOLS_GLOBAL_HOOK__;${reactScanHook}</script>\n${body}`
-    : undefined,
+  // The density script runs before the modules load. The MUI theme reads `data-density` once,
+  // when its module loads, so a page that opens with `globals=density:compact` in the URL must
+  // have the Studio Desktop markers before that. The preview decorator keeps them in sync after.
+  previewBody: (body) =>
+    `<script>${densityFromUrl}</script>\n` +
+    (reactScanHook
+      ? `<script>delete window.__REACT_DEVTOOLS_GLOBAL_HOOK__;${reactScanHook}</script>\n`
+      : '') +
+    body,
   async viteFinal(config) {
     const tailwindcss = (await import('@tailwindcss/vite')).default;
     const react = (await import('@vitejs/plugin-react')).default;
