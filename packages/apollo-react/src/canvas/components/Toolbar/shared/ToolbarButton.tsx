@@ -62,7 +62,9 @@ export const ToolbarButton = memo(({ action, layoutId }: ToolbarButtonProps) => 
   );
 
   return (
-    <CanvasTooltip content={action.label} placement="top">
+    // Its own provider: in the canvas's shared one, a label wider than its button holds the
+    // next button's tooltip shut while the pointer crosses toward the open one.
+    <CanvasTooltip content={action.label} placement="top" disableSkipDelay>
       {isEnabled ? (
         button
       ) : (

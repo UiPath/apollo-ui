@@ -96,7 +96,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
           {buttons.length > 0 && <div aria-hidden="true" className={SEPARATOR_CLASS} />}
           {/* Not modal, as `CanvasDropdownMenu`: a modal menu blocks canvas clicks and wheel zoom. */}
           <DropdownMenu modal={false}>
-            <CanvasTooltip content={overflowLabel} placement="top">
+            <CanvasTooltip content={overflowLabel} placement="top" disableSkipDelay>
               <DropdownMenuTrigger asChild>
                 <ToolbarIconButton
                   data-testid="selection-toolbar-overflow"
