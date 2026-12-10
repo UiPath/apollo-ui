@@ -34,6 +34,7 @@ export type {
   DecisionGraphMark,
   DecisionGraphNode,
   DecisionGraphReferenceNode,
+  DecisionGraphRevealRequest,
   DecisionGraphTarget,
 } from './decisionGraphTypes';
 export type {
