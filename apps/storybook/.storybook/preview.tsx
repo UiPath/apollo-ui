@@ -1,3 +1,5 @@
+// Keep this import first. See the file.
+import './density-boot';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import type { Preview } from '@storybook/react';
@@ -16,6 +18,7 @@ import React, { useEffect } from 'react';
 import {
   applyDensity,
   DENSITY_GLOBAL_TYPE,
+  reloadOnDensityChange,
 } from '../../../packages/apollo-wind/.storybook/density';
 import { SAMPLE_DATE_PICKER_STRINGS } from '../../../packages/apollo-wind/.storybook/sample-date-picker-strings';
 import { ApolloDocsContainer } from './DocsContainer';
@@ -388,8 +391,12 @@ const preview: Preview = {
       if (typeof document !== 'undefined' && document.documentElement.lang !== locale) {
         document.documentElement.lang = locale;
       }
-      // Set during the render, so the story sees the host density in its first render.
-      if (typeof document !== 'undefined') applyDensity(context.globals.density);
+      // Set during the render, so the story sees the host density in its first render. The Material
+      // theme reads the density when its module loads, so a change of density reloads the preview.
+      if (typeof document !== 'undefined') {
+        applyDensity(context.globals.density);
+        if (reloadOnDensityChange(context.globals.density)) return <div />;
+      }
 
       const isFullscreen = context.parameters?.layout === 'fullscreen';
 
