@@ -74,7 +74,7 @@ function HeaderIconButton({
     <button
       type="button"
       className={cn(
-        'flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors',
+        'flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors',
         disabled ? 'cursor-default opacity-50' : 'hover:text-foreground'
       )}
       onClick={disabled ? undefined : onClick}
@@ -97,10 +97,10 @@ function NotificationsDropdown({ themeClass }: { themeClass: string }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
+          className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
           aria-label="Notifications"
         >
-          <Bell className="h-5 w-5" />
+          <Bell className="size-5 size-toolbar-icon-5" />
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -165,10 +165,10 @@ function HelpDropdown({ themeClass }: { themeClass: string }) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
+          className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
           aria-label="Help"
         >
-          <CircleHelp className="h-5 w-5" />
+          <CircleHelp className="size-5 size-toolbar-icon-5" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -209,9 +209,10 @@ function TenantSelector({ tenantName, themeClass }: { tenantName: string; themeC
   return (
     <Popover>
       <PopoverTrigger asChild>
+        {/* Compact density: the padding gives back what the 28px box must lose to be the control height. */}
         <button
           type="button"
-          className="flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-foreground-muted transition-colors hover:text-foreground"
+          className="flex items-center gap-1 rounded-lg px-2 py-[max(0px,calc(var(--spacing)*1_-_max(0px,28px_-_var(--apollo-control-height,28px))/2))] text-sm text-foreground-muted transition-colors hover:text-foreground"
         >
           <span>
             Tenant: <span className="font-medium">{selected}</span>
@@ -331,11 +332,15 @@ export function MaestroHeader({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
+            className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
             onClick={() => menuContent && setMenuOpen((prev) => !prev)}
             aria-label="App launcher"
           >
-            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {menuOpen ? (
+              <X className="size-5 size-toolbar-icon-5" />
+            ) : (
+              <Menu className="size-5 size-toolbar-icon-5" />
+            )}
           </button>
           <span className="text-sm font-semibold text-foreground">{title}</span>
         </div>
@@ -343,12 +348,16 @@ export function MaestroHeader({
         {/* Right: actions + tenant + avatar */}
         <div className="flex items-center gap-4">
           <HeaderIconButton
-            icon={<Search className="h-5 w-5" />}
+            icon={<Search className="size-5 size-toolbar-icon-5" />}
             label="Search"
             onClick={onSearchClick}
             disabled
           />
-          <HeaderIconButton icon={<Sparkles className="h-5 w-5" />} label="AI" disabled />
+          <HeaderIconButton
+            icon={<Sparkles className="size-5 size-toolbar-icon-5" />}
+            label="AI"
+            disabled
+          />
           <NotificationsDropdown themeClass={themeClass} />
           <HelpDropdown themeClass={themeClass} />
           <TenantSelector tenantName={tenantName} themeClass={themeClass} />
