@@ -3,6 +3,7 @@ import { BrushCleaning, Scan, ZoomIn, ZoomOut } from 'lucide-react';
 import { useReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
 import { ToolbarButton } from '../ToolbarButton';
 import { useSafeLingui } from '../../../i18n';
+import { useFitViewWithLabels } from '../../hooks/useFitViewWithLabels';
 import { withViewportMotion } from '../../utils/reduced-motion';
 import { BASE_CANVAS_DEFAULTS } from '../BaseCanvas/BaseCanvas.constants';
 
@@ -46,7 +47,9 @@ export const CanvasZoomControls = memo(
     },
     ref
   ) {
-    const { zoomIn, zoomOut, fitView } = useReactFlow();
+    const { zoomIn, zoomOut } = useReactFlow();
+    // Keeps the labels drawn below round and square nodes on screen, which React Flow's fitView does not.
+    const fitViewWithLabels = useFitViewWithLabels();
     const { _ } = useSafeLingui();
     const isVertical = orientation === 'vertical';
     const tooltipSide = isVertical ? 'left' : ('top' as const);
@@ -63,9 +66,11 @@ export const CanvasZoomControls = memo(
       if (onFitView) {
         onFitView();
       } else {
-        fitView(withViewportMotion(BASE_CANVAS_DEFAULTS.fitViewOptions, fitViewOptions));
+        void fitViewWithLabels(
+          withViewportMotion(BASE_CANVAS_DEFAULTS.fitViewOptions, fitViewOptions)
+        );
       }
-    }, [onFitView, fitView, fitViewOptions]);
+    }, [onFitView, fitViewWithLabels, fitViewOptions]);
 
     return (
       <div

@@ -6,6 +6,7 @@ export * from './useCanvasNodeLayout';
 export * from './useEdgePath';
 export * from './useElementsOverlap';
 export * from './useExportCanvas';
+export * from './useFitViewWithLabels';
 export * from './useNavigationState';
 export * from './usePreviewNode';
 export * from './useStorageState';

@@ -1,8 +1,9 @@
-import { memo, useCallback, useContext } from 'react';
+import { memo, useCallback, useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../../utils/CssUtil';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
 import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
+import { useRecordNodeLabelOverflow } from '../BaseNode/useRecordNodeLabelOverflow';
 import { NodeOverlayContext } from './BpmnNodeOverlay';
 import { ELEMENT_FOREGROUND } from './bpmn.elementState';
 import { useBpmnActions, useBpmnStrings } from './bpmn.model';
@@ -87,6 +88,10 @@ export const BpmnLabel = memo(function BpmnLabel({
   const outside = OUTSIDE_PLACEMENTS.has(placement);
   const overlayElement = useContext(NodeOverlayContext);
   const lifted = outside && overlayElement !== undefined;
+  // The in-node label sits where the label is drawn, lifted or not, so its size keeps the label
+  // inside a fit to screen.
+  const labelRef = useRef<HTMLDivElement>(null);
+  useRecordNodeLabelOverflow(labelRef, placement);
 
   const editor = (
     <textarea
@@ -120,7 +125,7 @@ export const BpmnLabel = memo(function BpmnLabel({
 
   if (!lifted) {
     return (
-      <div data-node-part="label" className={LABEL_PLACEMENT[placement]}>
+      <div ref={labelRef} data-node-part="label" className={LABEL_PLACEMENT[placement]}>
         {edit.isEditing ? (
           editor
         ) : (
@@ -140,7 +145,7 @@ export const BpmnLabel = memo(function BpmnLabel({
   // and typed into is drawn in the overlay, above any flow that crosses it.
   return (
     <>
-      <div data-node-part="label" className={LABEL_PLACEMENT[placement]}>
+      <div ref={labelRef} data-node-part="label" className={LABEL_PLACEMENT[placement]}>
         <div
           onDoubleClick={readonly ? undefined : edit.handleDoubleClick(edit.labelInputRef)}
           className={cx(textClassName, 'opacity-0')}

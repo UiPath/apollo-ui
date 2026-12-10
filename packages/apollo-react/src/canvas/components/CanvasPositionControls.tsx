@@ -6,6 +6,7 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { Button } from '@uipath/apollo-wind';
 import { memo, useCallback } from 'react';
+import { useFitViewWithLabels } from '../hooks/useFitViewWithLabels';
 import type { CanvasTranslations } from '../types';
 import { CanvasIcon } from '../utils/icon-registry';
 import { withViewportMotion } from '../utils/reduced-motion';
@@ -37,7 +38,9 @@ export const CanvasPositionControls = memo(
     translations,
     onOrganize,
   }: CanvasPositionControlsProps) => {
-    const { zoomIn, zoomOut, fitView } = useReactFlow();
+    const { zoomIn, zoomOut } = useReactFlow();
+    // Keeps the labels drawn below round and square nodes on screen, which React Flow's fitView does not.
+    const fitViewWithLabels = useFitViewWithLabels();
 
     const handleZoomIn = useCallback(
       () => zoomIn(withViewportMotion(BASE_CANVAS_DEFAULTS.zoomOptions, zoomInOptions)),
@@ -48,8 +51,11 @@ export const CanvasPositionControls = memo(
       [zoomOut, zoomOutOptions]
     );
     const handleFitToView = useCallback(
-      () => fitView(withViewportMotion(BASE_CANVAS_DEFAULTS.fitViewOptions, fitViewOptions)),
-      [fitView, fitViewOptions]
+      () =>
+        void fitViewWithLabels(
+          withViewportMotion(BASE_CANVAS_DEFAULTS.fitViewOptions, fitViewOptions)
+        ),
+      [fitViewWithLabels, fitViewOptions]
     );
     const handleOrganize = useCallback(() => onOrganize?.(), [onOrganize]);
 
