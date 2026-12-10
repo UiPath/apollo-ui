@@ -1,3 +1,27 @@
+## [@uipath/apollo-react-v7.76.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.75.0...@uipath/apollo-react@7.76.0) (2026-12-10)
+
+### Features
+
+* **apollo-react,apollo-wind,apollo-core:** apply the density rule from the inventory [MST-15066] ([782fd0f](https://github.com/UiPath/apollo-ui/commit/782fd0f83e6e4f9aa7477f4c7186ef262ceb8a4c))
+* **apollo-react:** support the Studio Desktop compact density [MST-15066] ([6f7c756](https://github.com/UiPath/apollo-ui/commit/6f7c756774f47a38baaef1cc84aa597cdf7e21a6))
+
+### Bug Fixes
+
+* **apollo-react:** body2 line height follows the host [MST-15066] ([5925ad2](https://github.com/UiPath/apollo-ui/commit/5925ad267b2f4f43c700156aef0801a655a4bd23))
+* **apollo-react:** compact icons in the canvas position and suggestion buttons [MST-15066] ([2545009](https://github.com/UiPath/apollo-ui/commit/2545009d75877467b80b23dce7eb252849f88013))
+* **apollo-react:** cut the Toolbox icon tile only with a host profile [MST-15066] ([de0d2d0](https://github.com/UiPath/apollo-ui/commit/de0d2d0615d30435098896ca354407f623ae96e4))
+* **apollo-react:** give body2 text the host text size [MST-15066] ([2e905bd](https://github.com/UiPath/apollo-ui/commit/2e905bd8f2348eacdc62fffbaa016d1c17cc7a52))
+* **apollo-react:** give the Properties box the host control height [MST-15066] ([7536cab](https://github.com/UiPath/apollo-ui/commit/7536cabba6ca7b4bd0491cb9615c8503a905d923))
+* **apollo-react:** keep a compact radio and checkbox at the old place in a label [MST-15066] ([4a80ce0](https://github.com/UiPath/apollo-ui/commit/4a80ce0b9da5f06fc685bd0748e38fd1cedbf8f1))
+* **apollo-react:** keep the height of the first Toolbox section header at a row scale [MST-15066] ([8dda8d5](https://github.com/UiPath/apollo-ui/commit/8dda8d5a16508e0d781c52b4f13ffcb05f19b56c))
+* **apollo-react:** keep the text line in a small text field in a compact host [MST-15066] ([09ec771](https://github.com/UiPath/apollo-ui/commit/09ec771cf5783753257534f52e1857c387002db8))
+* **apollo-react:** keep the Toolbox icon tile inside its size with a host profile [MST-15066] ([30d7691](https://github.com/UiPath/apollo-ui/commit/30d769158dac82401585b7badc56fb03e1884104))
+* **apollo-react:** let caller styles win over the density values of the MUI theme [MST-15066] ([ed3ed11](https://github.com/UiPath/apollo-ui/commit/ed3ed11c150fa4e9d42f46b60256421363eeb834))
+* **apollo-react:** make the node toolbar compact chrome with a host profile [MST-15066] ([714e02c](https://github.com/UiPath/apollo-ui/commit/714e02c5776807cbeb2940ca5f4f573a4225531b))
+* **apollo-react:** the Toolbox divider uses the row inset [MST-15066] ([725c5cf](https://github.com/UiPath/apollo-ui/commit/725c5cf95dfec45c9c5bd35c3130284b4c0fe17a))
+* **apollo-react:** use the toolbar icon size in compact toolbars [MST-15066] ([1d50174](https://github.com/UiPath/apollo-ui/commit/1d5017475eada6b983b0ba89a152f218032ee9a3))
+* **apollo-wind:** keep the root font size in Studio Desktop [MST-15066] ([c43ed65](https://github.com/UiPath/apollo-ui/commit/c43ed650e618c7cc5c84b8f0567a287fd307d8dc))
+
 ## [@uipath/apollo-react-v7.75.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.74.0...@uipath/apollo-react@7.75.0) (2026-12-09)
 
 ### Features

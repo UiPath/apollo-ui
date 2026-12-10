@@ -1,3 +1,18 @@
+## [@uipath/apollo-wind-v2.99.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.3...@uipath/apollo-wind@2.99.0) (2026-12-10)
+
+### Features
+
+* **apollo-react,apollo-wind,apollo-core:** apply the density rule from the inventory [MST-15066] ([782fd0f](https://github.com/UiPath/apollo-ui/commit/782fd0f83e6e4f9aa7477f4c7186ef262ceb8a4c))
+* **apollo-wind:** support the Studio Desktop compact density [MST-15066] ([9a53dd0](https://github.com/UiPath/apollo-ui/commit/9a53dd052016840a19654a4fa1f12735feba457e))
+
+### Bug Fixes
+
+* **apollo-react:** cut the Toolbox icon tile only with a host profile [MST-15066] ([de0d2d0](https://github.com/UiPath/apollo-ui/commit/de0d2d0615d30435098896ca354407f623ae96e4))
+* **apollo-react:** keep the Toolbox icon tile inside its size with a host profile [MST-15066] ([30d7691](https://github.com/UiPath/apollo-ui/commit/30d769158dac82401585b7badc56fb03e1884104))
+* **apollo-wind:** keep the plain class next to each density class [MST-15066] ([31e86db](https://github.com/UiPath/apollo-ui/commit/31e86dbca81ac5f7b1875579047fb196abb2ec8e))
+* **apollo-wind:** keep the root font size in Studio Desktop [MST-15066] ([c43ed65](https://github.com/UiPath/apollo-ui/commit/c43ed650e618c7cc5c84b8f0567a287fd307d8dc))
+* **apollo-wind:** make the model picker list compact with a host profile [MST-15066] ([8ff8ace](https://github.com/UiPath/apollo-ui/commit/8ff8ace8c01088c728c32d8dc0983b98ad45123d))
+
 ## [@uipath/apollo-wind-v2.98.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.2...@uipath/apollo-wind@2.98.3) (2026-12-04)
 
 ### Bug Fixes
