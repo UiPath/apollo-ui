@@ -89,7 +89,11 @@ export const ListItemDivider = ({
     aria-hidden="true"
     data-testid="list-item-divider"
     style={style}
-    className={cn('box-border flex items-center px-1.5', className)}
+    // The same inset as the rows (`TOOLBOX_ROW_CLASS`), so the line stays aligned with them in a compact host.
+    className={cn(
+      'box-border flex items-center px-[min(calc(var(--spacing)*1.5),var(--apollo-row-padding-x,calc(var(--spacing)*1.5)))]',
+      className
+    )}
   >
     <div className="w-full border-t border-border-de-emp" />
   </div>

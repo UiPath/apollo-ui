@@ -18,8 +18,8 @@ import {
   type ListItem,
   ListView,
   type ListViewHandle,
-  ROW_HEIGHT_ITEM,
   type RenderItem,
+  ROW_HEIGHT_ITEM,
   TOOLBOX_LISTBOX_ID,
 } from './ListView';
 import { QuickActionsRow, type ToolboxQuickAction } from './QuickActionsRow';
