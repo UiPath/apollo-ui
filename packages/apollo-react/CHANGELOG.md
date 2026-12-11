@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.81.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.80.0...@uipath/apollo-react@7.81.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** pass the browsed category path to Toolbox search suggestions ([23c6c4e](https://github.com/UiPath/apollo-ui/commit/23c6c4ea836d40da5e196099e3dc5b99b430741b))
+
+### Bug Fixes
+
+* **apollo-react:** keep the browsed route when Toolbox items refresh ([6130848](https://github.com/UiPath/apollo-ui/commit/6130848fc30db93aa4319bdc49ac3ac3b7bf3dac))
+
 ## [@uipath/apollo-react-v7.80.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.79.0...@uipath/apollo-react@7.80.0) (2026-12-11)
 
 ### Features
