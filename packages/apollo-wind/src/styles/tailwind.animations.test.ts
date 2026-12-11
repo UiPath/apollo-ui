@@ -53,7 +53,7 @@ describe('animate-glow-ring', () => {
     expect(ring).toContain('position: absolute');
     expect(ring).toContain('inset: calc(-1 * var(--glow-border-width, 1px))');
     expect(ring).toContain('pointer-events: none');
-    expect(ring).toContain('box-shadow: 0 0 0 8px');
+    expect(ring).toContain('box-shadow: 0 0 0 var(--glow-spread, 8px)');
     expect(css.slice(css.indexOf('.animate-glow-ring {'))).toMatch(
       /opacity: 0;\s*animation: apollo-glow-ring 2s infinite;/
     );
@@ -72,5 +72,7 @@ describe('animate-glow-ring', () => {
     const body = css.slice(start, css.indexOf('}', start));
     expect(body).toContain('animation: none');
     expect(body).toContain('opacity: 1');
+    // No wider than a narrower ring the host set.
+    expect(body).toContain('min(5px, var(--glow-spread, 8px))');
   });
 });
