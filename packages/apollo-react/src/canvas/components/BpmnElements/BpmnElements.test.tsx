@@ -711,6 +711,44 @@ describe('BPMN element family', () => {
         });
       });
 
+      it('builds it only once it can first show, and keeps it after', async () => {
+        const user = userEvent.setup();
+        const nodeToolbar = vi.fn(() => [action('Delete')]);
+        const data = { label: 'Review' };
+        const { rerender } = renderNode({ data, value: host(nodeToolbar) });
+        expect(nodeToolbar).not.toHaveBeenCalled();
+
+        await user.hover(screen.getByText('Review'));
+        expect(nodeToolbar).toHaveBeenCalledTimes(1);
+
+        await user.unhover(screen.getByText('Review'));
+        rerender({ data, selected: true, value: host(nodeToolbar) });
+        expect(nodeToolbar).toHaveBeenCalledTimes(1);
+        expect(toolbarButtons()).toEqual(['Delete']);
+      });
+
+      it('builds none on hover for an element whose toolbar shows only when selected', async () => {
+        const user = userEvent.setup();
+        const nodeToolbar = vi.fn(() => [action('Delete')]);
+        renderNode({
+          Component: BpmnSwimlaneNode,
+          type: 'bpmn:Participant',
+          data: { label: 'Customer' },
+          value: host(nodeToolbar),
+        });
+
+        await user.hover(screen.getByText('Customer'));
+
+        expect(nodeToolbar).not.toHaveBeenCalled();
+      });
+
+      it('builds it in view mode too, with the actions the host picks for it', () => {
+        const nodeToolbar = vi.fn(() => [action('View logs')]);
+        renderNode({ mode: 'view', selected: true, value: host(nodeToolbar) });
+
+        expect(toolbarButtons()).toEqual(['View logs']);
+      });
+
       it('hands an action the button pressed, and marks an open panel expanded', () => {
         const onAction = vi.fn();
         renderNode({

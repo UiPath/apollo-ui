@@ -256,7 +256,12 @@ export interface BpmnNodeShellProps {
   connectable?: boolean | 'anchors';
   /** Sides whose source handle carries the "+" add button. */
   addSides?: Position[];
-  toolbar?: ToolbarAction[];
+  /**
+   * The toolbar's actions, or a function that builds them, called only once the toolbar can first
+   * show: hovered or selected. It is kept from then on, so the toolbar can fade out, and pinned
+   * actions show after that first time.
+   */
+  toolbar?: ToolbarAction[] | (() => ToolbarAction[]);
   toolbarAlign?: 'start' | 'center' | 'end';
   /** `false` shows the toolbar only while selected, for elements too large to hover usefully. */
   toolbarOnHover?: boolean;
@@ -404,18 +409,27 @@ export function BpmnNodeShell({
     [minWidth, minHeight]
   );
 
+  // Latched, so the toolbar is built when it can first show and kept for its fade-out after.
+  const toolbarCanShow = selected || (toolbarOnHover && hovered);
+  const [toolbarWanted, setToolbarWanted] = useState(toolbarCanShow);
+  if (toolbarCanShow && !toolbarWanted) setToolbarWanted(true);
+  const toolbarActions = useMemo(
+    () => (typeof toolbar === 'function' ? (toolbarWanted ? toolbar() : undefined) : toolbar),
+    [toolbar, toolbarWanted]
+  );
+
   const toolbarConfig = useMemo(
     () =>
       // The host's, so shown in any mode: the host picks the actions for the one it is in.
-      toolbar?.length
+      toolbarActions?.length
         ? {
-            actions: toolbar,
+            actions: toolbarActions,
             position: 'top' as const,
             align: toolbarAlign,
             testId: 'node-toolbar',
           }
         : null,
-    [toolbar, toolbarAlign]
+    [toolbarActions, toolbarAlign]
   );
 
   const sidesWithAdd = canEdit ? (data.addSides ?? addSides) : NO_SIDES;
