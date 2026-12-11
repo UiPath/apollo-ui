@@ -6,7 +6,7 @@ import { BpmnGatewayNode } from './BpmnGatewayNode';
 import { BpmnGroupNode } from './BpmnGroupNode';
 import { BpmnSwimlaneNode } from './BpmnSwimlaneNode';
 import { BpmnTextAnnotationNode } from './BpmnTextAnnotationNode';
-import { GATEWAY_GLYPH, TASK_GLYPH } from './bpmn.glyphs';
+import { BPMN_ACTIVITY_TYPES, GATEWAY_GLYPH } from './bpmn.glyphs';
 
 const eventTypes = [
   'bpmn:StartEvent',
@@ -14,12 +14,6 @@ const eventTypes = [
   'bpmn:IntermediateThrowEvent',
   'bpmn:BoundaryEvent',
   'bpmn:EndEvent',
-];
-const activityTypes = [
-  'bpmn:Task',
-  ...Object.keys(TASK_GLYPH),
-  'bpmn:CallActivity',
-  'bpmn:SubProcess',
 ];
 const dataTypes = [
   'bpmn:DataObjectReference',
@@ -35,7 +29,7 @@ const register = (types: string[], component: NodeTypes[string]) =>
 export const bpmnNodeTypes: NodeTypes = {
   ...register(eventTypes, BpmnEventNode),
   ...register(Object.keys(GATEWAY_GLYPH), BpmnGatewayNode),
-  ...register(activityTypes, BpmnActivityNode),
+  ...register(BPMN_ACTIVITY_TYPES, BpmnActivityNode),
   ...register(dataTypes, BpmnDataNode),
   ...register(['bpmn:Participant', 'bpmn:Lane'], BpmnSwimlaneNode),
   'bpmn:TextAnnotation': BpmnTextAnnotationNode,

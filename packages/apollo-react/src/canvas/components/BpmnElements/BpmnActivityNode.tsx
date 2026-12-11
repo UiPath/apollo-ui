@@ -14,7 +14,8 @@ import { useBpmnToolbar } from './useBpmnToolbar';
 /** Tasks, call activity, collapsed and expanded sub-process on `BaseContainer`. */
 export const BpmnActivityNode = memo(function BpmnActivityNode(props: BpmnNodeProps) {
   const { id, type, data, selected, dragging, width = 100, height = 80 } = props;
-  const isSubProcess = type === 'bpmn:SubProcess';
+  // A transaction is drawn as a sub-process, as BPMN draws it today.
+  const isSubProcess = type === 'bpmn:SubProcess' || type === 'bpmn:Transaction';
   const isExpanded = isSubProcess && data.isExpanded === true;
   const isCollapsed = isSubProcess && !isExpanded;
   const toolbar = useBpmnToolbar(id, type, data);

@@ -44,7 +44,7 @@ import {
   PATH_CONTROL_FLOW_ID,
 } from './bpmn.diagram';
 import { useBpmnFocus } from './bpmn.focus';
-import { BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
+import { BPMN_ACTIVITY_TYPES, BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
 import { useBpmnLabelEditing } from './bpmn.labelEditing';
 import {
   type BpmnActions,
@@ -158,12 +158,7 @@ const CONTAINER_TYPES = new Set([
   'bpmn:Group',
   'bpmn:TextAnnotation',
 ]);
-const ACTIVITY_TYPES = new Set([
-  ...BPMN_TASK_TYPES,
-  'bpmn:SubProcess',
-  'bpmn:CallActivity',
-  'bpmn:Transaction',
-]);
+const ACTIVITY_TYPES = new Set(BPMN_ACTIVITY_TYPES);
 
 const toolbarItem = (
   id: string,
