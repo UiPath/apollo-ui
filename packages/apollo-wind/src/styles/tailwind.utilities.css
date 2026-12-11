@@ -56,7 +56,8 @@
 /* `animate-glow-ring` is the compositor-only `animate-glow` for many nodes at
  * once: a static ring on `::after` whose opacity pulses. The host must be
  * positioned (`relative` or `absolute`); a border wider than 1px sets
- * `--glow-border-width`. */
+ * `--glow-border-width`, and `--glow-spread` sets the ring's width (default
+ * 8px). */
 
 @keyframes apollo-glow-ring {
   0%   { opacity: 0; }
@@ -72,7 +73,7 @@
     inset: calc(-1 * var(--glow-border-width, 1px));
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: 0 0 0 8px color-mix(
+    box-shadow: 0 0 0 var(--glow-spread, 8px) color-mix(
       in srgb,
       var(--glow-color, var(--brand, currentColor)) var(--glow-strength, 40%),
       transparent
@@ -86,7 +87,7 @@
   .animate-glow-ring::after {
     animation: none;
     opacity: 1;
-    box-shadow: 0 0 0 5px color-mix(
+    box-shadow: 0 0 0 min(5px, var(--glow-spread, 8px)) color-mix(
       in srgb,
       var(--glow-color, var(--brand, currentColor)) var(--glow-strength, 40%),
       transparent
