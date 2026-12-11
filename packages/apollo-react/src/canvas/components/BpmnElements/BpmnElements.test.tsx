@@ -458,6 +458,26 @@ describe('BPMN element family', () => {
       expect(container.querySelectorAll('svg')).toHaveLength(glyphCount - 1);
     });
 
+    it.each([
+      ['a message start event', 'bpmn:StartEvent'],
+      ['an intermediate catch event', 'bpmn:IntermediateCatchEvent'],
+    ] as const)("shows data.icon on %s in place of its definition's glyph", (_, type) => {
+      const options = { Component: BpmnEventNode, type };
+      const { container, rerender } = renderNode({
+        ...options,
+        data: { eventDefinition: 'message' },
+      });
+      const glyphCount = container.querySelectorAll('svg').length;
+
+      rerender({
+        ...options,
+        data: { eventDefinition: 'message', icon: <span data-testid="host-icon" /> },
+      });
+
+      expect(badge()).not.toBeNull();
+      expect(container.querySelectorAll('svg')).toHaveLength(glyphCount - 1);
+    });
+
     it('shows data.icon on a task type that has no glyph', () => {
       renderNode({
         type: 'bpmn:Task',

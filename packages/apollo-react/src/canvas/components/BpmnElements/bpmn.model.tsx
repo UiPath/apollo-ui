@@ -48,7 +48,10 @@ export type BpmnDropState = 'valid' | 'valid-border' | 'invalid';
 
 export interface BpmnNodeData extends Record<string, unknown> {
   label?: string;
-  /** Shown on an activity in place of the built-in task glyph, for kinds only the host knows. */
+  /**
+   * Shown in place of the built-in glyph, for kinds only the host knows: an activity's task glyph,
+   * or an event's definition glyph, say for a queue trigger.
+   */
   icon?: ReactNode;
   /** The host's own badges, say a connector logo or an entry point marker. */
   adornments?: BpmnAdornments;

@@ -51,7 +51,8 @@ export const BpmnEventNode = memo(function BpmnEventNode(props: BpmnNodeProps) {
         <Ring className={cx('inset-[2px] border', data.nonInterrupting && 'border-dashed')} />
       )}
       {isEnd && <Ring className="-inset-px border-[4px]" />}
-      {EventGlyph && <EventGlyph size={18} />}
+      {/* A host icon, say for a queue trigger, stands in for the definition's glyph. */}
+      {data.icon ?? (EventGlyph && <EventGlyph size={18} />)}
     </BpmnNodeShell>
   );
 });

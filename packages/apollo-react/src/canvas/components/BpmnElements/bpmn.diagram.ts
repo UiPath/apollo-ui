@@ -537,7 +537,9 @@ const variantRow = [
       ['bpmn:StartEvent', { label: 'Label top', labelPlacement: 'top' }],
       ['bpmn:StartEvent', { label: 'Label left', labelPlacement: 'left' }],
       ['bpmn:StartEvent', { label: 'Label right', labelPlacement: 'right' }],
-      // Story data, drawn as host badges.
+      // Story data, drawn as a host icon and host badges.
+      ['bpmn:StartEvent', { label: 'Queue trigger', eventDefinition: 'message', queue: true }],
+      ['bpmn:IntermediateCatchEvent', { label: 'Queue wait', queue: true }],
       [
         'bpmn:ServiceTask',
         {
