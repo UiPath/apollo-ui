@@ -541,6 +541,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
 
       // xyflow already reports the new size through onNodesChange.
       resize: () => {},
+      resizeEnd: (nodeId, box) => console.info('Resized', nodeId, box),
 
       setWaypoints: (edgeId, waypoints) =>
         setEdges((current) =>

@@ -1,4 +1,11 @@
-import { NodeResizeControl, type Position } from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  NodeResizeControl,
+  type OnResize,
+  type OnResizeEnd,
+  type OnResizeStart,
+  type Position,
+  type ShouldResize,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import { cn } from '@uipath/apollo-wind';
 import { memo, type ReactNode, useMemo } from 'react';
 import type { ContainerResizeMinimums } from '../../utils/container';
@@ -88,9 +95,11 @@ export const BodyFrame = memo(function BodyFrame({
 export interface ResizeControlsProps {
   /** Smallest width (`left`/`right`) and height (`top`/`bottom`) each corner control allows. */
   minimums?: ContainerResizeMinimums;
-  onResize: (_event: unknown, params: { width: number; height: number }) => void;
-  onResizeStart: () => void;
-  onResizeEnd: () => void;
+  onResize: OnResize;
+  onResizeStart: OnResizeStart;
+  onResizeEnd: OnResizeEnd;
+  /** Return `false` to skip a step of the drag, say one that would collide. */
+  shouldResize?: ShouldResize;
 }
 
 export const ResizeControls = memo(function ResizeControls({
@@ -98,6 +107,7 @@ export const ResizeControls = memo(function ResizeControls({
   onResize,
   onResizeStart,
   onResizeEnd,
+  shouldResize,
 }: ResizeControlsProps) {
   return (
     <>
@@ -111,6 +121,7 @@ export const ResizeControls = memo(function ResizeControls({
           onResizeStart={onResizeStart}
           onResize={onResize}
           onResizeEnd={onResizeEnd}
+          shouldResize={shouldResize}
         >
           <div
             className="absolute bottom-0 right-0 h-5 w-5 pointer-events-auto"

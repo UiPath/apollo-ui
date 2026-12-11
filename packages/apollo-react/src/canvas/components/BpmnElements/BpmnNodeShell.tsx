@@ -1,4 +1,13 @@
-import { Position, type ReactFlowState, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  type OnResize,
+  type OnResizeEnd,
+  type OnResizeStart,
+  Position,
+  type ReactFlowState,
+  type ResizeParams,
+  type ShouldResize,
+  useStore,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { cx } from '../../utils/CssUtil';
 import { resolveNodeHandleAffordances, selectIsConnecting } from '../../utils/NodeUtils';
@@ -27,6 +36,7 @@ import {
   selectSeveralSelected,
 } from './bpmn.elementState';
 import {
+  type BpmnNodeBox,
   type BpmnNodeData,
   bpmnHandleId,
   bpmnHandleSide,
@@ -76,7 +86,6 @@ const selectTargetSide = (nodeId: string) => (state: ReactFlowState) => {
 // As BPMN fills elements today: the canvas background, a step darker than Flow's raised card in
 // dark themes, and slightly translucent so an overlapped element's outline still shows through.
 const ELEMENT_FILL = 'color-mix(in srgb, var(--canvas-background) 92%, transparent)';
-const noop = () => {};
 const TOOLBAR_BUTTONS = '[role="toolbar"] button:not(:disabled)';
 const ADD_BUTTONS = '[data-handle-visuals] button:not(:disabled)';
 // The "+" are reached clockwise from the top, as they sit around the node.
@@ -190,6 +199,7 @@ function useFocusVisible(wrapper: HTMLElement | null) {
 }
 // Flow's container minimums are sized for its cards and would snap a small BPMN element up.
 const RESIZE_MINIMUMS = { left: 60, right: 60, top: 40, bottom: 40 };
+const boxOf = ({ x, y, width, height }: ResizeParams): BpmnNodeBox => ({ x, y, width, height });
 // Important, since the button's own rest and hover border colors are equally specific.
 const SELECTED_BUTTON_OUTLINE = 'border-(color:--canvas-primary)!';
 // As BPMN selects an element today: a light halo around it, and its border, label and glyphs in
@@ -292,7 +302,7 @@ export function BpmnNodeShell({
   const [hovered, setHovered] = useState(false);
   const isConnecting = useStore(selectIsConnecting);
   const canEdit = useBaseCanvasModeOr('design') === 'design';
-  const { addAfter, startConnection, resize } = useBpmnActions();
+  const { addAfter, startConnection, resize, resizeStart, resizeEnd, canResize } = useBpmnActions();
   const strings = useBpmnStrings();
   const lifted = useBpmnOverlay();
   // Only a selected node follows the zoom, so zooming re-renders that node alone.
@@ -365,10 +375,30 @@ export function BpmnNodeShell({
     '--node-radius': radius,
   } as React.CSSProperties;
 
-  const onResize = useCallback(
-    (_event: unknown, size: { width: number; height: number }) =>
-      resize?.(id, { width: size.width, height: size.height }),
+  const onResize = useCallback<OnResize>(
+    (_event, params) => resize?.(id, boxOf(params)),
     [id, resize]
+  );
+  const onResizeStart = useCallback<OnResizeStart>(
+    (_event, params) => resizeStart?.(id, boxOf(params)),
+    [id, resizeStart]
+  );
+  const onResizeEnd = useCallback<OnResizeEnd>(
+    (_event, params) => resizeEnd?.(id, boxOf(params)),
+    [id, resizeEnd]
+  );
+  const shouldResize = useMemo<ShouldResize | undefined>(
+    () => canResize && ((_event, params) => canResize(id, boxOf(params))),
+    [id, canResize]
+  );
+  const minWidth = data.minSize?.width;
+  const minHeight = data.minSize?.height;
+  const resizeMinimums = useMemo(
+    () =>
+      minWidth === undefined || minHeight === undefined
+        ? RESIZE_MINIMUMS
+        : { left: minWidth, right: minWidth, top: minHeight, bottom: minHeight },
+    [minWidth, minHeight]
   );
 
   const toolbarConfig = useMemo(
@@ -522,10 +552,11 @@ export function BpmnNodeShell({
             not in a multi-selection, which hides every control. */}
         {resizable && selected && !multipleNodesSelected && canEdit && resize && (
           <ResizeControls
-            minimums={RESIZE_MINIMUMS}
+            minimums={resizeMinimums}
             onResize={onResize}
-            onResizeStart={noop}
-            onResizeEnd={noop}
+            onResizeStart={onResizeStart}
+            onResizeEnd={onResizeEnd}
+            shouldResize={shouldResize}
           />
         )}
         {/* Keeps hover alive across the gap between the node and its "+" / toolbar. */}
