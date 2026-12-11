@@ -1,6 +1,8 @@
 export interface SelectionToolbarAction {
-  /** Unique action identifier; also the overflow item's `data-testid` suffix. */
+  /** Unique action identifier; also the overflow item's `data-testid` suffix without a `testId`. */
   id: string;
+  /** The button's or overflow item's `data-testid`. */
+  testId?: string;
   /** An icon identifier resolved via the canvas icon registry, or a rendered React node. */
   icon: React.ReactNode;
   /** The button's accessible name and tooltip, or the overflow item's text. */
