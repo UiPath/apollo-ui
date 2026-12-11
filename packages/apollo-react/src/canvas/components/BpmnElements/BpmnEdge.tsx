@@ -441,6 +441,9 @@ function BpmnEdgeBase({
   );
   const thick = selected || insertTarget || data?.emphasized === true;
 
+  // After every hook, so the flow keeps its state while it draws nothing.
+  if (data?.hidden) return null;
+
   return (
     <>
       <g

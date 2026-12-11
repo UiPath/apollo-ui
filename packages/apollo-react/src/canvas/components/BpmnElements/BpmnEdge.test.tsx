@@ -964,6 +964,34 @@ describe('BPMN sequence flow', () => {
     });
   });
 
+  describe('hidden', () => {
+    const shown = () => document.querySelector('path');
+
+    it('draws nothing, label and toolbar included, while it is hidden', () => {
+      const props = (hidden?: boolean) => edgeProps({ label: 'Yes', hidden }, { selected: true });
+      const { rerender } = render(tree(props(true)));
+
+      expect(shown()).toBeNull();
+      expect(screen.queryByTestId('bpmn-edge-label')).toBeNull();
+      expect(screen.queryByTestId('edge-toolbar')).toBeNull();
+
+      rerender(tree(props()));
+      expect(shown()).not.toBeNull();
+      expect(screen.getByTestId('bpmn-edge-label')).toBeInTheDocument();
+    });
+
+    it('stays mounted, keeping its state', () => {
+      const { rerender } = render(tree(edgeProps()));
+      fireEvent.mouseEnter(shown()!.closest('g')!);
+      expect(document.querySelector('[data-edge-hovered]')).not.toBeNull();
+
+      rerender(tree(edgeProps({ hidden: true })));
+      rerender(tree(edgeProps()));
+
+      expect(document.querySelector('[data-edge-hovered]')).not.toBeNull();
+    });
+  });
+
   describe('path control', () => {
     const control = () => document.querySelector('[data-bpmn-path-control]') as HTMLElement;
     const at = () => control().style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/)!;

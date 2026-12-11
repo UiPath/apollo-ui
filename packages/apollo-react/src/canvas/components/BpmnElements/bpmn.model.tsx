@@ -108,6 +108,11 @@ export interface BpmnEdgeData extends Record<string, unknown> {
   modification?: SuggestionType;
   /** Fades the flow and its label and takes them off the pointer, say while a connection runs. */
   dimmed?: boolean;
+  /**
+   * Draws nothing, label, toolbar and controls included, say for the flow being reconnected. Unlike
+   * xyflow's own `hidden`, the flow stays mounted, so a gesture it started carries on.
+   */
+  hidden?: boolean;
   /** Colors the flow, as a node's status colors its border. A dot runs along it while in progress. */
   executionStatus?: ElementStatusValues;
   /** Colors the flow when it has no execution status. */
