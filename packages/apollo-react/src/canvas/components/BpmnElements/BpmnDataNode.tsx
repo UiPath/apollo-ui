@@ -9,7 +9,7 @@ import { useBpmnToolbar } from './useBpmnToolbar';
 /** Data object, input, output and store: borderless shapes via a host-supplied outline. */
 export const BpmnDataNode = memo(function BpmnDataNode(props: BpmnNodeProps) {
   const { id, type, data, selected, dragging, width = 36, height = 50 } = props;
-  const toolbar = useBpmnToolbar('element', id, type, data);
+  const toolbar = useBpmnToolbar(id, type, data);
   const direction = type === 'bpmn:DataInput' || type === 'bpmn:DataOutput';
 
   return (

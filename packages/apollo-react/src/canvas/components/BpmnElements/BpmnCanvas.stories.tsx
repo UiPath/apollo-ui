@@ -31,6 +31,8 @@ import { StoryInfoPanel, withCanvasProviders } from '../../storybook-utils';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { BaseCanvas } from '../BaseCanvas';
 import type { Point } from '../Edges/shared/types';
+import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
+import type { ToolbarAction, ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
 import { bpmnEdgeTypes } from './BpmnEdge';
 import { bpmnNodeTypes } from './BpmnNodes';
 import {
@@ -47,10 +49,13 @@ import {
   type BpmnActions,
   BpmnActionsProvider,
   type BpmnEdge,
+  type BpmnEdgeData,
   type BpmnEventDefinition,
   type BpmnLoop,
   type BpmnNode,
+  type BpmnNodeData,
   BpmnStringsProvider,
+  type BpmnToolbarElement,
   bpmnHandleId,
   bpmnHandleSide,
 } from './bpmn.model';
@@ -134,6 +139,132 @@ const FIT_VIEW = {
   duration: 0,
 } as const;
 
+type StoryCommands = Record<
+  | 'addBoundaryEvent'
+  | 'changeElement'
+  | 'toggleLoop'
+  | 'toggleBreakpoint'
+  | 'duplicate'
+  | 'deleteNode'
+  | 'deleteEdge',
+  (id: string) => void
+> & { insertOnEdge: (edgeId: string, position: Point) => void };
+
+const CONTAINER_TYPES = new Set([
+  'bpmn:Participant',
+  'bpmn:Lane',
+  'bpmn:Group',
+  'bpmn:TextAnnotation',
+]);
+const ACTIVITY_TYPES = new Set([
+  ...BPMN_TASK_TYPES,
+  'bpmn:SubProcess',
+  'bpmn:CallActivity',
+  'bpmn:Transaction',
+]);
+
+const toolbarItem = (
+  id: string,
+  icon: string,
+  label: string,
+  run: (nodeId: string) => void,
+  isToggled?: boolean
+): ToolbarActionItem => ({
+  id,
+  icon,
+  label,
+  isToggled,
+  testId: `toolbar-item-${id}`,
+  onAction: (nodeId) => run(nodeId),
+});
+
+/** A host's node toolbar: every kind can be duplicated and deleted; activities take the most. */
+function storyNodeToolbar(
+  commands: StoryCommands,
+  { type, data }: BpmnToolbarElement<BpmnNodeData>
+): ToolbarAction[] {
+  const trailing = [
+    toolbarItem('duplicate', 'copy', 'Duplicate', commands.duplicate),
+    toolbarItem('delete', 'trash-2', 'Delete', commands.deleteNode),
+  ];
+  if (CONTAINER_TYPES.has(type)) return trailing;
+  const activity = ACTIVITY_TYPES.has(type);
+  return [
+    toolbarItem('change-element', 'replace', 'Change element', commands.changeElement),
+    ...(activity
+      ? [
+          toolbarItem(
+            'iteration',
+            'repeat',
+            'Iteration',
+            commands.toggleLoop,
+            !!data.loopCharacteristics
+          ),
+          toolbarItem(
+            'boundary-event',
+            'circle-dot',
+            'Add boundary event',
+            commands.addBoundaryEvent
+          ),
+          toolbarItem(
+            'breakpoint',
+            'octagon-pause',
+            'Toggle breakpoint',
+            commands.toggleBreakpoint,
+            !!data.breakpoint
+          ),
+        ]
+      : []),
+    { id: 'separator' },
+    ...trailing,
+  ];
+}
+
+/**
+ * A host's flow toolbar. Linking an annotation to a flow is the host's model, so the story only
+ * logs that request.
+ */
+function storyEdgeToolbar(
+  commands: StoryCommands,
+  { type }: BpmnToolbarElement<BpmnEdgeData>
+): EdgeToolbarActionItem[] {
+  return [
+    ...(type === 'bpmn:SequenceFlow'
+      ? [
+          {
+            id: 'add-element',
+            icon: 'plus',
+            label: 'Add element',
+            testId: 'toolbar-item-add-element',
+            onAction: (edgeId: string, position: Point) => commands.insertOnEdge(edgeId, position),
+          },
+        ]
+      : []),
+    ...(type === 'bpmn:Association'
+      ? []
+      : [
+          {
+            id: 'bpmn:TextAnnotation',
+            icon: 'message-square-text',
+            label: 'Add text annotation',
+            testId: 'toolbar-item-bpmn:TextAnnotation',
+            onAction: (edgeId: string, position: Point) =>
+              console.info('Add text annotation', edgeId, position),
+            onHoverChange: (edgeId: string, hovered: boolean) => {
+              if (hovered) console.info('Hover flow toolbar action', edgeId);
+            },
+          },
+        ]),
+    {
+      id: 'delete',
+      icon: 'trash-2',
+      label: 'Delete',
+      testId: 'toolbar-item-delete',
+      onAction: (edgeId: string) => commands.deleteEdge(edgeId),
+    },
+  ];
+}
+
 /** F2 renames the selected element, standing in for a host's Rename command. */
 function RenameOnF2() {
   const { startLabelEdit } = useBpmnLabelEditing();
@@ -209,52 +340,9 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
       { ...added, selected: true },
     ];
 
-    return {
-      addAfter: (nodeId, side) => {
-        const id = newId('Activity');
-        setAdded(id);
-        setNodes((current) => {
-          const from = byId(current, nodeId);
-          if (!from) return current;
-          const parentId = containerOf(current, from);
-          const base = originOf(current, nodeId);
-          const container = originOf(current, parentId);
-          const { width = 100, height = 80 } = from;
-          const size = defaultSize('bpmn:Task');
-          const center = { x: base.x + width / 2, y: base.y + height / 2 };
-          const reach = {
-            [Position.Right]: { x: width / 2 + 60 + size.width / 2, y: 0 },
-            [Position.Left]: { x: -(width / 2 + 60 + size.width / 2), y: 0 },
-            [Position.Bottom]: { x: 0, y: height / 2 + 50 + size.height / 2 },
-            [Position.Top]: { x: 0, y: -(height / 2 + 50 + size.height / 2) },
-          }[side];
-          return select(current, {
-            id,
-            type: 'bpmn:Task',
-            position: {
-              x: center.x + reach.x - size.width / 2 - container.x,
-              y: center.y + reach.y - size.height / 2 - container.y,
-            },
-            data: { label: 'New task' },
-            parentId,
-            ...size,
-          });
-        });
-        setEdges((current) => [
-          ...current,
-          {
-            id: newId('Flow'),
-            type: 'bpmn:SequenceFlow',
-            source: nodeId,
-            target: id,
-            sourceHandle: bpmnHandleId(nodeId, 'source', side),
-            targetHandle: bpmnHandleId(id, 'target', OPPOSITE[side]),
-            data: {},
-          },
-        ]);
-      },
-
-      addBoundaryEvent: (nodeId) =>
+    // The story's own edits, which its toolbars run, as a host's toolbars run its commands.
+    const commands: StoryCommands = {
+      addBoundaryEvent: (nodeId: string) =>
         setNodes((current) => {
           const host = byId(current, nodeId);
           if (!host) return current;
@@ -284,7 +372,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           ];
         }),
 
-      changeElement: (nodeId) =>
+      changeElement: (nodeId: string) =>
         patch(nodeId, (node) => {
           const type = node.type ?? '';
           if (BPMN_TASK_TYPES.includes(type)) return { ...node, type: next(BPMN_TASK_TYPES, type) };
@@ -299,7 +387,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           return node;
         }),
 
-      toggleLoop: (nodeId) =>
+      toggleLoop: (nodeId: string) =>
         patch(nodeId, (node) => ({
           ...node,
           data: {
@@ -308,13 +396,13 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           },
         })),
 
-      toggleBreakpoint: (nodeId) =>
+      toggleBreakpoint: (nodeId: string) =>
         patch(nodeId, (node) => ({
           ...node,
           data: { ...node.data, breakpoint: !node.data.breakpoint },
         })),
 
-      duplicate: (nodeId) =>
+      duplicate: (nodeId: string) =>
         setNodes((current) => {
           const original = byId(current, nodeId);
           if (!original) return current;
@@ -335,11 +423,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
           return [...current, { ...original, id: newId('Copy'), selected: false, position }];
         }),
 
-      hoverToolbarAction: (nodeId, action, hovered) => {
-        if (hovered) console.info('Hover toolbar action', action, nodeId);
-      },
-
-      deleteNode: (nodeId) => {
+      deleteNode: (nodeId: string) => {
         const removed = new Set([nodeId]);
         // Parents precede children, so one pass collects every descendant.
         for (const node of latest.current.nodes)
@@ -350,31 +434,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
         );
       },
 
-      view: (nodeId) => console.info('View', nodeId),
-      // A host adds its own actions to a flow's toolbar; linking an annotation to a flow is the
-      // host's model, so the story only logs the request.
-      edgeToolbar: (edge, defaults) =>
-        edge.type === 'bpmn:Association'
-          ? defaults
-          : [
-              ...defaults.slice(0, -1),
-              {
-                id: 'bpmn:TextAnnotation',
-                icon: 'message-square-text',
-                label: 'Add text annotation',
-                testId: 'toolbar-item-bpmn:TextAnnotation',
-                onAction: (edgeId, position) =>
-                  console.info('Add text annotation', edgeId, position),
-                onHoverChange: (edgeId, hovered) => {
-                  if (hovered) console.info('Hover flow toolbar action', edgeId);
-                },
-              },
-              ...defaults.slice(-1),
-            ],
-      rename: (nodeId, label) =>
-        patch(nodeId, (node) => ({ ...node, data: { ...node.data, label } })),
-
-      insertOnEdge: (edgeId, position) => {
+      insertOnEdge: (edgeId: string, position: Point) => {
         const { nodes, edges } = latest.current;
         const split = edges.find((edge) => edge.id === edgeId);
         const from = byId(nodes, split?.source);
@@ -423,10 +483,64 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
         );
       },
 
+      deleteEdge: (edgeId: string) =>
+        setEdges((current) => current.filter((edge) => edge.id !== edgeId)),
+    };
+
+    return {
+      // The host builds every toolbar.
+      nodeToolbar: (node) => storyNodeToolbar(commands, node),
+      edgeToolbar: (edge) => storyEdgeToolbar(commands, edge),
+      addAfter: (nodeId, side) => {
+        const id = newId('Activity');
+        setAdded(id);
+        setNodes((current) => {
+          const from = byId(current, nodeId);
+          if (!from) return current;
+          const parentId = containerOf(current, from);
+          const base = originOf(current, nodeId);
+          const container = originOf(current, parentId);
+          const { width = 100, height = 80 } = from;
+          const size = defaultSize('bpmn:Task');
+          const center = { x: base.x + width / 2, y: base.y + height / 2 };
+          const reach = {
+            [Position.Right]: { x: width / 2 + 60 + size.width / 2, y: 0 },
+            [Position.Left]: { x: -(width / 2 + 60 + size.width / 2), y: 0 },
+            [Position.Bottom]: { x: 0, y: height / 2 + 50 + size.height / 2 },
+            [Position.Top]: { x: 0, y: -(height / 2 + 50 + size.height / 2) },
+          }[side];
+          return select(current, {
+            id,
+            type: 'bpmn:Task',
+            position: {
+              x: center.x + reach.x - size.width / 2 - container.x,
+              y: center.y + reach.y - size.height / 2 - container.y,
+            },
+            data: { label: 'New task' },
+            parentId,
+            ...size,
+          });
+        });
+        setEdges((current) => [
+          ...current,
+          {
+            id: newId('Flow'),
+            type: 'bpmn:SequenceFlow',
+            source: nodeId,
+            target: id,
+            sourceHandle: bpmnHandleId(nodeId, 'source', side),
+            targetHandle: bpmnHandleId(id, 'target', OPPOSITE[side]),
+            data: {},
+          },
+        ]);
+      },
+
+      view: (nodeId) => console.info('View', nodeId),
+      rename: (nodeId, label) =>
+        patch(nodeId, (node) => ({ ...node, data: { ...node.data, label } })),
+
       // xyflow already reports the new size through onNodesChange.
       resize: () => {},
-
-      deleteEdge: (edgeId) => setEdges((current) => current.filter((edge) => edge.id !== edgeId)),
 
       setWaypoints: (edgeId, waypoints) =>
         setEdges((current) =>

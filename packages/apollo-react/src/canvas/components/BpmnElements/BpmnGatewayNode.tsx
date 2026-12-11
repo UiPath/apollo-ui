@@ -11,7 +11,7 @@ import { useBpmnToolbar } from './useBpmnToolbar';
 /** Gateways: the diamond is a host-supplied outline, drawn by apollo's `BaseNodeOutline`. */
 export const BpmnGatewayNode = memo(function BpmnGatewayNode(props: BpmnNodeProps) {
   const { id, type, data, selected, dragging, width = 48, height = 48 } = props;
-  const toolbar = useBpmnToolbar('element', id, type, data);
+  const toolbar = useBpmnToolbar(id, type, data);
   const GatewayGlyph = GATEWAY_GLYPH[type] ?? BpmnGlyphGatewayExclusive;
 
   return (

@@ -373,8 +373,8 @@ export function BpmnNodeShell({
 
   const toolbarConfig = useMemo(
     () =>
-      // Every toolbar action edits the diagram, so there is none outside design mode.
-      canEdit && toolbar?.length
+      // The host's, so shown in any mode: the host picks the actions for the one it is in.
+      toolbar?.length
         ? {
             actions: toolbar,
             position: 'top' as const,
@@ -382,7 +382,7 @@ export function BpmnNodeShell({
             testId: 'node-toolbar',
           }
         : null,
-    [canEdit, toolbar, toolbarAlign]
+    [toolbar, toolbarAlign]
   );
 
   const sidesWithAdd = canEdit ? (data.addSides ?? addSides) : NO_SIDES;

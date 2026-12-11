@@ -30,7 +30,6 @@ export type {
   BpmnNodeData,
   BpmnOverlay,
   BpmnStrings,
-  BpmnToolbarActionId,
   BpmnToolbarElement,
   BpmnWaypointsChange,
 } from './bpmn.model';

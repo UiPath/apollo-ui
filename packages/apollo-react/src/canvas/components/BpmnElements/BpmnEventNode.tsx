@@ -20,7 +20,7 @@ export const BpmnEventNode = memo(function BpmnEventNode(props: BpmnNodeProps) {
   const throwing = isEnd || type === 'bpmn:IntermediateThrowEvent';
   // A link throw jumps to its catch, so nothing follows it, as nothing follows an end.
   const leadsNowhere = isEnd || (throwing && data.eventDefinition === 'link');
-  const toolbar = useBpmnToolbar('element', id, type, data);
+  const toolbar = useBpmnToolbar(id, type, data);
   // Optional chaining, since a host can pass a definition this family draws no glyph for.
   const EventGlyph =
     data.eventDefinition && EVENT_GLYPH[data.eventDefinition]?.[throwing ? 'throwing' : 'catching'];

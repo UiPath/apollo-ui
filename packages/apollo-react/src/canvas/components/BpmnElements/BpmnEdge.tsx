@@ -26,10 +26,7 @@ import { resolveEdgeColor } from '../Edges/shared/resolveEdgeColor';
 import type { Point, Waypoint } from '../Edges/shared/types';
 import { generateWaypointId } from '../Edges/shared/waypoints';
 import { EdgeToolbar } from '../Toolbar/EdgeToolbar';
-import type {
-  EdgeToolbarActionItem,
-  EdgeToolbarConfig,
-} from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
+import type { EdgeToolbarConfig } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 import { BpmnEdgeLabel } from './BpmnEdgeLabel';
 import { Arrowhead, HOLLOW_FILL, SourceMarker } from './BpmnEdgeMarkers';
 import {
@@ -47,7 +44,6 @@ import {
   type BpmnWaypointsChange,
   useBpmnActions,
   useBpmnOverlay,
-  useBpmnStrings,
 } from './bpmn.model';
 
 type EdgeKind = 'sequence' | 'message' | 'association' | 'data';
@@ -139,7 +135,6 @@ function BpmnEdgeBase({
 }: EdgeProps<BpmnEdgeModel> & { kind: EdgeKind }) {
   const canEdit = useBaseCanvasModeOr('design') === 'design';
   const actions = useBpmnActions();
-  const strings = useBpmnStrings();
   const overlay = useBpmnOverlay();
   const [isHovered, setIsHovered] = useState(false);
   const onMouseEnter = useCallback(() => setIsHovered(true), []);
@@ -361,42 +356,13 @@ function BpmnEdgeBase({
   });
 
   const dimmed = data?.dimmed === true;
-  const { insertOnEdge, deleteEdge, startReconnect, edgeToolbar } = actions;
-  // Test ids as on the node toolbar, so one end-to-end suite drives both.
-  const defaultToolbar = useMemo<EdgeToolbarActionItem[]>(
-    () => [
-      ...(kind === 'sequence' && insertOnEdge
-        ? [
-            {
-              id: 'add-element',
-              icon: 'plus',
-              label: strings.addElement,
-              testId: 'toolbar-item-add-element',
-              // The host's actions take what they document, not the button pressed too.
-              onAction: (edgeId: string, position: Point) => insertOnEdge(edgeId, position),
-            },
-          ]
-        : []),
-      {
-        id: 'delete',
-        icon: 'trash-2',
-        label: strings.delete,
-        testId: 'toolbar-item-delete',
-        onAction: (edgeId: string) => deleteEdge(edgeId),
-      },
-    ],
-    [deleteEdge, insertOnEdge, kind, strings.addElement, strings.delete]
-  );
+  const { startReconnect, edgeToolbar } = actions;
   const toolbarConfig = useMemo<EdgeToolbarConfig>(
-    () => ({
-      actions: edgeToolbar
-        ? edgeToolbar({ id, type: type ?? '', data: data ?? {} }, defaultToolbar)
-        : defaultToolbar,
-    }),
-    [edgeToolbar, id, type, data, defaultToolbar]
+    () => ({ actions: edgeToolbar?.({ id, type: type ?? '', data: data ?? {} }) ?? [] }),
+    [edgeToolbar, id, type, data]
   );
+  // The host's, so shown in any mode: the host picks the actions for the one it is in.
   const toolbarEnabled =
-    canEdit &&
     (selected ? soleSelected : isHovered) &&
     !editor.isDragging &&
     !dimmed &&
