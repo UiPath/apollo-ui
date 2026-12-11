@@ -3,6 +3,7 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import type { SuggestionType } from '../../types';
 import type { ElementStatusValues } from '../../types/execution';
 import type { ValidationErrorSeverity } from '../../types/validation';
+import type { NodeAdornments } from '../BaseNode/BaseNode.types';
 import type { Point } from '../Edges/shared/types';
 import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
@@ -49,6 +50,8 @@ export interface BpmnNodeData extends Record<string, unknown> {
   label?: string;
   /** Shown on an activity in place of the built-in task glyph, for kinds only the host knows. */
   icon?: ReactNode;
+  /** The host's own badges, say a connector logo or an entry point marker. */
+  adornments?: BpmnAdornments;
   eventDefinition?: BpmnEventDefinition;
   /** `cancelActivity === false` on a boundary event, `isInterrupting === false` on a start event. */
   nonInterrupting?: boolean;
@@ -84,12 +87,9 @@ export interface BpmnNodeData extends Record<string, unknown> {
   backgroundColor?: string;
   executionStatus?: ElementStatusValues;
   validationStatus?: ValidationErrorSeverity;
-  /** Tooltip above the status badge, a list shown one per line. No tooltip without one. */
+  /** Tooltip of `BpmnStatusBadge`, a list shown one per line. No tooltip without one. */
   statusMessage?: string[] | ReactNode;
   modification?: SuggestionType;
-  breakpoint?: boolean;
-  mocked?: boolean;
-  connected?: boolean;
 }
 
 export type BpmnNode = Node<BpmnNodeData>;
@@ -159,6 +159,22 @@ export const bpmnHandleSide = (id?: string | null) =>
  */
 export interface BpmnWaypointsChange {
   source: 'drag' | 'drag-end' | 'edit' | 'node-move';
+}
+
+/**
+ * The element's badges, all the host's: a status icon (`BpmnStatusBadge`), a breakpoint, a mock or
+ * connector marker. Each takes the pointer, so its tooltip works, and counts as the node for hover,
+ * selection and dragging.
+ */
+export interface BpmnAdornments {
+  /**
+   * Inside an activity's card, each centered in a 20px box 2px in from its corner, which grows
+   * along the edge for several badges. `topLeft` stands in for the task glyph. Other elements are
+   * too small to hold them.
+   */
+  inside?: NodeAdornments;
+  /** Over any element's corners, 8px out, and `left` beside its left edge, centered on it. */
+  outside?: NodeAdornments & { left?: ReactNode };
 }
 
 /** A node's position, as `node.position` holds it (relative to its parent), and its size. */
@@ -237,13 +253,10 @@ export interface BpmnActions {
 export interface BpmnStrings {
   view: string;
   editLabel: string;
-  breakpoint: string;
   annotationPlaceholder: string;
   edgeLabelPlaceholder: string;
   /** Accessible name of the "+" on a node's side. */
   quickAdd: string;
-  /** Tooltip and accessible name of the mocked badge. */
-  mocked: string;
   /** Accessible names of the modification markers. */
   modificationAdd: string;
   modificationUpdate: string;
@@ -266,11 +279,9 @@ export interface BpmnStrings {
 export const DEFAULT_BPMN_STRINGS: BpmnStrings = {
   view: 'View',
   editLabel: 'Edit label',
-  breakpoint: 'Breakpoint',
   annotationPlaceholder: 'Add text',
   edgeLabelPlaceholder: 'Add label',
   quickAdd: 'Add node',
-  mocked: 'Outputs are mocked',
   modificationAdd: 'Added',
   modificationUpdate: 'Updated',
   modificationDelete: 'Deleted',

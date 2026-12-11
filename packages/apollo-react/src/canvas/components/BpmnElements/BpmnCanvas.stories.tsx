@@ -35,6 +35,7 @@ import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.t
 import type { ToolbarAction, ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
 import { bpmnEdgeTypes } from './BpmnEdge';
 import { bpmnNodeTypes } from './BpmnNodes';
+import { Badge, StatusBadge as BpmnStatusBadge, hasStatus } from './BpmnStatusBadge';
 import {
   type Diagram,
   defaultSize,
@@ -48,6 +49,7 @@ import { useBpmnLabelEditing } from './bpmn.labelEditing';
 import {
   type BpmnActions,
   BpmnActionsProvider,
+  type BpmnAdornments,
   type BpmnEdge,
   type BpmnEdgeData,
   type BpmnEventDefinition,
@@ -265,6 +267,68 @@ function storyEdgeToolbar(
   ];
 }
 
+const Chip = ({ icon }: { icon: string }) => (
+  <span className="inline-flex size-4 items-center justify-center rounded-sm bg-(--canvas-primary) text-primary-foreground">
+    <CanvasIcon icon={icon} size={10} />
+  </span>
+);
+
+// None for a set with nothing in it, so an unbadged element keeps its node object.
+const anyOf = (slots: object) => Object.values(slots).some(Boolean);
+
+/**
+ * The badges this story draws, built as a host would from its own data: the status icon, a
+ * breakpoint, a mock or connector marker, a decoration and an entry point.
+ */
+function storyAdornments({ type = '', data }: BpmnNode): BpmnAdornments | undefined {
+  const status = hasStatus(data) ? <BpmnStatusBadge data={data} /> : undefined;
+  const decoration = data.decoration ? (
+    <Badge label="Decoration" tooltip="Decoration">
+      <Chip icon="tag" />
+    </Badge>
+  ) : undefined;
+  if (ACTIVITY_TYPES.has(type)) {
+    const mock = data.mocked ? (
+      <Badge label="Outputs are mocked" tooltip="Outputs are mocked">
+        <CanvasIcon icon="flask-conical" size={14} />
+      </Badge>
+    ) : undefined;
+    const inside = {
+      topRight: status,
+      bottomLeft: (mock || decoration) && (
+        <>
+          {mock}
+          {decoration}
+        </>
+      ),
+      bottomRight: data.connected ? <CanvasIcon icon="plug" size={14} /> : undefined,
+    };
+    const outside = {
+      topLeft: data.breakpoint ? (
+        <span role="img" aria-label="Breakpoint" className="size-2.5 rounded-full bg-error" />
+      ) : undefined,
+    };
+    return anyOf(inside) || anyOf(outside) ? { inside, outside } : undefined;
+  }
+  // A pool or lane marks only a modification, over its corner as any element.
+  if (type === 'bpmn:Participant' || type === 'bpmn:Lane') {
+    return data.modification
+      ? { outside: { topRight: <BpmnStatusBadge data={data} /> } }
+      : undefined;
+  }
+  if (!type.endsWith('Event') && !type.endsWith('Gateway')) return undefined;
+  const outside = {
+    topRight: status,
+    bottomLeft: decoration,
+    left: data.entryPoint ? (
+      <Badge label="Entry point" tooltip="Entry point">
+        <Chip icon="log-in" />
+      </Badge>
+    ) : undefined,
+  };
+  return anyOf(outside) ? { outside } : undefined;
+}
+
 /** F2 renames the selected element, standing in for a host's Rename command. */
 function RenameOnF2() {
   const { startLabelEdit } = useBpmnLabelEditing();
@@ -307,6 +371,23 @@ interface BpmnCanvasStoryProps {
 
 function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) {
   const [nodes, setNodes] = useState<BpmnNode[]>(initial.nodes);
+  // The badges are drawn from the story's own data, as a host does.
+  // Each node keeps its badged copy until a change replaces it, so a drag tick re-renders only
+  // the node it moves.
+  const badged = useRef(new WeakMap<BpmnNode, BpmnNode>());
+  const shownNodes = useMemo(
+    () =>
+      nodes.map((node) => {
+        let shown = badged.current.get(node);
+        if (!shown) {
+          const adornments = storyAdornments(node);
+          shown = adornments ? { ...node, data: { ...node.data, adornments } } : node;
+          badged.current.set(node, shown);
+        }
+        return shown;
+      }),
+    [nodes]
+  );
   const [edges, setEdges] = useState<BpmnEdge[]>(initial.edges);
   // Actions read the latest diagram here rather than closing over state, so their identity, and
   // every node's render, survives a drag tick.
@@ -570,7 +651,7 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
     <BpmnStringsProvider strings={STORY_STRINGS}>
       <BpmnActionsProvider value={actions}>
         <BaseCanvas
-          nodes={nodes}
+          nodes={shownNodes}
           edges={edges}
           nodeTypes={storyNodeTypes}
           edgeTypes={bpmnEdgeTypes}

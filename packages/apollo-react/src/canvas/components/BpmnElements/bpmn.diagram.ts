@@ -537,6 +537,18 @@ const variantRow = [
       ['bpmn:StartEvent', { label: 'Label top', labelPlacement: 'top' }],
       ['bpmn:StartEvent', { label: 'Label left', labelPlacement: 'left' }],
       ['bpmn:StartEvent', { label: 'Label right', labelPlacement: 'right' }],
+      // Story data, drawn as host badges.
+      [
+        'bpmn:ServiceTask',
+        {
+          label: 'Host badges',
+          executionStatus: 'Completed',
+          mocked: true,
+          decoration: true,
+          connected: true,
+        },
+      ],
+      ['bpmn:StartEvent', { label: 'Entry point', entryPoint: true, decoration: true }],
       ['bpmn:SubProcess', { label: 'Expanded', isExpanded: true }, { width: 160, height: 90 }],
       ['bpmn:Participant', { label: 'Lanes' }, { id: VARIANT_LANES, width: 220, height: 100 }],
       ['bpmn:Participant', { label: 'Vertical', isHorizontal: false }, { width: 100, height: 110 }],

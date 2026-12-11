@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NODE_BADGE_INSET_CIRCLE, NODE_BADGE_INSET_SQUARE } from '../../constants';
+import { NODE_BADGE_INSET_CIRCLE, NODE_BADGE_INSET_SQUARE, NODE_BADGE_SIZE } from '../../constants';
 import type { NodeShape } from '../../schema';
 import { render } from '../../utils/testing';
 import { BaseBadgeSlot } from './BaseNodeBadgeSlot';
@@ -63,5 +63,31 @@ describe('BaseBadgeSlot', () => {
     expect(style.bottom).toBe('2px');
     expect(style.right).toBe('2px');
     expect(style.top).toBe('');
+  });
+});
+
+describe('BaseBadgeSlot grow', () => {
+  it('keeps a fixed badge-sized box by default', () => {
+    const { container } = render(
+      <BaseBadgeSlot position="top-left" inset={2}>
+        <span />
+      </BaseBadgeSlot>
+    );
+    const style = (container.firstElementChild as HTMLElement).style;
+    expect(style.width).toBe(`${NODE_BADGE_SIZE}px`);
+    expect(style.minWidth).toBe('');
+  });
+
+  it('widens from the badge size to hold several badges', () => {
+    const { container } = render(
+      <BaseBadgeSlot position="bottom-right" inset={2} grow>
+        <span />
+        <span />
+      </BaseBadgeSlot>
+    );
+    const slot = container.firstElementChild as HTMLElement;
+    expect(slot.style.width).toBe('');
+    expect(slot.style.minWidth).toBe(`${NODE_BADGE_SIZE}px`);
+    expect(slot).toHaveClass('gap-0.5');
   });
 });

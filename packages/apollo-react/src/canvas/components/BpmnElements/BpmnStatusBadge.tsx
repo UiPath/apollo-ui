@@ -1,17 +1,18 @@
+import type { SuggestionType } from '../../types';
 import { ElementStatusValues } from '../../types/execution';
 import { ValidationErrorSeverity } from '../../types/validation';
 import { cx } from '../../utils/CssUtil';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { CanvasTooltip, isEmptyTooltipContent } from '../CanvasTooltip';
 import { ExecutionStatusIcon } from '../ExecutionStatusIcon';
+import { MODIFICATION_TINT } from './bpmn.elementState';
 import { type BpmnNodeData, type BpmnStrings, useBpmnStrings } from './bpmn.model';
 
-const MODIFICATION_ICON = { add: 'plus', update: 'pencil', delete: 'minus' } as const;
 const MODIFICATION_STRING = {
   add: 'modificationAdd',
   update: 'modificationUpdate',
   delete: 'modificationDelete',
-} as const satisfies Record<keyof typeof MODIFICATION_ICON, keyof BpmnStrings>;
+} as const satisfies Record<SuggestionType, keyof BpmnStrings>;
 
 // BPMN's own wording, which hosts override through `BpmnStrings` like the rest of the family.
 const EXECUTION_STATUS_STRING: Record<string, keyof BpmnStrings> = {
@@ -88,8 +89,8 @@ const tooltipOf = (message: BpmnNodeData['statusMessage']) => {
   ) : undefined;
 };
 
-/** The marker of an added, updated or deleted element, named for assistive tech. */
-export function ModificationBadge({
+/** The dot of an added, updated or deleted element, in its color, named for assistive tech. */
+function ModificationBadge({
   modification,
 }: {
   modification: NonNullable<BpmnNodeData['modification']>;
@@ -97,12 +98,21 @@ export function ModificationBadge({
   const strings = useBpmnStrings();
   return (
     <Badge label={strings[MODIFICATION_STRING[modification]]}>
-      <CanvasIcon icon={MODIFICATION_ICON[modification]} size={14} />
+      {/* In the color of the modification's border tint. */}
+      <span
+        className={cx(
+          'size-2 rounded-full bg-(--bpmn-element-border)',
+          MODIFICATION_TINT[modification].border
+        )}
+      />
     </Badge>
   );
 }
 
-/** In `BaseContainer`'s order: a modification, then validation, then execution. */
+/**
+ * The element's status icon, for a host to place in a slot: in `BaseContainer`'s order, a
+ * modification, then validation, then execution. Nothing without one.
+ */
 export function StatusBadge({ data }: { data: BpmnNodeData }) {
   const strings = useBpmnStrings();
   if (data.modification) return <ModificationBadge modification={data.modification} />;
@@ -130,16 +140,5 @@ export function StatusBadge({ data }: { data: BpmnNodeData }) {
     <Badge label={labelKey ? strings[labelKey] : executionStatus} tooltip={tooltip}>
       <ExecutionStatusIcon status={executionStatus} size={14} />
     </Badge>
-  );
-}
-
-/** The status icon beside a shape too small to hold it, past its top-right corner. */
-export function OutsideStatusBadge({ data, className }: { data: BpmnNodeData; className: string }) {
-  if (!hasStatus(data)) return null;
-  return (
-    // Above the handles and their "+", which grow past it on a selected node zoomed out.
-    <span data-bpmn-status className={cx('pointer-events-none absolute z-30 leading-0', className)}>
-      <StatusBadge data={data} />
-    </span>
   );
 }
