@@ -59,6 +59,10 @@ const SCALE_ORIGIN: Record<Position, string> = {
 const SIZE_TRANSITION =
   '[transition:width_120ms_ease,height_120ms_ease,border-radius_120ms_ease,opacity_120ms_ease,color_120ms_ease,background-color_120ms_ease,border-color_120ms_ease]';
 
+// Important, as the caller's selected outline and the compact colors are equally specific.
+const PRESSED_CLASS =
+  'border-(--canvas-primary)! bg-(--canvas-primary)! text-primary-foreground! future:border-(--canvas-primary)! future:text-primary-foreground!';
+
 export type HandleButtonPortal = {
   nodeId: string;
   left: number;
@@ -95,6 +99,7 @@ export const HandleButton = memo(
     ariaLabel,
     testId,
     buttonClassName,
+    pressed = false,
     scale = 1,
     compact,
   }: {
@@ -131,6 +136,8 @@ export const HandleButton = memo(
     testId?: string;
     /** Appended to the add button's own classes. */
     buttonClassName?: string;
+    /** While the menu it opened is open: filled in the primary color, and `aria-expanded`. */
+    pressed?: boolean;
     /** Scales the button and its label, growing away from the node. Defaults to 1. */
     scale?: number;
     /**
@@ -235,6 +242,7 @@ export const HandleButton = memo(
         aria-label={accessibleName}
         title={title}
         data-testid={testId}
+        aria-expanded={pressed || undefined}
         aria-hidden={visible ? undefined : true}
         disabled={visible ? undefined : true}
         onClick={handleClick}
@@ -250,7 +258,8 @@ export const HandleButton = memo(
           visible
             ? 'pointer-events-auto opacity-100'
             : 'pointer-events-none opacity-0 disabled:opacity-0',
-          buttonClassName
+          buttonClassName,
+          pressed && PRESSED_CLASS
         )}
       />
     ) : (
@@ -259,6 +268,7 @@ export const HandleButton = memo(
           aria-label={accessibleName}
           title={title}
           data-testid={testId}
+          aria-expanded={pressed || undefined}
           onClick={handleClick}
           onPointerDown={handlePointerDown}
           onMouseEnter={onMouseEnter}
@@ -267,7 +277,8 @@ export const HandleButton = memo(
           className={cx(
             'nodrag nopan pointer-events-auto animate-fade-in',
             compactClassName,
-            buttonClassName
+            buttonClassName,
+            pressed && PRESSED_CLASS
           )}
         />
       )

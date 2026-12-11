@@ -83,6 +83,8 @@ export interface BpmnNodeData extends Record<string, unknown> {
    * left, only the right on a start event, none on an end or link throw event. `[]` shows none.
    */
   addSides?: Position[];
+  /** The side whose "+" opened the host's add menu, which is open: that "+" draws pressed. */
+  addMenuSide?: Position;
   /** The smallest size a resize leaves the element at. Defaults to 60x40. */
   minSize?: { width: number; height: number };
   /** Side of an event, gateway or data node its label sits on. Defaults to `bottom`. */
