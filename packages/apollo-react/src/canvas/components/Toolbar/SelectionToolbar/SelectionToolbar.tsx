@@ -72,6 +72,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
           icon: action.icon,
           label: action.label,
           disabled: action.disabled,
+          isExpanded: action.isExpanded,
           onClick: run,
           onAction: run,
         };
@@ -119,6 +120,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
                   key={action.id}
                   data-testid={`selection-toolbar-${action.id}`}
                   disabled={action.disabled}
+                  aria-expanded={action.isExpanded}
                   className={MENU_ITEM_CLASS}
                   onSelect={() => action.onAction(nodeIds)}
                 >

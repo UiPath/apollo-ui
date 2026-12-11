@@ -7,6 +7,8 @@ export interface SelectionToolbarAction {
   label: string;
   /** Shown but not runnable, so the toolbar keeps its width. */
   disabled?: boolean;
+  /** For an action that opens a panel or menu: whether it is open, as `aria-expanded`. */
+  isExpanded?: boolean;
   onAction: (nodeIds: string[]) => void;
 }
 
