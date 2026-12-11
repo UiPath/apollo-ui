@@ -11,9 +11,9 @@ import { useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ValidationErrorSeverity } from '../../types/validation';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
-import { act, fireEvent, render, screen, waitFor, within } from '../../utils/testing';
+import { act, fireEvent, render, screen, waitFor } from '../../utils/testing';
 import { BaseCanvasModeProvider } from '../BaseCanvas';
-import type { ToolbarAction, ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
+import type { ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
 import {
   type BpmnActions,
   BpmnActionsProvider,
@@ -41,11 +41,26 @@ import { dataStore } from './bpmn.outlines';
 // The shared setup mocks XYFlow; these components are checked against the real one.
 vi.unmock('@uipath/apollo-react/canvas/xyflow/react');
 
-// Every action handled, but the toolbar builders, which would replace the built-in toolbars.
-const HOST_TOOLBARS = new Set(['nodeToolbar', 'edgeToolbar']);
+// A host's node toolbar, as the tests need one: Duplicate and Delete, with their test ids.
+const hostToolbarItem = (id: string, label: string): ToolbarActionItem => ({
+  id,
+  icon: 'play',
+  label,
+  testId: `toolbar-item-${id}`,
+  onAction: vi.fn(),
+});
+const hostNodeToolbar = () => [
+  hostToolbarItem('duplicate', 'Duplicate'),
+  hostToolbarItem('delete', 'Delete'),
+];
+
+// Every action handled, the node toolbar with the one above; flows get none.
 const actions = new Proxy(
   {},
-  { get: (_, key) => (HOST_TOOLBARS.has(String(key)) ? undefined : vi.fn()) }
+  {
+    get: (_, key) =>
+      key === 'nodeToolbar' ? hostNodeToolbar : key === 'edgeToolbar' ? undefined : vi.fn(),
+  }
 ) as BpmnActions;
 
 // Without layout in happy-dom a node is never measured, so fixed dimensions make it visible.
@@ -149,10 +164,9 @@ const rename = vi.fn();
 const minimalActions = {
   addAfter: vi.fn(),
   rename,
-  deleteEdge: vi.fn(),
   setWaypoints: vi.fn(),
 } satisfies BpmnActions;
-const requiredActions = { ...minimalActions, deleteNode: vi.fn() } satisfies BpmnActions;
+const requiredActions = { ...minimalActions, nodeToolbar: hostNodeToolbar } satisfies BpmnActions;
 
 beforeEach(() => {
   rename.mockReset();
@@ -618,85 +632,28 @@ describe('BPMN element family', () => {
       expect(visuals).toHaveClass('opacity-0');
     });
 
-    it('shows every button in order, each with a test id, when the host handles them all', () => {
-      renderNode({ data: { label: 'Review' }, selected: true });
-
-      const toolbar = screen.getByTestId('node-toolbar');
-      expect(toolbar).toHaveAttribute('role', 'toolbar');
-      expect(
-        within(toolbar)
-          .getAllByRole('button')
-          .map((button) => [button.dataset.testid, button.getAttribute('aria-label')])
-      ).toEqual([
-        ['toolbar-item-change-element', 'Change element'],
-        ['toolbar-item-iteration', 'Iteration'],
-        ['toolbar-item-boundary-event', 'Add boundary event'],
-        ['toolbar-item-bpmn:TextAnnotation', 'Add text annotation'],
-        ['toolbar-item-breakpoint', 'Toggle breakpoint'],
-        ['toolbar-item-duplicate', 'Duplicate'],
-        ['toolbar-item-delete', 'Delete'],
-      ]);
-    });
-
     it.each([
-      [
-        'every unhandled action',
-        { ...requiredActions, duplicate: vi.fn() },
-        ['Duplicate', 'Delete'],
-      ],
-      [
-        'Delete when the host does not delete nodes',
-        { ...minimalActions, duplicate: vi.fn() },
-        ['Duplicate'],
-      ],
-    ])('leaves out the button of %s', (_, value, buttons) => {
-      renderNode({ data: { label: 'Review' }, selected: true, value });
-
-      expect(toolbarButtons()).toEqual(buttons);
-      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
-    });
-
-    it('renders no toolbar for a node left with no actions', () => {
-      renderNode({ Component: BpmnGroupNode, selected: true, value: minimalActions });
+      ['a task', BpmnActivityNode, 'bpmn:UserTask'],
+      ['a group', BpmnGroupNode, 'bpmn:Group'],
+    ] as const)('renders no toolbar on %s unless the host builds one', (_, Component, type) => {
+      renderNode({ Component, type, selected: true, value: minimalActions });
 
       expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    });
-
-    it.each(['view', 'readonly'] as const)('has no toolbar in %s mode', (mode) => {
-      renderNode({ data: { label: 'Review' }, selected: true, mode });
-
-      expect(screen.getByText('Review')).toBeInTheDocument();
-      expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
     it.each([
-      ['a text annotation', BpmnTextAnnotationNode, 'bpmn:TextAnnotation'],
-      ['a group', BpmnGroupNode, 'bpmn:Group'],
-    ] as const)('lets %s be duplicated and deleted, and nothing else', (_, Component, type) => {
-      const value = { ...requiredActions, duplicate: vi.fn(), changeElement: vi.fn() };
-      renderNode({ Component, type, selected: true, value });
+      'view',
+      'readonly',
+    ] as const)("shows the host's toolbar in %s mode, but no add buttons", (mode) => {
+      renderNode({ data: { label: 'Review' }, selected: true, mode });
 
-      expect(toolbarButtons()).toEqual(['Duplicate', 'Delete']);
-    });
-
-    it('offers a text annotation, after the boundary event, only when the host adds them', () => {
-      const addAnnotation = vi.fn();
-      const value = { ...requiredActions, addBoundaryEvent: vi.fn(), duplicate: vi.fn() };
-      const { rerender } = renderNode({ data: { label: 'Review' }, selected: true, value });
-      expect(screen.queryByTestId('toolbar-item-bpmn:TextAnnotation')).not.toBeInTheDocument();
-
-      rerender({ value: { ...value, addAnnotation }, strings: { addAnnotation: 'Kommentar' } });
-
-      expect(toolbarButtons()).toEqual(['Add boundary event', 'Kommentar', 'Duplicate', 'Delete']);
-      fireEvent.click(screen.getByTestId('toolbar-item-bpmn:TextAnnotation'));
-      // The node id alone: the host's action does not take the button.
-      expect(addAnnotation).toHaveBeenCalledWith('task');
+      expect(screen.getByRole('toolbar')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add node' })).not.toBeInTheDocument();
     });
 
     describe('from the host', () => {
       const host = (nodeToolbar: BpmnActions['nodeToolbar']) =>
-        ({ ...requiredActions, duplicate: vi.fn(), nodeToolbar }) satisfies BpmnActions;
+        ({ ...minimalActions, nodeToolbar }) satisfies BpmnActions;
       const action = (
         label: string,
         extra: Partial<ToolbarActionItem> = {}
@@ -708,18 +665,16 @@ describe('BPMN element family', () => {
         ...extra,
       });
 
-      it('replaces the built-in toolbar, given the node and the built-in actions', () => {
-        const nodeToolbar = vi.fn((_: unknown, defaults: ToolbarAction[]) => [
-          action('Simulate'),
-          ...defaults.filter((item) => item.id === 'delete'),
-        ]);
+      it('builds the toolbar, given the node', () => {
+        const nodeToolbar = vi.fn(() => [action('Simulate'), action('Delete')]);
         renderNode({ data: { label: 'Review' }, selected: true, value: host(nodeToolbar) });
 
         expect(toolbarButtons()).toEqual(['Simulate', 'Delete']);
-        expect(nodeToolbar).toHaveBeenCalledWith(
-          { id: 'task', type: 'bpmn:UserTask', data: { label: 'Review' } },
-          expect.arrayContaining([expect.objectContaining({ id: 'duplicate' })])
-        );
+        expect(nodeToolbar).toHaveBeenCalledWith({
+          id: 'task',
+          type: 'bpmn:UserTask',
+          data: { label: 'Review' },
+        });
       });
 
       it('hands an action the button pressed, and marks an open panel expanded', () => {
@@ -811,7 +766,7 @@ describe('BPMN element family', () => {
   });
 
   describe('toolbar keyboard', () => {
-    const keyboardActions = { ...requiredActions, duplicate: vi.fn() } satisfies BpmnActions;
+    const keyboardActions = requiredActions satisfies BpmnActions;
     let focusElement: (id: string) => boolean;
     function FocusApi() {
       ({ focusElement } = useBpmnFocus());
@@ -1080,12 +1035,11 @@ describe('BPMN element family', () => {
       renderNode({
         data: { label: 'Review', breakpoint: true },
         selected: true,
-        strings: { delete: 'Löschen', breakpoint: 'Haltepunkt' },
+        strings: { breakpoint: 'Haltepunkt' },
       });
 
-      expect(toolbarButtons()).toContain('Löschen');
-      expect(toolbarButtons()).toContain('Duplicate');
       expect(screen.getByRole('img', { name: 'Haltepunkt' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Add node' })).not.toHaveLength(0);
     });
 
     it('translates the sub-process "View" button', () => {

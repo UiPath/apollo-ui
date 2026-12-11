@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElementStatusValues } from '../../types/execution';
 import { ValidationErrorSeverity } from '../../types/validation';
 import { fireEvent, render, screen } from '../../utils/testing';
+import { BaseCanvasModeProvider } from '../BaseCanvas';
 import { EDGE_COLORS } from '../Edges/shared/constants';
 import {
   type BpmnActions,
@@ -121,12 +122,22 @@ vi.mock('../Toolbar/EdgeToolbar', () => ({
 }));
 
 const setWaypoints = vi.fn();
+const deleteFlow = vi.fn();
+// A host's flow toolbar, as the tests need one.
+const hostEdgeToolbar = () => [
+  {
+    id: 'delete',
+    icon: 'trash-2',
+    label: 'Delete',
+    testId: 'toolbar-item-delete',
+    onAction: (edgeId: string) => deleteFlow(edgeId),
+  },
+];
 const baseActions = {
   addAfter: vi.fn(),
-  deleteNode: vi.fn(),
   rename: vi.fn(),
-  deleteEdge: vi.fn(),
   setWaypoints,
+  edgeToolbar: hostEdgeToolbar,
 } satisfies BpmnActions;
 
 // A 100x80 task at the origin flowing right into another at x=220: the handle anchors are the
@@ -886,14 +897,11 @@ describe('BPMN sequence flow', () => {
   });
 
   describe('toolbar', () => {
-    const inserting = { ...baseActions, insertOnEdge: vi.fn() };
+    it('renders none unless the host builds one', () => {
+      const { edgeToolbar: _, ...withoutToolbar } = baseActions;
+      render(tree(edgeProps({}, { selected: true }), { actions: withoutToolbar }));
 
-    it('offers to add an element only when the host can insert on a flow', () => {
-      const { rerender } = render(tree(edgeProps({}, { selected: true })));
-      expect(screen.getByTestId('edge-toolbar')).toHaveTextContent(/^Delete$/);
-
-      rerender(tree(edgeProps({}, { selected: true }), { actions: inserting }));
-      expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add elementDelete');
+      expect(screen.queryByTestId('edge-toolbar')).toBeNull();
     });
 
     it('draws its actions in one bar, as the node toolbar', () => {
@@ -902,23 +910,22 @@ describe('BPMN sequence flow', () => {
       expect(screen.getByTestId('edge-toolbar')).toHaveAttribute('data-variant', 'bar');
     });
 
-    it("calls the host's actions with what they document, not the button too", () => {
-      const actions = { ...inserting, insertOnEdge: vi.fn(), deleteEdge: vi.fn() };
-      render(tree(edgeProps({}, { selected: true }), { actions }));
+    it("shows the host's toolbar in view mode too", () => {
+      render(
+        <BaseCanvasModeProvider mode="view">
+          {tree(edgeProps({}, { selected: true }))}
+        </BaseCanvasModeProvider>
+      );
 
-      fireEvent.click(screen.getByTestId('toolbar-item-add-element'));
-      fireEvent.click(screen.getByTestId('toolbar-item-delete'));
-
-      expect(actions.insertOnEdge).toHaveBeenCalledWith('flow', expect.any(Object));
-      expect(actions.insertOnEdge.mock.calls[0]).toHaveLength(2);
-      expect(actions.deleteEdge).toHaveBeenCalledWith('flow');
+      expect(screen.getByTestId('edge-toolbar')).toBeInTheDocument();
     });
 
-    it('gives the built-in buttons their node toolbar test ids', () => {
-      render(tree(edgeProps({}, { selected: true }), { actions: inserting }));
+    it("runs the host's action for the flow", () => {
+      render(tree(edgeProps({}, { selected: true })));
 
-      expect(screen.getByTestId('toolbar-item-add-element')).toBeInTheDocument();
-      expect(screen.getByTestId('toolbar-item-delete')).toBeInTheDocument();
+      fireEvent.click(screen.getByTestId('toolbar-item-delete'));
+
+      expect(deleteFlow).toHaveBeenCalledWith('flow');
     });
 
     describe('from the host', () => {
@@ -929,24 +936,20 @@ describe('BPMN sequence flow', () => {
         onAction: vi.fn(),
       };
 
-      it('replaces the built-in toolbar, given the flow and the built-in actions', () => {
-        const edgeToolbar = vi.fn((_: unknown, defaults: { id: string }[]) => [
-          ...defaults.filter((item) => item.id === 'add-element'),
-          annotate,
-        ]);
+      it('builds the toolbar, given the flow', () => {
+        const edgeToolbar = vi.fn(() => [annotate]);
         render(
           tree(edgeProps({ label: 'Yes' }, { selected: true, type: 'bpmn:SequenceFlow' }), {
-            actions: { ...inserting, edgeToolbar } as BpmnActions,
+            actions: { ...baseActions, edgeToolbar },
           })
         );
 
-        expect(screen.getByTestId('edge-toolbar')).toHaveTextContent(
-          'Add elementAdd text annotation'
-        );
-        expect(edgeToolbar).toHaveBeenCalledWith(
-          { id: 'flow', type: 'bpmn:SequenceFlow', data: { label: 'Yes' } },
-          expect.arrayContaining([expect.objectContaining({ id: 'delete' })])
-        );
+        expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add text annotation');
+        expect(edgeToolbar).toHaveBeenCalledWith({
+          id: 'flow',
+          type: 'bpmn:SequenceFlow',
+          data: { label: 'Yes' },
+        });
       });
 
       it('shows no toolbar for an empty list', () => {
@@ -958,17 +961,6 @@ describe('BPMN sequence flow', () => {
 
         expect(screen.queryByTestId('edge-toolbar')).toBeNull();
       });
-    });
-
-    it("uses the host's strings", () => {
-      render(
-        tree(edgeProps({}, { selected: true }), {
-          actions: inserting,
-          strings: { delete: 'Löschen' },
-        })
-      );
-
-      expect(screen.getByTestId('edge-toolbar')).toHaveTextContent('Add elementLöschen');
     });
   });
 

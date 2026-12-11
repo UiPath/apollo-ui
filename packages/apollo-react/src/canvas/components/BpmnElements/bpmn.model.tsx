@@ -135,16 +135,6 @@ export const bpmnHandleId = (nodeId: string, kind: 'source' | 'target', position
 export const bpmnHandleSide = (id?: string | null) =>
   id?.split(HANDLE_ID_SEPARATOR).at(-1) as Position | undefined;
 
-/** The node toolbar's buttons, as named in `hoverToolbarAction` and their `toolbar-item-` test ids. */
-export type BpmnToolbarActionId =
-  | 'delete'
-  | 'change-element'
-  | 'iteration'
-  | 'boundary-event'
-  | 'bpmn:TextAnnotation'
-  | 'breakpoint'
-  | 'duplicate';
-
 /**
  * Why a flow's route was stored, so a host can take one undo step per gesture:
  * - `drag`: a frame of a bend or segment drag; more follow.
@@ -172,34 +162,17 @@ export interface BpmnToolbarElement<Data> {
  */
 export interface BpmnActions {
   addAfter: (nodeId: string, side: Position) => void;
-  addBoundaryEvent?: (nodeId: string) => void;
-  /** Attach a new text annotation to the element. */
-  addAnnotation?: (nodeId: string) => void;
-  changeElement?: (nodeId: string) => void;
-  toggleLoop?: (nodeId: string) => void;
-  toggleBreakpoint?: (nodeId: string) => void;
-  duplicate?: (nodeId: string) => void;
-  deleteNode?: (nodeId: string) => void;
   /**
-   * The pointer or keyboard focus entered or left a toolbar button, for a host that previews
-   * the action (say, outlining what Delete would remove). Always ends on `false`.
+   * A node's toolbar, for any kind: tasks, events, gateways, data, pools, lanes, groups and
+   * annotations. A node has none without it, and `[]` shows none. Shown in every canvas mode, so
+   * return the actions for the mode the canvas is in: edits in design mode, say, and none or
+   * others in view mode. Runs again when the node's data or this callback changes, so pass a new
+   * callback when outside state the toolbar reads changes, the mode included. Memoize it, as the
+   * rest of the actions.
    */
-  hoverToolbarAction?: (nodeId: string, action: BpmnToolbarActionId, hovered: boolean) => void;
-  /**
-   * A node's toolbar (any kind: tasks, events, pools, lanes, groups, annotations) in place of the
-   * built-in one, which comes as `defaults` to keep, filter or add to. `[]` shows no toolbar. Runs
-   * again when the node's data or this callback changes, so pass a new callback when outside
-   * state the toolbar reads changes. Memoize it, as the rest of the actions.
-   */
-  nodeToolbar?: (
-    node: BpmnToolbarElement<BpmnNodeData>,
-    defaults: ToolbarAction[]
-  ) => ToolbarAction[];
-  /** A flow's toolbar, as `nodeToolbar` is a node's. `[]` shows none. */
-  edgeToolbar?: (
-    edge: BpmnToolbarElement<BpmnEdgeData>,
-    defaults: EdgeToolbarActionItem[]
-  ) => EdgeToolbarActionItem[];
+  nodeToolbar?: (node: BpmnToolbarElement<BpmnNodeData>) => ToolbarAction[];
+  /** A flow's toolbar, as `nodeToolbar` is a node's. */
+  edgeToolbar?: (edge: BpmnToolbarElement<BpmnEdgeData>) => EdgeToolbarActionItem[];
   /**
    * A resize control was dragged. The controls only render when this is given; xyflow reports
    * the new position and size through `onNodesChange` as well.
@@ -218,8 +191,6 @@ export interface BpmnActions {
   moveEdgeLabel?: (edgeId: string, position: Point) => void;
   /** Drill into a collapsed sub-process. */
   view?: (nodeId: string) => void;
-  insertOnEdge?: (edgeId: string, position: Point) => void;
-  deleteEdge: (edgeId: string) => void;
   /** The whole polyline, docks included, whenever an edit or a node drag changes the route. */
   setWaypoints: (edgeId: string, waypoints: Point[], change?: BpmnWaypointsChange) => void;
   /**
@@ -236,14 +207,6 @@ export interface BpmnActions {
 
 /** Every user-facing string in the family, for a host to translate. */
 export interface BpmnStrings {
-  delete: string;
-  changeElement: string;
-  iteration: string;
-  addBoundaryEvent: string;
-  addAnnotation: string;
-  toggleBreakpoint: string;
-  duplicate: string;
-  addElement: string;
   view: string;
   editLabel: string;
   breakpoint: string;
@@ -273,14 +236,6 @@ export interface BpmnStrings {
 }
 
 export const DEFAULT_BPMN_STRINGS: BpmnStrings = {
-  delete: 'Delete',
-  changeElement: 'Change element',
-  iteration: 'Iteration',
-  addBoundaryEvent: 'Add boundary event',
-  addAnnotation: 'Add text annotation',
-  toggleBreakpoint: 'Toggle breakpoint',
-  duplicate: 'Duplicate',
-  addElement: 'Add element',
   view: 'View',
   editLabel: 'Edit label',
   breakpoint: 'Breakpoint',
