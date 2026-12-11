@@ -1,3 +1,20 @@
+## [@uipath/apollo-react-v7.78.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.77.0...@uipath/apollo-react@7.78.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** draw a BPMN flow's actions in one toolbar [MST-17835] ([0edfa47](https://github.com/UiPath/apollo-ui/commit/0edfa47488889c59bc437686da420d4b1407df42))
+* **apollo-react:** let a BPMN host pick which sides of a node can add [MST-17835] ([3d71a19](https://github.com/UiPath/apollo-ui/commit/3d71a1965b6aa95d51cdd01a81ca4305f8e4e992))
+* **apollo-react:** let a BPMN host place a control on a flow [MST-17835] ([f381e7a](https://github.com/UiPath/apollo-ui/commit/f381e7a280da921698fe1ab851bf5f2e4a587b6b))
+* **apollo-react:** let a BPMN host start label editing [MST-17835] ([5d3bbff](https://github.com/UiPath/apollo-ui/commit/5d3bbffb104679932a1bbdbfc93c509d48d95a6a))
+* **apollo-react:** let a BPMN host supply node and flow toolbars [MST-17835] ([58addfa](https://github.com/UiPath/apollo-ui/commit/58addfa29536f8d1400c7f0dca5ea20b63235cdc))
+* **apollo-react:** mark why a BPMN flow's route was stored [MST-17835] ([92d554d](https://github.com/UiPath/apollo-ui/commit/92d554db6a2b207e62ff65d9d45f4f7285cbc13a))
+* **apollo-react:** put a BPMN node's toolbar and "+" next in keyboard order [MST-17835] ([5db2474](https://github.com/UiPath/apollo-ui/commit/5db24746a5b0f9d2fdf037d61e8611457df27203))
+* **apollo-react:** show run, validation and host state on BPMN flows [MST-17835] ([5d77eaa](https://github.com/UiPath/apollo-ui/commit/5d77eaaca33352f13680f7e01da65f53e40fbaf6))
+
+### Bug Fixes
+
+* **apollo-react:** leave BPMN edit mode in a mixed multi-selection [MST-17835] ([7a392f5](https://github.com/UiPath/apollo-ui/commit/7a392f5840a7f5fcd2357691cf950d3f70caf551))
+
 ## [@uipath/apollo-react-v7.77.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.76.0...@uipath/apollo-react@7.77.0) (2026-12-10)
 
 ### Features
