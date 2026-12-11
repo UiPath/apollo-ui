@@ -1066,6 +1066,7 @@ describe('Toolbox', () => {
         query: 'xyz',
         isTopLevelSearch: true,
         currentCategory: undefined,
+        categoryPath: [],
         currentItems: mockItems,
       });
       expect(screen.getByTestId('toolbox-search-empty-notice')).toHaveTextContent(
@@ -1091,9 +1092,101 @@ describe('Toolbox', () => {
         query: 'xyz',
         isTopLevelSearch: false,
         currentCategory: expect.objectContaining({ id: 'item-2' }),
+        categoryPath: [expect.objectContaining({ id: 'item-2' })],
         currentItems: mockItems[1]!.children,
       });
       expect(screen.getByText('HTTP Request')).toBeInTheDocument();
+    });
+
+    describe('categoryPath', () => {
+      // One listing reachable from two parents under the same id.
+      const shared: ListItem = {
+        id: 'shared',
+        name: 'Shared',
+        data: { value: 'shared' },
+        children: [{ id: 'shared-leaf', name: 'Shared leaf', data: { value: 'shared-leaf' } }],
+      };
+      const nestedItems: ListItem[] = [
+        { id: 'parent-a', name: 'Parent A', data: { value: 'a' }, children: [shared] },
+        {
+          id: 'parent-b',
+          name: 'Parent B',
+          data: { value: 'b' },
+          children: [{ id: 'group-b', name: 'Group B', data: { value: 'g' }, children: [shared] }],
+        },
+      ];
+      const pathIds = (fn: ReturnType<typeof withSuggestions>) =>
+        (fn.mock.lastCall as unknown as [{ categoryPath: ListItem[] }])[0].categoryPath.map(
+          (category) => category.id
+        );
+
+      it('is empty at the top level', async () => {
+        const getSearchEmptySuggestions = withSuggestions();
+        render(
+          <Toolbox
+            {...defaultProps}
+            initialItems={nestedItems}
+            getSearchEmptySuggestions={getSearchEmptySuggestions}
+          />
+        );
+
+        await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+        expect(pathIds(getSearchEmptySuggestions)).toEqual([]);
+      });
+
+      it('lists every category drilled into, in order', async () => {
+        const getSearchEmptySuggestions = withSuggestions();
+        render(
+          <Toolbox
+            {...defaultProps}
+            initialItems={nestedItems}
+            getSearchEmptySuggestions={getSearchEmptySuggestions}
+          />
+        );
+
+        await user.click(screen.getByText('Parent A'));
+        await user.click(await screen.findByText('Shared'));
+        await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+        expect(pathIds(getSearchEmptySuggestions)).toEqual(['parent-a', 'shared']);
+      });
+
+      it('follows the route taken to a category listed under two parents', async () => {
+        const getSearchEmptySuggestions = withSuggestions();
+        render(
+          <Toolbox
+            {...defaultProps}
+            initialItems={nestedItems}
+            getSearchEmptySuggestions={getSearchEmptySuggestions}
+          />
+        );
+
+        await user.click(screen.getByText('Parent B'));
+        await user.click(await screen.findByText('Group B'));
+        await user.click(await screen.findByText('Shared'));
+        await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+
+        expect(pathIds(getSearchEmptySuggestions)).toEqual(['parent-b', 'group-b', 'shared']);
+      });
+
+      it('drops a category once the user goes back out of it', async () => {
+        const getSearchEmptySuggestions = withSuggestions();
+        render(
+          <Toolbox
+            {...defaultProps}
+            initialItems={nestedItems}
+            getSearchEmptySuggestions={getSearchEmptySuggestions}
+          />
+        );
+
+        await user.click(screen.getByText('Parent B'));
+        await user.click(await screen.findByText('Group B'));
+        await user.click(screen.getByRole('button', { name: /back/i }));
+        await user.type(await screen.findByPlaceholderText('Search'), 'xyz');
+
+        expect(pathIds(getSearchEmptySuggestions)).toEqual(['parent-b']);
+      });
     });
 
     it('uses the returned title as the section header', async () => {
