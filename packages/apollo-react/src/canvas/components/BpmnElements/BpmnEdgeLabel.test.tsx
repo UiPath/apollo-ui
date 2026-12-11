@@ -52,6 +52,14 @@ describe('BPMN edge label', () => {
     expect(label().className).not.toContain('pointer-events-auto');
   });
 
+  it("lets a caller's class win, say to keep it off the pointer", () => {
+    show({ text: 'Yes', className: 'pointer-events-none' });
+
+    expect(label().className).toContain('pointer-events-none');
+    expect(label().className).not.toContain('pointer-events-auto');
+    expect(label().className).not.toContain('opacity-30');
+  });
+
   it('draws only haloed text at rest, and its box while the flow is selected', () => {
     const { rerender } = show({ text: 'Yes', selected: false });
     expect(label().className).toContain('border-transparent');

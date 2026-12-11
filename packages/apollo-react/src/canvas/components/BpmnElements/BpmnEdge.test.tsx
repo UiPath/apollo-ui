@@ -15,6 +15,7 @@ import {
   type BpmnActions,
   BpmnActionsProvider,
   BpmnAssociationEdge,
+  BpmnDataAssociationEdge,
   type BpmnEdge,
   type BpmnEdgeData,
   BpmnMessageFlowEdge,
@@ -40,6 +41,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
     offset,
     text,
     dimmed,
+    className,
     selected,
     onSizeChange,
     onRename,
@@ -51,6 +53,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
     offset?: { x: number; y: number };
     text?: string;
     dimmed?: boolean;
+    className?: string;
     selected?: boolean;
     onSizeChange?: (size: { width: number; height: number }) => void;
     onRename?: unknown;
@@ -67,6 +70,7 @@ vi.mock('./BpmnEdgeLabel', () => ({
         data-y={y + (offset?.y ?? 0)}
         data-editable={!!onRename || !!onMove}
         data-dimmed={dimmed}
+        className={className}
         data-selected={!!selected}
       >
         {text}
@@ -989,6 +993,49 @@ describe('BPMN sequence flow', () => {
       rerender(tree(edgeProps()));
 
       expect(document.querySelector('[data-edge-hovered]')).not.toBeNull();
+    });
+  });
+
+  describe('preview', () => {
+    it('draws dashed and primary, off the pointer, with no toolbar or label edits', () => {
+      render(
+        tree(edgeProps({ label: 'Yes', preview: true }, { selected: true }), {
+          actions: { ...baseActions, renameEdge: vi.fn(), moveEdgeLabel: vi.fn() },
+        })
+      );
+      expect(path().style.strokeDasharray).toBe('10,11');
+      expect(path().closest('[data-edge-hovered], g')!.getAttribute('class')).toContain(
+        'pointer-events-none'
+      );
+      expect(screen.queryByTestId('edge-toolbar')).toBeNull();
+      expect(screen.getByTestId('bpmn-edge-label')).toHaveAttribute('data-editable', 'false');
+    });
+
+    it.each([
+      ['an association', BpmnAssociationEdge],
+      ['a data flow', BpmnDataAssociationEdge],
+    ])('keeps %s dotted, so its kind still reads', (_, Flow) => {
+      render(tree(edgeProps({ preview: true }), { Flow }));
+
+      expect(path().style.strokeDasharray).toBe('2,5');
+    });
+
+    it("takes a modification's color, and keeps its label and controls off the pointer", () => {
+      render(
+        tree(
+          edgeProps({
+            label: 'Yes',
+            preview: true,
+            modification: 'add',
+            pathControl: { content: <button type="button">Toggle</button> },
+          })
+        )
+      );
+
+      // A drafted flow, say, shows its modification as any flow does.
+      expect(path().style.stroke).toBe(EDGE_COLORS.diffAdded);
+      expect(screen.getByTestId('bpmn-edge-label')).toHaveClass('pointer-events-none');
+      expect(screen.queryByRole('button', { name: 'Toggle' })).toBeNull();
     });
   });
 
