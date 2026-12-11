@@ -1,4 +1,10 @@
-import type { NodeIconSize, NodeLabelLines, NodeShadowType, NodeShape } from '../../schema';
+import type {
+  NodeEdgeAttachment,
+  NodeIconSize,
+  NodeLabelLines,
+  NodeShadowType,
+  NodeShape,
+} from '../../schema';
 import type { SuggestionType } from '../../types';
 import type { ExecutionState } from '../../types/execution';
 import type { ValidationState } from '../../types/validation';
@@ -37,6 +43,8 @@ export interface BaseNodeData extends Record<string, unknown> {
     labelLines?: NodeLabelLines;
     /** Per-node override of the manifest's `display.shadowType`. */
     shadowType?: NodeShadowType;
+    /** Per-node override of the manifest's `display.edgeAttachment`. */
+    edgeAttachment?: NodeEdgeAttachment;
     /** Per-node override of the manifest's `display.singleLineSubLabel`. */
     singleLineSubLabel?: boolean;
   };
