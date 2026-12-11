@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.79.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.78.0...@uipath/apollo-react@7.79.0) (2026-12-11)
+
+### Features
+
+* **apollo-react,apollo-wind:** apply the density rule to the remaining components [MST-15066] ([ee48a60](https://github.com/UiPath/apollo-ui/commit/ee48a6045a22ea87213b5af9ac8771ea8b16c027))
+
+### Bug Fixes
+
+* **apollo-wind,apollo-react:** close the compact density gaps from the story audit [MST-20116] ([e0a9452](https://github.com/UiPath/apollo-ui/commit/e0a94520133ab7cf0eb8ebdfc7787e2164f9f962))
+
 ## [@uipath/apollo-react-v7.78.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.77.0...@uipath/apollo-react@7.78.0) (2026-12-11)
 
 ### Features

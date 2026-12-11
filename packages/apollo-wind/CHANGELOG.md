@@ -1,3 +1,16 @@
+## [@uipath/apollo-wind-v2.100.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.99.0...@uipath/apollo-wind@2.100.0) (2026-12-11)
+
+### Features
+
+* **apollo-react,apollo-wind:** apply the density rule to the remaining components [MST-15066] ([ee48a60](https://github.com/UiPath/apollo-ui/commit/ee48a6045a22ea87213b5af9ac8771ea8b16c027))
+* **storybook:** add a density switch to the toolbar [MST-15066] ([0b18752](https://github.com/UiPath/apollo-ui/commit/0b187525b27b4430331394a17cfd59a6dec9e4e4))
+
+### Bug Fixes
+
+* **apollo-wind,apollo-react:** close the compact density gaps from the story audit [MST-20116] ([e0a9452](https://github.com/UiPath/apollo-ui/commit/e0a94520133ab7cf0eb8ebdfc7787e2164f9f962))
+* **storybook:** apply the toolbar density before the Material theme loads [MST-20116] ([dc0e46a](https://github.com/UiPath/apollo-ui/commit/dc0e46ac1bf79c8b9d0d0ca58f896d3da24e5b64))
+* **storybook:** keep the toolbar density through a reload without session storage [MST-20116] ([0c88801](https://github.com/UiPath/apollo-ui/commit/0c88801ccc18111edba5e21d7b0b22720f88108e))
+
 ## [@uipath/apollo-wind-v2.99.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.3...@uipath/apollo-wind@2.99.0) (2026-12-10)
 
 ### Features
