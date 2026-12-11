@@ -26,6 +26,7 @@ export const BpmnTextAnnotationNode = memo(function BpmnTextAnnotationNode(props
       connectable="anchors"
       addSides={NO_ADD}
       haloClassName="inset-0"
+      resizable
       toolbar={toolbar}
     >
       <div
