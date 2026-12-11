@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.83.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.82.0...@uipath/apollo-react@7.83.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** add a renderBelowSearch slot to Toolbox and AddNodePanel ([5b3af51](https://github.com/UiPath/apollo-ui/commit/5b3af511622ed13c626899968e97e5c18fe3b06a))
+
 ## [@uipath/apollo-react-v7.81.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.80.0...@uipath/apollo-react@7.81.0) (2026-12-11)
 
 ### Features
