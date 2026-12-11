@@ -1647,6 +1647,13 @@ describe('BPMN element family', () => {
       adornments: { [slot]: { topRight: <BpmnStatusBadge data={data} /> } },
     });
 
+    it("pulses a status with a thinner, fainter ring than Flow's", () => {
+      renderNode({ data: { executionStatus: 'Failed' } });
+
+      expect(screen.getByTestId('base-container')).toHaveClass('animate-glow-ring');
+      expect(root()).toHaveClass('[--glow-spread:4px]', '[--glow-strength:25%]');
+    });
+
     it.each([
       ['an activity', BpmnActivityNode, 'bpmn:UserTask'],
       ['an event', BpmnEventNode, 'bpmn:StartEvent'],
