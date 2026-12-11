@@ -119,6 +119,18 @@ describe('SelectionToolbarContent', () => {
     expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it("carries a button's and an overflow item's own test id", async () => {
+    renderContent({
+      actions: [action('tidy', 'Tidy selected', { testId: 'tidy-button' })],
+      overflowActions: [action('copy', 'Copy', { testId: 'copy-item' }), action('cut', 'Cut')],
+    });
+
+    expect(screen.getByTestId('tidy-button')).toHaveAccessibleName('Tidy selected');
+    await userEvent.click(screen.getByTestId('selection-toolbar-overflow'));
+    expect(screen.getByTestId('copy-item')).toHaveTextContent('Copy');
+    expect(screen.getByTestId('selection-toolbar-cut')).toHaveTextContent('Cut');
+  });
+
   it('leaves the overflow out when it has no items', () => {
     renderContent({ overflowActions: [] });
     expect(screen.queryByTestId('selection-toolbar-overflow')).toBeNull();

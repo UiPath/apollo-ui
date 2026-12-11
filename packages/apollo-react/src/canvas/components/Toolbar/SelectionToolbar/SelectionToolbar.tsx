@@ -73,6 +73,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
           label: action.label,
           disabled: action.disabled,
           isExpanded: action.isExpanded,
+          testId: action.testId,
           onClick: run,
           onAction: run,
         };
@@ -118,7 +119,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
               {overflowActions.map((action) => (
                 <DropdownMenuItem
                   key={action.id}
-                  data-testid={`selection-toolbar-${action.id}`}
+                  data-testid={action.testId ?? `selection-toolbar-${action.id}`}
                   disabled={action.disabled}
                   aria-expanded={action.isExpanded}
                   className={MENU_ITEM_CLASS}
