@@ -259,8 +259,9 @@ const getConnectorSearchSuggestions: ToolboxSearchEmptySuggestions = ({ currentI
  * Search for "find opportunity" at the root or inside a connector: the
  * suggestions appear under the "no matches" message as ordinary rows, reachable
  * with the arrow keys, and "MCP servers" drills in like any category.
- * `getSearchEmptySuggestions` receives the query, the current category and the
- * items being searched, so the rows can differ per level: inside a connector
+ * `getSearchEmptySuggestions` receives the query, the current category, the
+ * path of categories drilled into and the items being searched, so the rows can
+ * differ per level: inside a connector
  * this story offers that connector's own HTTP Request row. Returning `null`
  * keeps the message on its own.
  */

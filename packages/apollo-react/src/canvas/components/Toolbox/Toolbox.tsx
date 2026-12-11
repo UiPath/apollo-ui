@@ -156,6 +156,12 @@ export type ToolboxSearchEmptySuggestions<T = any> = (ctx: {
   /** The category drilled into, or `undefined` at the root. */
   currentCategory?: ListItem<T>;
   /**
+   * The categories drilled into, from the root down to `currentCategory`
+   * inclusive; empty at the root. A category listed under several parents
+   * keeps the route the user took, which a lookup by id cannot recover.
+   */
+  categoryPath: ListItem<T>[];
+  /**
    * The list being searched: the root items, or the resolved children of
    * `currentCategory` (whose own `children` may still be a lazy loader).
    */
@@ -419,14 +425,28 @@ export function Toolbox<T>({
 
   const searchEmptySuggestions = useMemo(() => {
     if (!isSearchEmpty || !getSearchEmptySuggestions) return null;
+    // Each stack entry holds the category that was open when the next one was pushed.
+    const categoryPath = [
+      ...navigationStack.stack.map((entry) => entry.data.parentItem),
+      currentParentItem,
+    ].filter((category): category is ListItem<T> => !!category);
     const result = getSearchEmptySuggestions({
       query: search,
       isTopLevelSearch: isTopLevel,
       currentCategory: currentParentItem ?? undefined,
+      categoryPath,
       currentItems: items,
     });
     return result?.items.length ? result : null;
-  }, [isSearchEmpty, getSearchEmptySuggestions, search, isTopLevel, currentParentItem, items]);
+  }, [
+    isSearchEmpty,
+    getSearchEmptySuggestions,
+    search,
+    isTopLevel,
+    navigationStack.stack,
+    currentParentItem,
+    items,
+  ]);
 
   const displayedItems = useMemo(() => {
     if (searchEmptySuggestions) return searchEmptySuggestions.items;
