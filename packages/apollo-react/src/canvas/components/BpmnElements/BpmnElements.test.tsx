@@ -1083,9 +1083,13 @@ describe('BPMN element family', () => {
       expect(controls()).toHaveLength(0);
     });
 
-    it('renders them on a selected resizable element when it does', () => {
+    it.each([
+      ['group', BpmnGroupNode, 'bpmn:Group'],
+      ['text annotation', BpmnTextAnnotationNode, 'bpmn:TextAnnotation'],
+    ] as const)('renders them on a selected %s when it does', (_, Component, type) => {
       renderNode({
-        Component: BpmnGroupNode,
+        Component,
+        type,
         selected: true,
         value: { ...minimalActions, resize: vi.fn() },
       });
