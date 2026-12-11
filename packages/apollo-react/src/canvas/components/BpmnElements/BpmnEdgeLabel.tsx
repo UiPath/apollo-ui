@@ -69,6 +69,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   selected,
   zIndex,
   dimmed,
+  className,
   onSizeChange,
   onRename,
   onMove,
@@ -90,6 +91,8 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   zIndex?: number;
   /** Fades the label and takes it off the pointer. */
   dimmed?: boolean;
+  /** Appended to the label's own classes. */
+  className?: string;
   /** The label's size in flow units, whenever it changes, for laying out around it. */
   onSizeChange?: (size: { width: number; height: number }) => void;
   onRename?: (edgeId: string, label: string) => void;
@@ -319,7 +322,8 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
             // cursor belongs to the textarea alone.
             draggable && (dragging ? 'cursor-grabbing' : 'cursor-grab'),
             edit.isEditing && 'cursor-default',
-            dimmed && LABEL_DIMMED_CLASS
+            dimmed && LABEL_DIMMED_CLASS,
+            className
           )}
           style={
             {

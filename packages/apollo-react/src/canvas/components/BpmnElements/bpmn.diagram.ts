@@ -726,6 +726,7 @@ const flowStates = flowRow(FLOW_ROW + 3, 'Flow states', [
   },
   { caption: 'Insert target', type: SEQUENCE, ends: EVENTS, data: { insertTarget: true } },
   { caption: 'Hidden', type: SEQUENCE, ends: EVENTS, data: { hidden: true } },
+  { caption: 'Preview', type: SEQUENCE, ends: EVENTS, data: { preview: true } },
   { caption: 'Emphasized', type: SEQUENCE, ends: EVENTS, data: { emphasized: true } },
   {
     caption: 'Emphasized, completed',

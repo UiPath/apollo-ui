@@ -56,7 +56,8 @@ const MESSAGE_DASH = '10,11';
 const REST_COLOR = 'var(--foreground-muted)';
 const STROKE = { strokeWidth: 2 };
 // Important, since the path and its handles set their own pointer events inline.
-const DIMMED = 'opacity-30 transition-opacity duration-100 [&_*]:pointer-events-none!';
+const OFF_POINTER = '[&_*]:pointer-events-none!';
+const DIMMED = `opacity-30 transition-opacity duration-100 ${OFF_POINTER}`;
 const SELECTED_STROKE = { strokeWidth: 4 };
 const RECONNECT_HANDLE_RADIUS = 5;
 
@@ -133,7 +134,10 @@ function BpmnEdgeBase({
   targetPosition = Position.Left,
   data,
 }: EdgeProps<BpmnEdgeModel> & { kind: EdgeKind }) {
-  const canEdit = useBaseCanvasModeOr('design') === 'design';
+  const preview = data?.preview === true;
+  const dashed = kind === 'message' || preview;
+  // A preview flow takes no edits, as on a canvas that is not in design mode.
+  const canEdit = useBaseCanvasModeOr('design') === 'design' && !preview;
   const actions = useBpmnActions();
   const overlay = useBpmnOverlay();
   const [isHovered, setIsHovered] = useState(false);
@@ -351,7 +355,7 @@ function BpmnEdgeBase({
     isDiffAdded: false,
     isDiffRemoved: false,
     suggestionType: data?.modification,
-    previewEdge: insertTarget,
+    previewEdge: insertTarget || preview,
     statusColor: status ? edgeTargetStatusToEdgeColor[status] : REST_COLOR,
   });
 
@@ -361,8 +365,9 @@ function BpmnEdgeBase({
     () => ({ actions: edgeToolbar?.({ id, type: type ?? '', data: data ?? {} }) ?? [] }),
     [edgeToolbar, id, type, data]
   );
-  // The host's, so shown in any mode: the host picks the actions for the one it is in.
+  // The host's, so shown in any mode, but never on a preview, which takes no pointer.
   const toolbarEnabled =
+    !preview &&
     (selected ? soleSelected : isHovered) &&
     !editor.isDragging &&
     !dimmed &&
@@ -449,7 +454,7 @@ function BpmnEdgeBase({
       <g
         data-edge-hovered={isHovered || undefined}
         data-dimmed={dimmed || undefined}
-        className={dimmed ? DIMMED : undefined}
+        className={dimmed ? DIMMED : preview ? OFF_POINTER : undefined}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
@@ -458,8 +463,9 @@ function BpmnEdgeBase({
           d={d}
           color={color}
           selected={selected || insertTarget}
-          strokeStyle={kind === 'message' ? 'dashed' : 'solid'}
-          dasharray={orthogonal ? (kind === 'message' ? MESSAGE_DASH : undefined) : DOTTED}
+          strokeStyle={dashed ? 'dashed' : 'solid'}
+          // An association or data flow stays dotted as a preview, so its kind still reads.
+          dasharray={orthogonal ? (dashed ? MESSAGE_DASH : undefined) : DOTTED}
           isReadOnly={!canEdit}
           style={thick ? SELECTED_STROKE : STROKE}
           enforceStrokeWidth
@@ -551,6 +557,7 @@ function BpmnEdgeBase({
             selected={soleSelected}
             zIndex={overlay?.zIndex}
             dimmed={dimmed}
+            className={preview ? 'pointer-events-none' : undefined}
             onSizeChange={setLabelSize}
             onRename={canEdit ? renameEdge : undefined}
             onMove={canEdit ? moveEdgeLabel : undefined}
@@ -559,7 +566,8 @@ function BpmnEdgeBase({
         )}
       </g>
 
-      {pathControl && controlPoint && (
+      {/* None on a preview, which takes no controls. */}
+      {!preview && pathControl && controlPoint && (
         <ControlLayer>
           <div
             data-bpmn-path-control={id}

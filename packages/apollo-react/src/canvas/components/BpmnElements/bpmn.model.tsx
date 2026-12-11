@@ -113,6 +113,12 @@ export interface BpmnEdgeData extends Record<string, unknown> {
    * xyflow's own `hidden`, the flow stays mounted, so a gesture it started carries on.
    */
   hidden?: boolean;
+  /**
+   * A flow to a preview element, say an annotation or quick-add preview, or a drafted flow: dashed,
+   * though an association or data flow stays dotted as its kind, in the primary color or its
+   * modification's, off the pointer, with no toolbar, controls or label editing.
+   */
+  preview?: boolean;
   /** Colors the flow, as a node's status colors its border. A dot runs along it while in progress. */
   executionStatus?: ElementStatusValues;
   /** Colors the flow when it has no execution status. */
