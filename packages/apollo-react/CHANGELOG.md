@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.80.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.79.0...@uipath/apollo-react@7.80.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** reveal a rule in DecisionGraphText on request [ECS-2260] ([a82b0ac](https://github.com/UiPath/apollo-ui/commit/a82b0ac8af179a028a6cb2ea4c37c61d93ce1419))
+
+### Bug Fixes
+
+* **apollo-react:** label the add-under action "Add required decision" [ECS-2260] ([4a4c708](https://github.com/UiPath/apollo-ui/commit/4a4c708fd910fecdd912f165b4c7e28cd4509836))
+
 ## [@uipath/apollo-react-v7.79.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.78.0...@uipath/apollo-react@7.79.0) (2026-12-11)
 
 ### Features
