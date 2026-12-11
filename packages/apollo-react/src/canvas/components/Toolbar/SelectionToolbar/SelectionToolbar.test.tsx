@@ -104,6 +104,21 @@ describe('SelectionToolbarContent', () => {
     expect(document.body.style.pointerEvents).not.toBe('none');
   });
 
+  it('marks a button or overflow item whose panel is open as expanded', async () => {
+    renderContent({
+      actions: [action('tidy', 'Tidy selected', { isExpanded: true }), action('align', 'Align')],
+      overflowActions: [action('copy', 'Copy', { isExpanded: true })],
+    });
+
+    expect(screen.getByRole('button', { name: 'Tidy selected' })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Align' })).not.toHaveAttribute('aria-expanded');
+    await userEvent.click(screen.getByTestId('selection-toolbar-overflow'));
+    expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('leaves the overflow out when it has no items', () => {
     renderContent({ overflowActions: [] });
     expect(screen.queryByTestId('selection-toolbar-overflow')).toBeNull();
