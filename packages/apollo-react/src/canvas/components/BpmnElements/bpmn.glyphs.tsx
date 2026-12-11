@@ -80,4 +80,10 @@ export const LOOP_GLYPH: Record<'loop' | 'parallel' | 'sequential', Glyph> = {
 };
 
 export const BPMN_TASK_TYPES = ['bpmn:Task', ...Object.keys(TASK_GLYPH)];
+export const BPMN_ACTIVITY_TYPES = [
+  ...BPMN_TASK_TYPES,
+  'bpmn:CallActivity',
+  'bpmn:SubProcess',
+  'bpmn:Transaction',
+];
 export const BPMN_GATEWAY_TYPES = Object.keys(GATEWAY_GLYPH);

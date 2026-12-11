@@ -743,6 +743,22 @@ describe('BPMN element family', () => {
       });
     });
 
+    it('draws a transaction as a sub-process: "View" collapsed, resizable expanded', () => {
+      renderFlow(
+        [
+          node('t', 'bpmn:Transaction', 0, { label: 'Pay' }),
+          {
+            ...node('x', 'bpmn:Transaction', 200, { label: 'Refund', isExpanded: true }),
+            selected: true,
+          },
+        ],
+        { actions: { ...requiredActions, view: vi.fn(), resize: vi.fn() } }
+      );
+
+      expect(screen.getByTestId('drill-down-button-t')).toHaveAccessibleName('View Pay');
+      expect(document.querySelectorAll('.react-flow__resize-control').length).toBeGreaterThan(0);
+    });
+
     it('offers "View" on a collapsed sub-process only when the host can drill in', () => {
       const options = { type: 'bpmn:SubProcess', data: { label: 'Ship' } };
       const { rerender } = renderNode({ ...options, value: requiredActions });
