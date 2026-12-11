@@ -214,6 +214,8 @@ const HALO =
 // The focus ring follows the halo's shape, past the halo when the node is selected, in the color
 // and offset of a focused button's ring.
 const FOCUS_RING = 'pointer-events-none absolute outline-2 outline-ring';
+// A status pulse quieter than Flow's, as a diagram can hold many at once: thinner and fainter.
+const STATUS_GLOW = '[--glow-spread:4px] [--glow-strength:25%]';
 const HALO_SHAPE = {
   circle: 'inset-0 rounded-full',
   square: 'inset-0 rounded-(--node-radius)',
@@ -467,7 +469,11 @@ export function BpmnNodeShell({
         ref={setRootElement}
         data-connection-state={connectionState}
         data-drop-state={data.dropState}
-        className={cx('group/bpmn-node relative transition-opacity duration-100', elementClassName)}
+        className={cx(
+          'group/bpmn-node relative transition-opacity duration-100',
+          STATUS_GLOW,
+          elementClassName
+        )}
         style={style}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
