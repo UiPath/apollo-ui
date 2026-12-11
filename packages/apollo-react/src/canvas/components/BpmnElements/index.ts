@@ -27,6 +27,7 @@ export type {
   BpmnEventDefinition,
   BpmnLoop,
   BpmnNode,
+  BpmnNodeBox,
   BpmnNodeData,
   BpmnOverlay,
   BpmnStrings,

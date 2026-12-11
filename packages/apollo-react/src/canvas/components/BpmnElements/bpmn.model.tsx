@@ -77,6 +77,8 @@ export interface BpmnNodeData extends Record<string, unknown> {
    * left, only the right on a start event, none on an end or link throw event. `[]` shows none.
    */
   addSides?: Position[];
+  /** The smallest size a resize leaves the element at. Defaults to 60x40. */
+  minSize?: { width: number; height: number };
   /** Side of an event, gateway or data node its label sits on. Defaults to `bottom`. */
   labelPlacement?: 'bottom' | 'top' | 'left' | 'right';
   backgroundColor?: string;
@@ -159,6 +161,14 @@ export interface BpmnWaypointsChange {
   source: 'drag' | 'drag-end' | 'edit' | 'node-move';
 }
 
+/** A node's position, as `node.position` holds it (relative to its parent), and its size. */
+export interface BpmnNodeBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 /** The element a host-supplied toolbar is for. */
 export interface BpmnToolbarElement<Data> {
   id: string;
@@ -186,9 +196,16 @@ export interface BpmnActions {
   edgeToolbar?: (edge: BpmnToolbarElement<BpmnEdgeData>) => EdgeToolbarActionItem[];
   /**
    * A resize control was dragged. The controls only render when this is given; xyflow reports
-   * the new position and size through `onNodesChange` as well.
+   * the new position and size through `onNodesChange` as well. A top or left drag moves the node,
+   * so `box` carries its new position too.
    */
-  resize?: (nodeId: string, size: { width: number; height: number }) => void;
+  resize?: (nodeId: string, box: BpmnNodeBox) => void;
+  /** A resize drag began, from `box`: say, to capture state to restore. */
+  resizeStart?: (nodeId: string, box: BpmnNodeBox) => void;
+  /** A resize drag ended at `box`: say, to undo one that collides. */
+  resizeEnd?: (nodeId: string, box: BpmnNodeBox) => void;
+  /** Return `false` to skip a step of a resize drag, say one that would collide. */
+  canResize?: (nodeId: string, next: BpmnNodeBox) => boolean;
   rename: (nodeId: string, label: string) => void;
   /**
    * With it, double-clicking a flow's label edits it inline, and a selected flow with no label

@@ -138,16 +138,18 @@ const renderFlow = (
     edges,
     overlay = null,
     flowProps,
+    actions: value = actions,
   }: {
     edges?: BpmnEdge[];
     overlay?: { zIndex: number } | null;
+    actions?: BpmnActions;
     flowProps?: Partial<React.ComponentProps<typeof ReactFlow<BpmnNode, BpmnEdge>>>;
   } = {}
 ) =>
   render(
     <div style={{ width: 800, height: 600 }}>
       <BpmnOverlayProvider value={overlay}>
-        <BpmnActionsProvider value={actions}>
+        <BpmnActionsProvider value={value}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -1089,6 +1091,80 @@ describe('BPMN element family', () => {
       });
 
       expect(controls().length).toBeGreaterThan(0);
+    });
+
+    describe('a drag', () => {
+      const group = (data: BpmnNodeData = {}) => [
+        {
+          ...node('g', 'bpmn:Group', 0, data),
+          selected: true,
+          width: 200,
+          height: 120,
+          // As xyflow would measure it, which happy-dom never does.
+          measured: { width: 200, height: 120 },
+        },
+      ];
+      const corner = (position: string) =>
+        document.querySelector(`.react-flow__resize-control.${position}`) as HTMLElement;
+      const drag = (position: string, by: { x: number; y: number }) => {
+        fireEvent.mouseDown(corner(position), { clientX: 0, clientY: 0, view: window });
+        fireEvent.mouseMove(window, { clientX: by.x, clientY: by.y, view: window });
+        fireEvent.mouseUp(window, { clientX: by.x, clientY: by.y, view: window });
+      };
+      const hosting = (extra: Partial<BpmnActions> = {}) => ({
+        ...minimalActions,
+        resize: vi.fn(),
+        resizeStart: vi.fn(),
+        resizeEnd: vi.fn(),
+        ...extra,
+      });
+
+      it('reports its start, each step with the new position, and its end', () => {
+        const value = hosting();
+        renderFlow(group(), { actions: value });
+
+        drag('top.left', { x: -20, y: -10 });
+
+        expect(value.resizeStart).toHaveBeenCalledWith('g', {
+          x: 0,
+          y: 0,
+          width: 200,
+          height: 120,
+        });
+        expect(value.resize).toHaveBeenLastCalledWith('g', {
+          x: -20,
+          y: -10,
+          width: 220,
+          height: 130,
+        });
+        expect(value.resizeEnd).toHaveBeenCalledWith('g', {
+          x: -20,
+          y: -10,
+          width: 220,
+          height: 130,
+        });
+      });
+
+      it('skips a step the host vetoes', () => {
+        const value = hosting({ canResize: () => false });
+        renderFlow(group(), { actions: value });
+
+        drag('bottom.right', { x: 30, y: 30 });
+
+        expect(value.resize).not.toHaveBeenCalled();
+      });
+
+      it("holds the element's own minimum size", () => {
+        const value = hosting();
+        renderFlow(group({ minSize: { width: 180, height: 100 } }), { actions: value });
+
+        drag('bottom.right', { x: -100, y: -100 });
+
+        expect(value.resize).toHaveBeenLastCalledWith(
+          'g',
+          expect.objectContaining({ width: 180, height: 100 })
+        );
+      });
     });
 
     it('hides them on every element of a multi-selection', () => {

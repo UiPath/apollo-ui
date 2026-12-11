@@ -35,8 +35,8 @@ import { MissingManifestNode } from '../BaseNode/BaseNodeMissingManifest';
 import type { InlineLabelValues } from '../BaseNode/useInlineLabelEditing';
 import type { HandleActionEvent } from '../ButtonHandle';
 import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
-import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { NodeToolbar } from '../Toolbar';
+import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
 import {
