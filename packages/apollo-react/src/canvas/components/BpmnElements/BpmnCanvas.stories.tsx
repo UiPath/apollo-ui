@@ -273,6 +273,9 @@ const Chip = ({ icon }: { icon: string }) => (
   </span>
 );
 
+// A host's own icon on an event, as for a queue trigger or wait.
+const QUEUE_ICON = <CanvasIcon icon="list-ordered" size={16} />;
+
 // None for a set with nothing in it, so an unbadged element keeps its node object.
 const anyOf = (slots: object) => Object.values(slots).some(Boolean);
 
@@ -381,7 +384,14 @@ function BpmnCanvasStory({ title, description, initial }: BpmnCanvasStoryProps) 
         let shown = badged.current.get(node);
         if (!shown) {
           const adornments = storyAdornments(node);
-          shown = adornments ? { ...node, data: { ...node.data, adornments } } : node;
+          const icon = node.data.queue ? QUEUE_ICON : undefined;
+          shown =
+            adornments || icon
+              ? {
+                  ...node,
+                  data: { ...node.data, ...(adornments && { adornments }), ...(icon && { icon }) },
+                }
+              : node;
           badged.current.set(node, shown);
         }
         return shown;
