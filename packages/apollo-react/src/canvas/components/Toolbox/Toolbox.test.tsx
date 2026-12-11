@@ -2458,6 +2458,162 @@ describe('Toolbox', () => {
       expect(screen.getByText('Child 2')).toBeInTheDocument();
       expect(screen.getByText('Child 3')).toBeInTheDocument();
     });
+
+    describe('a category listed under several parents', () => {
+      const leaf = (id: string, name: string): ListItem => ({ id, name, data: {} });
+      // `Shared` sits under Parent A and, one level deeper, under Parent B > Group B.
+      const tree = (version: string, groupB = true): ListItem[] => [
+        {
+          id: 'parent-a',
+          name: 'Parent A',
+          data: {},
+          children: [
+            { id: 'shared', name: 'Shared', data: {}, children: [leaf('a-leaf', `A ${version}`)] },
+          ],
+        },
+        {
+          id: 'parent-b',
+          name: 'Parent B',
+          data: {},
+          children: [
+            leaf('b-other', `B other ${version}`),
+            ...(groupB
+              ? [
+                  {
+                    id: 'group-b',
+                    name: 'Group B',
+                    data: {},
+                    children: [
+                      leaf('group-b-other', `Group B other ${version}`),
+                      {
+                        id: 'shared',
+                        name: 'Shared',
+                        data: {},
+                        children: [leaf('b-leaf', `B ${version}`)],
+                      },
+                    ],
+                  },
+                ]
+              : []),
+          ],
+        },
+      ];
+      const pathIds = (fn: ReturnType<typeof vi.fn>) =>
+        (fn.mock.lastCall as unknown as [{ categoryPath: ListItem[] }])[0].categoryPath.map(
+          (category) => category.id
+        );
+
+      it('stays on the route taken when the tree refreshes', async () => {
+        const getSearchEmptySuggestions = vi.fn(() => null);
+        const props = { ...defaultProps, getSearchEmptySuggestions };
+        const { rerender } = render(<Toolbox {...props} initialItems={tree('v1')} />);
+
+        await user.click(screen.getByText('Parent B'));
+        await user.click(await screen.findByText('Group B'));
+        await user.click(await screen.findByText('Shared'));
+        expect(await screen.findByText('B v1')).toBeInTheDocument();
+
+        rerender(<Toolbox {...props} initialItems={tree('v2')} />);
+
+        expect(await screen.findByText('B v2')).toBeInTheDocument();
+        expect(screen.queryByText('A v2')).not.toBeInTheDocument();
+
+        await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+        expect(pathIds(getSearchEmptySuggestions)).toEqual(['parent-b', 'group-b', 'shared']);
+
+        await user.click(screen.getByRole('button', { name: /back/i }));
+        expect(await screen.findByText('Group B other v2')).toBeInTheDocument();
+      });
+
+      it('keeps a removed category on the route and picks it up again once it returns', async () => {
+        const getSearchEmptySuggestions = vi.fn(() => null);
+        const props = { ...defaultProps, getSearchEmptySuggestions };
+        const { rerender } = render(<Toolbox {...props} initialItems={tree('v1')} />);
+
+        await user.click(screen.getByText('Parent B'));
+        await user.click(await screen.findByText('Group B'));
+        await user.click(await screen.findByText('Shared'));
+
+        rerender(<Toolbox {...props} initialItems={tree('v2', false)} />);
+
+        // The route is broken above `Shared`, so its stale items stay.
+        expect(screen.getByText('B v1')).toBeInTheDocument();
+        await user.type(screen.getByPlaceholderText('Search'), 'xyz');
+        expect(pathIds(getSearchEmptySuggestions)).toEqual(['parent-b', 'group-b', 'shared']);
+        await user.clear(screen.getByPlaceholderText('Search'));
+
+        rerender(<Toolbox {...props} initialItems={tree('v3')} />);
+
+        expect(await screen.findByText('B v3')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /back/i }));
+        expect(await screen.findByText('Group B other v3')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /back/i }));
+        expect(await screen.findByText('B other v3')).toBeInTheDocument();
+      });
+    });
+
+    describe('how a category was reached', () => {
+      const groupB = (version: string): ListItem => ({
+        id: 'group-b',
+        name: 'Group B',
+        data: {},
+        children: [{ id: 'g-leaf', name: `G ${version}`, data: {} }],
+      });
+      const tree = (version: string, nested = false): ListItem[] => [
+        { id: 'other', name: 'Other', data: {} },
+        {
+          id: 'parent-b',
+          name: 'Parent B',
+          data: {},
+          children: nested
+            ? [{ id: 'wrapper', name: 'Wrapper', data: {}, children: [groupB(version)] }]
+            : [groupB(version)],
+        },
+      ];
+
+      it('does not move a category clicked in the list onto a deeper copy', async () => {
+        const { rerender } = render(<Toolbox {...defaultProps} initialItems={tree('v1')} />);
+
+        await user.click(screen.getByText('Parent B'));
+        await user.click(await screen.findByText('Group B'));
+        expect(await screen.findByText('G v1')).toBeInTheDocument();
+
+        // Group B is no longer a direct child of Parent B, only a descendant.
+        rerender(<Toolbox {...defaultProps} initialItems={tree('v2', true)} />);
+
+        expect(screen.getByText('G v1')).toBeInTheDocument();
+        expect(screen.queryByText('G v2')).not.toBeInTheDocument();
+      });
+
+      it('refreshes a category opened from search results', async () => {
+        const v1 = tree('v1');
+        const onSearch = vi.fn().mockResolvedValue([(v1[1]!.children as ListItem[])[0]!]);
+        const { rerender } = render(
+          <Toolbox {...defaultProps} initialItems={v1} onSearch={onSearch} />
+        );
+
+        await user.type(screen.getByPlaceholderText('Search'), 'group');
+        await user.click(await screen.findByText('Group B'));
+        expect(await screen.findByText('G v1')).toBeInTheDocument();
+
+        rerender(<Toolbox {...defaultProps} initialItems={tree('v2')} onSearch={onSearch} />);
+
+        expect(await screen.findByText('G v2')).toBeInTheDocument();
+      });
+
+      it('refreshes a nested category opened by initialCategoryId', async () => {
+        const { rerender } = render(
+          <Toolbox {...defaultProps} initialItems={tree('v1')} initialCategoryId="group-b" />
+        );
+        expect(await screen.findByText('G v1')).toBeInTheDocument();
+
+        rerender(
+          <Toolbox {...defaultProps} initialItems={tree('v2')} initialCategoryId="group-b" />
+        );
+
+        expect(await screen.findByText('G v2')).toBeInTheDocument();
+      });
+    });
   });
 
   describe('Scroll position preservation', () => {

@@ -129,6 +129,38 @@ function findItemById<T>(items: ListItem<T>[], id: string): ListItem<T> | null {
 }
 
 /**
+ * Re-resolves a drilled route in a refreshed tree. Each category is looked up
+ * inside the refreshed one above it, so a category listed under several parents
+ * stays on the route taken. From the first category that cannot be resolved
+ * down, the stored one is kept and `children` is left out, so its level keeps
+ * its stale items.
+ */
+function refreshRoute<T>(
+  rootItems: ListItem<T>[],
+  route: { item: ListItem<T>; enteredFrom: ListItem<T>[] }[]
+): { item: ListItem<T>; children?: ListItem<T>[] }[] {
+  let scope: ListItem<T>[] | undefined = rootItems;
+  return route.map(({ item: stored, enteredFrom }) => {
+    // A category picked from its level's own list stays a direct child, so a
+    // deeper copy is never taken for it. One opened from search results or
+    // `initialCategoryId` may sit deeper and takes the nearest match under its
+    // parent: a search result carries no route to follow.
+    const wasDirectChild = enteredFrom.some((sibling) => sibling.id === stored.id);
+    const item =
+      scope &&
+      (wasDirectChild
+        ? scope.find((candidate) => candidate.id === stored.id)
+        : findItemById(scope, stored.id));
+    if (!item) {
+      scope = undefined;
+      return { item: stored };
+    }
+    scope = item.children && typeof item.children !== 'function' ? item.children : undefined;
+    return { item, children: scope };
+  });
+}
+
+/**
  * Render-prop signature for `renderEmptyState`. The `ctx` bag carries
  * caller-relevant state — currently the category the user has drilled into
  * (or `undefined` at the root level). The renderer is only invoked when the
@@ -423,13 +455,18 @@ export function Toolbox<T>({
   const isSearchEmpty = isSearchSettled && searchedItems.length === 0;
   const isTopLevel = !navigationStack.canGoBack;
 
+  // Each stack entry holds the category that was open when the next one was
+  // pushed; only the root entry has none.
+  const categoryPath = useMemo(
+    () =>
+      [...navigationStack.stack.map((entry) => entry.data.parentItem), currentParentItem].filter(
+        (category): category is ListItem<T> => !!category
+      ),
+    [navigationStack.stack, currentParentItem]
+  );
+
   const searchEmptySuggestions = useMemo(() => {
     if (!isSearchEmpty || !getSearchEmptySuggestions) return null;
-    // Each stack entry holds the category that was open when the next one was pushed.
-    const categoryPath = [
-      ...navigationStack.stack.map((entry) => entry.data.parentItem),
-      currentParentItem,
-    ].filter((category): category is ListItem<T> => !!category);
     const result = getSearchEmptySuggestions({
       query: search,
       isTopLevelSearch: isTopLevel,
@@ -443,8 +480,8 @@ export function Toolbox<T>({
     getSearchEmptySuggestions,
     search,
     isTopLevel,
-    navigationStack.stack,
     currentParentItem,
+    categoryPath,
     items,
   ]);
 
@@ -710,50 +747,34 @@ export function Toolbox<T>({
       return;
     }
 
-    // Attempt to update current view.
-    if (currentParentItem) {
-      const updatedCurrentParent = findItemById(newInitialItems, currentParentItem.id);
-      if (updatedCurrentParent?.children && typeof updatedCurrentParent.children !== 'function') {
-        // Parent still exists - update current children from new parent.
-        setItems(updatedCurrentParent.children);
-      }
-      if (updatedCurrentParent) {
-        setCurrentParentItem(updatedCurrentParent);
-      }
-      // If parent is missing or has no static children, keep current stale items.
-      // User can navigate back when ready.
+    // Entry N holds the list the Nth category on the route was entered from.
+    const refreshedRoute = refreshRoute(
+      newInitialItems,
+      categoryPath.map((item, index) => ({
+        item,
+        enteredFrom: navigationStack.stack[index]?.data.items ?? [],
+      }))
+    );
+    const current = refreshedRoute.at(-1);
+    if (current) {
+      setCurrentParentItem(current.item);
+      // Without fresh static children, keep the current stale items. The user
+      // can navigate back when ready.
+      if (current.children) setItems(current.children);
     }
 
-    // Update the previous views that are held in the navigation stack.
-    const updatedStack = navigationStack.stack.map((stackItem) => {
-      if (!stackItem.data.parentItem) {
-        // Root navigation item - replace with new initial items.
-        return {
-          ...stackItem,
-          data: {
-            items: newInitialItems,
-            parentItem: null,
-            activeIndex: stackItem.data.activeIndex,
-            scrollTop: stackItem.data.scrollTop,
-          },
-        };
+    // Entry 0 is the root; entry N holds the Nth category on the route.
+    const updatedStack = navigationStack.stack.map((stackItem, index) => {
+      if (index === 0) {
+        return { ...stackItem, data: { ...stackItem.data, items: newInitialItems } };
       }
-
-      const updatedParentItem = findItemById(newInitialItems, stackItem.data.parentItem.id);
-      // Default to existing items in case parent is missing in new items or has dynamic children.
-      let updatedItems = stackItem.data.items;
-      if (updatedParentItem?.children && typeof updatedParentItem.children !== 'function') {
-        // Use static children from updated parent item.
-        updatedItems = updatedParentItem.children;
-      }
-
+      const level = refreshedRoute[index - 1];
       return {
         ...stackItem,
         data: {
-          items: updatedItems,
-          parentItem: updatedParentItem,
-          activeIndex: stackItem.data.activeIndex,
-          scrollTop: stackItem.data.scrollTop,
+          ...stackItem.data,
+          items: level?.children ?? stackItem.data.items,
+          parentItem: level?.item ?? stackItem.data.parentItem,
         },
       };
     });
@@ -764,7 +785,7 @@ export function Toolbox<T>({
         navigationStack.push(updatedStackItem);
       }
     }
-  }, [initialItems, navigationStack, currentParentItem]);
+  }, [initialItems, navigationStack, categoryPath]);
 
   const pushNavigation = navigationStack.push;
   useEffect(() => {
