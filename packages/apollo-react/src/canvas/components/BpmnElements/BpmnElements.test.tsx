@@ -599,6 +599,17 @@ describe('BPMN element family', () => {
     });
   });
 
+  describe('add menu', () => {
+    it('draws the "+" whose menu is open pressed, and only that one', () => {
+      renderNode({ selected: true, data: { label: 'Review', addMenuSide: Position.Right } });
+
+      const right = screen.getByTestId('quick-add-handle-task-right');
+      expect(right).toHaveAttribute('aria-expanded', 'true');
+      expect(right.className).toContain('bg-(--canvas-primary)!');
+      expect(screen.getByTestId('quick-add-handle-task-top')).not.toHaveAttribute('aria-expanded');
+    });
+  });
+
   describe('toolbar', () => {
     it('hides every toolbar and handle while several nodes are selected, in a plain ReactFlow', () => {
       const task = (id: string, x: number, selected: boolean) => ({

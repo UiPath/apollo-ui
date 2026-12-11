@@ -602,6 +602,7 @@ export function BpmnNodeShell({
               addButtonTestId={`quick-add-handle-${id}-${side}`}
               addButtonAriaLabel={strings.quickAdd}
               addButtonClassName={selected ? SELECTED_BUTTON_OUTLINE : undefined}
+              addButtonPressed={data.addMenuSide === side}
               buttonScale={controlScale}
               visualsContainer={handleVisuals}
             />

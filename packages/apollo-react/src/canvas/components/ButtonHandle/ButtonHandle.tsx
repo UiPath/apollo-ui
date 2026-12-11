@@ -94,6 +94,8 @@ type ButtonHandleProps = {
   addButtonTestId?: string;
   /** Appended to the add button's own classes. */
   addButtonClassName?: string;
+  /** While the menu the add button opened is open: drawn pressed, and `aria-expanded`. */
+  addButtonPressed?: boolean;
   /** Scales the "+" and its label, growing away from the node. Defaults to 1. */
   buttonScale?: number;
   /**
@@ -181,6 +183,7 @@ const ButtonHandleBase = ({
   addButtonAriaLabel,
   addButtonTestId,
   addButtonClassName,
+  addButtonPressed = false,
   buttonScale,
   buttonReveal = 'always',
   anchor = 'edge',
@@ -322,7 +325,8 @@ const ButtonHandleBase = ({
   );
   const buttonIsHandle = buttonReveal === 'expand-on-hover';
   // Selection leaves the buttons small too: only the one under the pointer expands.
-  const compactButton = buttonIsHandle ? !isPointerOver : undefined;
+  // A pressed button keeps its full size while its menu is open.
+  const compactButton = buttonIsHandle ? !(isPointerOver || addButtonPressed) : undefined;
   const showActionButton = !!onAction && type === 'source';
 
   // Label visibility defaults to the handle's own visibility (current behavior).
@@ -411,6 +415,7 @@ const ButtonHandleBase = ({
             ariaLabel={addButtonAriaLabel}
             testId={addButtonTestId}
             buttonClassName={addButtonClassName}
+            pressed={addButtonPressed}
             scale={buttonScale}
             label={label}
             renderLabel={false}
@@ -462,6 +467,7 @@ const ButtonHandleBase = ({
           ariaLabel={addButtonAriaLabel}
           testId={addButtonTestId}
           buttonClassName={addButtonClassName}
+          pressed={addButtonPressed}
           scale={buttonScale}
           label={label}
           labelIcon={labelIcon}
