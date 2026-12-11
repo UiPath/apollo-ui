@@ -26,6 +26,23 @@ describe('StatusBadge', () => {
   });
 
   it.each([
+    ['add', 'Added', '[--bpmn-element-border:var(--canvas-success-icon)]'],
+    ['update', 'Updated', '[--bpmn-element-border:var(--canvas-warning-icon)]'],
+    ['delete', 'Deleted', '[--bpmn-element-border:var(--canvas-error-icon)]'],
+  ] as const)('marks a %s modification with a dot in its border color', (modification, name, color) => {
+    renderBadge({ modification });
+
+    const badge = screen.getByRole('img', { name });
+    expect(badge.querySelector('svg')).toBeNull();
+    expect(badge.firstElementChild).toHaveClass(
+      'size-2',
+      'rounded-full',
+      'bg-(--bpmn-element-border)',
+      color
+    );
+  });
+
+  it.each([
     [ValidationErrorSeverity.WARNING, 'warning'],
     [ValidationErrorSeverity.ERROR, 'Failed'],
     [ValidationErrorSeverity.CRITICAL, 'Failed'],

@@ -14,12 +14,14 @@ export { BpmnLabel } from './BpmnLabel';
 export type { BpmnNodeShellProps } from './BpmnNodeShell';
 export { BpmnNodeShell } from './BpmnNodeShell';
 export { bpmnNodeTypes } from './BpmnNodes';
+export { StatusBadge as BpmnStatusBadge } from './BpmnStatusBadge';
 export { BpmnSwimlaneNode } from './BpmnSwimlaneNode';
 export { BpmnTextAnnotationNode } from './BpmnTextAnnotationNode';
 export { useBpmnFocus } from './bpmn.focus';
 export { useBpmnLabelEditing } from './bpmn.labelEditing';
 export type {
   BpmnActions,
+  BpmnAdornments,
   BpmnConnectionState,
   BpmnDropState,
   BpmnEdge,

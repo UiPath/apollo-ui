@@ -3,7 +3,6 @@ import { memo } from 'react';
 import { cx } from '../../utils/CssUtil';
 import { BpmnLabel } from './BpmnLabel';
 import { BpmnNodeShell } from './BpmnNodeShell';
-import { OutsideStatusBadge } from './BpmnStatusBadge';
 import { EVENT_GLYPH } from './bpmn.glyphs';
 import { type BpmnNodeProps, EXTERNAL_LABEL, NO_ADD, Ring } from './bpmn.nodeParts';
 import { useBpmnToolbar } from './useBpmnToolbar';
@@ -39,17 +38,13 @@ export const BpmnEventNode = memo(function BpmnEventNode(props: BpmnNodeProps) {
       addSides={leadsNowhere ? NO_ADD : isStart ? START_ADD : undefined}
       toolbar={toolbar}
       outside={
-        <>
-          <BpmnLabel
-            nodeId={id}
-            label={data.label}
-            placement={EXTERNAL_LABEL[data.labelPlacement ?? 'bottom']}
-            selected={selected}
-            dragging={dragging}
-          />
-          {/* In the corner, clear of the top and right "+" and their hover bridges, so the pointer reaches it. */}
-          <OutsideStatusBadge data={data} className="-top-3.5 -right-3.5" />
-        </>
+        <BpmnLabel
+          nodeId={id}
+          label={data.label}
+          placement={EXTERNAL_LABEL[data.labelPlacement ?? 'bottom']}
+          selected={selected}
+          dragging={dragging}
+        />
       }
     >
       {isIntermediate && (

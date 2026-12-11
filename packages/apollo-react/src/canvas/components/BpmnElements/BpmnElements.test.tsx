@@ -26,6 +26,7 @@ import {
   type BpmnNode,
   type BpmnNodeData,
   BpmnOverlayProvider,
+  BpmnStatusBadge,
   BpmnStringsProvider,
   BpmnSwimlaneNode,
   BpmnTextAnnotationNode,
@@ -1035,13 +1036,15 @@ describe('BPMN element family', () => {
   describe('strings', () => {
     it("uses the host's strings and keeps English for the rest", () => {
       renderNode({
-        data: { label: 'Review', breakpoint: true },
+        type: 'bpmn:SubProcess',
+        data: { label: 'Ship' },
         selected: true,
-        strings: { breakpoint: 'Haltepunkt' },
+        value: { ...requiredActions, view: vi.fn() },
+        strings: { quickAdd: 'Knoten hinzufügen' },
       });
 
-      expect(screen.getByRole('img', { name: 'Haltepunkt' })).toBeInTheDocument();
-      expect(screen.getAllByRole('button', { name: 'Add node' })).not.toHaveLength(0);
+      expect(screen.getAllByRole('button', { name: 'Knoten hinzufügen' })).not.toHaveLength(0);
+      expect(screen.getByRole('button', { name: 'View Ship' })).toBeInTheDocument();
     });
 
     it('translates the sub-process "View" button', () => {
@@ -1588,35 +1591,101 @@ describe('BPMN element family', () => {
 
   describe('status and modification', () => {
     const root = () => document.querySelector('.group\\/bpmn-node') as HTMLElement;
-    const status = () => document.querySelector('[data-bpmn-status]');
     // A card-less element is its own first child of the node.
     const band = () => root().firstElementChild as HTMLElement;
 
-    it.each([
-      ['an event', BpmnEventNode, 'bpmn:StartEvent'],
-      ['a gateway', BpmnGatewayNode, 'bpmn:ExclusiveGateway'],
-    ] as const)('shows the status icon past the top-right of %s', (_, Component, type) => {
-      const { rerender } = renderNode({ Component, type });
-      expect(status()).toBeNull();
-
-      rerender({ data: { executionStatus: 'Completed' } });
-      // In the corner, clear of the top and right "+" and their hover bridges, and above them.
-      expect(status()).toHaveClass('-top-3.5', '-right-3.5', 'z-30');
-      // A modification, as in `BaseContainer`, wins over the execution status.
-      rerender({ data: { executionStatus: 'Completed', modification: 'add' } });
-      expect(status()?.querySelector('svg')).not.toBeNull();
-      expect(screen.getByTestId('base-container')).toHaveAttribute('data-suggestion-type', 'add');
+    // The status icon is the host's, placed where it wants it.
+    const withStatus = (data: BpmnNodeData, slot: 'inside' | 'outside' = 'inside') => ({
+      ...data,
+      adornments: { [slot]: { topRight: <BpmnStatusBadge data={data} /> } },
     });
 
-    it('names the badges for assistive tech, in the host strings', () => {
-      const { rerender } = renderNode({
-        data: { mocked: true, validationStatus: ValidationErrorSeverity.WARNING },
+    it.each([
+      ['an activity', BpmnActivityNode, 'bpmn:UserTask'],
+      ['an event', BpmnEventNode, 'bpmn:StartEvent'],
+      ['a gateway', BpmnGatewayNode, 'bpmn:ExclusiveGateway'],
+    ] as const)('draws no status icon of its own on %s, only the border', (_, Component, type) => {
+      renderNode({ Component, type, data: { executionStatus: 'Completed' } });
+
+      expect(screen.queryByRole('img', { name: 'Completed' })).toBeNull();
+      expect(screen.getByTestId('base-container')).toHaveAttribute('data-execution-status');
+    });
+
+    describe('adornments', () => {
+      const badge = (testId: string) => <span data-testid={testId}>{testId}</span>;
+      const corners = (prefix: string) => ({
+        topLeft: badge(`${prefix}-tl`),
+        topRight: badge(`${prefix}-tr`),
+        bottomLeft: badge(`${prefix}-bl`),
+        bottomRight: badge(`${prefix}-br`),
       });
-      expect(screen.getByRole('img', { name: 'Outputs are mocked' })).toBeInTheDocument();
+      const slot = (testId: string) => screen.getByTestId(testId).parentElement!;
+
+      it("draws an activity's inside corners in a 20px box 2px in, the glyph top-left by default", () => {
+        const { container, rerender } = renderNode({ data: { label: 'Review' } });
+        const svgs = container.querySelectorAll('svg').length;
+
+        rerender({ data: { label: 'Review', adornments: { inside: corners('in') } } });
+
+        expect(slot('in-tl').style).toMatchObject({
+          top: '2px',
+          left: '2px',
+          height: '20px',
+          minWidth: '20px',
+        });
+        expect(slot('in-br').style).toMatchObject({ bottom: '2px', right: '2px' });
+        // The host's top-left stands in for the task glyph.
+        expect(container.querySelectorAll('svg')).toHaveLength(svgs - 1);
+      });
+
+      it.each([
+        ['an activity', BpmnActivityNode, 'bpmn:UserTask'],
+        ['an event', BpmnEventNode, 'bpmn:StartEvent'],
+        ['a gateway', BpmnGatewayNode, 'bpmn:ExclusiveGateway'],
+      ] as const)('draws the outside corners 8px out on %s, and left beside it', (_, Component, type) => {
+        renderNode({
+          Component,
+          type,
+          data: { adornments: { outside: { ...corners('out'), left: badge('out-left') } } },
+        });
+
+        expect(slot('out-tl')).toHaveClass('-top-2', '-left-2', 'z-30');
+        expect(slot('out-tr')).toHaveClass('-top-2', '-right-2');
+        expect(slot('out-bl')).toHaveClass('-bottom-2', '-left-2');
+        expect(slot('out-br')).toHaveClass('-bottom-2', '-right-2');
+        expect(slot('out-left')).toHaveClass('right-[calc(100%+6px)]', 'top-1/2');
+      });
+
+      it.each([
+        ['an event', BpmnEventNode, 'bpmn:StartEvent'],
+        ['a gateway', BpmnGatewayNode, 'bpmn:ExclusiveGateway'],
+      ] as const)('draws no inside corners on %s, too small to hold them', (_, Component, type) => {
+        renderNode({ Component, type, data: { adornments: { inside: corners('in') } } });
+
+        expect(screen.queryByTestId('in-tl')).toBeNull();
+      });
+
+      it('takes the pointer, for its tooltip, and counts as the node for hover', async () => {
+        const user = userEvent.setup();
+        renderNode({
+          data: { label: 'Review', adornments: { outside: { bottomLeft: badge('out-bl') } } },
+        });
+        expect(slot('out-bl')).toHaveClass('pointer-events-auto');
+
+        await user.hover(screen.getByTestId('out-bl'));
+
+        expect(screen.getByTestId('quick-add-handle-task-right')).toBeInTheDocument();
+      });
+    });
+
+    it('names the status icon for assistive tech, in the host strings', () => {
+      const { rerender } = renderNode({
+        data: withStatus({ validationStatus: ValidationErrorSeverity.WARNING }),
+      });
       expect(screen.getByRole('img', { name: 'warning' })).toBeInTheDocument();
 
       rerender({
-        data: { executionStatus: 'Failed' },
+        data: withStatus({ executionStatus: 'Failed' }),
         strings: { statusFailed: 'Fehlgeschlagen' },
       });
       expect(screen.getByRole('img', { name: 'Fehlgeschlagen' })).toBeInTheDocument();
@@ -1626,19 +1695,25 @@ describe('BPMN element family', () => {
       const options = { Component: BpmnGatewayNode, type: 'bpmn:ExclusiveGateway' } as const;
       const { rerender } = renderNode({
         ...options,
-        data: { validationStatus: ValidationErrorSeverity.INFO },
+        data: withStatus({ validationStatus: ValidationErrorSeverity.INFO }, 'outside'),
       });
-      expect(status()).toBeNull();
+      expect(screen.queryByRole('img')).toBeNull();
 
       rerender({
-        data: { validationStatus: ValidationErrorSeverity.INFO, executionStatus: 'Completed' },
+        data: withStatus(
+          { validationStatus: ValidationErrorSeverity.INFO, executionStatus: 'Completed' },
+          'outside'
+        ),
       });
-      expect(status()?.querySelector('svg')).not.toBeNull();
+      expect(screen.getByRole('img', { name: 'Completed' })).toBeInTheDocument();
     });
 
     it('borders an activity by its execution status past an INFO validation, as its badge shows', () => {
       renderNode({
-        data: { validationStatus: ValidationErrorSeverity.INFO, executionStatus: 'Completed' },
+        data: withStatus({
+          validationStatus: ValidationErrorSeverity.INFO,
+          executionStatus: 'Completed',
+        }),
       });
 
       expect(screen.getByTestId('base-container')).toHaveClass('border-success');
@@ -1662,7 +1737,7 @@ describe('BPMN element family', () => {
         data: { modification: 'add' },
       });
 
-      expect(status()).toBeNull();
+      expect(screen.queryByRole('img')).toBeNull();
       expect(screen.getByTestId('base-container')).toHaveAttribute('data-suggestion-type', 'add');
     });
 
@@ -1681,21 +1756,31 @@ describe('BPMN element family', () => {
     it.each([
       'bpmn:Participant',
       'bpmn:Lane',
-    ])('outlines a modified %s at twice the width and marks it, with no fill', (type) => {
-      renderNode({ Component: BpmnSwimlaneNode, type, data: { modification: 'update' } });
+    ])('outlines a modified %s at twice the width, with no fill and no marker of its own', (type) => {
+      const { rerender } = renderNode({
+        Component: BpmnSwimlaneNode,
+        type,
+        data: { modification: 'update' },
+      });
 
       expect(root().className).toContain('--canvas-warning-icon');
       expect(band()).toHaveClass('border-2');
       expect(document.querySelector('.bg-\\(--bpmn-element-fill\\)')).toBeNull();
-      expect(status()).not.toBeNull();
+      expect(screen.queryByRole('img')).toBeNull();
+
+      // The host places the marker, as on any element.
+      rerender({ data: withStatus({ modification: 'update' }, 'outside') });
       expect(screen.getByRole('img', { name: 'Updated' })).toBeInTheDocument();
     });
 
     it('names the modification markers, in the host strings', () => {
-      const { rerender } = renderNode({ data: { modification: 'add' } });
+      const { rerender } = renderNode({ data: withStatus({ modification: 'add' }) });
       expect(screen.getByRole('img', { name: 'Added' })).toBeInTheDocument();
 
-      rerender({ data: { modification: 'delete' }, strings: { modificationDelete: 'Gelöscht' } });
+      rerender({
+        data: withStatus({ modification: 'delete' }),
+        strings: { modificationDelete: 'Gelöscht' },
+      });
       expect(screen.getByRole('img', { name: 'Gelöscht' })).toBeInTheDocument();
     });
 
@@ -1703,9 +1788,9 @@ describe('BPMN element family', () => {
       const { rerender } = renderNode({
         Component: BpmnEventNode,
         type: 'bpmn:StartEvent',
-        data: { executionStatus: 'None' },
+        data: withStatus({ executionStatus: 'None' }, 'outside'),
       });
-      expect(status()).toBeNull();
+      expect(screen.queryByRole('img')).toBeNull();
 
       rerender({ data: { executionStatus: 'None' }, selected: true });
       expect(root().className).toContain('[--bpmn-element-foreground:var(--canvas-primary)]');
@@ -1732,7 +1817,6 @@ describe('BPMN element family', () => {
 
       expect(root().className).not.toContain('--canvas-success-icon');
       expect(band()).not.toHaveClass('border-2');
-      expect(status()).toBeNull();
     });
   });
 

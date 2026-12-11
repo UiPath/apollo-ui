@@ -3,20 +3,15 @@ import { memo } from 'react';
 import { BpmnGlyphMarkerSubProcess } from '../../../icons';
 import { cx } from '../../utils/CssUtil';
 import { CanvasIcon } from '../../utils/icon-registry';
-import { BaseBadgeSlot } from '../BaseNode/BaseNodeBadgeSlot';
 import { BpmnLabel } from './BpmnLabel';
 import { BpmnNodeShell } from './BpmnNodeShell';
-import { Badge, hasStatus, StatusBadge } from './BpmnStatusBadge';
 import { ELEMENT_GLYPH } from './bpmn.elementState';
 import { LOOP_GLYPH, TASK_GLYPH } from './bpmn.glyphs';
 import { useBpmnActions, useBpmnStrings } from './bpmn.model';
-import { type BpmnNodeProps, Ring } from './bpmn.nodeParts';
+import { type BpmnNodeProps, InsideAdornments, Ring } from './bpmn.nodeParts';
 import { useBpmnToolbar } from './useBpmnToolbar';
 
-// Flow's 6px inset crowds the label on a 100x80 task.
-const BADGE_INSET = 2;
-
-/** Tasks, call activity, collapsed and expanded sub-process on `BaseContainer` + `BaseBadgeSlot`. */
+/** Tasks, call activity, collapsed and expanded sub-process on `BaseContainer`. */
 export const BpmnActivityNode = memo(function BpmnActivityNode(props: BpmnNodeProps) {
   const { id, type, data, selected, dragging, width = 100, height = 80 } = props;
   const isSubProcess = type === 'bpmn:SubProcess';
@@ -65,28 +60,13 @@ export const BpmnActivityNode = memo(function BpmnActivityNode(props: BpmnNodePr
       toolbar={toolbar}
     >
       {type === 'bpmn:CallActivity' && <Ring className="-inset-px border-[5px]" />}
-      {(data.icon || TaskGlyph) && (
-        <BaseBadgeSlot position="top-left" inset={BADGE_INSET}>
-          {data.icon ?? (TaskGlyph && <TaskGlyph size={16} />)}
-        </BaseBadgeSlot>
-      )}
-      {hasStatus(data) && (
-        <BaseBadgeSlot position="top-right" inset={BADGE_INSET}>
-          <StatusBadge data={data} />
-        </BaseBadgeSlot>
-      )}
-      {data.mocked && (
-        <BaseBadgeSlot position="bottom-left" inset={BADGE_INSET}>
-          <Badge label={strings.mocked} tooltip={strings.mocked}>
-            <CanvasIcon icon="flask-conical" size={14} />
-          </Badge>
-        </BaseBadgeSlot>
-      )}
-      {data.connected && (
-        <BaseBadgeSlot position="bottom-right" inset={BADGE_INSET}>
-          <CanvasIcon icon="plug" size={14} />
-        </BaseBadgeSlot>
-      )}
+      {/* The task glyph is the default of the inside top-left. */}
+      <InsideAdornments
+        adornments={{
+          topLeft: data.icon ?? (TaskGlyph && <TaskGlyph size={16} />),
+          ...data.adornments?.inside,
+        }}
+      />
       <BpmnLabel
         nodeId={id}
         label={data.label}

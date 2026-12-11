@@ -3,7 +3,6 @@ import { BpmnGlyphMarkerParallel } from '../../../icons';
 import { cx } from '../../utils/CssUtil';
 import { BpmnLabel } from './BpmnLabel';
 import { BpmnNodeShell } from './BpmnNodeShell';
-import { ModificationBadge } from './BpmnStatusBadge';
 import {
   ELEMENT_BORDER,
   ELEMENT_GLYPH,
@@ -91,14 +90,6 @@ export const BpmnSwimlaneNode = memo(function BpmnSwimlaneNode(props: BpmnNodePr
             )}
           >
             <BpmnGlyphMarkerParallel size={14} />
-          </span>
-        )}
-        {modified && data.modification && (
-          <span
-            data-bpmn-status
-            className="pointer-events-none absolute -top-2.5 -right-2.5 leading-0"
-          >
-            <ModificationBadge modification={data.modification} />
           </span>
         )}
       </div>

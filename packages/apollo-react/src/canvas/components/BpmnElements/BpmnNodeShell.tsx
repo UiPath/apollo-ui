@@ -44,6 +44,7 @@ import {
   useBpmnOverlay,
   useBpmnStrings,
 } from './bpmn.model';
+import { OutsideAdornments } from './bpmn.nodeParts';
 
 const SIDES = [Position.Left, Position.Right, Position.Top, Position.Bottom];
 // BPMN offers "+" on every side but the incoming one.
@@ -258,7 +259,7 @@ export interface BpmnNodeShellProps {
   /** `false` shows the toolbar only while selected, for elements too large to hover usefully. */
   toolbarOnHover?: boolean;
   resizable?: boolean;
-  /** Rendered beside the card instead of inside it: external labels, breakpoints. */
+  /** Rendered beside the card instead of inside it: external labels. */
   outside?: React.ReactNode;
   /** Laid over the card via `BaseContainer`'s overlay slot. */
   overlay?: React.ReactNode;
@@ -524,14 +525,7 @@ export function BpmnNodeShell({
             className="pointer-events-none absolute -inset-0.5 rounded-[calc(var(--node-radius)+2px)] border-2 border-(color:--canvas-primary)"
           />
         )}
-        {data.breakpoint && (
-          // As in BPMN today: outside the left border, level with the task-type icon inside it.
-          <span
-            role="img"
-            aria-label={strings.breakpoint}
-            className="absolute top-1.5 -left-4 z-10 size-2.5 rounded-full bg-error"
-          />
-        )}
+        {data.adornments?.outside && <OutsideAdornments adornments={data.adornments.outside} />}
         {lifted ? (
           <NodeOverlay
             nodeId={id}
