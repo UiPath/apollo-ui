@@ -7,6 +7,7 @@ import type { HitPolicyLabels } from './hitPolicyMenu';
 import type { RefusalContext } from './hostValues';
 import type { RuleCardEditLabels } from './RuleCard';
 import type { RenameRule } from './RuleName';
+import type { EditNote } from './RuleNotes';
 import type { RuleCardLabels } from './ruleCardModel';
 import type { RuleMenuActions, RuleMenuLabels } from './ruleMenuEntries';
 import type { SentenceCellId, SentenceValueId } from './sentenceTypes';
@@ -64,6 +65,8 @@ export interface DecisionTextEdit<Op, Type, Refusal> extends RuleMenuActions {
   onRenameRule?: RenameRule;
   /** The name field's accessible name, such as the host's annotation column name; without it "Rule name". */
   ruleNameLabel?: string;
+  /** Each note's text field: Enter or blur saves the trimmed text, Escape restores it; without it notes stay read-only. */
+  onEditNote?: EditNote;
   /** A condition's remove action, or Delete or Backspace on a selected value: the grid's clear, for one cell; a refusal is announced. */
   onClearCell: (cell: SentenceCellId) => Refusal | void;
   /** A refusal's words, given the refused cell's column name and the values it refused. */

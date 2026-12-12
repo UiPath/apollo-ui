@@ -14,6 +14,12 @@ const rowIndexOf = (rules: readonly SentenceRule[], rowId: string | undefined): 
 
 const NO_HEIGHTS: ReadonlyMap<string, number> = new Map();
 
+/** Card heights measured in one note mode: a blank note is a field only while notes are editable, so a switch drops them. */
+interface MeasuredHeights {
+  editNotes: boolean;
+  heights: ReadonlyMap<string, number>;
+}
+
 /** `current` with each resized card's height by its row id; the same map when none changed. */
 const measuredHeights = (
   current: ReadonlyMap<string, number>,
@@ -107,7 +113,8 @@ export const useRuleWindow = (
   rules: readonly SentenceRule[],
   selectedRowId: string | undefined,
   retainedRowIds: readonly (string | undefined)[],
-  scroll: DecisionTextScroll = 'self'
+  scroll: DecisionTextScroll = 'self',
+  editNotes = false
 ): RuleWindow => {
   const named = scroll === 'self' ? undefined : (scroll.container ?? null);
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -132,8 +139,12 @@ export const useRuleWindow = (
   );
   const pendingRevealRef = useRef<string | null>(null);
   const [listMoves, setListMoves] = useState(0);
-  const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(NO_HEIGHTS);
-  const offsetsPx = useMemo(() => sentenceRuleOffsets(rules, measured), [rules, measured]);
+  const [measured, setMeasured] = useState<MeasuredHeights>({ editNotes, heights: NO_HEIGHTS });
+  const heights = measured.editNotes === editNotes ? measured.heights : NO_HEIGHTS;
+  const offsetsPx = useMemo(
+    () => sentenceRuleOffsets(rules, heights, editNotes),
+    [rules, heights, editNotes]
+  );
   const selectedRow = useMemo(() => rowIndexOf(rules, selectedRowId), [rules, selectedRowId]);
   const retainedRows = useMemo(
     () =>
@@ -163,15 +174,19 @@ export const useRuleWindow = (
         : []
     )
     .join('\n');
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the mounted cards change with their row ids
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the mounted cards change with their row ids, and a new note mode measures them again
   useLayoutEffect(() => {
     if (!list || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) =>
-      setMeasured((current) => measuredHeights(current, entries))
+      setMeasured((current) => {
+        const base = current.editNotes === editNotes ? current.heights : NO_HEIGHTS;
+        const next = measuredHeights(base, entries);
+        return next === current.heights ? current : { editNotes, heights: next };
+      })
     );
     for (const card of list.querySelectorAll(':scope > li[data-row-id]')) observer.observe(card);
     return () => observer.disconnect();
-  }, [mountedRowIds, list]);
+  }, [mountedRowIds, list, editNotes]);
   const attachSection = useCallback(
     (element: HTMLElement | null) => {
       sectionRef.current = element;

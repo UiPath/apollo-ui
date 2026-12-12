@@ -42,6 +42,7 @@ import type {
   DecisionTextCitations,
   SentenceCellId,
   SentenceCitation,
+  SentenceNote,
   SentenceRule,
   SentenceSelection,
 } from './sentenceTypes';
@@ -98,7 +99,28 @@ interface TableHostProps {
   headerMark?: FixtureTextProps['headerMark'];
   renderEditor?: FixtureEdit['renderEditor'];
   frameClassName?: string;
+  /** Each rule's notes by row id, added after the host words the table. */
+  notes?: ReadonlyMap<string, readonly SentenceNote[]>;
+  /** Whether edit mode saves notes from their fields. */
+  editNotes?: boolean;
 }
+
+const withNoteText = (
+  notes: ReadonlyMap<string, readonly SentenceNote[]>,
+  rowId: string,
+  noteId: string,
+  text: string
+): ReadonlyMap<string, readonly SentenceNote[]> =>
+  new Map(notes).set(
+    rowId,
+    (notes.get(rowId) ?? []).map((note) => (note.id === noteId ? { ...note, text } : note))
+  );
+
+const withNotes = (
+  rules: readonly SentenceRule[],
+  notes: ReadonlyMap<string, readonly SentenceNote[]> | undefined
+): readonly SentenceRule[] =>
+  notes ? rules.map((rule) => ({ ...rule, notes: notes.get(rule.rowId) })) : rules;
 
 /** A host that owns the table and the selection, words the table back after every write, and refuses an empty condition. */
 const TableHost = ({
@@ -110,7 +132,10 @@ const TableHost = ({
   headerMark,
   renderEditor,
   frameClassName = 'h-[600px]',
+  notes: initialNotes,
+  editNotes = false,
 }: TableHostProps) => {
+  const [notes, setNotes] = useState(initialNotes);
   const {
     state: host,
     set: setHost,
@@ -122,7 +147,7 @@ const TableHost = ({
   const [hovered, setHovered] = useState<SentenceCellId | null>(null);
   const [openedDecision, setOpenedDecision] = useState<string | null>(null);
   const [moreProperties, setMoreProperties] = useState<string | null>(null);
-  const rules = useMemo(() => wordedRules(table), [table]);
+  const rules = useMemo(() => withNotes(wordedRules(table), notes), [table, notes]);
   const marks = useMemo(
     () => fixedMarks ?? (validate ? validationMarks(table) : NO_MARKS),
     [fixedMarks, table, validate]
@@ -135,13 +160,27 @@ const TableHost = ({
     });
   }, [rules]);
 
-  const { columns, hitPolicy, edit, onPolicyChange, onAddRule } = storyTableProps({
+  const {
+    columns,
+    hitPolicy,
+    edit: tableEdit,
+    onPolicyChange,
+    onAddRule,
+  } = storyTableProps({
     state: host,
     onChange: (next) => setHost(() => next),
     onSelect: setSelected,
     onMoreProperties: setMoreProperties,
     renderEditor,
   });
+
+  const edit: typeof tableEdit = editNotes
+    ? {
+        ...tableEdit,
+        onEditNote: (rowId: string, noteId: string, text: string) =>
+          setNotes((current) => current && withNoteText(current, rowId, noteId, text)),
+      }
+    : tableEdit;
 
   return (
     <div className={`flex flex-col gap-2 ${frameClassName}`}>
@@ -202,7 +241,7 @@ const TableHost = ({
 };
 
 const meta: Meta = {
-  title: 'Decision Text',
+  title: 'Text',
   parameters: { layout: 'padded' },
 };
 export default meta;
@@ -406,6 +445,68 @@ export const ManyInputs: StoryObj = {
   ),
 };
 
+const RULE_NAMES: Readonly<Record<string, string>> = {
+  r1: 'Young applicant on low income',
+  r2: 'Standard applicant',
+};
+
+const NAMED_TABLE: EditableTable = {
+  ...EDITABLE_TABLE,
+  rules: EDITABLE_TABLE.rules.map((rule) => ({ ...rule, name: RULE_NAMES[rule.rowId] })),
+};
+
+const RULE_NOTES: ReadonlyMap<string, readonly SentenceNote[]> = new Map([
+  [
+    'r1',
+    [
+      {
+        id: '1',
+        label: 'Requirement',
+        text: 'REQ-4.2: applicants under 25 with low income are high risk.',
+      },
+      { id: '2', label: 'Source', text: 'Credit policy handbook, section 4.2, page 12' },
+    ],
+  ],
+  [
+    'r2',
+    [
+      { id: '1', label: 'Requirement', text: '  ' },
+      { id: '2', label: 'Source', text: 'Credit policy handbook, section 4.3' },
+    ],
+  ],
+]);
+
+interface RuleNotesArgs {
+  mode: HostMode;
+}
+
+export const RuleNotes: StoryObj<RuleNotesArgs> = {
+  args: { mode: 'select' },
+  argTypes: {
+    mode: { control: 'inline-radio', options: ['read', 'select', 'edit'] },
+  },
+  render: ({ mode }) => (
+    <TableHost
+      initialTable={NAMED_TABLE}
+      mode={mode}
+      notes={RULE_NOTES}
+      caption="Rules 1 and 2 show their name as the card title. Rule 1 has a Requirement and a Source note after its conditions. Rule 2's Requirement is blank, so only its Source shows. Rule 3 has no name and no notes. Notes are read-only and take no keyboard stop."
+    />
+  ),
+};
+
+export const EditableRuleNotes: StoryObj = {
+  render: () => (
+    <TableHost
+      initialTable={NAMED_TABLE}
+      mode="edit"
+      notes={RULE_NOTES}
+      editNotes
+      caption="Edit mode with note editing: each note's text is a field. Enter or leaving the field saves it, Escape restores it. Rule 2's blank Requirement shows as an empty field."
+    />
+  ),
+};
+
 const citationOf = (page: number, index: number): SentenceCitation => {
   const box = { x: 72, y: 96 + index * 40, width: 420, height: 32 };
   if (index % 3 === 0) return { kind: 'block', page, blockId: index, box };
@@ -521,6 +622,22 @@ const DIFF_SCENARIOS = {
   'hit policy': {
     changes: HIT_POLICY_DIFF,
     caption: 'Only the hit policy changed: the header shows it before and after.',
+  },
+  'rule notes': {
+    rules: DIFF_RULES.map((rule) =>
+      rule.rowId === 'r3' || rule.rowId === 'r5'
+        ? {
+            ...rule,
+            notes: [
+              { id: '1', label: 'Requirement', text: `REQ-${rule.rowId}` },
+              { id: '2', label: 'Source', text: 'Credit policy handbook, page 12' },
+            ],
+          }
+        : rule
+    ),
+    changes: EVERY_STATE_DIFF,
+    caption:
+      'Added rule 3 and changed rule 5 carry notes: they show as the after-state has them, with no diff marking.',
   },
   'large table': {
     rules: LARGE_DIFF.rules,
