@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { ValidationErrorSeverity } from '../../types/validation';
 import { BaseContainer } from './BaseNodeContainer';
 import { pathFor } from './BaseNodeOutline';
 
@@ -157,7 +158,8 @@ describe('DMN shapes', () => {
 });
 
 describe('outline shapes carry their own state', () => {
-  const outline = () => screen.getByTestId('base-node-outline').querySelector('path');
+  // The last path: a pulsing status draws its glow ring as a path behind the outline.
+  const outline = () => screen.getByTestId('base-node-outline').querySelector('path:last-child');
 
   it('does not draw a rectangular selection ring around a non-rectangular shape', () => {
     render(
@@ -180,15 +182,35 @@ describe('outline shapes carry their own state', () => {
     expect(outline()).toHaveClass('stroke-border-hover');
   });
 
-  it('paints status on the outline rather than a border that is not there', () => {
+  // The container's glow ring is a box-shadow, which the borderless box of an outline shape would
+  // paint as a rectangle and an SVG path does not paint at all, so the ring follows the path.
+  it.each([
+    ['an execution failure', { executionStatus: 'Failed' as const }],
+    ['a validation error', { validationStatus: ValidationErrorSeverity.ERROR }],
+  ])('paints %s on the outline, with a glow ring along it, rather than a border that is not there', (_name, status) => {
     render(
-      <BaseContainer shape="clipped" executionStatus="Failed">
+      <BaseContainer shape="clipped" {...status}>
         <span>content</span>
       </BaseContainer>
     );
 
     expect(screen.getByTestId('base-container')).not.toHaveClass('border-error');
+    expect(screen.getByTestId('base-container')).not.toHaveClass('animate-glow-ring');
     expect(outline()).toHaveClass('stroke-error');
+    const glow = screen.getByTestId('base-node-outline-glow');
+    expect(glow).toHaveClass('animate-glow-stroke', '[--glow-color:var(--error)]');
+    expect(glow.getAttribute('d')).toBe(outline()?.getAttribute('d'));
+  });
+
+  it('draws no glow for a status that does not pulse', () => {
+    render(
+      <BaseContainer shape="document" executionStatus="Completed">
+        <span>content</span>
+      </BaseContainer>
+    );
+
+    expect(outline()).toHaveClass('stroke-success');
+    expect(screen.queryByTestId('base-node-outline-glow')).not.toBeInTheDocument();
   });
 
   it('still draws the rectangular ring for shapes that have a border', () => {
@@ -347,12 +369,14 @@ describe('BaseContainer cancel status treatment', () => {
       </BaseContainer>
     );
 
-    const outline = screen.getByTestId('base-node-outline').querySelector('path');
+    const outline = screen.getByTestId('base-node-outline').querySelector('path:last-child');
+    const glow = screen.getByTestId('base-node-outline-glow');
 
     expect(outline).toHaveClass('stroke-icon-default');
-    expect(outline).toHaveClass('animate-glow');
-    expect(outline).toHaveClass('[--glow-color:var(--color-icon-default)]');
     expect(outline).not.toHaveClass('stroke-error');
+    expect(glow).toHaveClass('animate-glow-stroke');
+    expect(glow).toHaveClass('[--glow-color:var(--color-icon-default)]');
+    expect(glow.getAttribute('d')).toBe(outline?.getAttribute('d'));
   });
 });
 
