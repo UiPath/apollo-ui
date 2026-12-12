@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useEffect, useState } from 'react';
-import { PageContainer, SearchInput } from './shared';
+import { PageContainer, SearchInput, useSearchReveal } from './shared';
 
 const meta = {
   title: 'Theme/CSS Variables',
@@ -94,6 +94,8 @@ function extractColorsWithPositions(
 function CssVariablesPage() {
   const [cssVars, setCssVars] = useState<Array<{ name: string; value: string }>>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  // A search result may point at a variable the filter hides.
+  useSearchReveal(() => setSearchTerm(''));
 
   useEffect(() => {
     const allCssVars: Record<string, string> = {};
@@ -290,5 +292,6 @@ function CssVariablesPage() {
 }
 
 export const All: Story = {
+  tags: ['search-docs'],
   render: () => <CssVariablesPage />,
 };

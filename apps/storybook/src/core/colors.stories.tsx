@@ -8,6 +8,7 @@ import {
   SearchInput,
   SHADOW_SM,
   useCopyToClipboard,
+  useSearchReveal,
 } from './shared';
 
 const meta = {
@@ -97,6 +98,8 @@ function ColorCard({
   return (
     <button
       type="button"
+      // The swatch name and value are documentation, so the search index keeps them.
+      data-search-content
       className="sb-core-lift"
       onClick={() => onCopy(name, colorValue)}
       title={`${name}\nClick to copy: ${colorValue}`}
@@ -209,6 +212,8 @@ const sectionDescriptionStyle = {
 
 function ColorsPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  // A search result may point at a color group the filter hides.
+  useSearchReveal(() => setSearchTerm(''));
   const { copied, copy } = useCopyToClipboard();
 
   // Use the ColorsTokens namespace which contains only color tokens
@@ -443,5 +448,6 @@ function ColorsPage() {
 }
 
 export const All: Story = {
+  tags: ['search-docs'],
   render: () => <ColorsPage />,
 };
