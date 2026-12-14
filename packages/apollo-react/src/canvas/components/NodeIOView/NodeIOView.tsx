@@ -245,8 +245,6 @@ export function NodeIOView({
         />
       )}
 
-      {beforeContent && <div className="shrink-0">{beforeContent}</div>}
-
       <Tabs
         value={activeTab}
         onValueChange={handleTabChange}
@@ -269,6 +267,10 @@ export function NodeIOView({
           controlsHidden={activeTab !== 'schema'}
           className="shrink-0"
         />
+
+        {/* Under the toolbar, so content that comes and goes (a mode's settings)
+            never moves the toolbar's controls. */}
+        {beforeContent && <div className="shrink-0">{beforeContent}</div>}
 
         {/* No tabIndex, so the browser makes a panel a tab stop only when it scrolls with nothing
             focusable inside. Radix's default 0 would stop on every panel. */}
