@@ -41,6 +41,11 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
       addRule: _({ id: 'decision-text.add_rule', message: 'Add rule' }),
       bandAddInput: _({ id: 'decision-text.band_add_input', message: 'Add input' }),
       bandAddOutput: _({ id: 'decision-text.band_add_output', message: 'Add output' }),
+      searchSuggestedInputs: _({
+        id: 'decision-text.band_add_input_search',
+        message: 'Search inputs',
+      }),
+      newInput: _({ id: 'decision-text.band_add_input_new', message: 'New input…' }),
       inputs: _({ id: 'decision-text.band_inputs', message: 'Inputs' }),
       outputs: _({ id: 'decision-text.band_outputs', message: 'Outputs' }),
       hintStatus: (kind, text) =>
@@ -288,6 +293,25 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
         message: 'Separate values with commas, and write each one as the example shows.',
       }),
       moreProperties: _({ id: 'decision-text.more_properties', message: 'More properties' }),
+      columnCardType: _({ id: 'decision-text.column_card_type', message: 'Type' }),
+      columnCardValues: _({ id: 'decision-text.column_card_values', message: 'Values' }),
+      columnCardValuesAny: _({ id: 'decision-text.column_card_values_any', message: 'Any' }),
+      columnCardReadBy: _({ id: 'decision-text.column_card_read_by', message: 'Read by' }),
+      columnCardRuleCount: (count) =>
+        _({
+          id: 'decision-text.column_card_rule_count',
+          message: '{count, plural, =0 {No rules} one {# rule} other {# rules}}',
+          values: { count },
+        }),
+      columnCardEdit: _({ id: 'decision-text.column_card_edit', message: 'Edit' }),
+      columnCardRemoveInput: _({
+        id: 'decision-text.column_card_remove_input',
+        message: 'Remove input',
+      }),
+      columnCardRemoveOutput: _({
+        id: 'decision-text.column_card_remove_output',
+        message: 'Remove output',
+      }),
     }),
     [_, ruleNameLabel]
   );

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { ColumnCard, type ColumnCardLabels } from './ColumnCard';
 import { ColumnPopover, type ColumnPopoverLabels, columnTitle } from './ColumnPopover';
 import type { ColumnTypeOption } from './columnTypes';
 import { EditorOverlay } from './EditorOverlay';
@@ -9,13 +10,13 @@ import type { RuleWindow } from './useRuleWindow';
 export interface ColumnEditorOverlayProps<Type> {
   editor: OpenColumnEditor<Type>;
   types: readonly ColumnTypeOption<Type>[];
-  labels: ColumnPopoverLabels;
+  labels: ColumnPopoverLabels & ColumnCardLabels;
   container: RuleWindow['container'];
   id: string;
   dataTestId: string;
 }
 
-/** The open pill's popover, under its pill. */
+/** The open pill's card, then its form once Rename is picked, under its pill. */
 export const ColumnEditorOverlay = <Type,>({
   editor,
   types,
@@ -36,16 +37,30 @@ export const ColumnEditorOverlay = <Type,>({
       onPressOutside={editor.onDismiss}
       onCancel={editor.onCancel}
     >
-      <ColumnPopover
-        column={editor.column}
-        field={field}
-        types={types}
-        onApply={editor.onApply}
-        onCancel={editor.onCancel}
-        onMoreProperties={editor.onMoreProperties}
-        labels={labels}
-        dataTestId={`${dataTestId}-column`}
-      />
+      {editor.stage === 'card' ? (
+        <ColumnCard
+          column={editor.column}
+          field={field}
+          types={types}
+          readBy={editor.readBy}
+          title={columnTitle(field.kind, editor.column.name, labels)}
+          onRename={editor.onRename}
+          onRemove={editor.onRemove}
+          labels={labels}
+          dataTestId={`${dataTestId}-column-card`}
+        />
+      ) : (
+        <ColumnPopover
+          column={editor.column}
+          field={field}
+          types={types}
+          onApply={editor.onApply}
+          onCancel={editor.onCancel}
+          onMoreProperties={editor.onMoreProperties}
+          labels={labels}
+          dataTestId={`${dataTestId}-column`}
+        />
+      )}
     </EditorOverlay>
   );
 };

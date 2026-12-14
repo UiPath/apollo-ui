@@ -1,4 +1,6 @@
 import {
+  CommandGroup,
+  CommandItem,
   cn,
   Popover,
   PopoverContent,
@@ -9,10 +11,12 @@ import {
   TooltipPortal,
   TooltipProvider,
   TooltipTrigger,
+  VariablePickerContent,
+  type VariablePickerItem,
 } from '@uipath/apollo-wind';
 import { Plus } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { BandColumn, type BandColumnProps } from './BandColumn';
 import type { LineTextLabels } from './LineText';
 import { MarkTooltip } from './MarkTooltip';
@@ -31,6 +35,21 @@ import {
 import type { BandColumnView, SentenceBand, SentenceNameToken } from './sentenceTypes';
 import { useBandFit } from './useBandFit';
 
+/** Pinned under the scrolling suggestions, so "New input…" shows without a scroll to the end of a long list. */
+const NEW_INPUT_GROUP_CLASS = cn(
+  'sticky bottom-0 border-t border-border-subtle p-1',
+  POPOVER_SURFACE_CLASS
+);
+
+const NEW_INPUT_ITEM_CLASS = 'h-8 gap-1.5 rounded px-2 text-xs';
+
+/** A cmdk value no variable id takes, so "New input…" never shares the selection of a suggestion. */
+const NEW_INPUT_VALUE = 'decision-text:new-input';
+
+/** apollo-wind's picker paints its list grey and highlights rows white; on the white popover rows highlight light blue instead. */
+const INPUT_PICKER_CLASS =
+  'bg-transparent [&_[data-slot=command-list]]:bg-transparent [&_[data-slot=command-item]:hover]:bg-primary/10 [&_[data-slot=command-item][data-selected=true]]:bg-primary/10';
+
 /** How many of a band's columns show before the rest fold into "+N more" where the row cannot be measured. */
 export const BAND_VISIBLE_COLUMNS = 3;
 
@@ -46,6 +65,15 @@ export interface BandOverflowLabels extends Pick<LineTextLabels, 'moreValues'> {
 export interface BandAddLabels {
   bandAddInput: string;
   bandAddOutput: string;
+  /** The placeholder of the suggested inputs' search. */
+  searchSuggestedInputs: string;
+  newInput: string;
+}
+
+/** The inputs the Inputs band's "+" lists, and what picking one does. */
+export interface InputSuggestions {
+  items: readonly VariablePickerItem[];
+  onPick: (item: VariablePickerItem) => void;
 }
 
 export interface BandListProps {
@@ -57,6 +85,8 @@ export interface BandListProps {
   mode: BandMode;
   /** Adds a column to the band; no button when null. */
   onAddColumn: ((kind: SentenceNameToken['kind']) => void) | null;
+  /** With it the Inputs "+" opens a searchable list of these and "New input…"; without it the "+" adds an empty input. */
+  inputSuggestions?: InputSuggestions;
 }
 
 /** Plain pills; a diff's, with each column's change by id; or buttons that open the column whose popover is open, or null, under `editorId`. */
@@ -83,8 +113,14 @@ export const BandList: React.FC<BandListProps> = ({
   labels,
   mode,
   onAddColumn,
+  inputSuggestions,
 }) => {
   const [query, setQuery] = useState('');
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const suggestionItems = useMemo(
+    () => [...(inputSuggestions?.items ?? [])],
+    [inputSuggestions?.items]
+  );
   const moreRef = useRef<HTMLDivElement>(null);
   const moreContainer = useCallback(() => moreRef.current, []);
   const fit = useBandFit();
@@ -149,6 +185,18 @@ export const BandList: React.FC<BandListProps> = ({
   const isOutputs = band.id === 'outputs';
   const search = isOutputs ? labels.searchOutputs : labels.searchInputs;
   const addLabel = isOutputs ? labels.bandAddOutput : labels.bandAddInput;
+  const suggestions = isOutputs || !inputSuggestions?.items.length ? undefined : inputSuggestions;
+  if (suggestionsOpen && (!onAddColumn || !suggestions)) setSuggestionsOpen(false);
+  const addButton = (
+    <button
+      type="button"
+      className={BAND_ADD_BUTTON_CLASS}
+      aria-label={addLabel}
+      onClick={suggestions ? undefined : () => onAddColumn?.(isOutputs ? 'output' : 'input')}
+    >
+      <Plus aria-hidden className="size-3.5" />
+    </button>
+  );
   const chip = (column: BandColumnView, badgeId: string) => (
     <BandColumn
       key={column.id}
@@ -242,21 +290,53 @@ export const BandList: React.FC<BandListProps> = ({
       {onAddColumn && (
         <li className="flex shrink-0" data-band-add>
           <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button
-                  type="button"
-                  className={BAND_ADD_BUTTON_CLASS}
+            <Popover open={suggestionsOpen} onOpenChange={setSuggestionsOpen}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  {suggestions ? <PopoverTrigger asChild>{addButton}</PopoverTrigger> : addButton}
+                </TooltipTrigger>
+                <TooltipPortal>
+                  <TooltipContent>{addLabel}</TooltipContent>
+                </TooltipPortal>
+              </Tooltip>
+              {suggestions && (
+                <PopoverContent
+                  align="start"
+                  className={cn(
+                    'flex max-h-[var(--radix-popover-content-available-height)] w-72 flex-col p-0',
+                    POPOVER_SURFACE_CLASS
+                  )}
                   aria-label={addLabel}
-                  onClick={() => onAddColumn(isOutputs ? 'output' : 'input')}
                 >
-                  <Plus aria-hidden className="size-3.5" />
-                </button>
-              </TooltipTrigger>
-              <TooltipPortal>
-                <TooltipContent>{addLabel}</TooltipContent>
-              </TooltipPortal>
-            </Tooltip>
+                  <VariablePickerContent
+                    className={INPUT_PICKER_CLASS}
+                    items={suggestionItems}
+                    placeholder={labels.searchSuggestedInputs}
+                    emptyText={labels.noMatchingInputs}
+                    insertLabel={labels.bandAddInput}
+                    onSelect={(item) => {
+                      setSuggestionsOpen(false);
+                      suggestions.onPick(item);
+                    }}
+                    footer={
+                      <CommandGroup className={NEW_INPUT_GROUP_CLASS}>
+                        <CommandItem
+                          value={NEW_INPUT_VALUE}
+                          className={NEW_INPUT_ITEM_CLASS}
+                          onSelect={() => {
+                            setSuggestionsOpen(false);
+                            onAddColumn('input');
+                          }}
+                        >
+                          <Plus aria-hidden className="size-3.5" />
+                          {labels.newInput}
+                        </CommandItem>
+                      </CommandGroup>
+                    }
+                  />
+                </PopoverContent>
+              )}
+            </Popover>
           </TooltipProvider>
         </li>
       )}

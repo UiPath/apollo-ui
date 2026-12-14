@@ -15,6 +15,7 @@ import {
 import {
   EDITABLE_TABLE,
   type EditableTable,
+  tableWithNamedInput,
   tableWithNewInput,
   EMPTY_TABLE,
   manyRulesTable,
@@ -30,6 +31,7 @@ import {
 import {
   type HostMode,
   NUMERIC_INPUTS,
+  storySuggestedInputs,
   storyTableOf,
   storyTableProps,
 } from './__fixtures__/storyTableHost';
@@ -124,6 +126,7 @@ const TableHost = ({
   const [openedDecision, setOpenedDecision] = useState<string | null>(null);
   const [moreProperties, setMoreProperties] = useState<string | null>(null);
   const rules = useMemo(() => wordedRules(table), [table]);
+  const suggestions = useMemo(storySuggestedInputs, []);
   const marks = useMemo(
     () => fixedMarks ?? (validate ? validationMarks(table) : NO_MARKS),
     [fixedMarks, table, validate]
@@ -226,6 +229,21 @@ const TableHost = ({
                               ],
                             },
                     })),
+                  inputSuggestions: {
+                    items: suggestions,
+                    onPick: (item) =>
+                      setHost((current) => {
+                        const [next, columnId] = tableWithNamedInput(current.table, item.label);
+                        return {
+                          ...current,
+                          table: next,
+                          columnEdits: {
+                            ...current.columnEdits,
+                            [columnId]: { binding: item.value ?? item.label },
+                          },
+                        };
+                      }),
+                  },
                   onUndo,
                   onRedo,
                 }

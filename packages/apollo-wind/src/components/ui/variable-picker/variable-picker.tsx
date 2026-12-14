@@ -61,6 +61,8 @@ export interface VariablePickerContentProps {
   defaultExpandedIds?: Iterable<string>;
   insertLabel?: string;
   className?: string;
+  /** Command items after the variables, inside the list so the arrow keys reach them; search does not filter them. */
+  footer?: ReactNode;
 }
 
 export interface VariablePickerProps extends VariablePickerContentProps {
@@ -223,6 +225,7 @@ export function VariablePickerContent({
   defaultExpandedIds,
   insertLabel = 'Insert variable',
   className,
+  footer,
 }: VariablePickerContentProps) {
   const [uncontrolledQuery, setUncontrolledQuery] = useState(initialQuery);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(
@@ -249,7 +252,15 @@ export function VariablePickerContent({
     <Command shouldFilter={false} className={className}>
       <CommandInput value={query} onValueChange={setQuery} placeholder={placeholder} autoFocus />
       <CommandList className="max-h-72 bg-surface-overlay/40 py-1.5">
-        {filteredItems.length === 0 && <CommandEmpty>{emptyText}</CommandEmpty>}
+        {filteredItems.length === 0 &&
+          (footer ? (
+            // cmdk shows its Empty only while no item is mounted, and the footer's items count.
+            <div data-slot="command-empty" className="py-6 text-center text-sm">
+              {emptyText}
+            </div>
+          ) : (
+            <CommandEmpty>{emptyText}</CommandEmpty>
+          ))}
         {filteredItems.length > 0 && (
           <VariableRows
             items={filteredItems}
@@ -260,6 +271,7 @@ export function VariablePickerContent({
             insertLabel={insertLabel}
           />
         )}
+        {footer}
       </CommandList>
     </Command>
   );

@@ -248,6 +248,7 @@ describe('DecisionGraphText stories', () => {
     const [pill] = body('risk').getAllByRole('button', { name: /^risk$/i });
     if (!pill) throw new Error('No risk column pill');
     await userEvent.click(pill);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByRole('button', { name: 'Apply' });
     const name = document.querySelector<HTMLInputElement>('input[id$="-label"]');
     if (!name) throw new Error('No name field');

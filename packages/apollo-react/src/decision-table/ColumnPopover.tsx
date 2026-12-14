@@ -20,7 +20,14 @@ import type { SentenceBand } from './sentenceTypes';
 
 /** What a band column's popover edits, from the host's column: an input's expression, or an output's name, whether it needs one and its allowed values, with the host's type of it. */
 export type ColumnFieldData<Type> =
-  | { kind: 'input'; label: string; expression: string; type: Type }
+  | {
+      kind: 'input';
+      label: string;
+      expression: string;
+      type: Type;
+      /** The values the input takes, shown on its card; "Any" when empty or omitted. */
+      allowedValues?: string;
+    }
   | {
       kind: 'output';
       label: string;
@@ -43,6 +50,8 @@ export interface ColumnEdit<Type> {
   onCommit: (columnId: string, change: ColumnChange<Type>) => void;
   /** Opens the host's full properties of the column; without it the popover offers none. */
   onMoreProperties?: (columnId: string) => void;
+  /** Removes the column; without it the card offers no Remove. */
+  onRemove?: (columnId: string) => void;
 }
 
 /** The popover's strings. */
