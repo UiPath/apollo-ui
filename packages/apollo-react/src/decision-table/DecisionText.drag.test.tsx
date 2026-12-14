@@ -9,6 +9,7 @@ import {
 import { outcomeField, textPropsOf } from './__fixtures__/textMode';
 import { RULE_DRAG_PREVIEW_OFFSET_PX } from './constants';
 import { DecisionText } from './DecisionText';
+import { SENTENCE_RULE_GAP_PX } from './sentenceRuleHeights';
 
 const CARD_PX = 100;
 let firstCardGrowthPx = 0;
@@ -79,7 +80,7 @@ const pointer = (type: string, y: number, init: PointerEventInit = {}) =>
       })
     );
   });
-const GAP_PX = 8;
+const GAP_PX = SENTENCE_RULE_GAP_PX;
 const indicator = () => document.querySelector<HTMLElement>('[data-drop-indicator]');
 const dropAt = () => indicator()?.style.top ?? null;
 const preview = () => document.querySelector<HTMLElement>('div[inert][aria-hidden="true"]');
@@ -104,6 +105,13 @@ describe('DecisionText rule drag', () => {
     pointer('pointerup', 2 * CARD_PX + 20);
     expect(onMoveRule.mock.calls).toEqual([[0, 1]]);
     expect(indicator()).toBeNull();
+  });
+
+  it('centres the drop line in the row gap of the list', () => {
+    renderDrag(vi.fn());
+    grab('r1', 50);
+    pointer('pointermove', 2 * CARD_PX + 80);
+    expect(dropAt()).toBe(`${3 * CARD_PX - SENTENCE_RULE_GAP_PX / 2}px`);
   });
 
   it('shows no drop indicator until a drag has somewhere to drop, hidden from readers and the pointer', () => {
