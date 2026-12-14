@@ -353,7 +353,7 @@ describe('DecisionGraphText', () => {
     expect(heading).toHaveTextContent(/now unique/);
   });
 
-  it('builds a folded table card only while it is near the scrollport, heading it from the node otherwise', () => {
+  it('builds a folded table card only while it is near the scrollport, heading it from the node otherwise, a folded card showing no citation', () => {
     nearCard = () => false;
     const renderBody = vi.fn((id: string) => {
       const built = textBody(id);
@@ -380,7 +380,7 @@ describe('DecisionGraphText', () => {
     const showsTableHeading = () => {
       expect(policy().querySelector('[aria-describedby]')).not.toBeNull();
       expect(screen.getByTestId('graph-mark-risk')).toHaveAttribute('data-mark-title', 'Broken');
-      expect(screen.getByTestId('graph-citation-risk')).toBeInTheDocument();
+      expect(screen.queryByTestId('graph-citation-risk')).toBeNull();
     };
     const showsNodeHeading = () => {
       expect(policy().querySelector('[aria-describedby]')).toBeNull();

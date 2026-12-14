@@ -2,7 +2,7 @@ import { cn, Input } from '@uipath/apollo-wind';
 import { ChevronRight, CornerDownRight, Ellipsis, Network } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useId, useLayoutEffect, useRef } from 'react';
-import { CitationButtons } from './CitationButton';
+import { CitationLines } from './CitationButton';
 import {
   GRAPH_BODY_CLASS,
   GRAPH_CARD_CLASS,
@@ -17,7 +17,6 @@ import {
   GRAPH_POLICY_SEPARATOR_CLASS,
   GRAPH_REFERENCE_CHIP_CLASS,
   GRAPH_REFERENCE_CLASS,
-  GRAPH_REVEAL_CLASS,
   GRAPH_RULE_COUNT_CLASS,
   GRAPH_TOGGLE_CLASS,
 } from './decisionGraphStyles';
@@ -309,22 +308,6 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
             {policy}
           </span>
         )}
-        {citations && (
-          <CitationButtons
-            citations={citations.citations}
-            owner={{ kind: 'decision', name: node.label }}
-            onOpen={citations.onOpen}
-            selected={active}
-            tabIndex={0}
-            className={cn(
-              'shrink-0',
-              !active && GRAPH_REVEAL_CLASS,
-              '[@media(hover:none)]:opacity-100'
-            )}
-            labels={labels}
-            dataTestId={`${dataTestId}-citation-${node.id}`}
-          />
-        )}
         {actions && (
           <NodeMenu
             actions={actions}
@@ -361,6 +344,16 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
           data-graph-body
           data-testid={`${dataTestId}-body-${node.id}`}
         >
+          {citations && (
+            <CitationLines
+              citations={citations.citations}
+              owner={{ kind: 'decision', name: node.label }}
+              onOpen={citations.onOpen}
+              tabIndex={0}
+              labels={labels}
+              dataTestId={`${dataTestId}-citation-${node.id}`}
+            />
+          )}
           {body}
         </div>
       )}

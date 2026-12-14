@@ -22,7 +22,7 @@ import type { RuleWindow } from './useRuleWindow';
 import { isIgnoredKey, type SentenceNavigation } from './useSentenceNavigation';
 import type { ValueEditing } from './useValueEditing';
 
-/** What of its card a click keeps focused: the citation it hit, unless its host moved focus out of the view, else the card's own stop. */
+/** What of its card a click keeps focused: the citation it hit, or the line of the same citation once the rule's selection swaps its icon for lines, unless its host moved focus out of the view, else the card's own stop. */
 const clickedCitationOf = (
   target: EventTarget | null,
   view: HTMLElement
@@ -35,7 +35,15 @@ const clickedCitationOf = (
     const movedOut =
       active !== null && active !== button.ownerDocument.body && !view.contains(active);
     if (movedOut) return null;
-    return card.contains(button) ? button : card;
+    if (card.contains(button)) return button;
+    const position = button.dataset.citationIndex;
+    const line =
+      position === undefined
+        ? null
+        : card.querySelector<HTMLElement>(
+            `[data-rule-citations] [data-rule-action="citation"][data-citation-index="${position}"]`
+          );
+    return line ?? card;
   };
 };
 

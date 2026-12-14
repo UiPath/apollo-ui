@@ -427,18 +427,41 @@ export const ManyInputs: StoryObj = {
   ),
 };
 
-const citationOf = (page: number, index: number): SentenceCitation => {
-  const box = { x: 72, y: 96 + index * 40, width: 420, height: 32 };
-  if (index % 3 === 0) return { kind: 'block', page, blockId: index, box };
-  return index % 3 === 1 ? { kind: 'box', page, box } : { kind: 'page', page };
+const UM_POLICY = { id: 'um-policy', name: 'UM policy' };
+
+/** The four display cases: a quote with its source, a source, a quote, and a page alone. */
+const CITED_RULE_CITATIONS: readonly SentenceCitation[] = [
+  {
+    kind: 'block',
+    page: 6,
+    blockId: 4,
+    box: { x: 72, y: 96, width: 420, height: 32 },
+    source: UM_POLICY,
+    quote: 'Prior authorization applies to applicants under 25.',
+  },
+  { kind: 'box', page: 2, box: { x: 72, y: 136, width: 420, height: 32 }, source: UM_POLICY },
+  { kind: 'page', page: 3, quote: 'Standard risk is the default band.' },
+  { kind: 'page', page: 4 },
+];
+
+const CITED_TABLE: EditableTable = {
+  ...EDITABLE_TABLE,
+  rules: [
+    ...EDITABLE_TABLE.rules,
+    {
+      rowId: 'r4',
+      outcomes: { risk: '"low"' },
+      conditions: [{ inputId: 'age', operator: 'is less than', values: ['18'], joiner: ', ' }],
+    },
+  ],
 };
 
 const CitedHost: React.FC = () => {
-  const rules = useMemo(() => wordedRules(EDITABLE_TABLE), []);
+  const rules = useMemo(() => wordedRules(CITED_TABLE), []);
   const [selected, setSelected] = useState<SentenceSelection | null>(null);
   const [opened, setOpened] = useState<SentenceCitation | null>(null);
   const { columns, hitPolicy } = storyTableProps({
-    state: storyTableOf(EDITABLE_TABLE),
+    state: storyTableOf(CITED_TABLE),
     onChange: () => {},
     onSelect: setSelected,
     onMoreProperties: () => {},
@@ -447,12 +470,18 @@ const CitedHost: React.FC = () => {
   const citations = useMemo(
     (): DecisionTextCitations => ({
       kind: 'cited',
-      decision: [citationOf(1, 0), citationOf(2, 2)],
+      decision: [
+        {
+          kind: 'page',
+          page: 1,
+          source: UM_POLICY,
+          quote: 'Risk bands follow the underwriting guide.',
+        },
+      ],
       rules: new Map(
         rules.flatMap((rule, index): [string, readonly SentenceCitation[]][] => {
-          if (index === 1) return [];
-          const own = citationOf(index + 2, index);
-          return [[rule.rowId, index === 0 ? [own, citationOf(index + 3, index + 1)] : [own]]];
+          const own = CITED_RULE_CITATIONS[index];
+          return own ? [[rule.rowId, [own]]] : [];
         })
       ),
       onOpenCitation: setOpened,
@@ -475,12 +504,13 @@ const CitedHost: React.FC = () => {
       <StoryCaption>
         Opened citation:{' '}
         {opened
-          ? `page ${opened.page}${opened.kind === 'block' ? `, block ${opened.blockId}` : ''}`
+          ? `page ${opened.page}${opened.source ? `, ${opened.source.name}` : ''}${opened.kind === 'block' ? `, block ${opened.blockId}` : ''}`
           : 'none'}
       </StoryCaption>
       <StoryCaption>
-        Hover a rule or the header for its source; select a rule to show its page. Rule 1 has two
-        sources, rule 2 none.
+        Select a rule to show its citation as a line under its sentence. The four rules show the
+        four cases: quote and source, source, quote, and page alone. In read mode every rule shows
+        its citations.
       </StoryCaption>
     </div>
   );

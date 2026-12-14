@@ -30,7 +30,8 @@ export interface DecisionGraphLabels
 /** The graph view's strings in the active locale. */
 export const useDecisionGraphLabels = (): DecisionGraphLabels => {
   const { _ } = useSafeLingui();
-  const { markStatus, openCitation, citationPage } = useDecisionTextLabels();
+  const { markStatus, openCitation, citationPage, citationSourcePage, citationQuote } =
+    useDecisionTextLabels();
   return useMemo(
     (): DecisionGraphLabels => ({
       graph: _({ id: 'decision-graph.graph', message: 'Decisions' }),
@@ -58,6 +59,8 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
       markStatus,
       openCitation,
       citationPage,
+      citationSourcePage,
+      citationQuote,
       minimap: _({ id: 'decision-graph.minimap', message: 'Browse rules' }),
       minimapSearch: _({
         id: 'decision-graph.minimap_search',
@@ -156,6 +159,6 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
         message: 'No other decisions',
       }),
     }),
-    [_, markStatus, openCitation, citationPage]
+    [_, markStatus, openCitation, citationPage, citationSourcePage, citationQuote]
   );
 };

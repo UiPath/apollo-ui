@@ -77,7 +77,7 @@ export const EMPTY_STATE_CLASS = 'rounded-lg border border-dashed border-border 
 /** The line between rows: every row keeps the border's height, the last one too, as the estimate counts it for each rule; the line is drawn from after the number square to before the selection fill's corner. */
 const ROW_SEPARATOR_CLASS = cn(
   'relative border-b-[length:var(--sentence-row-border)] border-transparent',
-  'after:pointer-events-none after:absolute after:start-[calc(var(--spacing)*4_+_1.5rem)] after:end-1.5 after:bottom-[calc(-1*var(--sentence-row-border))] after:h-[var(--sentence-row-border)] after:bg-border-de-emp last:after:hidden'
+  'after:pointer-events-none after:absolute after:start-[calc(var(--spacing)*4_+_var(--sentence-number-slot,1.5rem))] data-[number-slot=none]:after:start-2 after:end-1.5 after:bottom-[calc(-1*var(--sentence-row-border))] after:h-[var(--sentence-row-border)] after:bg-border-de-emp last:after:hidden'
 );
 
 export const RULE_CARD_CLASS = cn('group/row focus-visible:outline-none', ROW_SEPARATOR_CLASS);
@@ -137,7 +137,7 @@ export const RULE_DROP_INDICATOR_CLASS = cn(
 
 /** The square is painted only behind a number; an unnumbered row keeps the slot for its grip. */
 export const ROW_NUMBER_CLASS =
-  'relative flex h-[var(--sentence-line)] min-w-6 shrink-0 items-center justify-center rounded px-1 text-xs tabular-nums text-foreground-de-emp data-numbered:bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-background))]';
+  'relative flex h-[var(--sentence-line)] min-w-[var(--sentence-number-slot,1.5rem)] shrink-0 items-center justify-center rounded px-1 text-xs tabular-nums text-foreground-de-emp data-numbered:bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-background))]';
 
 /** The number of a draggable row, which the grip covers while the row is hovered; it keeps its width so the sentence does not rewrap. */
 export const ROW_NUMBER_TEXT_CLASS = 'group-hover/row:invisible [@media(hover:none)]:hidden';
@@ -327,26 +327,15 @@ export const RULE_ACTION_CLASS = cn(
   'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-has-[[data-selected]]/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
 );
 
-/** Hidden until its card is hovered or holds the selection, or it has keyboard focus. */
-export const REVEALED_ACTION_CLASS =
-  'opacity-0 group-hover/row:opacity-100 group-has-[[data-selected]]/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
-
 export const RULE_DRAG_HANDLE_CLASS =
   'absolute inset-0 m-auto hidden size-3.5 cursor-grab touch-none text-foreground-de-emp group-hover/row:block [@media(hover:none)]:block';
 
-export const CITATION_BUTTON_CLASS =
-  'gap-1 text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0';
+export const CITATION_LINES_CLASS = 'mt-[var(--sentence-lines-gap,2px)] flex min-w-0 flex-col';
 
-export const RULE_CITATIONS_CLASS = 'ms-auto flex flex-wrap justify-end gap-1';
+export const CITATION_LINE_CLASS =
+  'h-[var(--sentence-line,1.5rem)] max-w-full justify-start gap-1.5 text-xs font-normal text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0';
 
-export const CITED_LINES_CLASS = 'flex flex-wrap items-end gap-x-2';
-
-export const CITED_LINE_CLASS = 'grow';
-
-export const HEADER_CITATIONS_CLASS = 'flex gap-1 self-center';
-
-export const HEADER_CITATION_REVEAL_CLASS =
-  'opacity-0 group-hover/header:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
+export const CITATION_TEXT_CLASS = 'min-w-0 truncate';
 
 export const CLAUSE_CLASS = 'group/clause flex items-start gap-2';
 

@@ -1921,7 +1921,12 @@ describe('DecisionText', () => {
       renderView({ numbered: true, edit: editWith(), selected: null, onSelect: vi.fn() });
       const number = card('m3').firstElementChild?.firstElementChild;
       expect(number).toHaveTextContent(/^3$/);
-      expect(number).toHaveClass('h-[var(--sentence-line)]', 'min-w-6', 'rounded', 'tabular-nums');
+      expect(number).toHaveClass(
+        'h-[var(--sentence-line)]',
+        'min-w-[var(--sentence-number-slot,1.5rem)]',
+        'rounded',
+        'tabular-nums'
+      );
       expect(number?.className).not.toContain('opacity-0');
       expect(number?.className).not.toContain('absolute');
       expect(document.querySelector('.lucide-grip-vertical, [data-grip]')).toBeNull();
@@ -1934,9 +1939,26 @@ describe('DecisionText', () => {
       expect(frame.className).not.toContain('sentence-number-digits');
     });
 
-    it('draws no number square without numbering', () => {
+    it('draws no number square without numbering, starting the line under the row at its text', () => {
       renderView({ numbered: false });
-      expect(card('m3').firstElementChild?.firstElementChild).not.toHaveClass('min-w-6');
+      expect(card('m3').firstElementChild?.firstElementChild).not.toHaveClass(
+        'min-w-[var(--sentence-number-slot,1.5rem)]'
+      );
+      expect(card('m3')).toHaveAttribute('data-number-slot', 'none');
+      expect(card('m3')).toHaveClass('data-[number-slot=none]:after:start-2');
+    });
+
+    it('starts the line under a numbered row after its number slot, as wide as the most digits', () => {
+      const { unmount } = renderView({ numbered: true });
+      expect(card('m3')).not.toHaveAttribute('data-number-slot');
+      expect(card('m3').parentElement?.style.getPropertyValue('--sentence-number-slot')).toBe('');
+      unmount();
+      renderView({ rules: manySentenceRules(120), numbered: true });
+      expect(
+        document
+          .querySelector('[data-row-id]')
+          ?.parentElement?.style.getPropertyValue('--sentence-number-slot')
+      ).toBe('2rem');
     });
 
     it('lines the rule cards up with the band captions, the graph card owning the side margin', () => {
