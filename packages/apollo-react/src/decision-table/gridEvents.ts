@@ -10,6 +10,24 @@ import { isDocument, isShadowRoot } from './renderedTree';
 export const isFromTextField = (target: EventTarget | null): boolean =>
   target instanceof Element && !!target.closest("input, textarea, [contenteditable='true']");
 
+/** ↑ or ↓ with no modifier, outside an IME composition. */
+export const isPlainVerticalKey = (event: React.KeyboardEvent): boolean =>
+  (event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
+  !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) &&
+  !event.nativeEvent.isComposing;
+
+/**
+ * Moves focus from a control to its rule card and replays the key there, so the view moves between rules
+ * as it does from the card. False when the control is not inside a rule card.
+ */
+export const replayKeyOnRuleCard = (control: Element, key: string): boolean => {
+  const card = control.closest<HTMLElement>('li[data-row-id]');
+  if (!card) return false;
+  card.focus();
+  card.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  return true;
+};
+
 type ShortcutKeyEvent = Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'altKey' | 'shiftKey' | 'key'>;
 
 /** Ctrl/Cmd+Z. Alt excluded so AltGr-composed characters never trigger an undo. */
