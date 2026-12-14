@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { CellCommitMove } from './gridTypes';
+import { isDocument, isShadowRoot } from './renderedTree';
 
 /**
  * Whether an event came from a text field inside a grid — an inline rename, an open cell editor.
@@ -24,10 +25,11 @@ export const isRedoKey = (event: ShortcutKeyEvent): boolean =>
   !event.altKey &&
   (event.shiftKey ? event.key.toLowerCase() === 'z' : event.key.toLowerCase() === 'y');
 
-/** The focused element as a node's own document or shadow root sees it. */
+/** The focused element as a node's own document or shadow root sees it, so a node in an iframe reads that frame's focus. */
 export const activeElementOf = (node: Node): Element | null => {
   const root = node.getRootNode();
-  return (root instanceof ShadowRoot ? root.activeElement : null) ?? document.activeElement;
+  const scoped = isShadowRoot(root) || isDocument(root) ? root.activeElement : null;
+  return scoped ?? (node.ownerDocument ?? document).activeElement;
 };
 
 /** Whether nothing on the page has focus, as once the focused element is removed: focus rests on the body, or on the host of a node's shadow root. */

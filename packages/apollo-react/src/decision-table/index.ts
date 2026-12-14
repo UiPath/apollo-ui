@@ -196,3 +196,4 @@ export type {
   ValueFieldData,
   ValueShape,
 } from './valueTypes';
+export { KEEP_RULE_SELECTION_ATTRIBUTE } from './useOutsideDeselect';

@@ -61,7 +61,6 @@ export const ConditionLine: React.FC<ConditionLineProps> = ({
       <LineEnd
         removals={removal ? [removal] : []}
         badges={badge ? [badge] : []}
-        reserve={false}
         selected={lineProps.selectedColumnId !== undefined}
       />
     </li>

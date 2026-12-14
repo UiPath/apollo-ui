@@ -85,6 +85,12 @@ describe('sentenceRuleOffsets', () => {
     );
   });
 
+  it('adds the actions row to the one rule that shows it', () => {
+    const rules = [ruleWith({ rowId: 'a' }), ruleWith({ rowId: 'b' })];
+    const rows = { ...READ_RULE_ROWS, actionsRowFor: 'b' };
+    expect(sentenceRuleOffsets(rules, undefined, rows)).toEqual([0, 41, 41 + 41 + 26]);
+  });
+
   it('adds a gap and a line for each citation', () => {
     const rows = { ...READ_RULE_ROWS, citationLines: () => 2 };
     expect(sentenceRuleOffsets([ruleWith({})], undefined, rows)).toEqual([0, 41 + 2 + 2 * 24]);

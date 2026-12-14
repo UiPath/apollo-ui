@@ -143,15 +143,10 @@ export const RuleCard = memo<RuleCardProps>(
     const firstLineBadges = [card.badges.heading, card.badges.lead].filter(
       (badge) => badge !== null
     );
-    const actions = edit ? (
-      <RuleActions
-        position={position}
-        selected={rowSelected}
-        placement={titleRow ? 'title' : firstLineBadges.length > 0 ? 'float-beside-mark' : 'float'}
-        labels={edit.editLabels}
-        openMenu={edit.openMenu}
-      />
-    ) : null;
+    const actions =
+      edit && rowSelected ? (
+        <RuleActions position={position} labels={edit.editLabels} openMenu={edit.openMenu} />
+      ) : null;
 
     return (
       <li
@@ -210,7 +205,6 @@ export const RuleCard = memo<RuleCardProps>(
                 ) : (
                   <span className={CLAUSE_TEXT_CLASS}>{title}</span>
                 )}
-                {actions}
               </div>
             ) : null}
             <div className={SENTENCE_CLASS} data-sentence>
@@ -234,7 +228,6 @@ export const RuleCard = memo<RuleCardProps>(
                 <LineEnd
                   removals={card.removals.lead}
                   badges={firstLineBadges}
-                  reserve={actions !== null && !titleRow}
                   selected={rowSelected}
                 />
               </div>
@@ -293,7 +286,7 @@ export const RuleCard = memo<RuleCardProps>(
                 dataTestId={`${dataTestId}-citation-${rule.rowId}`}
               />
             )}
-            {!titleRow && actions}
+            {actions}
           </div>
         </div>
         {card.stops.length > 0 && <StopLabels stops={card.stops} />}
