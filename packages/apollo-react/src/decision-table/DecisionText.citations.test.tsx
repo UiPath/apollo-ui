@@ -21,6 +21,10 @@ import { type FixtureTextProps, textPropsOf } from './__fixtures__/textMode';
 import { DecisionText } from './DecisionText';
 import type { DecisionTextCitations, SentenceCitation, SentenceSelection } from './sentenceTypes';
 
+/** A citation's accessible name: its visible text, then this action. */
+const opening = (action: string) =>
+  new RegExp(`, ${action.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+
 const BOX = { x: 10, y: 20, width: 300, height: 40 };
 const DECISION_CITATION: SentenceCitation = { kind: 'page', page: 1 };
 const DECISION_BOX_CITATION: SentenceCitation = {
@@ -70,20 +74,16 @@ describe('DecisionText citations', () => {
     renderView({ citations: cited() });
     expect(
       within(screen.getByTestId('nl-header')).getByRole('button', {
-        name: 'Open source of this decision, page 1',
+        name: opening('Open source of this decision, page 1'),
       })
     ).toBeTruthy();
     expect(within(card(firstRowId())).getByTestId(`nl-citation-${firstRowId()}`)).toBeTruthy();
     expect(within(card(secondRowId())).queryByTestId(`nl-citation-${secondRowId()}`)).toBeNull();
   });
 
-  it('hides the rule citation at rest and its page until the rule is selected', () => {
+  it('shows no rule citation until the rule is selected, then a line in the tab order', () => {
     const view = renderView({ citations: cited(), selected: null, onSelect: vi.fn() });
-    const button = screen.getByTestId(`nl-citation-${firstRowId()}`);
-    expect(button.className).toContain('opacity-0');
-    expect(button.className).toContain('group-hover/row:opacity-100');
-    expect(button.tabIndex).toBe(-1);
-    expect(within(button).queryByText('Page 3')).toBeNull();
+    expect(screen.queryByTestId(`nl-citation-${firstRowId()}`)).toBeNull();
 
     view.rerender(
       <DecisionText
@@ -100,26 +100,28 @@ describe('DecisionText citations', () => {
         })}
       />
     );
-    const selected = screen.getByTestId(`nl-citation-${firstRowId()}`);
-    expect(selected.tabIndex).toBe(0);
-    expect(within(selected).getByText('Page 3')).toBeTruthy();
+    const line = screen.getByTestId(`nl-citation-${firstRowId()}`);
+    expect(line.closest('[data-rule-citations]')).not.toBeNull();
+    expect(line.tabIndex).toBe(0);
   });
 
-  it('opens the rule citation on click and selects its rule', async () => {
+  it("opens the rule citation from the selected rule's line", async () => {
     const onOpenCitation = vi.fn();
-    const onSelect = vi.fn();
-    renderView({ citations: cited(onOpenCitation), selected: null, onSelect });
+    renderView({
+      citations: cited(onOpenCitation),
+      selected: { kind: 'rule', rowId: firstRowId() },
+      onSelect: vi.fn(),
+    });
     await userEvent.click(screen.getByTestId(`nl-citation-${firstRowId()}`));
     expect(onOpenCitation).toHaveBeenCalledTimes(1);
     expect(onOpenCitation).toHaveBeenCalledWith(RULE_CITATION);
-    expect(onSelect).toHaveBeenCalledWith({ kind: 'rule', rowId: firstRowId() });
   });
 
   it('opens the decision citation from the header', async () => {
     const onOpenCitation = vi.fn();
     renderView({ citations: cited(onOpenCitation) });
     await userEvent.click(
-      screen.getByRole('button', { name: 'Open source of this decision, page 1' })
+      screen.getByRole('button', { name: opening('Open source of this decision, page 1') })
     );
     expect(onOpenCitation).toHaveBeenCalledTimes(1);
     expect(onOpenCitation).toHaveBeenCalledWith(DECISION_CITATION);
@@ -304,8 +306,8 @@ describe('DecisionText citations', () => {
     );
     const card = screen.getByTestId('nl-row-r13');
     const shown = card.textContent?.match(/^\D*(\d+)/)?.[1];
-    expect(screen.getByTestId('nl-citation-r13').getAttribute('aria-label')).toBe(
-      `Open source of rule ${shown}, page 3`
+    expect(screen.getByTestId('nl-citation-r13')).toHaveAccessibleName(
+      opening(`Open source of rule ${shown}, page 3`)
     );
   });
 
@@ -336,7 +338,8 @@ describe('DecisionText citations', () => {
           })}
         />
       );
-    const focusedRowId = () => document.activeElement?.closest('li')?.dataset.rowId;
+    const focusedRowId = () =>
+      document.activeElement?.closest<HTMLElement>('li[data-row-id]')?.dataset.rowId;
 
     it('reaches a citation outside the window with Enter on the view', async () => {
       renderMany(['row-350']);
@@ -422,19 +425,11 @@ describe('DecisionText citations', () => {
     });
   });
 
-  it('shows rule citations and the header citation on a touch screen', () => {
-    renderView({ citations: cited(), selected: null, onSelect: vi.fn() });
-    expect(screen.getByTestId(`nl-citation-${firstRowId()}`).className).toContain(
-      '[@media(hover:none)]:opacity-100'
-    );
-    expect(screen.getByTestId('nl-citation').className).toContain(
-      '[@media(hover:none)]:opacity-100'
-    );
-  });
-
-  it('shows the header citation page like a card', () => {
+  it('shows the header citation as a line under the header row', () => {
     renderView({ citations: cited() });
-    expect(within(screen.getByTestId('nl-citation')).getByText('Page 1')).toBeTruthy();
+    const line = screen.getByTestId('nl-citation');
+    expect(within(line).getByText('Page 1')).toBeTruthy();
+    expect(line.closest('ul')?.parentElement).toBe(screen.getByTestId('nl-header'));
   });
 
   it('names each citation by its rule, and numbers those sharing a page', () => {
@@ -453,7 +448,7 @@ describe('DecisionText citations', () => {
     const names = (rowId: string) =>
       within(card(rowId))
         .getAllByRole('button', { name: /Open source/ })
-        .map((button) => button.getAttribute('aria-label'));
+        .map((button) => button.getAttribute('aria-label')?.replace(/^.*?, (?=Open)/, ''));
     expect(names(firstRowId())).toEqual([
       'Open source 1 of rule 1, page 3',
       'Open source 2 of rule 1, page 3',
@@ -462,13 +457,13 @@ describe('DecisionText citations', () => {
     expect(names(secondRowId())).toEqual(['Open source of rule 2, page 3']);
   });
 
-  it('keeps a rule citation out of the tab order until its row is selected', () => {
+  it('shows a rule citation only on its selected row', () => {
     renderView({
       citations: cited(),
       selected: { kind: 'rule', rowId: secondRowId() },
       onSelect: vi.fn(),
     });
-    expect(screen.getByTestId(`nl-citation-${firstRowId()}`).tabIndex).toBe(-1);
+    expect(screen.queryByTestId(`nl-citation-${firstRowId()}`)).toBeNull();
   });
 
   it.each(['{Enter}', ' '])('keeps focus on a rule citation after %s', async (key) => {
@@ -530,13 +525,66 @@ describe('DecisionText citations', () => {
     const header = within(screen.getByTestId('nl-header'));
     expect(header.getAllByRole('button', { name: /Open source/ })).toHaveLength(2);
     await userEvent.click(
-      header.getByRole('button', { name: 'Open source of this decision, page 2' })
+      header.getByRole('button', { name: opening('Open source of this decision, page 2') })
     );
     expect(onOpenCitation).toHaveBeenLastCalledWith(DECISION_BOX_CITATION);
     const rule = within(card(firstRowId()));
     expect(rule.getAllByRole('button', { name: /Open source/ })).toHaveLength(2);
-    await userEvent.click(rule.getByRole('button', { name: 'Open source of rule 1, page 5' }));
+    await userEvent.click(
+      rule.getByRole('button', { name: opening('Open source of rule 1, page 5') })
+    );
     expect(onOpenCitation).toHaveBeenLastCalledWith(second);
+  });
+
+  const sourced: SentenceCitation = {
+    kind: 'page',
+    page: 6,
+    source: { id: 'um', name: 'UM policy' },
+    quote: 'Prior authorization applies',
+  };
+  const sourcedCitations = (onOpenCitation = vi.fn()): DecisionTextCitations => ({
+    kind: 'cited',
+    decision: [],
+    rules: new Map([
+      [firstRowId(), [sourced]],
+      [secondRowId(), [{ kind: 'page', page: 2, source: sourced.source }]],
+    ]),
+    onOpenCitation,
+  });
+
+  it('shows citation lines only on the selected rule and nothing on the others', () => {
+    renderView({
+      citations: sourcedCitations(),
+      selected: { kind: 'rule', rowId: firstRowId() },
+      onSelect: vi.fn(),
+    });
+    const selected = card(firstRowId());
+    const lines = selected.querySelector('ul[data-rule-citations]');
+    expect(lines).toHaveTextContent('"Prior authorization applies" · UM policy, p. 6');
+    expect(lines?.closest('[data-row-selected]')).not.toBeNull();
+    expect(selected.querySelectorAll('[data-rule-action="citation"]')).toHaveLength(1);
+    const other = card(secondRowId());
+    expect(other.querySelector('[data-rule-action="citation"]')).toBeNull();
+  });
+
+  it('shows citation lines on every rule in read mode, where no rule can be selected', () => {
+    renderView({ citations: sourcedCitations() });
+    const second = within(card(secondRowId())).getByTestId(`nl-citation-${secondRowId()}`);
+    expect(second.closest('[data-rule-citations]')).not.toBeNull();
+    expect(second).toHaveTextContent('UM policy, p. 2');
+    expect(second).toHaveAccessibleName(opening('Open source of rule 2, UM policy, page 2'));
+    expect(card(firstRowId()).querySelector('[data-rule-citations]')).not.toBeNull();
+  });
+
+  it('names the quote on a line by its title and the source in its accessible name', () => {
+    renderView({
+      citations: sourcedCitations(),
+      selected: { kind: 'rule', rowId: firstRowId() },
+      onSelect: vi.fn(),
+    });
+    const line = screen.getByTestId(`nl-citation-${firstRowId()}`);
+    expect(line.getAttribute('title')).toBe('"Prior authorization applies" · UM policy, p. 6');
+    expect(line).toHaveAccessibleName(opening('Open source of rule 1, UM policy, page 6'));
   });
 
   it('has no axe violations with citations', async () => {

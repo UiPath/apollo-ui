@@ -139,7 +139,10 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
         { kind: 'block', page: 1, blockId: 4, box },
         { kind: 'page', page: 2 },
       ]);
-    if (second) decisions.set(second, [{ kind: 'box', page: 3, box }]);
+    if (second)
+      decisions.set(second, [
+        { kind: 'box', page: 9, box, source: { id: 'um-policy', name: 'UM policy' } },
+      ]);
     return { kind: 'cited', decisions, onOpenCitation: setOpenedCitation };
   }, [cited, nodes]);
 
@@ -402,7 +405,7 @@ export const Citations: StoryObj = {
       cited
       graph={GRAPHS['shared dependency'].graph}
       mode="select"
-      caption="The first decision has two sources and the second one: hover a heading for its source buttons, or select it to show their pages."
+      caption="Open a decision to see its citation as the first line of its body. The first has two sources with a page only, the second has a source and a page, as a DMN file gives them."
     />
   ),
 };

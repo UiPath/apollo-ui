@@ -1,7 +1,7 @@
 import { cn } from '@uipath/apollo-wind';
 import type React from 'react';
 import { forwardRef, useId } from 'react';
-import { CitationButtons, type CitationLabels } from './CitationButton';
+import { CitationLines, type CitationLabels } from './CitationButton';
 import { type DecisionGraphCardActions, NameField, NodeMenu } from './DecisionGraphCard';
 import { GRAPH_NAME_CLASS, MENU_BUTTON_CLASS, RULE_COUNT_CLASS } from './decisionGraphStyles';
 import type { DiffLabels } from './decisionTextDiff';
@@ -12,8 +12,6 @@ import { isLineMark, type LineMarks } from './sentenceMarks';
 import {
   CHANGED_CHIP_CLASS,
   DECISION_TEXT_HEADER_CLASS,
-  HEADER_CITATION_REVEAL_CLASS,
-  HEADER_CITATIONS_CLASS,
   HIT_POLICY_CHANGE_CLASS,
   POLICY_SEPARATOR_CLASS,
   POLICY_WORDS_CLASS,
@@ -155,20 +153,6 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
         <span id={hintId} className="sr-only">
           {hint}
         </span>
-        {citations && (
-          <span className={HEADER_CITATIONS_CLASS}>
-            <CitationButtons
-              citations={citations.citations}
-              owner={{ kind: 'table' }}
-              onOpen={citations.onOpen}
-              selected
-              tabIndex={0}
-              className={HEADER_CITATION_REVEAL_CLASS}
-              labels={labels}
-              dataTestId={`${dataTestId}-citation`}
-            />
-          </span>
-        )}
         {actions && (
           <span className="contents" data-text-toggle onKeyDown={actions.onKeyDown}>
             <NodeMenu
@@ -177,6 +161,17 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
               dataTestId={`${dataTestId}-menu`}
             />
           </span>
+        )}
+        {citations && (
+          <CitationLines
+            className="basis-full"
+            citations={citations.citations}
+            owner={{ kind: 'table' }}
+            onOpen={citations.onOpen}
+            tabIndex={0}
+            labels={labels}
+            dataTestId={`${dataTestId}-citation`}
+          />
         )}
       </div>
     );

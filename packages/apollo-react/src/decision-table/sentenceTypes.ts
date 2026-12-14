@@ -91,11 +91,29 @@ export interface CitationBox {
   height: number;
 }
 
+/** The document a citation was read from. */
+export interface SentenceCitationSource {
+  id: string;
+  /** Shown, e.g. "UM policy". */
+  name: string;
+}
+
+/** What every citation may carry besides its place. */
+export interface CitationDetails {
+  source?: SentenceCitationSource;
+  /** The cited text, shown in full on its line, clipped to a single line. */
+  quote?: string;
+}
+
 /** Where a decision or rule was read from, as the extraction's `uipdm:sourceRef` names it: a page, a box on it, or a block and its box. */
-export type SentenceCitation =
-  | { kind: 'page'; page: number }
-  | { kind: 'box'; page: number; box: CitationBox }
-  | { kind: 'block'; page: number; blockId: number; box: CitationBox };
+export type SentenceCitation = CitationDetails &
+  (
+    | { kind: 'page'; page: number }
+    | { kind: 'box'; page: number; box: CitationBox }
+    | { kind: 'block'; page: number; blockId: number; box: CitationBox }
+    /** Several boxes on one page, as a DMN `uipath:sourceRef` gives them. */
+    | { kind: 'boxes'; page: number; boxes: readonly CitationBox[] }
+  );
 
 /** Opens a citation's source in the host's document viewer. */
 export type OpenCitation = (citation: SentenceCitation) => void;

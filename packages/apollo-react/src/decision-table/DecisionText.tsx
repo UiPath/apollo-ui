@@ -22,7 +22,7 @@ import { EMPTY_MARKS, type TableMarks } from './marks';
 import { RuleList } from './RuleList';
 import { SentenceBands } from './SentenceBands';
 import { tableMarks } from './sentenceMarks';
-import { type RuleRows, SENTENCE_LIST_STYLE } from './sentenceRuleHeights';
+import { type RuleRows, SENTENCE_LIST_STYLE, sentenceListStyleFor } from './sentenceRuleHeights';
 import {
   DECISION_TEXT_FRAME_CLASS,
   DECISION_TEXT_INLINE_FRAME_CLASS,
@@ -282,19 +282,29 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     dragPreviewRef.current = node;
   }, []);
   const renamable = edit?.onRenameRule !== undefined;
+  /** Nobody can select a rule to show its citations, so every rule shows them. */
+  const reading = onSelect === undefined;
   const selectedRowId = selected?.rowId;
   const ruleRows = useMemo(
     (): RuleRows => ({
       nameRowFor: renamable ? selectedRowId : undefined,
+      citationLines: (rule) =>
+        citations.kind === 'cited' && (reading || rule.rowId === selectedRowId)
+          ? (citations.rules.get(rule.rowId)?.length ?? 0)
+          : 0,
       removedLines: (rule) => {
         const row = diffRows?.rows.get(rule.rowId);
         return row?.kind === 'rule' ? row.diff.removedLines.length : 0;
       },
       folded: (rule) => diffRows?.rows.get(rule.rowId)?.kind === 'fold',
     }),
-    [renamable, selectedRowId, diffRows]
+    [renamable, reading, citations, selectedRowId, diffRows]
   );
   const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll, ruleRows);
+  const listStyle = useMemo(
+    () => sentenceListStyleFor(Math.max(rules.length, listed.length)),
+    [rules.length, listed.length]
+  );
   const citedRows = useMemo(
     (): CitedRow[] =>
       citations.kind === 'cited'
@@ -474,7 +484,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             selectable={selectable}
             decisionLinks={onOpenDecision !== undefined}
             citations={citations}
-            style={SENTENCE_LIST_STYLE}
+            style={listStyle}
             idPrefix={idPrefix}
             dataTestId={dataTestId}
             labels={labels}
@@ -518,7 +528,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
         ref={attachDragPreview}
         aria-hidden
         className={RULE_DRAG_PREVIEW_CLASS}
-        style={SENTENCE_LIST_STYLE}
+        style={listStyle}
       />
       <MarkTooltip container={ruleWindow.container} dataTestId={dataTestId} />
       <GridContextMenu

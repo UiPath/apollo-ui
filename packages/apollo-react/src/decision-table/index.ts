@@ -146,12 +146,14 @@ export type { GlyphTone } from './sentenceMarks';
 export { liveSelection } from './sentenceSelection';
 export type {
   CitationBox,
+  CitationDetails,
   DecisionTextCitations,
   DecisionTextTable,
   OpenCitation,
   SentenceBandColumn,
   SentenceCellId,
   SentenceCitation,
+  SentenceCitationSource,
   SentenceLine,
   SentenceNameToken,
   SentencePart,

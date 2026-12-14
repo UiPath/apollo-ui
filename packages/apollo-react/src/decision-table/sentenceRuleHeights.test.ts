@@ -85,6 +85,17 @@ describe('sentenceRuleOffsets', () => {
     );
   });
 
+  it('adds a gap and a line for each citation', () => {
+    const rows = { ...READ_RULE_ROWS, citationLines: () => 2 };
+    expect(sentenceRuleOffsets([ruleWith({})], undefined, rows)).toEqual([0, 41 + 2 + 2 * 24]);
+    expect(
+      sentenceRuleOffsets([ruleWith({}), ruleWith({})], undefined, {
+        ...READ_RULE_ROWS,
+        citationLines: (rule) => (rule === undefined ? 0 : 1),
+      })
+    ).toEqual([0, 67, 134]);
+  });
+
   it('treats a whitespace name as no name', () => {
     expect(heightOf(ruleWith({ name: '   ' }))).toBe(41);
   });

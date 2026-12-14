@@ -2,11 +2,11 @@ import { cn } from '@uipath/apollo-wind';
 import { ArrowUpDown, GripVertical } from 'lucide-react';
 import type React from 'react';
 import { memo } from 'react';
-import { CitationButtons } from './CitationButton';
+import { CitationLines } from './CitationButton';
 import { ConditionLine } from './ConditionLine';
 import { type DiffChange, type RuleDiff, removedLineKey } from './decisionTextDiff';
-import { RuleActions, type RuleActionsLabels } from './RuleActions';
 import { LineEnd } from './LineEnd';
+import { RuleActions, type RuleActionsLabels } from './RuleActions';
 import { RuleLine } from './RuleLine';
 import { type RenameRule, RuleName, type RuleNameLabels } from './RuleName';
 import {
@@ -19,42 +19,24 @@ import { StopLabels } from './StopLabels';
 import { ruleTitleOf } from './sentenceParts';
 import {
   CHANGE_SIGN_CLASS,
-  CITED_LINE_CLASS,
-  CITED_LINES_CLASS,
   CLAUSE_CLASS,
   CLAUSE_TEXT_CLASS,
   INLINE_LINE_CLASS,
   LINES_CLASS,
   MOVED_ICON_CLASS,
-  REVEALED_ACTION_CLASS,
+  ROW_BODY_CLASS,
   ROW_CHANGE_CLASS,
   ROW_NUMBER_CHANGE_CLASS,
-  ROW_BODY_CLASS,
   ROW_NUMBER_CLASS,
   ROW_NUMBER_TEXT_CLASS,
   ROW_SURFACE_CLASS,
   RULE_CARD_CLASS,
-  RULE_CITATIONS_CLASS,
   RULE_DRAG_HANDLE_CLASS,
   RULE_TITLE_CLASS,
   SENTENCE_CLASS,
 } from './sentenceStyles';
 import type { RuleMenuKind } from './sentenceTargets';
 import type { DecisionTextCitations } from './sentenceTypes';
-
-/** A card's last line with its citation buttons after it, beside it when they fit, else below. */
-const CitedLine: React.FC<{ citations: React.ReactNode; children: React.ReactNode }> = ({
-  citations,
-  children,
-}) =>
-  citations ? (
-    <div className={CITED_LINES_CLASS}>
-      {children}
-      {citations}
-    </div>
-  ) : (
-    children
-  );
 
 /** A diff's sign for each change, as the Business Rules table diff marks them. */
 const CHANGE_SIGNS = { add: '+', update: '~', delete: '−' } satisfies Record<DiffChange, string>;
@@ -141,26 +123,16 @@ export const RuleCard = memo<RuleCardProps>(
       labels,
     };
     const removedLines = diff?.removedLines ?? [];
+    const hasNumberSlot =
+      card.number !== null || card.changeStatus !== '' || edit?.draggable === true;
     const ruleSelected = selectedColumnId === null;
     const rowSelected = selectedColumnId !== undefined;
     const cited = citations.kind === 'cited' ? (citations.rules.get(rule.rowId) ?? []) : [];
     const lined = rule.lines.length + removedLines.length > 0;
     const title = ruleTitleOf(rule);
-    const citationButtons =
-      citations.kind === 'cited' && cited.length > 0 ? (
-        <div className={RULE_CITATIONS_CLASS}>
-          <CitationButtons
-            citations={cited}
-            owner={{ kind: 'rule', position: diff?.number ?? position }}
-            onOpen={citations.onOpenCitation}
-            selected={rowSelected}
-            tabIndex={rowSelected && selectable ? 0 : -1}
-            className={cn(!rowSelected && REVEALED_ACTION_CLASS)}
-            labels={labels}
-            dataTestId={`${dataTestId}-citation-${rule.rowId}`}
-          />
-        </div>
-      ) : null;
+    const citationOwner = { kind: 'rule', position: diff?.number ?? position } as const;
+    const citationLines =
+      citations.kind === 'cited' && cited.length > 0 && (rowSelected || !selectable);
 
     const titleRow = title !== null || (edit?.onRenameRule !== undefined && rowSelected);
     const firstLineBadges = [card.badges.heading, card.badges.lead].filter(
@@ -185,6 +157,7 @@ export const RuleCard = memo<RuleCardProps>(
         aria-describedby={card.describedBy}
         aria-current={ruleSelected || undefined}
         className={RULE_CARD_CLASS}
+        data-number-slot={hasNumberSlot ? undefined : 'none'}
         data-row-id={rule.rowId}
         data-tone={card.tone}
         data-change={diff?.change}
@@ -197,7 +170,7 @@ export const RuleCard = memo<RuleCardProps>(
           data-selected={ruleSelected || undefined}
           data-row-selected={rowSelected || undefined}
         >
-          {(card.number !== null || card.changeStatus || edit?.draggable) && (
+          {hasNumberSlot && (
             <span
               className={cn(ROW_NUMBER_CLASS, diff && ROW_NUMBER_CHANGE_CLASS)}
               data-numbered={card.number !== null || undefined}
@@ -235,66 +208,70 @@ export const RuleCard = memo<RuleCardProps>(
                 {actions}
               </div>
             ) : null}
-            <CitedLine citations={lined ? null : citationButtons}>
-              <div
-                className={cn(SENTENCE_CLASS, citationButtons && !lined && CITED_LINE_CLASS)}
-                data-sentence
-              >
-                <div className={CLAUSE_CLASS}>
-                  <div className={CLAUSE_TEXT_CLASS}>
-                    <RuleLine
-                      heading
-                      parts={rule.heading}
-                      title={card.title}
-                      unworded={diff?.removedOutcomes}
-                      className={INLINE_LINE_CLASS}
-                      {...lineProps}
-                    />{' '}
-                    <RuleLine
-                      verdicts
-                      className={INLINE_LINE_CLASS}
-                      parts={rule.lead}
-                      {...lineProps}
-                    />
-                  </div>
-                  <LineEnd
-                    removals={card.removals.lead}
-                    badges={firstLineBadges}
-                    reserve={actions !== null && !titleRow}
-                    selected={rowSelected}
+            <div className={SENTENCE_CLASS} data-sentence>
+              <div className={CLAUSE_CLASS}>
+                <div className={CLAUSE_TEXT_CLASS}>
+                  <RuleLine
+                    heading
+                    parts={rule.heading}
+                    title={card.title}
+                    unworded={diff?.removedOutcomes}
+                    className={INLINE_LINE_CLASS}
+                    {...lineProps}
+                  />{' '}
+                  <RuleLine
+                    verdicts
+                    className={INLINE_LINE_CLASS}
+                    parts={rule.lead}
+                    {...lineProps}
                   />
                 </div>
+                <LineEnd
+                  removals={card.removals.lead}
+                  badges={firstLineBadges}
+                  reserve={actions !== null && !titleRow}
+                  selected={rowSelected}
+                />
               </div>
-            </CitedLine>
+            </div>
             {lined && (
-              <CitedLine citations={citationButtons}>
-                <ul className={cn(LINES_CLASS, citationButtons && CITED_LINE_CLASS)}>
-                  {rule.lines.map((line, index) => (
-                    <ConditionLine
-                      key={line.columnId}
-                      line={line}
-                      state={line.columnId === pendingColumnId ? 'pending' : 'held'}
-                      badge={card.badges.lines[index] ?? null}
-                      removal={
-                        line.columnId === pendingColumnId
-                          ? null
-                          : (card.removals.lines[index] ?? null)
-                      }
-                      {...lineProps}
-                    />
-                  ))}
-                  {removedLines.map((line) => (
-                    <ConditionLine
-                      key={removedLineKey(line)}
-                      line={line}
-                      state={line.change}
-                      badge={null}
-                      removal={null}
-                      {...lineProps}
-                    />
-                  ))}
-                </ul>
-              </CitedLine>
+              <ul className={LINES_CLASS}>
+                {rule.lines.map((line, index) => (
+                  <ConditionLine
+                    key={line.columnId}
+                    line={line}
+                    state={line.columnId === pendingColumnId ? 'pending' : 'held'}
+                    badge={card.badges.lines[index] ?? null}
+                    removal={
+                      line.columnId === pendingColumnId
+                        ? null
+                        : (card.removals.lines[index] ?? null)
+                    }
+                    {...lineProps}
+                  />
+                ))}
+                {removedLines.map((line) => (
+                  <ConditionLine
+                    key={removedLineKey(line)}
+                    line={line}
+                    state={line.change}
+                    badge={null}
+                    removal={null}
+                    {...lineProps}
+                  />
+                ))}
+              </ul>
+            )}
+            {citations.kind === 'cited' && citationLines && (
+              <CitationLines
+                data-rule-citations
+                citations={cited}
+                owner={citationOwner}
+                onOpen={citations.onOpenCitation}
+                tabIndex={selectable ? 0 : -1}
+                labels={labels}
+                dataTestId={`${dataTestId}-citation-${rule.rowId}`}
+              />
             )}
             {!titleRow && actions}
           </div>

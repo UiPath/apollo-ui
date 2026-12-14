@@ -16,7 +16,10 @@ type Calls<Labels> = {
     : never;
 };
 
-const CALLS: Omit<Calls<DecisionGraphLabels>, 'markStatus' | 'openCitation' | 'citationPage'> = {
+const CALLS: Omit<
+  Calls<DecisionGraphLabels>,
+  'markStatus' | 'openCitation' | 'citationPage' | 'citationSourcePage' | 'citationQuote'
+> = {
   ruleCount: [[1], [12]],
   seeAbove: [['Risk']],
   usedBy: [['Eligibility, Pricing']],
@@ -53,6 +56,8 @@ const builtInStrings = (i18n: I18n | null): string[] => {
     markStatus: _,
     openCitation: _openCitation,
     citationPage: _citationPage,
+    citationSourcePage: _citationSourcePage,
+    citationQuote: _citationQuote,
     ...labels
   } = renderHook(() => useDecisionGraphLabels(), {
     wrapper: providerFor(i18n),

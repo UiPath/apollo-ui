@@ -98,33 +98,66 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
           message: "Open {input}'s decision",
           values: { input },
         }),
-      openCitation: (owner, page, index) => {
+      openCitation: (owner, page, index, source) => {
         const numbered = index === null ? 'no' : 'yes';
         if (owner.kind === 'rule') {
-          return _({
-            id: 'decision-text.open_rule_citation',
-            message:
-              'Open source{numbered, select, yes { {index}} other {}} of rule {position}, page {page}',
-            values: { numbered, index: index ?? 0, position: owner.position, page },
-          });
+          return source === undefined
+            ? _({
+                id: 'decision-text.open_rule_citation',
+                message:
+                  'Open source{numbered, select, yes { {index}} other {}} of rule {position}, page {page}',
+                values: { numbered, index: index ?? 0, position: owner.position, page },
+              })
+            : _({
+                id: 'decision-text.open_rule_citation_source',
+                message:
+                  'Open source{numbered, select, yes { {index}} other {}} of rule {position}, {source}, page {page}',
+                values: { numbered, index: index ?? 0, position: owner.position, source, page },
+              });
         }
         if (owner.kind === 'decision') {
-          return _({
-            id: 'decision-text.open_decision_citation',
-            message:
-              'Open source{numbered, select, yes { {index}} other {}} of {decision}, page {page}',
-            values: { numbered, index: index ?? 0, decision: owner.name, page },
-          });
+          return source === undefined
+            ? _({
+                id: 'decision-text.open_decision_citation',
+                message:
+                  'Open source{numbered, select, yes { {index}} other {}} of {decision}, page {page}',
+                values: { numbered, index: index ?? 0, decision: owner.name, page },
+              })
+            : _({
+                id: 'decision-text.open_decision_citation_source',
+                message:
+                  'Open source{numbered, select, yes { {index}} other {}} of {decision}, {source}, page {page}',
+                values: { numbered, index: index ?? 0, decision: owner.name, source, page },
+              });
         }
-        return _({
-          id: 'decision-text.open_table_citation',
-          message:
-            'Open source{numbered, select, yes { {index}} other {}} of this decision, page {page}',
-          values: { numbered, index: index ?? 0, page },
-        });
+        return source === undefined
+          ? _({
+              id: 'decision-text.open_table_citation',
+              message:
+                'Open source{numbered, select, yes { {index}} other {}} of this decision, page {page}',
+              values: { numbered, index: index ?? 0, page },
+            })
+          : _({
+              id: 'decision-text.open_table_citation_source',
+              message:
+                'Open source{numbered, select, yes { {index}} other {}} of this decision, {source}, page {page}',
+              values: { numbered, index: index ?? 0, source, page },
+            });
       },
       citationPage: (page) =>
         _({ id: 'decision-text.citation_page', message: 'Page {page}', values: { page } }),
+      citationSourcePage: (source, page) =>
+        _({
+          id: 'decision-text.citation_source_page',
+          message: '{source}, p. {page}',
+          values: { source, page },
+        }),
+      citationQuote: (quote, place) =>
+        _({
+          id: 'decision-text.citation_quote',
+          message: '"{quote}" · {place}',
+          values: { quote, place },
+        }),
       changeStatus: (change) => changes[change],
       movedFrom: (number) =>
         _({
