@@ -1,6 +1,5 @@
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RULE_DRAG_PREVIEW_OFFSET_PX } from './constants';
 import { edgeScrollRows, followPointerDrag, type PointerPoint } from './pointerDrag';
 import { SENTENCE_RULE_GAP_PX } from './sentenceRuleHeights';
 import { dropIndex } from './useDragReorder';
@@ -85,14 +84,17 @@ export const useRuleDrag = (rowIds: readonly string[], onMoveRule: MoveRule | un
       event.preventDefault();
       const indexOf = new Map(rowIds.map((id, index) => [id, index]));
       const preview = previewRef.current;
+      const cardRect = card.getBoundingClientRect();
       if (preview) {
-        preview.style.width = `${card.getBoundingClientRect().width}px`;
+        preview.style.width = `${cardRect.width}px`;
         preview.replaceChildren(copyOf(card));
       }
+      // The copy keeps the point it was grabbed by under the pointer.
+      const grabbed = { x: event.clientX - cardRect.left, y: event.clientY - cardRect.top };
       const retarget = ({ x, y }: PointerPoint) => {
         preview?.style.setProperty(
           'transform',
-          `translate(${x + RULE_DRAG_PREVIEW_OFFSET_PX}px, ${y + RULE_DRAG_PREVIEW_OFFSET_PX}px)`
+          `translate(${x - grabbed.x}px, ${y - grabbed.y}px)`
         );
         const state = dragRef.current;
         const target = boundaryAt(view, indexOf, y);

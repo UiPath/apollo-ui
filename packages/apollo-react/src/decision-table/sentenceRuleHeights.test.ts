@@ -1,10 +1,12 @@
 import { MULTI_SENTENCE_RULES } from './__fixtures__/sentences.fixtures';
 import {
+  READ_RULE_ROWS,
   SENTENCE_LIST_STYLE,
   SENTENCE_MIN_RULE_HEIGHT_PX,
   SENTENCE_RULE_GAP_PX,
   sentenceRuleOffsets,
 } from './sentenceRuleHeights';
+import { RULE_CARD_CLASS } from './sentenceStyles';
 import type { SentenceRule } from './sentenceTypes';
 
 const bareRule = MULTI_SENTENCE_RULES[2] as SentenceRule;
@@ -22,7 +24,7 @@ const heightOf = (rule: SentenceRule): number => {
 
 describe('sentenceRuleOffsets', () => {
   it('sums the heights in order', () => {
-    expect(sentenceRuleOffsets(MULTI_SENTENCE_RULES)).toEqual([0, 176, 304, 358, 412, 466]);
+    expect(sentenceRuleOffsets(MULTI_SENTENCE_RULES)).toEqual([0, 163, 278, 319, 360, 401]);
   });
 
   it('adds a line for a named rule and none for a blank name', () => {
@@ -31,40 +33,65 @@ describe('sentenceRuleOffsets', () => {
       ...rule,
       name: names[index],
     }));
-    expect(sentenceRuleOffsets(rules)).toEqual([0, 200, 328]);
+    expect(sentenceRuleOffsets(rules)).toEqual([0, 187, 302]);
   });
 
   it('returns only the start for no rules', () => {
     expect(sentenceRuleOffsets([])).toEqual([0]);
   });
 
-  it('gives a rule with no name and no condition lines the minimum height of 54 px', () => {
-    expect(sentenceRuleOffsets([ruleWith({})])).toEqual([0, 54]);
-    expect(SENTENCE_MIN_RULE_HEIGHT_PX).toBe(54);
+  it('gives a rule with no name and no condition lines the minimum height of 41 px', () => {
+    expect(sentenceRuleOffsets([ruleWith({})])).toEqual([0, 41]);
+    expect(SENTENCE_MIN_RULE_HEIGHT_PX).toBe(41);
   });
 
   it.each([
-    [1, 80],
-    [2, 104],
-    [5, 176],
+    [1, 67],
+    [2, 91],
+    [5, 163],
   ])('adds the lines gap and one line height for each condition line (%i lines)', (lineCount, height) => {
     expect(heightOf(ruleWith({}, lineCount))).toBe(height);
   });
 
   it.each([
-    [0, 78],
-    [3, 152],
+    [0, 65],
+    [3, 139],
   ])('adds one line for a name at any line count (%i lines)', (lineCount, height) => {
     expect(heightOf(ruleWith({ name: 'Prime' }, lineCount))).toBe(height);
   });
 
+  it("adds a line for each condition a diff strikes out under a rule's own lines", () => {
+    const rule = ruleWith({ rowId: 'a' });
+    const plain = sentenceRuleOffsets([rule]);
+    const struck = sentenceRuleOffsets([rule], undefined, {
+      ...READ_RULE_ROWS,
+      removedLines: () => 2,
+    });
+    expect((struck[1] ?? 0) - (plain[1] ?? 0)).toBe(rule.lines.length === 0 ? 2 + 48 : 48);
+  });
+
+  it("sizes a diff's fold row as its button and separator, whatever the rule under it holds", () => {
+    const rule = ruleWith({ rowId: 'a', name: 'Prime' });
+    const folded = { ...READ_RULE_ROWS, folded: () => true };
+    expect(sentenceRuleOffsets([rule], undefined, folded)).toEqual([0, 37]);
+  });
+
+  it('adds a name row only to the unnamed rule that shows its name field', () => {
+    const rows = { ...READ_RULE_ROWS, nameRowFor: 'a' };
+    const rules = [ruleWith({ rowId: 'a' }), ruleWith({ rowId: 'b' })];
+    expect(sentenceRuleOffsets(rules, undefined, rows)).toEqual([0, 65, 106]);
+    expect(sentenceRuleOffsets([ruleWith({ rowId: 'b', name: 'Prime' })], undefined, rows)).toEqual(
+      [0, 65]
+    );
+  });
+
   it('treats a whitespace name as no name', () => {
-    expect(heightOf(ruleWith({ name: '   ' }))).toBe(54);
+    expect(heightOf(ruleWith({ name: '   ' }))).toBe(41);
   });
 
   it('takes a measured height over the estimate by row id', () => {
     const rules = [ruleWith({ rowId: 'a' }), ruleWith({ rowId: 'b' })];
-    expect(sentenceRuleOffsets(rules, new Map([['a', 300]]))).toEqual([0, 300, 354]);
+    expect(sentenceRuleOffsets(rules, new Map([['a', 300]]))).toEqual([0, 300, 341]);
   });
 
   it('keeps the estimate of a rule the measured map does not hold', () => {
@@ -76,6 +103,13 @@ describe('sentenceRuleOffsets', () => {
 });
 
 describe('SENTENCE_LIST_STYLE', () => {
+  it('keeps the row border the estimate counts on the last row too, hiding only its line', () => {
+    const classes = RULE_CARD_CLASS.split(' ');
+    expect(classes).toContain('border-b-[length:var(--sentence-row-border)]');
+    expect(classes).not.toContain('last:border-b-0');
+    expect(classes).toContain('last:after:hidden');
+  });
+
   it('gives the CSS the numbers the estimate uses', () => {
     const variable = (name: string): string =>
       String(SENTENCE_LIST_STYLE[name as '--sentence-line']);
@@ -93,7 +127,7 @@ describe('SENTENCE_LIST_STYLE', () => {
     const linesGap = Number.parseFloat(variable('--sentence-lines-gap'));
     const rowGap = Number.parseFloat(variable('--sentence-row-gap'));
 
-    expect(2 * border + 2 * padding + rowGap + line).toBe(SENTENCE_MIN_RULE_HEIGHT_PX);
+    expect(border + 2 * padding + rowGap + line).toBe(SENTENCE_MIN_RULE_HEIGHT_PX);
     expect(rowGap).toBe(SENTENCE_RULE_GAP_PX);
     expect(heightOf(ruleWith({}, 1))).toBe(SENTENCE_MIN_RULE_HEIGHT_PX + linesGap + line);
     expect(heightOf(ruleWith({ name: 'Prime' }))).toBe(SENTENCE_MIN_RULE_HEIGHT_PX + line);

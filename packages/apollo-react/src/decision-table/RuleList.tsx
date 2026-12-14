@@ -1,6 +1,6 @@
 import { forwardRef } from 'react';
-import { DropIndicator } from './DropIndicator';
 import { DiffFoldRow, type DiffFoldRowProps } from './DiffFoldRow';
+import { DropIndicator } from './DropIndicator';
 import type { DiffRow, RuleDiff } from './decisionTextDiff';
 import type { TableMarks } from './marks';
 import { RuleCard, type RuleCardMode, type RuleCardProps } from './RuleCard';
@@ -8,7 +8,6 @@ import type { SentenceListStyle } from './sentenceRuleHeights';
 import { RULE_LIST_CLASS } from './sentenceStyles';
 import type { RuleMenuKind } from './sentenceTargets';
 import type { SentenceRule, SentenceValueId } from './sentenceTypes';
-import { dropIndex } from './useDragReorder';
 import type { RuleDrag } from './useRuleDrag';
 import type { AxisSegment } from './useVirtualizedAxis';
 
@@ -75,7 +74,6 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
   ) => {
     let nextRuleIndex = 0;
     const drag = mode.kind === 'edit' ? mode.reorder?.drag : null;
-    const drop = drag && dropIndex(drag.from, drag.boundary) !== drag.from ? drag : null;
     const cardModeOf = (rowId: string, ruleDiff: RuleDiff | undefined): RuleCardMode => {
       if (ruleDiff) return { kind: 'diff', diff: ruleDiff };
       if (mode.kind !== 'edit') return { kind: 'read' };
@@ -90,6 +88,8 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
     };
     return (
       <ul ref={ref} className={RULE_LIST_CLASS} style={style}>
+        {/* First, so the last rule stays `:last-child` and hides its separator. */}
+        {drag && <DropIndicator topPx={drag.gapTopPx} />}
         {segments.flatMap((segment) => {
           if (segment.type === 'spacer') {
             return (
@@ -140,7 +140,6 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
             );
           });
         })}
-        {drop && <DropIndicator topPx={drop.gapTopPx} />}
       </ul>
     );
   }

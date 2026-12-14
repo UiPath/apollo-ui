@@ -5,34 +5,56 @@ import type { SentenceRule } from './sentenceTypes';
 /** One unwrapped sentence line's height; only a measured card counts the lines a wrap adds. */
 const SENTENCE_LINE_HEIGHT_PX = 24;
 const SENTENCE_RULE_BORDER_PX = 1;
-const SENTENCE_RULE_PADDING_PX = 10;
+const SENTENCE_RULE_PADDING_PX = 8;
 const SENTENCE_LINES_GAP_PX = 2;
-export const SENTENCE_RULE_GAP_PX = 8;
+export const SENTENCE_RULE_GAP_PX = 0;
+/** A diff's fold row: its small dashed button and the separator under it. */
+const SENTENCE_FOLD_ROW_HEIGHT_PX = 36 + SENTENCE_RULE_BORDER_PX;
 /** A rule with no condition lines: its heading and its lead on one line. */
 export const SENTENCE_MIN_RULE_HEIGHT_PX =
-  2 * SENTENCE_RULE_BORDER_PX +
+  SENTENCE_RULE_BORDER_PX +
   2 * SENTENCE_RULE_PADDING_PX +
   SENTENCE_RULE_GAP_PX +
   SENTENCE_LINE_HEIGHT_PX;
 
-/** A rule's height before its card is measured: one line for its title, one for its heading and lead, and one for every condition line. */
-const sentenceRuleHeight = (rule: SentenceRule): number =>
-  (ruleTitleOf(rule) === null ? 0 : SENTENCE_LINE_HEIGHT_PX) +
-  (rule.lines.length === 0
-    ? SENTENCE_MIN_RULE_HEIGHT_PX
-    : SENTENCE_MIN_RULE_HEIGHT_PX +
-      SENTENCE_LINES_GAP_PX +
-      SENTENCE_LINE_HEIGHT_PX * rule.lines.length);
+/** Which rows a rule draws besides its sentence, by mode. */
+export interface RuleRows {
+  /** The row id of the rule that shows its name field even with no name: the selected one in edit mode with a rename callback. */
+  nameRowFor: string | undefined;
+  /** How many struck-out condition lines a diff shows under a rule's own lines. */
+  removedLines: (rule: SentenceRule) => number;
+  /** Whether a diff draws the rule as the fold row of the unchanged rules it starts. */
+  folded: (rule: SentenceRule) => boolean;
+}
+
+export const READ_RULE_ROWS: RuleRows = {
+  nameRowFor: undefined,
+  removedLines: () => 0,
+  folded: () => false,
+};
+
+/** A rule's height before its card is measured: one line for its title, one for its heading and lead, and one for every condition line, a diff's removed ones included. */
+export const sentenceRuleHeight = (rule: SentenceRule, rows: RuleRows): number => {
+  if (rows.folded(rule)) return SENTENCE_FOLD_ROW_HEIGHT_PX;
+  const lines = rule.lines.length + rows.removedLines(rule);
+  return (
+    (ruleTitleOf(rule) === null && rows.nameRowFor !== rule.rowId ? 0 : SENTENCE_LINE_HEIGHT_PX) +
+    (lines === 0
+      ? SENTENCE_MIN_RULE_HEIGHT_PX
+      : SENTENCE_MIN_RULE_HEIGHT_PX + SENTENCE_LINES_GAP_PX + SENTENCE_LINE_HEIGHT_PX * lines)
+  );
+};
 
 /** Prefix sums of the rules' heights, for `useVirtualizedAxis`: a rule's `measured` height by row id, else its estimate. */
 export const sentenceRuleOffsets = (
   rules: readonly SentenceRule[],
-  measured?: ReadonlyMap<string, number>
+  measured?: ReadonlyMap<string, number>,
+  rows: RuleRows = READ_RULE_ROWS
 ): number[] => {
   let total = 0;
   const offsets = [total];
   for (const rule of rules) {
-    total += measured?.get(rule.rowId) ?? sentenceRuleHeight(rule);
+    total += measured?.get(rule.rowId) ?? sentenceRuleHeight(rule, rows);
     offsets.push(total);
   }
   return offsets;

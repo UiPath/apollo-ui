@@ -20,7 +20,6 @@ import {
   DECISION_TEXT_HEADER_CLASS,
   POPOVER_FIELD_CLASS,
   POPOVER_TITLE_CLASS,
-  ROW_NUMBER_CLASS,
 } from './sentenceStyles';
 
 /**
@@ -60,7 +59,6 @@ describe('decision table compact density', () => {
     ['the column header padding', HEADER_CELL_CLASS, 'py', 8, 4],
     ['the live note padding', LIVE_NOTE_CLASS, 'py', 6, 2],
     ['the sentence header padding', DECISION_TEXT_HEADER_CLASS, 'py', 8, 4],
-    ['the rule number line', ROW_NUMBER_CLASS, 'leading', 20, 16],
     ['the popover title line', POPOVER_TITLE_CLASS, 'leading', 20, 18],
     ['the add rule link padding', ADD_RULE_LINK_CLASS, 'py', 6, 2],
   ])('gives %s the old value without a host', (_name, value, prefix, old, compact) => {

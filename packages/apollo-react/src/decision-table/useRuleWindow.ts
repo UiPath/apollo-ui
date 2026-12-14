@@ -1,7 +1,13 @@
 import type React from 'react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FALLBACK_ROW_VIEWPORT_PX, NEAREST } from './constants';
-import { SENTENCE_MIN_RULE_HEIGHT_PX, sentenceRuleOffsets } from './sentenceRuleHeights';
+import {
+  READ_RULE_ROWS,
+  type RuleRows,
+  SENTENCE_MIN_RULE_HEIGHT_PX,
+  sentenceRuleHeight,
+  sentenceRuleOffsets,
+} from './sentenceRuleHeights';
 import type { SentenceRule } from './sentenceTypes';
 import { type AxisSegment, useVirtualizedAxis } from './useVirtualizedAxis';
 
@@ -12,21 +18,31 @@ const rowIndexOf = (rules: readonly SentenceRule[], rowId: string | undefined): 
   return index < 0 ? null : index;
 };
 
-const NO_HEIGHTS: ReadonlyMap<string, number> = new Map();
+/** A card's measured height, with the estimate of the rows it drew then: a change of rows, such as a name row or citation lines, makes it stale. */
+interface MeasuredHeight {
+  height: number;
+  estimate: number;
+}
+
+const NO_HEIGHTS: ReadonlyMap<string, MeasuredHeight> = new Map();
 
 /** `current` with each resized card's height by its row id; the same map when none changed. */
 const measuredHeights = (
-  current: ReadonlyMap<string, number>,
-  entries: readonly ResizeObserverEntry[]
-): ReadonlyMap<string, number> => {
-  let next: Map<string, number> | undefined;
+  current: ReadonlyMap<string, MeasuredHeight>,
+  entries: readonly ResizeObserverEntry[],
+  estimateOf: (rowId: string) => number | undefined
+): ReadonlyMap<string, MeasuredHeight> => {
+  let next: Map<string, MeasuredHeight> | undefined;
   for (const { target } of entries) {
     if (!(target instanceof HTMLElement)) continue;
     const rowId = target.dataset.rowId;
     const height = target.offsetHeight;
-    if (rowId === undefined || height === 0 || current.get(rowId) === height) continue;
+    const estimate = rowId === undefined ? undefined : estimateOf(rowId);
+    if (rowId === undefined || estimate === undefined || height === 0) continue;
+    const known = current.get(rowId);
+    if (known?.height === height && known.estimate === estimate) continue;
     next ??= new Map(current);
-    next.set(rowId, height);
+    next.set(rowId, { height, estimate });
   }
   return next ?? current;
 };
@@ -107,7 +123,8 @@ export const useRuleWindow = (
   rules: readonly SentenceRule[],
   selectedRowId: string | undefined,
   retainedRowIds: readonly (string | undefined)[],
-  scroll: DecisionTextScroll = 'self'
+  scroll: DecisionTextScroll = 'self',
+  rows: RuleRows = READ_RULE_ROWS
 ): RuleWindow => {
   const named = scroll === 'self' ? undefined : (scroll.container ?? null);
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -132,8 +149,26 @@ export const useRuleWindow = (
   );
   const pendingRevealRef = useRef<string | null>(null);
   const [listMoves, setListMoves] = useState(0);
-  const [measured, setMeasured] = useState<ReadonlyMap<string, number>>(NO_HEIGHTS);
-  const offsetsPx = useMemo(() => sentenceRuleOffsets(rules, measured), [rules, measured]);
+  const [measured, setMeasured] = useState<ReadonlyMap<string, MeasuredHeight>>(NO_HEIGHTS);
+  const currentHeights = useMemo(() => {
+    const heights = new Map<string, number>();
+    for (const rule of rules) {
+      const known = measured.get(rule.rowId);
+      if (known && known.estimate === sentenceRuleHeight(rule, rows)) {
+        heights.set(rule.rowId, known.height);
+      }
+    }
+    return heights;
+  }, [rules, measured, rows]);
+  const offsetsPx = useMemo(
+    () => sentenceRuleOffsets(rules, currentHeights, rows),
+    [rules, currentHeights, rows]
+  );
+  const estimateRef = useRef<(rowId: string) => number | undefined>(() => undefined);
+  estimateRef.current = (rowId) => {
+    const rule = rules.find((candidate) => candidate.rowId === rowId);
+    return rule && sentenceRuleHeight(rule, rows);
+  };
   const selectedRow = useMemo(() => rowIndexOf(rules, selectedRowId), [rules, selectedRowId]);
   const retainedRows = useMemo(
     () =>
@@ -166,9 +201,10 @@ export const useRuleWindow = (
   // biome-ignore lint/correctness/useExhaustiveDependencies: the mounted cards change with their row ids
   useLayoutEffect(() => {
     if (!list || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver((entries) =>
-      setMeasured((current) => measuredHeights(current, entries))
-    );
+    const observer = new ResizeObserver((entries) => {
+      const estimateOf = estimateRef.current;
+      setMeasured((current) => measuredHeights(current, entries, estimateOf));
+    });
     for (const card of list.querySelectorAll(':scope > li[data-row-id]')) observer.observe(card);
     return () => observer.disconnect();
   }, [mountedRowIds, list]);

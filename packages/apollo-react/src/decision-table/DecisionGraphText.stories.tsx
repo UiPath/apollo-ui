@@ -181,6 +181,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
         columnTypes: COLUMN_TYPES,
         ariaLabel: `Rules of ${decisionId}`,
         dataTestId: `text-${decisionId}`,
+        numbered: true,
         mode:
           mode === 'read'
             ? { kind: 'read', selected: shown }

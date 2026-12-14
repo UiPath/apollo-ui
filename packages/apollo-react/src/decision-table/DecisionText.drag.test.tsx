@@ -7,7 +7,6 @@ import {
   wordRefusal,
 } from './__fixtures__/sentences.fixtures';
 import { outcomeField, textPropsOf } from './__fixtures__/textMode';
-import { RULE_DRAG_PREVIEW_OFFSET_PX } from './constants';
 import { DecisionText } from './DecisionText';
 import { SENTENCE_RULE_GAP_PX } from './sentenceRuleHeights';
 
@@ -94,6 +93,15 @@ describe('DecisionText rule drag', () => {
     expect(handle('r1')).toBeNull();
   });
 
+  it('shows the grip in place of the number while the row is hovered', () => {
+    renderDrag(vi.fn());
+    const grip = handle('r1');
+    expect(grip).toHaveClass('hidden', 'group-hover/row:block');
+    expect(grip).toHaveClass('absolute');
+    expect(grip?.parentElement?.firstElementChild).toHaveClass('group-hover/row:invisible');
+    expect(grip?.parentElement?.firstElementChild).not.toHaveClass('group-hover/row:hidden');
+  });
+
   it('drops a rule at the edge of the card under the pointer, showing the line there', () => {
     const onMoveRule = vi.fn();
     renderDrag(onMoveRule);
@@ -105,6 +113,25 @@ describe('DecisionText rule drag', () => {
     pointer('pointerup', 2 * CARD_PX + 20);
     expect(onMoveRule.mock.calls).toEqual([[0, 1]]);
     expect(indicator()).toBeNull();
+  });
+
+  it('shows the drop line over the dragged rule itself, and drops there without a move', () => {
+    const onMoveRule = vi.fn();
+    renderDrag(onMoveRule);
+    grab('r2', CARD_PX + 10);
+    pointer('pointermove', CARD_PX + 10);
+    expect(dropAt()).toBe(`${CARD_PX - GAP_PX / 2}px`);
+    pointer('pointerup', CARD_PX + 10);
+    expect(onMoveRule).not.toHaveBeenCalled();
+  });
+
+  it('keeps the last rule the last item of the list while the drop line shows, so it draws no separator', () => {
+    renderDrag(vi.fn());
+    grab('r1', 50);
+    pointer('pointermove', 2 * CARD_PX + 80);
+    const list = indicator()?.parentElement;
+    expect(list?.lastElementChild).not.toBe(indicator());
+    expect(list?.lastElementChild).toHaveAttribute('data-row-id');
   });
 
   it('centres the drop line in the row gap of the list', () => {
@@ -185,16 +212,6 @@ describe('DecisionText rule drag', () => {
     expect(preview()?.style.getPropertyValue('--sentence-line')).toBe('24px');
   });
 
-  it('shows no line and moves nothing over its own card', () => {
-    const onMoveRule = vi.fn();
-    renderDrag(onMoveRule);
-    grab('r2', 150);
-    pointer('pointermove', 120);
-    expect(indicator()).toBeNull();
-    pointer('pointerup', 120);
-    expect(onMoveRule).not.toHaveBeenCalled();
-  });
-
   it.each<[string, () => void]>([
     ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
     ['pointercancel', () => pointer('pointercancel', 280)],
@@ -252,14 +269,18 @@ describe('DecisionText rule drag', () => {
     errors.mockRestore();
   });
 
-  it('follows the pointer with an inert copy below-right of it, emptied on drop', () => {
+  it('draws the dragged copy as a white card with no list marker', () => {
+    renderDrag(vi.fn());
+    expect(preview()).toHaveClass('list-none', 'bg-background', 'rounded-md', 'shadow-md');
+  });
+
+  it('follows the pointer with an inert copy held where it was grabbed, emptied on drop', () => {
     renderDrag(vi.fn());
     grab('r1', 50);
     pointer('pointermove', 180);
     const copy = preview();
-    expect(copy?.style.transform).toBe(
-      `translate(${10 + RULE_DRAG_PREVIEW_OFFSET_PX}px, ${180 + RULE_DRAG_PREVIEW_OFFSET_PX}px)`
-    );
+    // Rule 1's card starts at (0, 0) and was grabbed at (10, 50).
+    expect(copy?.style.transform).toBe('translate(0px, 130px)');
     expect(copy?.textContent).toBe(screen.getByTestId('nl-row-r1').textContent);
     expect(copy?.querySelector('[data-testid], [data-row-id]')).toBeNull();
     pointer('pointerup', 180);
