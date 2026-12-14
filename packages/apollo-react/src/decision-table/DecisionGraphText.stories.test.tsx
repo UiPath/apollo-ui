@@ -1,5 +1,5 @@
 import { composeStories } from '@storybook/react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import * as stories from './DecisionGraphText.stories';
@@ -17,6 +17,11 @@ afterEach(() => {
 
 const caption = () => screen.getByTestId('graph-caption');
 const body = (id: string) => within(screen.getByTestId(`graph-body-${id}`));
+const selectRule = async (id: string, rowId: string) => {
+  const rule = screen.getByTestId(`graph-body-${id}`).querySelector(`li[data-row-id="${rowId}"]`);
+  if (!rule) throw new Error(`no rule ${rowId}`);
+  await userEvent.click(rule);
+};
 const rules = (id: string) =>
   screen.getByTestId(`graph-body-${id}`).querySelectorAll('li[data-row-id]').length;
 const sentence = (id: string, rowId: string) =>
@@ -124,6 +129,18 @@ describe('DecisionGraphText stories', () => {
     expect(footer).not.toHaveClass('pb-4');
   });
 
+  it('keeps a rule selected on a press in its card and clears it on a press outside', async () => {
+    render(<Editing />);
+    await userEvent.click(screen.getByTestId('graph-toggle-risk'));
+    await selectRule('risk', 'r1');
+    expect(caption().textContent).toContain('Selected: risk');
+    fireEvent.pointerDown(screen.getByTestId('graph-body-risk'));
+    fireEvent.pointerDown(screen.getByTestId('graph-reveal-selected'));
+    expect(caption().textContent).toContain('Selected: risk');
+    fireEvent.pointerDown(caption());
+    expect(caption().textContent).toContain('Selected: none');
+  });
+
   it('undoes and redoes an edit in a body through the host, in the Editing story', async () => {
     render(<Editing />);
     await userEvent.click(screen.getByTestId('graph-toggle-risk'));
@@ -178,6 +195,7 @@ describe('DecisionGraphText stories', () => {
   ] as const)('runs %s from a rule menu in a body', async (action, change) => {
     await openRisk();
     const count = rules('risk');
+    await selectRule('risk', 'r1');
     await userEvent.click(body('risk').getByRole('button', { name: 'Rule 1 actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: action }));
     expect(rules('risk')).toBe(count + change);
@@ -186,6 +204,7 @@ describe('DecisionGraphText stories', () => {
   it('moves a rule down from its menu', async () => {
     await openRisk();
     const first = sentence('risk', 'r1');
+    await selectRule('risk', 'r1');
     await userEvent.click(body('risk').getByRole('button', { name: 'Rule 1 actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Move down' }));
     const [top] = screen.getByTestId('graph-body-risk').querySelectorAll('li[data-row-id]');
@@ -195,6 +214,7 @@ describe('DecisionGraphText stories', () => {
   it('clears a rule from its menu', async () => {
     await openRisk();
     const first = sentence('risk', 'r1');
+    await selectRule('risk', 'r1');
     await userEvent.click(body('risk').getByRole('button', { name: 'Rule 1 actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Clear rule' }));
     expect(sentence('risk', 'r1')).not.toBe(first);
@@ -205,6 +225,7 @@ describe('DecisionGraphText stories', () => {
     const columns = () =>
       screen.getByTestId('graph-body-risk').querySelectorAll('[data-column-id]').length;
     const before = columns();
+    await selectRule('risk', 'r1');
     await userEvent.click(body('risk').getByRole('button', { name: 'Add condition to rule 1' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Add input column' }));
     expect(columns()).toBeGreaterThan(before);

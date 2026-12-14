@@ -1,6 +1,6 @@
 import type React from 'react';
-import { vi } from 'vitest';
-import { emptyAreaPressHandler, isBlankContainerPress } from './gridEvents';
+import { onTestFinished, vi } from 'vitest';
+import { activeElementOf, emptyAreaPressHandler, isBlankContainerPress } from './gridEvents';
 
 const pointerEvent = (
   target: Element,
@@ -132,5 +132,26 @@ describe('isBlankContainerPress', () => {
     expect(
       isBlankContainerPress(pointerEvent(container, container, { clientX: 405, clientY: 200 }))
     ).toBe(false);
+  });
+});
+
+describe('activeElementOf', () => {
+  it("reads the focus of the node's own document, as an iframe's", () => {
+    const ownDocument = document.implementation.createHTMLDocument('frame');
+    const field = ownDocument.body.appendChild(ownDocument.createElement('input'));
+    const node = ownDocument.body.appendChild(ownDocument.createElement('div'));
+    Object.defineProperty(ownDocument, 'activeElement', { value: field });
+    expect(activeElementOf(node)).toBe(field);
+  });
+
+  it('reads the focus inside a shadow root, else its host', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => host.remove());
+    const shadow = host.attachShadow({ mode: 'open' });
+    const field = shadow.appendChild(document.createElement('input'));
+    const node = shadow.appendChild(document.createElement('div'));
+    expect(activeElementOf(node)).toBe(document.activeElement);
+    field.focus();
+    expect(activeElementOf(node)).toBe(field);
   });
 });

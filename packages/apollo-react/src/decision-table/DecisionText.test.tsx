@@ -71,7 +71,7 @@ import { DecisionText } from './DecisionText';
 import type { CellCommitMove } from './gridTypes';
 import type { RowMark, TableMarks } from './marks';
 import { valueTokenOf } from './sentenceParts';
-import { sentenceRuleOffsets } from './sentenceRuleHeights';
+import { READ_RULE_ROWS, sentenceRuleOffsets } from './sentenceRuleHeights';
 import type {
   SentenceCellId,
   SentencePart,
@@ -412,99 +412,61 @@ describe('DecisionText', () => {
         expect(end?.lastElementChild).toHaveAttribute('data-rule-action', 'clear');
       });
 
-      it("floats an unmarked card's actions at the edge, its first line's remove actions left of them", () => {
-        render(view({ selected: null, onSelect: vi.fn(), edit: editWith() }));
-        const actions = card('m3').querySelector('[data-rule-actions]');
-        expect(actions?.className.split(' ')).toContain('end-2');
-        const end = card('m3').querySelector('[data-sentence] [data-line-end]');
-        expect(end?.lastElementChild).toHaveAttribute('data-actions-reserve');
-        expect(
-          end?.querySelector('[data-actions-reserve] ~ [data-rule-action="clear"]')
-        ).toBeNull();
-      });
-
-      it.each<[string, RowMark]>([
-        ['a warning', { cells: { score: { tone: 'warning', title: 'Overlaps', glyph: true } } }],
-        ['an error', { cells: { score: { tone: 'error', title: 'Unreachable', glyph: true } } }],
-        [
-          'a warning and an error',
-          {
-            tone: 'error',
-            title: 'Unreachable',
-            glyph: true,
-            cells: { score: { tone: 'warning', title: 'Overlaps', glyph: true } },
-          },
-        ],
-      ])("moves a card's floating actions one slot in when its first line has %s, the mark at the edge", (_, mark) => {
+      it('ends the first line with its glyph at the edge, leaving no room for card actions', () => {
         render(
           view({
-            selected: null,
+            selected: { kind: 'rule', rowId: 'm3' },
             onSelect: vi.fn(),
             edit: editWith(),
-            marks: rowMarks({ m3: mark }),
+            marks: rowMarks({
+              m3: { cells: { score: { tone: 'warning', title: 'Overlaps', glyph: true } } },
+            }),
           })
         );
-        const actions = card('m3').querySelector('[data-rule-actions]');
-        expect(actions?.className).toContain('end-[calc(0.5rem+var(--sentence-line))]');
         const end = card('m3').querySelector('[data-sentence] [data-line-end]');
-        const reserve = end?.querySelector('[data-actions-reserve]');
-        expect(reserve?.nextElementSibling?.querySelector('[data-glyph]')).not.toBeNull();
         expect(end?.lastElementChild?.querySelector('[data-glyph]')).not.toBeNull();
+        expect(card('m3').querySelector('[data-actions-reserve]')).toBeNull();
       });
 
-      it("puts a title row's actions at the edge", () => {
-        const named = MULTI_SENTENCE_RULES.map((rule, index) =>
-          index === 0 ? { ...rule, name: 'Prime' } : rule
-        );
-        render(view({ rules: named, selected: null, onSelect: vi.fn(), edit: editWith() }));
-        const title = card('m1').querySelector('[data-rule-title]');
-        expect(title?.lastElementChild).toHaveAttribute('data-rule-actions');
-      });
-
-      it("shares one slot size between a line's remove action, glyph and the card's actions", () => {
-        editable();
+      it("shares one slot size between a line's remove action, glyph and the menu button", () => {
+        editable({ kind: 'rule', rowId: 'r2' });
         const slot = (element: Element | null | undefined) =>
           element?.className.split(' ').includes('size-[var(--sentence-line)]');
         expect(slot(card('r2').querySelector('[data-rule-action="clear"]'))).toBe(true);
         expect(slot(card('r2').querySelector('[data-glyph]')?.parentElement)).toBe(true);
         expect(slot(card('r2').querySelector('[data-rule-action="rule"]'))).toBe(true);
-        expect(slot(card('r2').querySelector('[data-rule-action="conditions"]'))).toBe(true);
       });
 
-      it("floats an unnamed, unselected rule's actions without a rename callback; gives a named or selected one a title row with them", () => {
-        const named = GRID_SENTENCE_RULES.map((rule) =>
-          rule.rowId === 'r1' ? { ...rule, name: 'Young' } : rule
-        );
+      it('shows the actions row only on the selected rule in edit mode', () => {
+        editable({ kind: 'rule', rowId: 'r2' });
+        expect(card('r1').querySelector('[data-rule-actions]')).toBeNull();
+        expect(card('r3').querySelector('[data-rule-actions]')).toBeNull();
+        const row = card('r2').querySelector('[data-rule-actions]');
+        expect(row).not.toBeNull();
+        expect(
+          within(card('r2')).getByRole('button', { name: 'Add condition to rule 2' })
+        ).toHaveTextContent('Condition');
+        cleanup();
+        render(view({ selected: { kind: 'rule', rowId: 'm2' }, onSelect: vi.fn() }));
+        expect(document.querySelector('[data-rule-actions]')).toBeNull();
+      });
+
+      it('puts the actions row last in the rule, after its title, sentence, lines and notes', () => {
         render(
           view({
-            rules: named,
-            ...GRID_SENTENCE_COLUMNS,
-            selected: { kind: 'rule', rowId: 'r2' },
+            rules: MULTI_SENTENCE_RULES.map((rule, index) =>
+              index === 0 ? { ...rule, name: 'Prime' } : rule
+            ),
+            selected: { kind: 'rule', rowId: 'm1' },
             onSelect: vi.fn(),
             edit: editWith(),
+            ruleHints: new Map([['m1', { kind: 'info', text: 'Changed' }]]),
           })
         );
-        const titleOf = (rowId: string) => card(rowId).querySelector('[data-rule-title]');
-        const actionsOf = (rowId: string) => card(rowId).querySelector('[data-rule-actions]');
-        expect(titleOf('r1')?.contains(actionsOf('r1') ?? null)).toBe(true);
-        expect(titleOf('r2')).toBeNull();
-        expect(titleOf('r3')).toBeNull();
-        expect(actionsOf('r3')).toHaveAttribute('data-floating', 'true');
-      });
-
-      it('gives the selected rule a title row with its actions when the host can rename rules, and floats the actions of an unnamed other rule', () => {
-        editable({ kind: 'rule', rowId: 'r2' });
-        const title = card('r2').querySelector('[data-rule-title]');
-        expect(title?.contains(card('r2').querySelector('[data-rule-actions]'))).toBe(true);
-        for (const rowId of ['r1', 'r3']) {
-          const own = card(rowId).querySelector('[data-rule-title]');
-          const actions = card(rowId).querySelector('[data-rule-actions]');
-          expect(actions).not.toBeNull();
-          expect(own?.contains(actions) ?? false).toBe(own !== null);
-        }
-        expect(
-          ['r1', 'r3'].some((rowId) => card(rowId).querySelector('[data-rule-title]') === null)
-        ).toBe(true);
+        const body = card('m1').firstElementChild?.lastElementChild;
+        expect(body?.lastElementChild).toHaveAttribute('data-rule-actions');
+        expect(body?.firstElementChild).toHaveAttribute('data-rule-title');
+        expect(body?.querySelector('[data-rule-title] [data-rule-actions]')).toBeNull();
       });
     });
 
@@ -1833,6 +1795,28 @@ describe('DecisionText', () => {
       expect(spacerHeight()).toBe(before);
     });
 
+    it("counts a selected rule's actions row in the place of every rule after it", () => {
+      const rules = manySentenceRules(2000);
+      renderView({
+        rules,
+        edit: editWith(),
+        selected: { kind: 'rule', rowId: 'row-1500' },
+        onSelect: vi.fn(),
+      });
+      const plain = sentenceRuleOffsets(rules);
+      const withActions = sentenceRuleOffsets(rules, undefined, {
+        ...READ_RULE_ROWS,
+        actionsRowFor: 'row-1500',
+      });
+      // 10px into rule 1600 as placed without the actions row, which is above rule 1600's top once it counts.
+      const top = (plain[1600] ?? 0) + 10;
+      expect(withActions[1600]).toBeGreaterThan(top);
+      act(() => scrollTo(top));
+      const first = withActions.findIndex((offset) => offset > top) - 1 - SENTENCE_RULE_OVERSCAN;
+      expect(mountedRows().map((row) => row.dataset.rowId)).toContain(`row-${first}`);
+      expect(mountedRows().map((row) => row.dataset.rowId)).not.toContain(`row-${first - 1}`);
+    });
+
     it('keeps the mounted rules when the leading spacer appears', () => {
       const rules = manySentenceRules(2000);
       renderView({ rules });
@@ -2184,6 +2168,112 @@ describe('DecisionText', () => {
       renderView(editable);
       const grip = card('m1').querySelector('[data-rule-action="drag"]');
       expect(grip?.parentElement).not.toHaveAttribute('data-numbered');
+    });
+
+    it('clears the selection on a press outside the view, not in it, a menu or a keeping control', () => {
+      const onSelect = vi.fn();
+      renderView({ selected: { kind: 'rule', rowId: 'm1' }, onSelect });
+      const outside = (element: Element) => {
+        document.body.append(element);
+        fireEvent.pointerDown(element);
+        element.remove();
+      };
+      fireEvent.pointerDown(card('m2'));
+      const menu = document.createElement('div');
+      menu.setAttribute('role', 'menu');
+      outside(menu);
+      const confirmation = document.createElement('div');
+      confirmation.setAttribute('role', 'alertdialog');
+      outside(confirmation);
+      const keeper = document.createElement('button');
+      keeper.setAttribute('data-keep-rule-selection', '');
+      outside(keeper);
+      expect(onSelect).not.toHaveBeenCalledWith(null);
+      outside(document.createElement('div'));
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+
+    it('keeps the selection on a press inside the view when the view sits in a shadow root', () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      onTestFinished(() => host.remove());
+      const shadow = host.attachShadow({ mode: 'open' });
+      const onSelect = vi.fn();
+      render(view({ selected: { kind: 'rule', rowId: 'm1' }, onSelect }), {
+        container: shadow.appendChild(document.createElement('div')),
+      });
+      const rule = shadow.querySelector('[data-testid="nl-row-m2"]');
+      if (!rule) throw new Error('no rule m2 in the shadow root');
+      // A browser shows a document listener the shadow host as the target and keeps the inner path in composedPath; happy-dom does not retarget.
+      const path: EventTarget[] = [];
+      for (
+        let node: Node | null = rule;
+        node;
+        node = node instanceof ShadowRoot ? node.host : node.parentNode
+      ) {
+        path.push(node);
+      }
+      const press = new PointerEvent('pointerdown', { bubbles: true, composed: true });
+      Object.defineProperty(press, 'composedPath', { value: () => [...path, window] });
+      host.dispatchEvent(press);
+      expect(onSelect).not.toHaveBeenCalledWith(null);
+      fireEvent.pointerDown(document.body);
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+
+    it('clears the selection on a press outside the view in a dialog that holds the view', () => {
+      const dialog = document.body.appendChild(document.createElement('div'));
+      dialog.setAttribute('role', 'dialog');
+      onTestFinished(() => dialog.remove());
+      const onSelect = vi.fn();
+      render(view({ selected: { kind: 'rule', rowId: 'm1' }, onSelect }), {
+        container: dialog.appendChild(document.createElement('div')),
+      });
+      fireEvent.pointerDown(dialog.appendChild(document.createElement('p')));
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+
+    it('keeps the selection on a press on a scrollbar at the left of the view', () => {
+      const onSelect = vi.fn();
+      renderView({ selected: { kind: 'rule', rowId: 'm1' }, onSelect });
+      const frame = screen.getByTestId('nl');
+      Object.defineProperty(frame, 'clientLeft', { value: 15 });
+      Object.defineProperty(frame, 'clientWidth', { value: 300 });
+      Object.defineProperty(frame, 'clientHeight', { value: 300 });
+      fireEvent.pointerDown(frame, { clientX: 5, clientY: 100 });
+      expect(onSelect).not.toHaveBeenCalledWith(null);
+      fireEvent.pointerDown(frame, { clientX: 100, clientY: 100 });
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+
+    it("clears the selection on a press in the view's frame around its card", () => {
+      const onSelect = vi.fn();
+      renderView({ selected: { kind: 'rule', rowId: 'm1' }, onSelect });
+      fireEvent.pointerDown(screen.getByTestId('nl'));
+      expect(onSelect).toHaveBeenCalledWith(null);
+    });
+
+    it('clears the selection on a press outside the view in the document that holds it, as in an iframe', () => {
+      const ownDocument = document.implementation.createHTMLDocument('frame');
+      const onSelect = vi.fn();
+      const host = ownDocument.createElement('div');
+      ownDocument.body.append(host);
+      const { unmount } = render(view({ selected: { kind: 'rule', rowId: 'm1' }, onSelect }), {
+        container: host,
+      });
+      const outside = ownDocument.createElement('div');
+      ownDocument.body.append(outside);
+      act(() => {
+        outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true }));
+      });
+      expect(onSelect).toHaveBeenLastCalledWith(null);
+      unmount();
+    });
+
+    it('does not clear an empty selection on a press outside the view', () => {
+      const onSelect = vi.fn();
+      renderView({ selected: null, onSelect });
+      fireEvent.pointerDown(document.body);
+      expect(onSelect).not.toHaveBeenCalled();
     });
 
     it('ends the rules with a gap only when no Add rule footer follows them', () => {
@@ -2666,9 +2756,10 @@ describe('DecisionText', () => {
         initial: { kind: 'cell', rowId: 'r2', columnId: 'age' },
       });
       const view = screen.getByTestId('nl');
-      fireEvent.pointerDown(view);
+      const card = screen.getByTestId('nl-column');
+      fireEvent.pointerDown(card);
       act(() => view.focus());
-      fireEvent.pointerUp(view);
+      fireEvent.pointerUp(card);
       expect(document.activeElement).toBe(view);
       act(() => valueChip('r2', 'age').focus());
       act(() => view.focus());
@@ -5507,7 +5598,7 @@ describe('DecisionText', () => {
     it('opens the inputs a rule has no condition on from +, and edits one on its pending line', () => {
       const { onSelect } = renderEditing({
         inputIds: ['age', 'income'],
-        initial: { kind: 'cell', rowId: 'r1', columnId: 'age' } satisfies SentenceSelection,
+        initial: { kind: 'rule', rowId: 'r3' } satisfies SentenceSelection,
       });
       const add = button('r3', 'Add condition to rule 3');
       expect(add).toHaveAttribute('aria-haspopup', 'menu');
@@ -5539,7 +5630,7 @@ describe('DecisionText', () => {
       expect(document.activeElement).toBe(input);
       fireEvent.keyDown(input, { key: 'Escape' });
       expect(document.activeElement).toBe(add);
-      expect(add).toHaveAttribute('tabindex', '0');
+      expect(add.tabIndex).toBe(0);
     });
 
     it('returns focus to + when a new condition is cancelled with nothing selected', () => {
@@ -5785,18 +5876,33 @@ describe('DecisionText', () => {
   });
 
   describe('rule menu', () => {
-    const actions = (rowId: string) =>
-      within(card(rowId)).getByRole('button', { name: `Rule ${rowId.slice(1)} actions` });
+    /** A rule's actions show only once it is selected, so a click on its card comes first. */
+    const actions = (rowId: string) => {
+      const name = `Rule ${rowId.slice(1)} actions`;
+      const shown = within(card(rowId)).queryByRole('button', { name });
+      if (shown) return shown;
+      fireEvent.click(card(rowId));
+      return within(card(rowId)).getByRole('button', { name });
+    };
+    const addButton = (rowId: string) => {
+      const name = `Add condition to rule ${rowId.slice(1)}`;
+      const shown = within(card(rowId)).queryByRole('button', { name });
+      if (shown) return shown;
+      fireEvent.click(card(rowId));
+      return within(card(rowId)).getByRole('button', { name });
+    };
+    const MenusHost = ({ overrides }: { overrides: Partial<FixtureEdit> }) => {
+      const [selected, setSelected] = useState<SentenceSelection | null>(null);
+      return view({
+        rules: GRID_SENTENCE_RULES,
+        ...GRID_SENTENCE_COLUMNS,
+        selected,
+        onSelect: setSelected,
+        edit: editWith(overrides),
+      });
+    };
     const renderMenus = (overrides: Partial<FixtureEdit> = {}) =>
-      render(
-        view({
-          rules: GRID_SENTENCE_RULES,
-          ...GRID_SENTENCE_COLUMNS,
-          selected: null,
-          onSelect: vi.fn(),
-          edit: editWith(overrides),
-        })
-      );
+      render(<MenusHost overrides={overrides} />);
     const menuItems = () =>
       within(screen.getByRole('menu'))
         .getAllByRole('menuitem')
@@ -5854,7 +5960,7 @@ describe('DecisionText', () => {
       fireEvent.click(within(menu).getByRole('menuitem', { name: 'Delete rule 2' }));
       expect(onDeleteRule.mock.calls).toEqual([['r2']]);
       expect(screen.queryByRole('menu')).toBeNull();
-      expect(document.activeElement).toBe(actions('r2'));
+      expect(document.activeElement).toBe(card('r2'));
       fireEvent.click(actions('r2'));
       fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
       expect(screen.queryByRole('menu')).toBeNull();
@@ -5959,7 +6065,7 @@ describe('DecisionText', () => {
     it("words a rule's add-condition menu from the inputs it has no condition on, then Add input", () => {
       const onAddInput = vi.fn();
       renderMenus({ inputIds: ['income', 'age', 'gone', 'income'], onAddInput });
-      fireEvent.click(within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' }));
+      fireEvent.click(addButton('r3'));
       expect(menuItems()).toEqual(['income', 'Add input column']);
       expect(screen.getByRole('menu').querySelectorAll('[role="separator"]')).toHaveLength(1);
       fireEvent.click(
@@ -5971,7 +6077,7 @@ describe('DecisionText', () => {
 
     it('opens no menu from + while there is no input to add and no Add input', () => {
       renderMenus({ inputIds: ['age'] });
-      const add = within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' });
+      const add = addButton('r3');
       fireEvent.click(add);
       expect(screen.queryByRole('menu')).toBeNull();
       expect(add).not.toHaveAttribute('aria-expanded', 'true');
@@ -5979,10 +6085,7 @@ describe('DecisionText', () => {
 
     it('marks only the button whose menu is open as expanded', () => {
       renderMenus({ onAddInput: vi.fn() });
-      const add = (rowId: string) =>
-        within(card(rowId)).getByRole('button', {
-          name: `Add condition to rule ${rowId.slice(1)}`,
-        });
+      const add = addButton;
       const expanded = () =>
         screen
           .queryAllByRole('button', { expanded: true })
@@ -6039,7 +6142,7 @@ describe('DecisionText', () => {
       render(
         view({
           rules: GRID_SENTENCE_RULES,
-          selected: null,
+          selected: { kind: 'rule', rowId: 'r2' },
           onSelect: vi.fn(),
           edit: editWith(),
         }),
@@ -6072,7 +6175,7 @@ describe('DecisionText', () => {
       render(
         view({
           rules: GRID_SENTENCE_RULES,
-          selected: null,
+          selected: { kind: 'rule', rowId: 'r2' },
           onSelect: vi.fn(),
           edit: editWith(),
         }),
@@ -6091,19 +6194,31 @@ describe('DecisionText', () => {
     it.each<[string, readonly SentenceRule[], boolean]>([
       ['its rule is gone', GRID_SENTENCE_RULES.filter((rule) => rule.rowId !== 'r2'), true],
       ['editing is gone', GRID_SENTENCE_RULES, false],
-    ])('closes the rule menu once %s, running nothing, and focuses the view', (_, rules, editable) => {
+    ])('closes the rule menu once %s, running nothing, and focuses the view or the selected rule', (_, rules, editable) => {
       const onDeleteRule = vi.fn();
       const edit = editWith({ onDeleteRule });
       const onSelect = vi.fn();
       const { rerender } = render(
-        view({ rules: GRID_SENTENCE_RULES, selected: null, onSelect, edit })
+        view({
+          rules: GRID_SENTENCE_RULES,
+          selected: { kind: 'rule', rowId: 'r2' },
+          onSelect,
+          edit,
+        })
       );
       fireEvent.click(actions('r2'));
       expect(screen.getByRole('menu')).toBeInTheDocument();
-      rerender(view({ rules, selected: null, onSelect, edit: editable ? edit : undefined }));
+      rerender(
+        view({
+          rules,
+          selected: { kind: 'rule', rowId: 'r2' },
+          onSelect,
+          edit: editable ? edit : undefined,
+        })
+      );
       expect(screen.queryByRole('menu')).toBeNull();
       expect(onDeleteRule).not.toHaveBeenCalled();
-      expect(document.activeElement).toBe(screen.getByTestId('nl'));
+      expect(document.activeElement).toBe(editable ? screen.getByTestId('nl') : card('r2'));
     });
 
     it('keeps the rule menu at its button when a rule inserted above moves it', () => {
@@ -6118,7 +6233,12 @@ describe('DecisionText', () => {
       const edit = editWith();
       const onSelect = vi.fn();
       const { rerender } = render(
-        view({ rules: GRID_SENTENCE_RULES, selected: null, onSelect, edit })
+        view({
+          rules: GRID_SENTENCE_RULES,
+          selected: { kind: 'rule', rowId: 'r2' },
+          onSelect,
+          edit,
+        })
       );
       fireEvent.click(actions('r2'));
       const before = screen.getByTestId('nl-context-menu-anchor').style.top;
@@ -6127,7 +6247,7 @@ describe('DecisionText', () => {
       rerender(
         view({
           rules: [{ ...first, rowId: 'r0' }, ...GRID_SENTENCE_RULES],
-          selected: null,
+          selected: { kind: 'rule', rowId: 'r2' },
           onSelect,
           edit,
         })
@@ -6137,12 +6257,12 @@ describe('DecisionText', () => {
       expect([before, after]).toEqual(['64px', '104px']);
     });
 
-    it('closes the rule menu when rules inserted above move its rule out of the mounted rules', () => {
+    it('closes the rule menu when its rule is deselected and rules inserted above move it out of the mounted rules', () => {
       const rules = manySentenceRules(2000);
       const props = {
         ...MULTI_SENTENCE_COLUMNS,
         hitPolicy: MULTI_SENTENCE_POLICY,
-        selected: null,
+        selected: { kind: 'rule', rowId: 'row-2' } satisfies SentenceSelection,
         onSelect: vi.fn(),
         edit: editWith(),
       };
@@ -6155,29 +6275,10 @@ describe('DecisionText', () => {
         ...rule,
         rowId: `new-${rule.rowId}`,
       }));
-      rerender(view({ ...props, rules: [...inserted, ...rules] }));
+      rerender(view({ ...props, selected: null, rules: [...inserted, ...rules] }));
       expect(screen.queryByTestId('nl-row-row-2')).toBeNull();
       expect(screen.queryByRole('menu')).toBeNull();
       expect(document.activeElement).toBe(screen.getByTestId('nl'));
-    });
-
-    it('leaves the rules where they scrolled when the scroll that closes a menu unmounts its rule', () => {
-      renderSelectable({
-        rules: manySentenceRules(2000),
-        ...MULTI_SENTENCE_COLUMNS,
-        hitPolicy: MULTI_SENTENCE_POLICY,
-        initial: { kind: 'rule', rowId: 'row-0' } satisfies SentenceSelection,
-        edit: editWith(),
-      });
-      const trigger = card('row-2').querySelector<HTMLElement>('[data-rule-action="rule"]');
-      if (!trigger) throw new Error('no ⋯ in row-2');
-      fireEvent.click(trigger);
-      expect(screen.getByRole('menu')).toBeInTheDocument();
-      act(() => scrollTo(30_000));
-      expect(screen.queryByRole('menu')).toBeNull();
-      expect(screen.queryByTestId('nl-row-row-2')).toBeNull();
-      expect(screen.getByTestId('nl').scrollTop).toBe(30_000);
-      expect(document.activeElement).toBe(card('row-0'));
     });
 
     it("tabs from the selected stop to its rule's + to ⋯ to Add rule and then out of the view, leaving their keys to the browser", () => {
@@ -6185,7 +6286,7 @@ describe('DecisionText', () => {
         initial: { kind: 'cell', rowId: 'r3', columnId: 'risk' } satisfies SentenceSelection,
         edit: editWith(),
       });
-      const add = within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' });
+      const add = addButton('r3');
       const chip = valueChip('r3', 'risk');
       act(() => chip.focus());
       expect(press('Tab')).toBe(true);
@@ -6200,8 +6301,8 @@ describe('DecisionText', () => {
       const addRule = screen.getByRole('button', { name: 'Add rule' });
       expect(tabbable).toEqual([chip, add, actions('r3'), addRule]);
       expect(
-        within(card('r2')).getByRole('button', { name: 'Add condition to rule 2' })
-      ).toHaveAttribute('tabindex', '-1');
+        within(card('r2')).queryByRole('button', { name: 'Add condition to rule 2' })
+      ).toBeNull();
       for (const action of [add, actions('r3'), addRule]) {
         act(() => action.focus());
         expect(press('Tab')).toBe(true);
@@ -6263,9 +6364,6 @@ describe('DecisionText', () => {
       ['r2', 'selects the next rule', { next: 'r3' }, 'r3'],
       ['r2', 'selects the next rule a moment later', { next: 'r3', late: true }, 'r3'],
       ['r2', 'keeps its selection', {}, 'nl'],
-      ['r1', 'selects the next rule', { next: 'r3' }, 'r3'],
-      ['r1', 'selects the next rule a moment later', { next: 'r3', late: true }, 'r3'],
-      ['r1', 'keeps its selection', {}, 'r1'],
     ])('with %s selected, focuses what the host %s once it removes the rule its menu deletes', async (initial, _, answer, focused) => {
       render(<RuleChangeHost change={removeRule} initial={initial} {...answer} />);
       deleteFromMenu(card('r2'), 2);
@@ -6277,8 +6375,6 @@ describe('DecisionText', () => {
     it.each<[string, string, () => void]>([
       ['r2', 'a key', () => press('Shift')],
       ['r2', 'a press', () => fireEvent.pointerDown(screen.getByTestId('nl'))],
-      ['r1', 'a key', () => press('Shift')],
-      ['r1', 'a press', () => fireEvent.pointerDown(screen.getByTestId('nl'))],
     ])('with %s selected, refocuses the rule or its ⋯ after a refused menu delete, and drops its refocus at %s', (initial, _, gesture) => {
       const props = { rules: GRID_SENTENCE_RULES, onSelect: vi.fn(), edit: editWith() };
       const { rerender } = render(view({ ...props, selected: { kind: 'rule', rowId: initial } }));
@@ -6418,6 +6514,20 @@ describe('DecisionText', () => {
       render(view({ rules: named, selected: null, onSelect: vi.fn(), edit: editWith() }));
       expect(nameField('r1')).toBeNull();
       expect(card('r1')).toHaveTextContent('Young');
+    });
+
+    it('keeps the name typed for an unnamed rule when a press outside the view clears its selection', async () => {
+      const onRenameRule = vi.fn();
+      renderSelectable({ rules: named, edit: editWith({ onRenameRule }) });
+      fireEvent.click(card('r2'));
+      const field = nameField('r2') as HTMLElement;
+      const user = userEvent.setup();
+      await user.click(field);
+      await user.type(field, 'Senior');
+      const outside = document.body.appendChild(document.createElement('button'));
+      onTestFinished(() => outside.remove());
+      await user.click(outside);
+      expect(onRenameRule).toHaveBeenCalledWith('r2', 'Senior');
     });
 
     it("keeps focus in the field a click selects its rule from, and leaves the field's keys out of navigation", () => {

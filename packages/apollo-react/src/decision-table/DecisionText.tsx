@@ -56,6 +56,7 @@ import {
 } from './useDecisionTextHeaderActions';
 import { useDecisionTextEditLabels, useDecisionTextLabels } from './useDecisionTextStrings';
 import { useHostValueEdit } from './useHostValueEdit';
+import { useOutsideDeselect } from './useOutsideDeselect';
 import { usePendingCondition } from './usePendingCondition';
 import { useRuleDrag } from './useRuleDrag';
 import { useRuleMenus } from './useRuleMenus';
@@ -290,10 +291,12 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
   const renamable = edit?.onRenameRule !== undefined;
   /** Nobody can select a rule to show its citations, so every rule shows them. */
   const reading = onSelect === undefined;
+  const editing = edit !== undefined;
   const selectedRowId = selected?.rowId;
   const ruleRows = useMemo(
     (): RuleRows => ({
       nameRowFor: renamable ? selectedRowId : undefined,
+      actionsRowFor: editing ? selectedRowId : undefined,
       citationLines: (rule) =>
         citations.kind === 'cited' && (reading || rule.rowId === selectedRowId)
           ? (citations.rules.get(rule.rowId)?.length ?? 0)
@@ -306,13 +309,19 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
       },
       folded: (rule) => diffRows?.rows.get(rule.rowId)?.kind === 'fold',
     }),
-    [renamable, reading, citations, selectedRowId, diff, rowMarks, ruleHints, diffRows]
+    [renamable, editing, reading, citations, selectedRowId, diff, rowMarks, ruleHints, diffRows]
   );
   const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll, ruleRows);
   const listStyle = useMemo(
     () => sentenceListStyleFor(Math.max(rules.length, listed.length)),
     [rules.length, listed.length]
   );
+  useOutsideDeselect({
+    container: ruleWindow.container,
+    inCard: header.kind === 'card',
+    selected,
+    onSelect,
+  });
   const citedRows = useMemo(
     (): CitedRow[] =>
       citations.kind === 'cited'
@@ -422,6 +431,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
           header.kind === 'own' && headerMark?.tone === 'error' && 'border-error-icon'
         )}
         data-testid={`${dataTestId}-column`}
+        data-decision-card
       >
         {header.kind === 'own' && (
           <DecisionTextHeader
