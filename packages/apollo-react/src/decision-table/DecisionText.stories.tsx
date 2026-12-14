@@ -25,7 +25,7 @@ import {
   HIT_POLICIES,
   MULTI_SENTENCE_COLUMNS,
   MULTI_SENTENCE_POLICY,
-  manySentenceRules,
+  inlineSentenceRules,
 } from './__fixtures__/sentences.fixtures';
 import {
   type HostMode,
@@ -665,7 +665,7 @@ export const Diff: StoryObj<DiffArgs> = {
   render: (args) => <DiffHost {...args} />,
 };
 
-const STACKED_RULES = manySentenceRules(300);
+const STACKED_RULES = inlineSentenceRules(300);
 const STACKED_IDS = ['first', 'second', 'third'] as const;
 
 interface ScrollingArgs {

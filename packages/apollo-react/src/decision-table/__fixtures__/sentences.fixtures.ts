@@ -302,6 +302,20 @@ export const manySentenceRules = (count: number): SentenceRule[] =>
     rowId: `row-${index}`,
   }));
 
+/** A rule with every condition worded in its lead, as hosts should send it. */
+export const inlineRule = (rule: SentenceRule): SentenceRule => {
+  if (rule.lines.length === 0) return rule;
+  const lead = rule.lines.flatMap((line, index): SentencePart[] => [
+    index === 0 ? 'when ' : ' and ',
+    ...line.parts,
+  ]);
+  return { ...rule, lead, lines: [] };
+};
+
+/** `manySentenceRules` with every condition in the lead. */
+export const inlineSentenceRules = (count: number): SentenceRule[] =>
+  manySentenceRules(count).map(inlineRule);
+
 /** The first multi row with one `country` line naming `count` values. */
 export const longValueListRule = (count: number): SentenceRule => ({
   ...firstRule(),
