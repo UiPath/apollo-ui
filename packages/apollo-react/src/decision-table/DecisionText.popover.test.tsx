@@ -212,6 +212,19 @@ const typeInto = (input: HTMLInputElement, text: string) => {
 };
 
 describe('DecisionText value popover settling', () => {
+  it('puts the footer links on their own line, above Cancel and Apply', () => {
+    render(
+      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={vi.fn()} />
+    );
+    const link = popover().getByRole('button', { name: 'Edit expression' });
+    const apply = popover().getByRole('button', { name: 'Apply' });
+    const links = link.parentElement;
+    const actions = apply.parentElement;
+    expect(links?.parentElement).toBe(actions?.parentElement);
+    expect(links?.nextElementSibling).toBe(actions);
+    expect(links?.parentElement).toHaveClass('flex-col');
+  });
+
   it('applies the expression the editor shows, unedited, once the fields changed the operator', () => {
     const onCommit = vi.fn();
     render(

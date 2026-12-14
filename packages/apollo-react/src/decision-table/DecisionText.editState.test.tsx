@@ -80,7 +80,9 @@ const Host = ({
   addInput,
 }: HostProps) => {
   const [table, setTable] = useState(EDITABLE_TABLE);
-  const [selected, setSelected] = useState<SentenceSelection | null>(null);
+  const [selected, setSelected] = useState<SentenceSelection | null>(
+    controlled ? { kind: 'cell', rowId: controlled.rowId, columnId: controlled.columnId } : null
+  );
   const [editing, setEditing] = useState(controlled ?? null);
   const hostKeeps = controlled !== undefined;
   const edit: FixtureEdit = {

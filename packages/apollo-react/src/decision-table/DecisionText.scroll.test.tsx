@@ -513,6 +513,7 @@ describe('DecisionText unmount', () => {
         />
         {text({
           rules,
+          selected: { kind: 'cell', rowId: OPEN.rowId, columnId: OPEN.columnId },
           edit: {
             editing,
             onStartEdit: setEditing,

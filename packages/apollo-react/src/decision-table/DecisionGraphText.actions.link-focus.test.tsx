@@ -70,7 +70,7 @@ const linkToX = (
     emptyText=""
     selected={false}
     stop={undefined}
-    link={{ decisionId: 'x', label: 'Open X', tabbable: true }}
+    link={{ decisionId: 'x', label: 'Open X', tabbable: true, editing: false }}
   />
 );
 
