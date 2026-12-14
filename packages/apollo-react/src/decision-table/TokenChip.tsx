@@ -28,7 +28,7 @@ const chipMark = (mark: Mark | undefined) =>
     review: undefined,
   }) satisfies MarkFields<Mark>;
 
-/** A token's own look: an output's value is a pill, or muted when the cell is empty. */
+/** A token's own look: an output's value in the link colour, or a dashed box when the cell is empty. */
 const tokenClass = (token: SentenceToken, output: boolean): string => {
   if (token.kind !== 'value' || !output) return TOKEN_KIND_CLASS[token.kind];
   return token.text === '' ? EMPTY_OUTPUT_VALUE_CLASS : OUTPUT_VALUE_CLASS;

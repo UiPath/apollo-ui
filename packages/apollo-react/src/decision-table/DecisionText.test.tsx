@@ -1830,41 +1830,65 @@ describe('DecisionText', () => {
   });
 
   describe('band lists', () => {
-    it('underlines every input and output name with a wave, and values while editable or on a warning', () => {
-      const waved = (kind: string) =>
-        [...document.querySelectorAll(`[data-kind="${kind}"]`)].map(
-          (token) =>
-            token.classList.contains('decoration-wavy') ||
-            token.classList.contains('data-[tone=warning]:decoration-wavy')
+    it('draws input and output names as bold dark text with no underline', () => {
+      const names = () => [
+        ...document.querySelectorAll('[data-kind="input"], [data-kind="output"]'),
+      ];
+      const expectQuiet = () => {
+        expect(names().length).toBeGreaterThan(0);
+        for (const name of names()) {
+          expect(name).toHaveClass('font-semibold', 'text-foreground');
+          expect(name.className).not.toContain('decoration-wavy');
+        }
+      };
+      const { unmount } = renderView({ selected: null, onSelect: vi.fn(), edit: editWith() });
+      expectQuiet();
+      unmount();
+      renderView();
+      expectQuiet();
+    });
+
+    it('marks a condition value as editable by its pointer and hover underline only while editable, and keeps a warning wave', () => {
+      const inputIds = MULTI_SENTENCE_COLUMNS.inputs.map((column) => column.id);
+      const conditionValues = () =>
+        [...document.querySelectorAll('li [data-kind="value"]')].filter((value) =>
+          inputIds.includes(value.getAttribute('data-column-id') ?? '')
         );
       const { unmount } = renderView({ selected: null, onSelect: vi.fn(), edit: editWith() });
-      expect(waved('input').length).toBeGreaterThan(0);
-      expect(waved('input').every(Boolean)).toBe(true);
-      const conditionValues = [
-        ...document.querySelectorAll(
-          'li [data-kind="value"]:not([class*="sentence-output-hue"]):not(.border-dashed)'
-        ),
-      ];
       const perCell = new Map<string, number>();
-      for (const value of conditionValues) {
+      for (const value of conditionValues()) {
         const key = `${value.closest('[data-row-id]')?.getAttribute('data-row-id')}:${value.getAttribute('data-column-id')}`;
         perCell.set(key, (perCell.get(key) ?? 0) + 1);
       }
       expect(Math.max(...perCell.values())).toBeGreaterThan(1);
-      expect(
-        conditionValues.every(
-          (value) =>
-            value.classList.contains('data-[tone=warning]:decoration-wavy') &&
-            value.classList.contains('group-data-[editable=true]/row:decoration-wavy') &&
-            value.closest('[data-editable="true"]') !== null
-        )
-      ).toBe(true);
-      expect(document.querySelectorAll('[data-editable="true"]').length).toBeGreaterThan(0);
+      expect(conditionValues().length).toBeGreaterThan(0);
+      for (const value of conditionValues()) {
+        expect(value).toHaveClass(
+          'group-data-[editable=true]/row:cursor-pointer',
+          'group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline',
+          'data-[tone=warning]:decoration-wavy'
+        );
+        expect(value.closest('[data-editable="true"]')).not.toBeNull();
+      }
       unmount();
       renderView();
-      expect(waved('input').every(Boolean)).toBe(true);
-      expect(waved('output').every(Boolean)).toBe(true);
+      expect(conditionValues().length).toBeGreaterThan(0);
       expect(document.querySelectorAll('[data-editable]')).toHaveLength(0);
+    });
+
+    it('draws an outcome value as bold link-coloured text with no pill', () => {
+      renderView();
+      const outputIds = MULTI_SENTENCE_COLUMNS.outputs.map((column) => column.id);
+      const outcomes = [...document.querySelectorAll('[data-kind="value"]')].filter((value) =>
+        outputIds.includes(value.getAttribute('data-column-id') ?? '')
+      );
+      const filled = outcomes.filter((value) => !value.classList.contains('border-dashed'));
+      expect(filled.length).toBeGreaterThan(0);
+      for (const value of filled) {
+        expect(value).toHaveClass('font-semibold', 'text-foreground-link');
+        expect(value.className).not.toMatch(/(^|\s)border(\s|$)/);
+      }
+      expect(valueChip('m2', 'reason')).toHaveClass('border-dashed');
     });
 
     it("shows a rule's number beside its card only while the card is hovered or focused, with no grip", () => {

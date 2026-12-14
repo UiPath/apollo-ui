@@ -2,10 +2,8 @@ import { cn } from '@uipath/apollo-wind';
 import { DROP_INDICATOR_Z_CLASS } from './gridStyles';
 import type { MarkTone } from './marks';
 
-const DECISION_TEXT_SURFACE_CLASS = cn(
-  'relative bg-background-secondary future:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden',
-  '[--sentence-output-hue:var(--color-purple-600)] dark:[--sentence-output-hue:var(--color-purple-300)]'
-);
+const DECISION_TEXT_SURFACE_CLASS =
+  'relative bg-background-secondary future:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden';
 
 export const TEXT_COLUMN_CLASS = 'mx-auto w-full max-w-3xl';
 
@@ -180,29 +178,25 @@ export const LINE_VERDICT_CLASS = {
 export const MATCHED_LINE_CLASS =
   'rounded-md [&[data-matched]_[data-tone]]:bg-transparent data-[matched=true]:bg-[color-mix(in_srgb,var(--color-success-icon)_10%,transparent)] data-[matched=false]:bg-[color-mix(in_srgb,var(--color-error-icon)_10%,transparent)]';
 
-const WAVE_CLASS = 'underline decoration-wavy decoration-1 underline-offset-[3px]';
+/** A column's name in a sentence: an input's and an output's look the same. */
+const NAME_TOKEN_CLASS =
+  'font-semibold text-foreground group-data-[dim=true]/row:text-foreground-de-emp';
 
 export const TOKEN_KIND_CLASS = {
-  input: cn(
-    WAVE_CLASS,
-    'decoration-[color-mix(in_srgb,var(--color-info-text)_55%,transparent)]',
-    'font-medium text-info-text group-data-[tone]/row:text-[color-mix(in_srgb,var(--color-info-text)_80%,var(--color-foreground))] group-data-[dim=true]/row:text-foreground-de-emp'
-  ),
-  output: cn(
-    WAVE_CLASS,
-    'decoration-[color-mix(in_srgb,var(--sentence-output-hue)_55%,transparent)]',
-    'font-medium text-[var(--sentence-output-hue)] group-data-[dim=true]/row:text-foreground-de-emp'
-  ),
-  value: 'rounded font-medium text-foreground not-data-[tone]:hover:bg-background-hover',
+  input: NAME_TOKEN_CLASS,
+  output: NAME_TOKEN_CLASS,
+  value: 'rounded font-semibold text-foreground not-data-[tone]:hover:bg-background-hover',
 } as const;
 
+/** A condition value: a warning mark's wave, and, while its rule is editable, a pointer and an underline on hover that a warning's wave keeps out. */
 export const EDITABLE_VALUE_CLASS = cn(
   'data-[tone=warning]:underline data-[tone=warning]:decoration-wavy data-[tone=warning]:decoration-1 data-[tone=warning]:underline-offset-[3px] data-[tone=warning]:decoration-[var(--color-warning-icon)]',
-  'group-data-[editable=true]/row:underline group-data-[editable=true]/row:decoration-wavy group-data-[editable=true]/row:decoration-1 group-data-[editable=true]/row:underline-offset-[3px] group-data-[editable=true]/row:decoration-[var(--color-warning-icon)]'
+  'group-data-[editable=true]/row:cursor-pointer',
+  'group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline group-data-[editable=true]/row:not-data-[tone=warning]:hover:decoration-1 group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline-offset-[3px] group-data-[editable=true]/row:not-data-[tone=warning]:hover:decoration-foreground-de-emp'
 );
 
 export const OUTPUT_VALUE_CLASS =
-  'inline-flex items-center rounded-md border border-[color-mix(in_srgb,var(--sentence-output-hue)_35%,transparent)] bg-[color-mix(in_srgb,var(--sentence-output-hue)_8%,var(--color-background))] px-1.5 text-sm leading-[calc(var(--sentence-line)-4px)] font-medium text-[var(--sentence-output-hue)] hover:border-[var(--sentence-output-hue)]';
+  'rounded font-semibold text-foreground-link hover:bg-background-hover group-data-[dim=true]/row:text-foreground-de-emp';
 
 export const EMPTY_OUTPUT_VALUE_CLASS =
   'inline-flex items-center rounded-md border border-dashed border-border px-1.5 text-sm leading-[calc(var(--sentence-line)-4px)] text-foreground-de-emp';
