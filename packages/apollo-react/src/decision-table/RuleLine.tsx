@@ -15,6 +15,7 @@ export interface RuleLineProps
     | 'stopOf'
     | 'linkOf'
     | 'diffOf'
+    | 'badColumnIds'
     | 'labels'
   > {
   title?: string;

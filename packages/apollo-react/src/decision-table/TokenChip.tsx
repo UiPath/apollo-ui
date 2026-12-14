@@ -5,6 +5,7 @@ import type { Mark } from './marks';
 import type { MarkFields } from './sentenceMarks';
 import { tokenText } from './sentenceParts';
 import {
+  BAD_PART_CLASS,
   CHANGED_CHIP_CLASS,
   CHANGED_VALUE_CLASS,
   DECISION_LINK_CLASS,
@@ -67,6 +68,8 @@ export interface TokenChipProps {
   link: DecisionLink | undefined;
   /** The value's change in a diff. */
   change?: TokenDiff['change'];
+  /** The value its rule's problem is about. */
+  bad?: boolean;
 }
 
 const onLinkKeyDown = (event: React.KeyboardEvent<HTMLElement>, entersEdit: boolean) => {
@@ -87,6 +90,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
   stop,
   link,
   change,
+  bad,
 }) => {
   const isValue = token.kind === 'value';
   const { tone, title, matched } = chipMark(mark);
@@ -126,7 +130,8 @@ export const TokenChip: React.FC<TokenChipProps> = ({
         (isValue || change) && CHANGED_CHIP_CLASS,
         isValue && !output && CHANGED_VALUE_CLASS,
         (isValue || stop) && SELECTED_CHIP_CLASS,
-        isValue && !output && EDITABLE_VALUE_CLASS
+        isValue && !output && EDITABLE_VALUE_CLASS,
+        isValue && BAD_PART_CLASS
       )}
       role={stop && (stop.editable ? 'button' : 'group')}
       tabIndex={stop && (selected ? 0 : -1)}
@@ -139,6 +144,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
       data-value-index={token.kind === 'value' ? token.index : undefined}
       data-tone={tone}
       data-change={change}
+      data-bad={bad || undefined}
       data-mark-title={title}
       data-mark-matched={matched}
     >

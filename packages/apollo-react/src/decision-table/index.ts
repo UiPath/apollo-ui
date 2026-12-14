@@ -154,6 +154,7 @@ export type {
   SentenceCellId,
   SentenceCitation,
   SentenceCitationSource,
+  SentenceRuleHint,
   SentenceLine,
   SentenceNameToken,
   SentencePart,

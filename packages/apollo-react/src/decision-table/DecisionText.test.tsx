@@ -369,7 +369,9 @@ describe('DecisionText', () => {
             selected,
             onSelect: vi.fn(),
             edit: editWith({ onRenameRule: vi.fn() }),
-            marks: rowMarks({ r2: { tone: 'warning', title: 'Overlaps', glyph: true } }),
+            marks: rowMarks({
+              r2: { cells: { risk: { tone: 'warning', title: 'Overlaps', glyph: true } } },
+            }),
           })
         );
       const endOf = (line: Element) => line.querySelector(':scope > [data-line-end]');
@@ -422,8 +424,8 @@ describe('DecisionText', () => {
       });
 
       it.each<[string, RowMark]>([
-        ['a warning', { tone: 'warning', title: 'Overlaps', glyph: true }],
-        ['an error', { tone: 'error', title: 'Unreachable', glyph: true }],
+        ['a warning', { cells: { score: { tone: 'warning', title: 'Overlaps', glyph: true } } }],
+        ['an error', { cells: { score: { tone: 'error', title: 'Unreachable', glyph: true } } }],
         [
           'a warning and an error',
           {
@@ -1159,7 +1161,7 @@ describe('DecisionText', () => {
       expect(card('m3')).not.toHaveAttribute('aria-describedby');
     });
 
-    it('tints and dims a marked row, and puts its glyph on the heading line', () => {
+    it('tints and dims a marked row, and shows its message as a line under its sentence, linked as its description', () => {
       renderView({
         marks: rowMarks({
           m5: { tone: 'warning', title: 'Unreachable', glyph: true },
@@ -1168,9 +1170,65 @@ describe('DecisionText', () => {
       });
       expect(card('m5')).toHaveAttribute('data-tone', 'warning');
       expect(card('m1')).toHaveAttribute('data-dim', 'true');
-      const headingLine = card('m5').querySelector('[data-mark-title="Unreachable"]');
-      expect(headingLine?.querySelector('[data-glyph="warning"]')).not.toBeNull();
+      const message = card('m5').querySelector('[data-rule-message]');
+      expect(message).toHaveTextContent('Unreachable');
+      expect(message?.querySelector('[data-glyph="warning"]')).not.toBeNull();
+      expect(message?.closest('[data-sentence]')).toBeNull();
+      expect(card('m5').querySelector('[data-mark-title="Unreachable"]')).toBeNull();
+      expect(card('m5').querySelectorAll('[data-glyph]')).toHaveLength(1);
       expect(card('m5')).toHaveAccessibleDescription('Warning: Unreachable');
+    });
+
+    it("shows its tone's word for a rule mark with no title", () => {
+      renderView({ marks: rowMarks({ m5: { tone: 'error', glyph: true } }) });
+      const message = card('m5').querySelector('[data-rule-message] > :last-child');
+      expect(message).toHaveTextContent('Error');
+      expect(card('m5')).toHaveAccessibleDescription('Error');
+    });
+
+    it("shows a host's hint under the rule, after its problem, linked as its description", () => {
+      renderView({
+        marks: rowMarks({ m5: { tone: 'warning', title: 'Unreachable', glyph: true } }),
+        ruleHints: new Map([
+          ['m5', { kind: 'hint', text: 'Add a condition with + Condition' }],
+          ['m1', { kind: 'info', text: 'Citations removed because the rule changed' }],
+        ]),
+      });
+      const note = card('m5').querySelector('[data-rule-hint="hint"]');
+      expect(note).toHaveTextContent('Add a condition with + Condition');
+      expect(note?.previousElementSibling).toBe(card('m5').querySelector('[data-rule-message]'));
+      expect(card('m5')).toHaveAccessibleDescription(
+        'Warning: Unreachable Add a condition with + Condition'
+      );
+      const info = card('m1').querySelector('[data-rule-hint="info"]');
+      expect(info).toHaveTextContent('Citations removed because the rule changed');
+      expect(info?.querySelector('.lucide-info')).not.toBeNull();
+      expect(card('m2').querySelector('[data-rule-hint]')).toBeNull();
+      for (const text of [
+        card('m5').querySelector('[data-rule-message] > :last-child'),
+        note?.lastElementChild,
+      ]) {
+        expect(text).toHaveClass('min-w-0', 'break-words');
+      }
+    });
+
+    it('underlines the value a rule problem is about', () => {
+      renderView({
+        marks: rowMarks({
+          m3: {
+            tone: 'error',
+            title: 'Overlaps rule 2',
+            glyph: true,
+            cells: { score: { tone: 'error', title: 'Overlaps', glyph: true } },
+          },
+        }),
+      });
+      expect(valueChip('m3', 'score')).toHaveAttribute('data-bad', 'true');
+      expect(valueChip('m3', 'score').className).toContain('data-[bad=true]:decoration-wavy');
+      expect(
+        card('m3').querySelector('[data-column-id]:not([data-column-id="score"])')
+      ).not.toBeNull();
+      expect(card('m3').querySelectorAll('[data-bad]')).toHaveLength(1);
     });
 
     it('puts the glyph of a cell its sentence leaves out at the end of its sentence, once', () => {
@@ -1215,19 +1273,24 @@ describe('DecisionText', () => {
   });
 
   describe('mark tooltip', () => {
-    it('anchors a rule message to its glyph, not to the whole heading line', () => {
+    it('anchors a value message to its glyph, not to the whole heading line', () => {
       renderView({
-        marks: rowMarks({ m5: { tone: 'warning', title: 'Unreachable', glyph: true } }),
+        marks: rowMarks({
+          m5: { cells: { decision: { tone: 'warning', title: 'Unreachable', glyph: true } } },
+        }),
       });
-      const carriers = card('m5').querySelectorAll('[data-mark-title="Unreachable"]');
-      expect(carriers).toHaveLength(1);
-      expect(carriers[0]?.querySelector(':scope > [data-glyph="warning"]')).not.toBeNull();
+      const carriers = [...card('m5').querySelectorAll('[data-mark-title="Unreachable"]')];
+      const withGlyph = carriers.filter((carrier) =>
+        carrier.querySelector(':scope > [data-glyph="warning"]')
+      );
+      expect(withGlyph).toHaveLength(1);
+      expect(card('m5').querySelector('div[data-mark-title]')).toBeNull();
     });
 
     const tooltip = () => screen.queryByTestId('nl-mark-tooltip');
     const scoreMarks = rowMarks({
       m3: { cells: { score: { tone: 'warning', title: 'Overlaps row 1', glyph: true } } },
-      m5: { tone: 'warning', title: 'Unreachable', glyph: true },
+      m5: { cells: { decision: { tone: 'warning', title: 'Unreachable', glyph: true } } },
     });
 
     it('shows no message for a marked rule selected or focused, nor for a focused marked value', () => {
@@ -1422,7 +1485,7 @@ describe('DecisionText', () => {
           {...shared}
           marks={rowMarks({
             m3: { cells: { score: { tone: 'warning', title: 'Overlaps row 2', glyph: true } } },
-            m5: { tone: 'error', title: 'Never matches', glyph: true },
+            m5: { cells: { decision: { tone: 'error', title: 'Never matches', glyph: true } } },
           })}
         />
       );
@@ -1447,7 +1510,9 @@ describe('DecisionText', () => {
       rerender(
         <Selectable
           {...shared}
-          marks={rowMarks({ m5: { tone: 'error', title: 'Never matches', glyph: true } })}
+          marks={rowMarks({
+            m5: { cells: { decision: { tone: 'error', title: 'Never matches', glyph: true } } },
+          })}
         />
       );
       await act(() => new Promise((resolve) => setTimeout(resolve)));
@@ -1563,7 +1628,7 @@ describe('DecisionText', () => {
       expect(onAdd).toHaveBeenCalledTimes(1);
     });
 
-    it('moves focus from the empty state add-rule action to the one after the rule it adds', () => {
+    it('selects and focuses the rule the empty state Add rule adds', () => {
       const FirstRuleHost = () => {
         const [rules, setRules] = useState<SentenceRule[]>([]);
         const [selected, setSelected] = useState<SentenceSelection | null>(null);
@@ -1585,7 +1650,58 @@ describe('DecisionText', () => {
       act(() => empty.focus());
       fireEvent.click(empty);
       expect(card('row-0')).toHaveAttribute('tabindex', '0');
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add rule' }));
+      expect(document.activeElement).toBe(card('row-0'));
+    });
+
+    it('selects the rule Add rule adds and moves focus to it when the host leaves it unselected', () => {
+      const onSelect = vi.fn();
+      const AddingHost = () => {
+        const [rules, setRules] = useState(() => manySentenceRules(3));
+        const [selected, setSelected] = useState<SentenceSelection | null>(null);
+        return view({
+          rules,
+          selected,
+          onSelect: (selection) => {
+            onSelect(selection);
+            setSelected(selection);
+          },
+          onAddRule: () => setRules(manySentenceRules(rules.length + 1)),
+        });
+      };
+      render(<AddingHost />);
+      const add = screen.getByRole('button', { name: 'Add rule' });
+      act(() => add.focus());
+      fireEvent.click(add);
+      expect(onSelect).toHaveBeenCalledWith({ kind: 'rule', rowId: 'row-3' });
+      expect(document.activeElement).toBe(card('row-3'));
+    });
+
+    it('moves no focus to the rule Add rule adds once focus has left the view', () => {
+      const outside = document.body.appendChild(document.createElement('button'));
+      onTestFinished(() => outside.remove());
+      const onSelect = vi.fn();
+      const props = { onAddRule: vi.fn(), selected: null, onSelect };
+      const { rerender } = render(view({ ...props, rules: manySentenceRules(3) }));
+      const add = screen.getByRole('button', { name: 'Add rule' });
+      act(() => add.focus());
+      fireEvent.click(add);
+      act(() => outside.focus());
+      rerender(view({ ...props, rules: manySentenceRules(4) }));
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(outside);
+    });
+
+    it('selects no rule that arrives after the host answered an Add rule with no new rule', () => {
+      const onSelect = vi.fn();
+      const props = { onAddRule: vi.fn(), selected: null, onSelect };
+      const rules = manySentenceRules(3);
+      const { rerender } = render(view({ ...props, rules }));
+      const add = screen.getByRole('button', { name: 'Add rule' });
+      act(() => add.focus());
+      fireEvent.click(add);
+      rerender(view({ ...props, rules: [...rules] }));
+      rerender(view({ ...props, rules: manySentenceRules(4) }));
+      expect(onSelect).not.toHaveBeenCalled();
     });
 
     it('keeps focus where it is when rules arrive after an add-rule action that added none', () => {
@@ -1625,38 +1741,30 @@ describe('DecisionText', () => {
       ['the footer', 3, (count: number) => manySentenceRules(count + 1), false],
       ['the empty state, a moment later', 0, () => [manyLinesRule(10)], true],
       ['the footer, a moment later', 3, (count: number) => manySentenceRules(count + 1), true],
-    ])('keeps the focused add-rule action in view after a rule it adds from %s that the host leaves unselected', async (_, initialCount, added, late) => {
+    ])('selects and focuses the rule it adds from %s that the host leaves unselected', async (_, initialCount, added, late) => {
+      const onSelect = vi.fn();
       const AddingHost = () => {
         const [rules, setRules] = useState<SentenceRule[]>(() => manySentenceRules(initialCount));
-        currentRules = rules;
+        const [selected, setSelected] = useState<SentenceSelection | null>(null);
         const add = () => setRules(added(rules.length));
         return view({
           rules,
-          selected: null,
-          onSelect: vi.fn(),
+          selected,
+          onSelect: (selection) => {
+            onSelect(selection);
+            setSelected(selection);
+          },
           onAddRule: () => (late ? later(add) : add()),
         });
       };
-      let currentRules: readonly SentenceRule[] = [];
-      const bounds = HTMLElement.prototype.getBoundingClientRect;
-      const footerBounds = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
-      onTestFinished(() => footerBounds.mockRestore());
-      footerBounds.mockImplementation(function (this: HTMLElement) {
-        if (!this.hasAttribute('data-add-rule')) return bounds.call(this);
-        const listEnd = sentenceRuleOffsets(currentRules).at(-1) ?? 0;
-        const top = listEnd - (this.closest('section')?.scrollTop ?? 0);
-        return { ...rect(0, 400), top, bottom: top + 48 };
-      });
       render(<AddingHost />);
-      const frame = screen.getByTestId('nl');
-      Object.defineProperty(frame, 'clientHeight', { value: 100 });
       const add = screen.getByRole('button', { name: 'Add rule' });
       act(() => add.focus());
       fireEvent.click(add);
       await settleLater();
-      const footer = screen.getByRole('button', { name: 'Add rule' });
-      expect(document.activeElement).toBe(footer);
-      expect(footer.parentElement?.getBoundingClientRect().bottom).toBeLessThanOrEqual(100);
+      const rowId = added(initialCount).at(-1)?.rowId ?? '';
+      expect(onSelect).toHaveBeenCalledWith({ kind: 'rule', rowId });
+      expect(document.activeElement).toBe(card(rowId));
     });
   });
 
@@ -1679,6 +1787,23 @@ describe('DecisionText', () => {
       expect(spacer).toHaveStyle({
         height: `${(offsets[20_000] ?? 0) - (offsets[mounted.length] ?? 0)}px`,
       });
+    });
+
+    it('grows the spacer by a gap and a line when a rule out of the window gains a hint, and shrinks it back', () => {
+      const rules = manySentenceRules(2000);
+      const spacerHeight = () =>
+        Number.parseFloat(screen.getByTestId('nl-row-spacer').style.height);
+      const { rerender } = renderView({ rules });
+      const before = spacerHeight();
+      rerender(
+        view({
+          rules,
+          ruleHints: new Map([['row-1500', { kind: 'hint', text: 'Add a condition' }]]),
+        })
+      );
+      expect(spacerHeight() - before).toBe(26);
+      rerender(view({ rules }));
+      expect(spacerHeight()).toBe(before);
     });
 
     it('keeps the mounted rules when the leading spacer appears', () => {
@@ -3112,7 +3237,7 @@ describe('DecisionText', () => {
     it.each([
       'the document',
       'a shadow root',
-    ])('keeps a focused add-rule action in view after the rule it adds, or a cell of it the host selects, in %s', (scope) => {
+    ])('moves focus to the rule it adds, or a cell of it the host selects, in %s', (scope) => {
       const AddingHost = () => {
         const [rules, setRules] = useState(() => manySentenceRules(3));
         const [selected, setSelected] = useState<SentenceSelection | null>(null);
@@ -3157,8 +3282,7 @@ describe('DecisionText', () => {
         const stop =
           added > 3 ? row.querySelector('[data-kind="value"][data-column-id="decision"]') : row;
         expect(stop).toHaveAttribute('tabindex', '0');
-        expect((shadow ?? document).activeElement).toBe(add);
-        expect(footer.getBoundingClientRect().bottom).toBeLessThanOrEqual(100);
+        expect((shadow ?? document).activeElement).toBe(stop);
       }
       host.remove();
     });

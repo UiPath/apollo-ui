@@ -3,7 +3,7 @@ import type { DiffLabels, RuleDiff } from './decisionTextDiff';
 import type { LineTextLabels, LineTextProps } from './LineText';
 import type { MarkBadgeLabels, MarkBadgeProps } from './MarkBadge';
 import { markIds } from './MarkBadge';
-import type { RowMark } from './marks';
+import type { MarkTone, RowMark } from './marks';
 import type { RemoveConditionButtonProps } from './RemoveConditionButton';
 import {
   isLineMark,
@@ -21,7 +21,7 @@ import {
   SENTENCE_LINE_VALUE_LIMIT,
   stopTokensOf,
 } from './sentenceParts';
-import type { SentencePart, SentenceRule, SentenceToken } from './sentenceTypes';
+import type { SentencePart, SentenceRule, SentenceRuleHint, SentenceToken } from './sentenceTypes';
 import type { CellStop } from './TokenChip';
 
 export interface RuleCardLabels
@@ -153,6 +153,8 @@ export interface RuleCardBase {
   /** Whether an input another decision produces links to that decision. */
   decisionLinks: boolean;
   idPrefix: string;
+  /** The host's hint on the rule, shown under its sentence. */
+  hint: SentenceRuleHint | undefined;
   labels: RuleCardLabels;
 }
 
@@ -168,6 +170,13 @@ interface RuleCardModel
   /** The diff's change as read aloud, or empty. */
   changeStatus: string;
   describedBy: string | undefined;
+  messageId: string;
+  hintId: string;
+  /** The rule's own problem as a line under its sentence, or null; a diff shows none. */
+  /** The rule's own problem: its tone, its text, and both as read aloud, e.g. "Warning: Unreachable". */
+  message: { tone: MarkTone; text: string; status: string } | null;
+  /** The columns whose values the message is about: those with a cell mark of its tone. */
+  badColumnIds: ReadonlySet<string>;
   stops: CellStop[];
   badges: RuleBadges;
   removals: RuleRemovals;
@@ -190,6 +199,7 @@ export const ruleCardModel = ({
   selectable,
   decisionLinks,
   idPrefix,
+  hint,
   labels,
   ...mode
 }: RuleCardModelParams): RuleCardModel => {
@@ -235,8 +245,19 @@ export const ruleCardModel = ({
     [rule.heading, rule.lead, ...rule.lines.map((line) => line.parts)],
     cells
   );
+  const message =
+    !diff && isLineMark(mark)
+      ? {
+          tone: mark.tone,
+          text: mark.title ?? '',
+          status: labels.markStatus(mark.tone, mark.title),
+        }
+      : null;
   const badges: RuleBadges = {
-    heading: badgeFor('heading', lineMarksOf(rule.heading, cells, mark, unplaced)),
+    heading: badgeFor(
+      'heading',
+      lineMarksOf(rule.heading, cells, message ? undefined : mark, unplaced)
+    ),
     lead: badgeFor('lead', lineMarksOf(rule.lead, cells)),
     lines: rule.lines.map((line, index) =>
       badgeFor(`line-${index}`, lineMarksOf(line.parts, cells))
@@ -246,9 +267,29 @@ export const ruleCardModel = ({
     editLabels
       ? { columnId, label: editLabels.removeCondition(columnNameOf(rule, columnId), position) }
       : null;
+  const badColumnIds = new Set(
+    message
+      ? Object.entries(cells ?? {}).flatMap(([columnId, cell]) =>
+          cell.tone === message.tone ? [columnId] : []
+        )
+      : []
+  );
+  const shownBadges = [badges.heading, badges.lead, ...badges.lines].filter(
+    (badge): badge is MarkBadgeProps => badge !== null
+  );
+  // A badge that already says the message would make a screen reader read it twice.
+  const saysMessage =
+    message !== null &&
+    shownBadges.some((badge) =>
+      badge.marks.some(
+        (badgeMark) => badgeMark.tone === message.tone && (badgeMark.title ?? '') === message.text
+      )
+    );
   return {
     tone,
     dim,
+    message,
+    badColumnIds,
     title: isLineMark(mark) ? undefined : title,
     cells,
     number: numbered ? number : null,
@@ -263,9 +304,13 @@ export const ruleCardModel = ({
       .filter(Boolean)
       .join(' '),
     describedBy:
-      [badges.heading, badges.lead, ...badges.lines]
-        .flatMap((badge) => (badge ? markIds(badge.id, badge.marks) : []))
-        .join(' ') || undefined,
+      [
+        ...shownBadges.flatMap((badge) => markIds(badge.id, badge.marks)),
+        ...(message && !saysMessage ? [`${id}-message`] : []),
+        ...(hint ? [`${id}-hint`] : []),
+      ].join(' ') || undefined,
+    messageId: `${id}-message`,
+    hintId: `${id}-hint`,
     stops,
     stopOf: (token) => stopByToken.get(token),
     diffOf: (token) => diff?.tokens.get(token),

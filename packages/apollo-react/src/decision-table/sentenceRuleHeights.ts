@@ -23,6 +23,8 @@ export interface RuleRows {
   nameRowFor: string | undefined;
   /** How many citation lines a rule shows under its sentence: its citations while it is selected or the view is read-only, else none. */
   citationLines: (rule: SentenceRule) => number;
+  /** How many lines of problem and note a rule shows under its sentence: 0, 1 or 2. */
+  messageLines: (rule: SentenceRule) => number;
   /** How many struck-out condition lines a diff shows under a rule's own lines. */
   removedLines: (rule: SentenceRule) => number;
   /** Whether a diff draws the rule as the fold row of the unchanged rules it starts. */
@@ -32,18 +34,21 @@ export interface RuleRows {
 export const READ_RULE_ROWS: RuleRows = {
   nameRowFor: undefined,
   citationLines: () => 0,
+  messageLines: () => 0,
   removedLines: () => 0,
   folded: () => false,
 };
 
-/** A rule's height before its card is measured: one line for its title, one for its heading and lead, one for every condition line, a diff's removed ones included, and one for every citation line. */
+/** A rule's height before its card is measured: one line for its title, one for its heading and lead, one for every condition line, a diff's removed ones included, one for every citation line, and one for each line of problem and note, each line with its own gap. */
 export const sentenceRuleHeight = (rule: SentenceRule, rows: RuleRows): number => {
   if (rows.folded(rule)) return SENTENCE_FOLD_ROW_HEIGHT_PX;
   const cited = rows.citationLines(rule);
+  const messages = rows.messageLines(rule);
   const lines = rule.lines.length + rows.removedLines(rule);
   return (
     (ruleTitleOf(rule) === null && rows.nameRowFor !== rule.rowId ? 0 : SENTENCE_LINE_HEIGHT_PX) +
     (cited === 0 ? 0 : SENTENCE_LINES_GAP_PX + SENTENCE_LINE_HEIGHT_PX * cited) +
+    (SENTENCE_LINES_GAP_PX + SENTENCE_LINE_HEIGHT_PX) * messages +
     (lines === 0
       ? SENTENCE_MIN_RULE_HEIGHT_PX
       : SENTENCE_MIN_RULE_HEIGHT_PX + SENTENCE_LINES_GAP_PX + SENTENCE_LINE_HEIGHT_PX * lines)

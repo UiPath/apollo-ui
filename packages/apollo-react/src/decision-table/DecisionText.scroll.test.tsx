@@ -623,6 +623,9 @@ const MARK_TITLES = {
   band: 'Band mark',
 } as const;
 
+/** The marks that are buttons; a rule's own mark is a plain line under its sentence. */
+const MARK_BUTTON_TITLES = [MARK_TITLES.header, MARK_TITLES.value, MARK_TITLES.band];
+
 const MARKS: TableMarks = {
   rows: new Map([
     ['row-2', { tone: 'error', glyph: true, title: MARK_TITLES.rule }],
@@ -679,7 +682,7 @@ describe('DecisionText mark clicks', () => {
     ['edit', true],
   ] as const)('never scrolls when a mark is clicked in %s mode', async (_mode, editing) => {
     render(<SelectingScroller editing={editing} />);
-    for (const title of Object.values(MARK_TITLES)) {
+    for (const title of MARK_BUTTON_TITLES) {
       const scrollNow = scrolledBy();
       await userEvent.click(marked(title));
       expect({ title, ...scrollNow() }).toEqual({ title, scrollTop: 40, scrollIntoView: 0 });
@@ -690,7 +693,7 @@ describe('DecisionText mark clicks', () => {
   it('never scrolls when a mark is tapped', async () => {
     render(<SelectingScroller editing />);
     const user = userEvent.setup();
-    for (const title of Object.values(MARK_TITLES)) {
+    for (const title of MARK_BUTTON_TITLES) {
       const scrollNow = scrolledBy();
       await user.pointer({ keys: '[TouchA]', target: marked(title) });
       expect({ title, ...scrollNow() }).toEqual({ title, scrollTop: 40, scrollIntoView: 0 });
@@ -700,7 +703,7 @@ describe('DecisionText mark clicks', () => {
 
   it('still scrolls a rule the keyboard moves to after a mark is clicked', async () => {
     render(<SelectingScroller editing={false} />);
-    await userEvent.click(marked(MARK_TITLES.rule));
+    await userEvent.click(marked(MARK_TITLES.value));
     expect(scrollIntoViewSpy).not.toHaveBeenCalled();
     await userEvent.keyboard('{ArrowDown}');
     expect(scrollIntoViewSpy).toHaveBeenCalled();
