@@ -102,25 +102,36 @@ export const SELECTED_CHIP_CLASS = cn(
   'data-[selected=true]:outline-2 data-[selected=true]:decoration-2 data-[selected=true]:border-primary focus-visible:outline-2 forced-colors:data-[tone]:data-[selected=true]:outline-2'
 );
 
-/** A problem's 2 px line at the row's start, in its grid tone's colour. */
-const ROW_TONE_CLASS = {
-  success:
-    'group-data-[tone=success]/row:border-s-2 group-data-[tone=success]/row:border-s-success-icon',
-  error: 'group-data-[tone=error]/row:border-s-2 group-data-[tone=error]/row:border-s-error-icon',
-  warning:
-    'group-data-[tone=warning]/row:border-s-2 group-data-[tone=warning]/row:border-s-warning-icon',
-} satisfies Record<MarkTone, string>;
-
 export const ROW_SURFACE_CLASS = cn(
   'relative flex items-start gap-2 rounded-md px-2 py-[var(--sentence-row-padding)] text-sm leading-[var(--sentence-line)] text-foreground',
-  Object.values(ROW_TONE_CLASS),
-  'forced-colors:group-data-[tone]/row:border-s-4',
   'group-data-[dim=true]/row:text-foreground-de-emp',
   // The fill alone is about 1.1:1 on white; the outline is the 3:1 cue WCAG 1.4.11 asks of a state.
   'data-[row-selected=true]:bg-[color-mix(in_srgb,var(--color-primary)_8%,var(--color-background))] data-[row-selected=true]:outline-2',
   STOP_RING_CLASS,
   'group-focus-visible/row:outline-2'
 );
+
+/** A rule's problem or note under its sentence: its icon, then its words. */
+export const RULE_MESSAGE_CLASS =
+  'mt-[var(--sentence-lines-gap)] flex min-h-[var(--sentence-line)] items-center gap-1.5 text-xs';
+
+export const RULE_MESSAGE_TONE_CLASS = {
+  success: 'text-foreground-de-emp',
+  error: 'text-error-text',
+  warning: 'text-warning-text',
+} satisfies Record<MarkTone, string>;
+
+/** A line's text, which may shrink and break a long word, such as a URL, so it stays inside the card. */
+export const RULE_MESSAGE_TEXT_CLASS = 'min-w-0 break-words';
+
+export const RULE_HINT_TONE_CLASS = {
+  hint: 'text-warning-text',
+  info: 'text-foreground-de-emp',
+} as const;
+
+/** The value a rule's problem is about: a wavy underline in the problem's colour. */
+export const BAD_PART_CLASS =
+  'data-[bad=true]:underline data-[bad=true]:decoration-wavy data-[bad=true]:decoration-1 data-[bad=true]:underline-offset-[3px] group-data-[tone=error]/row:data-[bad=true]:decoration-[var(--color-error-icon)] group-data-[tone=warning]/row:data-[bad=true]:decoration-[var(--color-warning-icon)]';
 
 /** The column right of the number that holds a rule's name, sentence and lines. */
 export const ROW_BODY_CLASS = 'flex min-w-0 flex-1 flex-col';

@@ -43,6 +43,7 @@ import type {
   SentenceCellId,
   SentenceCitation,
   SentenceRule,
+  SentenceRuleHint,
   SentenceSelection,
 } from './sentenceTypes';
 import type { ExpressionEditorProps } from './valueTypes';
@@ -127,6 +128,42 @@ const TableHost = ({
     () => fixedMarks ?? (validate ? validationMarks(table) : NO_MARKS),
     [fixedMarks, table, validate]
   );
+  const [addedRowId, setAddedRowId] = useState<string | null>(null);
+  const [addPending, setAddPending] = useState(false);
+  const editedRowIds = useMemo(() => {
+    const words = (rule: (typeof table.rules)[number]) =>
+      JSON.stringify([rule.conditions, rule.outcomes]);
+    const initial = new Map(initialTable.rules.map((rule) => [rule.rowId, words(rule)]));
+    return new Set(
+      table.rules
+        .filter((rule) => {
+          const before = initial.get(rule.rowId);
+          return before !== undefined && before !== words(rule);
+        })
+        .map((rule) => rule.rowId)
+    );
+  }, [initialTable, table.rules]);
+  const knownRowIds = useRef<ReadonlySet<string>>(new Set(table.rules.map((rule) => rule.rowId)));
+  useEffect(() => {
+    const added = table.rules.find((rule) => !knownRowIds.current.has(rule.rowId));
+    knownRowIds.current = new Set(table.rules.map((rule) => rule.rowId));
+    if (addPending && added) {
+      setAddedRowId(added.rowId);
+      setAddPending(false);
+    }
+  }, [table.rules, addPending]);
+  const ruleHints = useMemo(() => {
+    const notes = new Map<string, SentenceRuleHint>();
+    for (const rowId of editedRowIds) {
+      notes.set(rowId, { kind: 'info', text: 'Citations removed because the rule changed' });
+    }
+    const added = table.rules.find((rule) => rule.rowId === addedRowId);
+    if (added && added.conditions.length === 0 && selected?.rowId === added.rowId) {
+      notes.set(added.rowId, { kind: 'hint', text: 'Add a condition with + Condition' });
+    }
+    return notes;
+  }, [table.rules, addedRowId, editedRowIds, selected]);
+  const writeTable = (next: typeof host) => setHost(() => next);
 
   useEffect(() => {
     setSelected((current) => {
@@ -137,7 +174,7 @@ const TableHost = ({
 
   const { columns, hitPolicy, edit, onPolicyChange, onAddRule } = storyTableProps({
     state: host,
-    onChange: (next) => setHost(() => next),
+    onChange: writeTable,
     onSelect: setSelected,
     onMoreProperties: setMoreProperties,
     renderEditor,
@@ -154,6 +191,7 @@ const TableHost = ({
         dataTestId="decision-text"
         numbered
         marks={marks}
+        ruleHints={ruleHints}
         headerMark={headerMark}
         onCellHover={setHovered}
         mode={
@@ -166,7 +204,10 @@ const TableHost = ({
                   onSelect: setSelected,
                   edit,
                   onPolicyChange,
-                  onAddRule,
+                  onAddRule: () => {
+                    setAddPending(true);
+                    onAddRule();
+                  },
                   onAddColumn: (kind) =>
                     setHost((current) => ({
                       ...current,

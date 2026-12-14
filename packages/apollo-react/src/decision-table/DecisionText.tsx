@@ -21,7 +21,7 @@ import { MarkTooltip } from './MarkTooltip';
 import { EMPTY_MARKS, type TableMarks } from './marks';
 import { RuleList } from './RuleList';
 import { SentenceBands } from './SentenceBands';
-import { tableMarks } from './sentenceMarks';
+import { isLineMark, tableMarks } from './sentenceMarks';
 import { type RuleRows, SENTENCE_LIST_STYLE, sentenceListStyleFor } from './sentenceRuleHeights';
 import {
   DECISION_TEXT_FRAME_CLASS,
@@ -36,6 +36,7 @@ import type {
   DecisionTextTable,
   SentenceBand,
   SentenceNameToken,
+  SentenceRuleHint,
   SentenceSelection,
 } from './sentenceTypes';
 import { useAddRule } from './useAddRule';
@@ -68,6 +69,7 @@ import { ValueEditorOverlay } from './ValueEditorOverlay';
 type SelectHandler = NonNullable<SentenceNavigationSource['onSelect']>;
 
 const NO_CITATIONS: DecisionTextCitations = { kind: 'none' };
+const NO_NOTES: ReadonlyMap<string, SentenceRuleHint> = new Map();
 
 /** The host's own value for an attribute, with the view's hint after it. */
 const withHint = (host: string | undefined, hint: string | false): string | undefined =>
@@ -122,6 +124,7 @@ export type DecisionTextMode<Op, Policy, Total, Type, Refusal> =
       onSelect: SelectHandler;
       edit: DecisionTextEdit<Op, Type, Refusal>;
       onPolicyChange: (picked: HitPolicyPick<Policy, Total>) => void;
+      /** Adds a rule. The view selects and focuses the new rule only when the host adds it to `rules` in the same update; a rule added later, or a second add before the first lands, may not get focus. */
       onAddRule: () => void;
       /** Adds an input or output column; no add button on the bands when omitted. */
       onAddColumn?: (kind: SentenceNameToken['kind']) => void;
@@ -147,6 +150,8 @@ export interface DecisionTextProps<Op, Policy, Total, Type, Refusal> {
   numbered?: boolean;
   /** The grid's own marks object: rows by row id, cells and columns by column id. */
   marks?: TableMarks;
+  /** A hint under each rule's sentence by row id, after its problem: a hint for the next step, or information. Hosts add and drop them; a diff shows none. */
+  ruleHints?: ReadonlyMap<string, SentenceRuleHint>;
   /** The cell whose value chip is under the pointer, or null once it is left or gone. */
   onCellHover?: Parameters<typeof useCellHover>[0];
   /** The decision's own mark, on the header line. */
@@ -196,6 +201,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
   citations = NO_CITATIONS,
   numbered = false,
   marks = EMPTY_MARKS,
+  ruleHints = NO_NOTES,
   onCellHover,
   headerMark,
   onOpenDecision,
@@ -292,13 +298,15 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
         citations.kind === 'cited' && (reading || rule.rowId === selectedRowId)
           ? (citations.rules.get(rule.rowId)?.length ?? 0)
           : 0,
+      messageLines: (rule) =>
+        diff ? 0 : Number(isLineMark(rowMarks.get(rule.rowId))) + Number(ruleHints.has(rule.rowId)),
       removedLines: (rule) => {
         const row = diffRows?.rows.get(rule.rowId);
         return row?.kind === 'rule' ? row.diff.removedLines.length : 0;
       },
       folded: (rule) => diffRows?.rows.get(rule.rowId)?.kind === 'fold',
     }),
-    [renamable, reading, citations, selectedRowId, diffRows]
+    [renamable, reading, citations, selectedRowId, diff, rowMarks, ruleHints, diffRows]
   );
   const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll, ruleRows);
   const listStyle = useMemo(
@@ -316,16 +324,19 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     [citations, listed]
   );
   const selectable = onSelect !== undefined;
-  const addRuleAction = useAddRule({
-    ...ruleWindow,
-    addRule,
-    ruleCount: rules.length,
-  });
   const navigation = useSentenceNavigation({
     ...ruleWindow,
     rules,
     selected,
     onSelect,
+  });
+  const addRuleAction = useAddRule({
+    ...ruleWindow,
+    addRule,
+    rules,
+    selected,
+    select: navigation.select,
+    refocus: navigation.refocus,
   });
   const valueEditing = useValueEditing({
     edit,
@@ -479,6 +490,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             segments={ruleWindow.segments}
             numbered={numbered}
             marks={rowMarks}
+            hints={ruleHints}
             selectedRow={ruleWindow.selectedRow}
             selectedColumnId={navigation.selectedColumnId}
             selectable={selectable}

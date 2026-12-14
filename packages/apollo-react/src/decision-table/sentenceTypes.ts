@@ -115,6 +115,12 @@ export type SentenceCitation = CitationDetails &
     | { kind: 'boxes'; page: number; boxes: readonly CitationBox[] }
   );
 
+/** A host's hint on a rule, shown under its sentence: a hint for the next step, or information. */
+export interface SentenceRuleHint {
+  kind: 'hint' | 'info';
+  text: string;
+}
+
 /** Opens a citation's source in the host's document viewer. */
 export type OpenCitation = (citation: SentenceCitation) => void;
 

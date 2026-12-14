@@ -1,37 +1,55 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { AddRuleButtonProps } from './AddRuleButton';
 import { activeElementOf, hasLostFocus } from './gridEvents';
+import type { SentenceRule, SentenceSelection } from './sentenceTypes';
+import type { SentenceNavigation } from './useSentenceNavigation';
 import type { RuleWindow } from './useRuleWindow';
 
-export interface AddRuleParams extends Pick<RuleWindow, 'container' | 'scrollStopIntoView'> {
+export interface AddRuleParams extends Pick<RuleWindow, 'container'> {
   addRule: AddRuleButtonProps | undefined;
-  ruleCount: number;
+  rules: readonly SentenceRule[];
+  selected: SentenceSelection | null | undefined;
+  select: SentenceNavigation['select'];
+  refocus: SentenceNavigation['refocus'];
 }
 
-/** The add-rule action, which keeps focus on the footer's and reveals it once the host adds a rule. */
+/** The add-rule action, which selects the rule the host adds and moves focus to it, unless focus went elsewhere meanwhile. */
 export const useAddRule = ({
   addRule,
-  ruleCount,
+  rules,
+  selected,
+  select,
+  refocus,
   container,
-  scrollStopIntoView,
 }: AddRuleParams): AddRuleButtonProps | undefined => {
-  const addedFromRef = useRef<{ count: number; from: Element | null } | null>(null);
+  const addedFromRef = useRef<{
+    rules: readonly SentenceRule[];
+    rowIds: ReadonlySet<string>;
+    from: Element | null;
+  } | null>(null);
   useLayoutEffect(() => {
     const addedFrom = addedFromRef.current;
-    if (addedFrom === null || ruleCount <= addedFrom.count) return;
+    if (addedFrom === null || rules === addedFrom.rules) return;
     addedFromRef.current = null;
+    // The host's next rules answer the add; when they hold no new rule it refused, and a later add is not this one.
+    if (rules.length <= addedFrom.rowIds.size) return;
     const view = container();
     if (!view || !(hasLostFocus(view) || activeElementOf(view) === addedFrom.from)) return;
-    const footer = view.querySelector<HTMLElement>('[data-add-rule]');
-    footer?.querySelector('button')?.focus({ preventScroll: true });
-    if (footer) scrollStopIntoView(ruleCount - 1, footer);
+    const added = rules.find((rule) => !addedFrom.rowIds.has(rule.rowId));
+    if (!added) return;
+    if (selected?.rowId === added.rowId) refocus();
+    else select({ kind: 'rule', rowId: added.rowId });
   });
   return (
     addRule && {
       ...addRule,
       onAdd: () => {
         const view = container();
-        addedFromRef.current = { count: ruleCount, from: view && activeElementOf(view) };
+        addedFromRef.current = {
+          rules,
+          rowIds: new Set(rules.map((rule) => rule.rowId)),
+          from: view && activeElementOf(view),
+        };
         addRule.onAdd();
       },
     }
