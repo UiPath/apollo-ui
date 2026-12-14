@@ -722,7 +722,11 @@ describe('NodeIOView', () => {
 
   it('renders content between the tab strip and the tab body', () => {
     render(<NodeIOView schema={SCHEMA} value={VALUE} beforeContent={<div>instruction box</div>} />);
-    expect(screen.getByText('instruction box')).toBeInTheDocument();
+    const before = screen.getByText('instruction box');
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(screen.getByRole('tab', { name: 'Schema' }), before)).toBe(true);
+    expect(follows(before, screen.getByText('statusCode'))).toBe(true);
   });
 
   it('wraps rows with a custom rowWrapper', () => {
