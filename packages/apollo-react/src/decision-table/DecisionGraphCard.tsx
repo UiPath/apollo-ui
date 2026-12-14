@@ -1,5 +1,5 @@
 import { cn, Input } from '@uipath/apollo-wind';
-import { ChevronDown, ChevronRight, CornerDownRight, Ellipsis, Network } from 'lucide-react';
+import { ChevronRight, CornerDownRight, Ellipsis, Network } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useId, useLayoutEffect, useRef } from 'react';
 import { CitationButtons } from './CitationButton';
@@ -8,11 +8,13 @@ import {
   GRAPH_CARD_CLASS,
   GRAPH_CARD_COLLAPSED_CLASS,
   GRAPH_CARD_TONE_CLASS,
+  GRAPH_FOLD_CLASS,
   GRAPH_HEADER_CLASS,
   GRAPH_HIT_POLICY_CLASS,
   GRAPH_MARK_BUTTON_CLASS,
   GRAPH_MENU_BUTTON_CLASS,
   GRAPH_NAME_CLASS,
+  GRAPH_POLICY_SEPARATOR_CLASS,
   GRAPH_REFERENCE_CHIP_CLASS,
   GRAPH_REFERENCE_CLASS,
   GRAPH_REVEAL_CLASS,
@@ -66,7 +68,7 @@ export interface DecisionGraphCardProps {
   usedBy: readonly string[];
   bodyId: string;
   body: React.ReactNode;
-  /** The hit policy chip after the name of a table decision. */
+  /** The hit policy chip after the name of a table decision; null when it has no words to show. */
   policy: React.ReactNode;
   labels: DecisionGraphLabels;
   onToggle: () => void;
@@ -94,6 +96,12 @@ const openOnKey = (event: React.KeyboardEvent, open: () => void) => {
 
 const isOtherAction = (target: EventTarget): boolean =>
   target instanceof Element && target.closest('button:not([data-graph-toggle]), input') !== null;
+
+/** A press anywhere on the heading folds or opens the card, except on its other controls and on what portals out of it, such as the menu. */
+const togglesFrom = (event: React.MouseEvent<HTMLElement>): boolean =>
+  event.target instanceof Node &&
+  event.currentTarget.contains(event.target) &&
+  !isOtherAction(event.target);
 
 const keysOf = (
   onOpen: (() => void) | undefined,
@@ -236,6 +244,9 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
       <Heading
         ref={headingRef}
         className={GRAPH_HEADER_CLASS}
+        onClick={(event) => {
+          if (togglesFrom(event)) onToggle();
+        }}
         onDoubleClick={
           onOpen &&
           ((event) => {
@@ -245,17 +256,16 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
       >
         <button
           type="button"
-          className={GRAPH_TOGGLE_CLASS}
+          className={cn(GRAPH_TOGGLE_CLASS, rename && 'sr-only')}
+          tabIndex={rename ? -1 : undefined}
           aria-expanded={open}
           aria-controls={open ? bodyId : undefined}
           aria-label={rename ? node.label : undefined}
-          onClick={onToggle}
           onKeyDown={onNodeKeyDown(onOpen, actions)}
           aria-keyshortcuts={keysOf(onOpen, actions)}
           data-graph-toggle
           data-testid={`${dataTestId}-toggle-${node.id}`}
         >
-          {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
           {!rename && <span className={GRAPH_NAME_CLASS}>{node.label}</span>}
         </button>
         {actions && rename && (
@@ -265,13 +275,19 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
             dataTestId={`${dataTestId}-name-${node.id}`}
           />
         )}
-        {logic.kind === 'table' && (
-          <span
-            className={GRAPH_HIT_POLICY_CLASS}
-            data-testid={`${dataTestId}-hit-policy-${node.id}`}
+        {mark && (
+          <button
+            type="button"
+            className={GRAPH_MARK_BUTTON_CLASS}
+            data-mark-title={mark.title}
+            data-mark-focus
+            aria-label={labels.showProblem(labels.markStatus(mark.tone, mark.title))}
+            data-tone={mark.tone}
+            onClick={(event) => onShowProblem(event.detail === 0)}
+            data-testid={`${dataTestId}-mark-${node.id}`}
           >
-            {policy}
-          </span>
+            <MarkGlyph tone={mark.tone} className="size-3.5" />
+          </button>
         )}
         {usedBy.length > 0 && <span className="sr-only">{labels.usedBy(usedBy.join(', '))}</span>}
         <span
@@ -280,6 +296,19 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
         >
           {logic.kind === 'table' && labels.ruleCount(logic.ruleCount)}
         </span>
+        {logic.kind === 'table' && policy !== null && (
+          <span aria-hidden className={GRAPH_POLICY_SEPARATOR_CLASS}>
+            ·
+          </span>
+        )}
+        {logic.kind === 'table' && (
+          <span
+            className={GRAPH_HIT_POLICY_CLASS}
+            data-testid={`${dataTestId}-hit-policy-${node.id}`}
+          >
+            {policy}
+          </span>
+        )}
         {citations && (
           <CitationButtons
             citations={citations.citations}
@@ -304,26 +333,26 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
           />
         )}
         {mark && (
-          <button
-            type="button"
-            className={GRAPH_MARK_BUTTON_CLASS}
-            data-mark-title={mark.title}
-            data-mark-focus
-            aria-label={labels.showProblem(labels.markStatus(mark.tone, mark.title))}
-            data-tone={mark.tone}
-            onClick={(event) => onShowProblem(event.detail === 0)}
-            data-testid={`${dataTestId}-mark-${node.id}`}
-          >
-            <MarkGlyph tone={mark.tone} className="size-3.5" />
-          </button>
-        )}
-        {mark && (
           <MarkTooltip
             container={headingContainer}
             portalContainer={cardContainer}
             dataTestId={`${dataTestId}-${node.id}`}
           />
         )}
+        <button
+          type="button"
+          className={GRAPH_FOLD_CLASS}
+          aria-label={labels.foldDecision(node.label, open)}
+          aria-expanded={open}
+          aria-controls={open ? bodyId : undefined}
+          onKeyDown={onNodeKeyDown(onOpen, actions)}
+          aria-keyshortcuts={keysOf(onOpen, actions)}
+          onClick={onToggle}
+          data-graph-fold
+          data-testid={`${dataTestId}-fold-${node.id}`}
+        >
+          <ChevronRight aria-hidden />
+        </button>
       </Heading>
       {open && (
         <div

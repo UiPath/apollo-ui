@@ -21,6 +21,10 @@ const CALLS: Omit<Calls<DecisionGraphLabels>, 'markStatus' | 'openCitation' | 'c
   seeAbove: [['Risk']],
   usedBy: [['Eligibility, Pricing']],
   showProblem: [['Error: Rules 1 and 3 overlap']],
+  foldDecision: [
+    ['Risk', false],
+    ['Risk', true],
+  ],
   minimapNoMatch: [['zzz']],
   minimapResults: [[1], [3]],
   minimapDecision: [

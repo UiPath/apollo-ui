@@ -14,34 +14,28 @@ import {
   DECISION_TEXT_HEADER_CLASS,
   HEADER_CITATION_REVEAL_CLASS,
   HEADER_CITATIONS_CLASS,
-  HEADER_LABEL_CLASS,
   HIT_POLICY_CHANGE_CLASS,
+  POLICY_SEPARATOR_CLASS,
+  POLICY_WORDS_CLASS,
   STRUCK_VALUE_CLASS,
 } from './sentenceStyles';
 import type { OpenCitation, SentenceCitation } from './sentenceTypes';
 
-/** A hit policy as a chip shows it: its code, or its label when it has none, and its label for assistive technology. */
+/** A hit policy as the header shows it: its words, and its label for its title. */
 export interface PolicyShown {
   code: string;
   label: string;
+  summary: string;
 }
 
-const PolicyText = ({ policy }: { policy: PolicyShown }) =>
-  policy.code === '' ? (
-    <>{policy.label}</>
-  ) : (
-    <>
-      <span aria-hidden>{policy.code}</span>
-      <span className="sr-only">{policy.label}</span>
-    </>
-  );
+const PolicyText = ({ policy }: { policy: PolicyShown }) => <>{policy.summary}</>;
 
 export interface DecisionTextHeaderProps {
   /** The decision's name, before the hit policy. */
   name: string;
   /** The hit policy: its label, the picker in its place, or its change in a diff. */
   title:
-    | { kind: 'label'; code: string; label: string }
+    | { kind: 'label'; code: string; label: string; summary: string }
     | { kind: 'picker'; policy: Omit<PolicyPickerProps, 'dataTestId' | 'describedBy'> }
     | { kind: 'change'; before: PolicyShown; after: PolicyShown };
   /** What the hit policy does, read with the policy rather than shown. */
@@ -86,6 +80,17 @@ type HitPolicyChipProps = Pick<DecisionTextHeaderProps, 'title' | 'labels' | 'da
   describedBy: string;
 };
 
+/** Whether the policy chip draws anything: words, or a picker with a value or options to open. */
+export const showsPolicy = (title: DecisionTextHeaderProps['title']): boolean => {
+  if (title.kind === 'label') return title.summary !== '';
+  if (title.kind === 'picker') {
+    return (
+      title.policy.value !== '' || title.policy.groups.some((group) => group.options.length > 0)
+    );
+  }
+  return true;
+};
+
 /** The hit policy chip of a table and of its graph card: its code or label, the picker in its place, or its change in a diff. */
 export const HitPolicyChip: React.FC<HitPolicyChipProps> = ({
   title,
@@ -100,13 +105,13 @@ export const HitPolicyChip: React.FC<HitPolicyChipProps> = ({
     return <PolicyPicker {...title.policy} describedBy={describedBy} dataTestId={dataTestId} />;
   }
   return (
-    <span className={HEADER_LABEL_CLASS} title={title.label} aria-describedby={describedBy}>
+    <span className={POLICY_WORDS_CLASS} title={title.label} aria-describedby={describedBy}>
       <PolicyText policy={title} />
     </span>
   );
 };
 
-/** The sticky line above the rules: its label, or the picker in its place, then its mark; its hint describes the policy. */
+/** The sticky line above the rules: its name and mark, the rule count, then the policy and the hint that describes it. */
 export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderProps>(
   ({ name, title, hint, mark, citations, ruleCount, actions, labels, sticky, dataTestId }, ref) => {
     const badgeId = useId();
@@ -132,18 +137,23 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
             dataTestId={`${dataTestId}-name-field`}
           />
         )}
+        {marks && <MarkBadge id={badgeId} marks={marks} labels={labels} focus={{ kind: 'none' }} />}
+        <span className={RULE_COUNT_CLASS} data-testid={`${dataTestId}-rule-count`}>
+          {ruleCount}
+        </span>
+        {showsPolicy(title) && (
+          <span aria-hidden className={POLICY_SEPARATOR_CLASS}>
+            ·
+          </span>
+        )}
         <HitPolicyChip
           title={title}
           describedBy={describedBy}
           labels={labels}
           dataTestId={dataTestId}
         />
-        {marks && <MarkBadge id={badgeId} marks={marks} labels={labels} focus={{ kind: 'none' }} />}
         <span id={hintId} className="sr-only">
           {hint}
-        </span>
-        <span className={RULE_COUNT_CLASS} data-testid={`${dataTestId}-rule-count`}>
-          {ruleCount}
         </span>
         {citations && (
           <span className={HEADER_CITATIONS_CLASS}>

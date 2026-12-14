@@ -282,9 +282,28 @@ describe('DecisionGraphText', () => {
       })
     );
     if (editing) {
-      expect(screen.getByTestId('graph-risk-policy')).toHaveAccessibleName(/Unique/);
+      expect(screen.getByTestId('graph-risk-policy')).toHaveAccessibleName(/unique/);
     }
-    expect(screen.getByTestId('graph-hit-policy-risk')).toHaveTextContent('Unique');
+    expect(screen.getByTestId('graph-hit-policy-risk')).toHaveTextContent('unique');
+  });
+
+  it('draws no dot after the rule count of a card whose policy has no words', () => {
+    const unworded = (node: DecisionGraphNode): DecisionGraphNode =>
+      node.kind !== 'decision'
+        ? node
+        : {
+            ...node,
+            logic:
+              node.id === 'risk' && node.logic.kind === 'table'
+                ? { ...node.logic, hitPolicy: '' }
+                : node.logic,
+            children: node.children.map(unworded),
+          };
+    const nodes = SHARED_DEPENDENCY.nodes.map(unworded);
+    render(graph({ nodes, renderBody: () => ({ kind: 'other', content: null }) }));
+    const line = (id: string) => screen.getByTestId(`graph-rule-count-${id}`).parentElement;
+    expect(line('risk')).not.toHaveTextContent('·');
+    expect(line('eligibility')).toHaveTextContent('·');
   });
 
   it("describes a read-only card's policy chip by the policy's hint", () => {
@@ -321,8 +340,8 @@ describe('DecisionGraphText', () => {
       })
     );
     const heading = screen.getByTestId('graph-hit-policy-risk');
-    expect(heading.querySelector('del')).toHaveTextContent('FFirst');
-    expect(heading).toHaveTextContent(/now UUnique/);
+    expect(heading.querySelector('del')).toHaveTextContent('first match');
+    expect(heading).toHaveTextContent(/now unique/);
   });
 
   it('builds a folded table card only while it is near the scrollport, heading it from the node otherwise', () => {
@@ -356,7 +375,7 @@ describe('DecisionGraphText', () => {
     };
     const showsNodeHeading = () => {
       expect(policy().querySelector('[aria-describedby]')).toBeNull();
-      expect(policy()).toHaveTextContent('U');
+      expect(policy()).toHaveTextContent('unique');
       expect(screen.queryByTestId('graph-mark-risk')).toBeNull();
       expect(screen.queryByTestId('graph-citation-risk')).toBeNull();
     };
@@ -381,7 +400,7 @@ describe('DecisionGraphText', () => {
         renderBody: (id) => ({ kind: 'other', content: <p>{String(NOT_A_TABLE.bodies[id])}</p> }),
       })
     );
-    expect(screen.getByTestId('graph-hit-policy-offer')).toHaveTextContent('Unique');
+    expect(screen.getByTestId('graph-hit-policy-offer')).toHaveTextContent('unique');
     expect(screen.getByTestId('graph-rule-count-offer')).toHaveTextContent('3 rules');
     expect(screen.queryByTestId('graph-hit-policy-discount')).toBeNull();
     expect(screen.queryByTestId('graph-rule-count-discount')).toBeEmptyDOMElement();
@@ -505,7 +524,7 @@ describe('DecisionGraphText', () => {
     expect(body('eligibility')).not.toBeNull();
   });
 
-  it('tabs from a heading into its body and on to the next heading', async () => {
+  it('tabs from a heading through its fold arrow into its body and on to the next heading', async () => {
     const user = userEvent.setup();
     render(
       graph({
@@ -517,6 +536,8 @@ describe('DecisionGraphText', () => {
       })
     );
     toggle('pricing').focus();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByTestId('graph-fold-pricing'));
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Inside' }));
     await user.tab();
@@ -795,6 +816,17 @@ describe('DecisionGraphText open', () => {
     expect(onOpenDecision).toHaveBeenCalledTimes(1);
   });
 
+  it('opens a decision on Alt+Enter on its fold arrow, as on its toggle', async () => {
+    const onOpenDecision = vi.fn();
+    render(graph({ onOpenDecision }));
+    const fold = screen.getByTestId('graph-fold-risk');
+    expect(fold).toHaveAttribute('aria-keyshortcuts', 'Alt+Enter');
+    fold.focus();
+    await userEvent.keyboard('{Alt>}{Enter}{/Alt}');
+    expect(onOpenDecision).toHaveBeenCalledWith('risk');
+    expect(toggle('risk')).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('opens the decision a reference repeats, by double-click and by Alt+Enter on its link', async () => {
     const onOpenDecision = vi.fn();
     render(graph({ onOpenDecision }));
@@ -877,5 +909,132 @@ describe('DecisionGraphText mark clicks', () => {
     await press(mark);
     expect(scrollIntoViewSpy).toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByTestId('text-eligibility-row-r3'));
+  });
+});
+
+describe('DecisionGraphText heading order', () => {
+  const headingOf = () => {
+    const heading = screen.getByTestId('graph-toggle-risk').parentElement;
+    if (!heading) throw new Error('No heading');
+    return heading;
+  };
+
+  it('puts the fold arrow at the end of the heading, as a button named for what it does', async () => {
+    render(<SelectingHost />);
+    const fold = screen.getByTestId('graph-fold-risk');
+    expect(headingOf().lastElementChild).toBe(fold);
+    expect(fold.tagName).toBe('BUTTON');
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(fold).toHaveAccessibleName('Expand Risk');
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(fold).toHaveAccessibleName('Collapse Risk');
+  });
+
+  it('reaches the fold arrow by Tab and folds the card with Enter and Space', async () => {
+    render(<SelectingHost />);
+    const fold = screen.getByTestId('graph-fold-risk');
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    toggle.focus();
+    while (document.activeElement !== fold) {
+      const before = document.activeElement;
+      await userEvent.tab();
+      if (document.activeElement === before || !headingOf().contains(document.activeElement)) break;
+    }
+    expect(document.activeElement).toBe(fold);
+    await userEvent.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard(' ');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('puts the problem mark right after the name, before the rule count', () => {
+    render(<SelectingHost />);
+    const order = [...headingOf().children];
+    const mark = screen.getByTestId('graph-mark-risk');
+    expect(order.indexOf(mark)).toBe(order.indexOf(screen.getByTestId('graph-toggle-risk')) + 1);
+    expect(order.indexOf(mark)).toBeLessThan(
+      order.indexOf(screen.getByTestId('graph-rule-count-risk'))
+    );
+  });
+
+  it('folds and opens a card from the arrow, as from the name', async () => {
+    render(<SelectingHost />);
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    const before = toggle.getAttribute('aria-expanded');
+    await userEvent.click(screen.getByTestId('graph-fold-risk'));
+    expect(toggle.getAttribute('aria-expanded')).not.toBe(before);
+    await userEvent.click(screen.getByTestId('graph-fold-risk'));
+    expect(toggle.getAttribute('aria-expanded')).toBe(before);
+  });
+
+  it('folds and opens a card from anywhere on its heading, but not from its other controls', async () => {
+    render(<SelectingHost />);
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    const before = toggle.getAttribute('aria-expanded');
+    await userEvent.click(screen.getByTestId('graph-rule-count-risk'));
+    expect(toggle.getAttribute('aria-expanded')).not.toBe(before);
+    await userEvent.click(headingOf());
+    expect(toggle.getAttribute('aria-expanded')).toBe(before);
+    const mark = screen.getByTestId('graph-mark-risk');
+    await userEvent.click(mark);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    await userEvent.click(mark);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('folds and opens a card once from Enter on its toggle', async () => {
+    render(<SelectingHost />);
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    const before = toggle.getAttribute('aria-expanded');
+    toggle.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(toggle.getAttribute('aria-expanded')).not.toBe(before);
+  });
+
+  it('outlines a card in the primary colour on hover, and keeps a problem card in its tone', () => {
+    const { unmount } = render(<SelectingHost nodes={SHARED_DEPENDENCY.nodes} />);
+    const cards = [...document.querySelectorAll('[data-graph-card]')];
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect(card).toHaveClass(
+        'hover:border-primary',
+        'focus-within:border-primary',
+        'transition-[border-color]',
+        'duration-200'
+      );
+    }
+    unmount();
+    render(<SelectingHost />);
+    const marked = screen.getByTestId('graph-mark-risk').closest('[data-graph-card]');
+    expect(marked?.className).toMatch(/hover:border-\[var\(--color-(error|warning)-icon\)\]/);
+    expect(marked).not.toHaveClass('hover:border-primary');
+    expect(marked?.className).toMatch(
+      /focus-within:border-\[var\(--color-(error|warning)-icon\)\]/
+    );
+    expect(marked).not.toHaveClass('focus-within:border-primary');
+  });
+
+  it('turns one arrow with a transition as its card opens', () => {
+    render(<SelectingHost />);
+    const fold = screen.getByTestId('graph-fold-risk');
+    expect(fold.querySelectorAll('svg')).toHaveLength(1);
+    expect(fold.className).toContain('[&_svg]:transition-transform');
+    expect(fold).toHaveClass('hover:bg-background-hover');
+    expect(fold.className).toContain('group-data-[open]/chapter:[&_svg]:rotate-90');
+  });
+
+  it('keeps the toggle first in the heading, named by the decision', () => {
+    render(<SelectingHost />);
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    expect(headingOf().firstElementChild).toBe(toggle);
+    expect(toggle).toHaveAccessibleName(/^risk/i);
+  });
+
+  it('shows the rule count, then the policy, in each card heading', () => {
+    render(<SelectingHost />);
+    const count = screen.getByTestId('graph-rule-count-risk');
+    const policy = screen.getByTestId('graph-hit-policy-risk');
+    expect(count.compareDocumentPosition(policy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

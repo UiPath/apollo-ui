@@ -2,57 +2,65 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PolicyGroup } from './PolicyPicker';
 import { PolicyPicker } from './PolicyPicker';
-import { BAND_COLUMN_BUTTON_CLASS } from './sentenceStyles';
 
 afterEach(cleanup);
 
-const groupsWith = (code: string): PolicyGroup[] => [
+const groupsWith = (summary?: string): PolicyGroup[] => [
   {
     id: 'g',
-    options: [{ kind: 'option', value: 'x', code, label: 'Ex', note: { kind: 'hint', text: '' } }],
+    options: [
+      {
+        kind: 'option',
+        value: 'x',
+        code: 'X',
+        label: 'Ex',
+        ...(summary === undefined ? {} : { summary }),
+        note: { kind: 'hint', text: '' },
+      },
+    ],
   },
 ];
 
 describe('PolicyPicker trigger', () => {
   it.each([
-    ['only its code', 'X', 'X'],
-    ['only its label for an empty code', '', 'Ex'],
-  ])('shows the picked option with %s', (_, code, text) => {
+    ['its summary', 'ex words', 'ex words'],
+    ['its label without a summary', undefined, 'Ex'],
+  ])('shows the picked option with %s', (_, summary, text) => {
     render(
       <PolicyPicker
         value="x"
-        groups={groupsWith(code)}
+        groups={groupsWith(summary)}
         onChange={() => {}}
         label="P"
         dataTestId="t"
       />
     );
     expect(screen.getByTestId('t-policy').textContent).toBe(text);
+    expect(screen.getByTestId('t-policy')).toHaveAccessibleName(`${text}, P`);
   });
 });
 
 describe('PolicyPicker trigger chip', () => {
-  it("takes the column chips' size and focus ring", () => {
+  it('is a quiet text button with a focus ring', () => {
     render(
       <PolicyPicker
         value="x"
-        groups={groupsWith('F')}
+        groups={groupsWith('ex words')}
         onChange={() => {}}
         label="P"
         dataTestId="t"
       />
     );
-    const chip = [
-      'h-6',
-      'rounded-md',
-      'px-2',
-      'text-xs',
-      'focus-visible:ring-1',
-      'focus-visible:ring-primary',
-    ];
-    expect(BAND_COLUMN_BUTTON_CLASS.split(' ')).toEqual(expect.arrayContaining(chip));
-    expect(screen.getByTestId('t-policy').className.split(' ')).toEqual(
-      expect.arrayContaining(chip)
+    const classes = screen.getByTestId('t-policy').className.split(' ');
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'h-6',
+        'text-xs',
+        'text-foreground-de-emp',
+        'focus-visible:ring-1',
+        'focus-visible:ring-primary',
+      ])
     );
+    expect(classes).not.toContain('border');
   });
 });

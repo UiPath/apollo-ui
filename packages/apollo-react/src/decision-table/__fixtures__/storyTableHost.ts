@@ -232,7 +232,7 @@ export const storyTableOf = (table: EditableTable): StoryTable => ({
 export const storyHeadingOf = (state: StoryTable): Pick<DecisionGraphDecisionNode, 'logic'> => ({
   logic: {
     kind: 'table',
-    hitPolicy: policyHeaderOf(HIT_POLICIES, state.hitPolicy).label,
+    hitPolicy: policyHeaderOf(HIT_POLICIES, state.hitPolicy).summary,
     ruleCount: state.table.rules.length,
   },
 });

@@ -11,7 +11,7 @@ import { ChevronDown } from 'lucide-react';
 import type React from 'react';
 import { Fragment } from 'react';
 import { type PolicyOption, PolicyOptionItem, pickedOption } from './PolicyOptionItem';
-import { POLICY_CODE_CLASS, POLICY_MENU_CLASS, POLICY_TRIGGER_CLASS } from './sentenceStyles';
+import { POLICY_MENU_CLASS, POLICY_TRIGGER_CLASS } from './sentenceStyles';
 
 /** A run of options, after a separator when not the first. */
 export interface PolicyGroup {
@@ -32,7 +32,7 @@ export interface PolicyPickerProps {
   dataTestId: string;
 }
 
-/** The header's picker: the picked option's code, or its label without one, opening the host's grouped options, or unavailable with none. */
+/** The header's picker: the picked option's summary, else its label, opening the host's grouped options, or unavailable with none. */
 export const PolicyPicker: React.FC<PolicyPickerProps> = ({
   value,
   groups,
@@ -51,16 +51,12 @@ export const PolicyPicker: React.FC<PolicyPickerProps> = ({
       variant="ghost"
       size="4xs"
       disabled={options.length === 0}
-      aria-label={picked && picked.code !== '' ? `${picked.code}, ${label}` : label}
+      aria-label={picked ? `${picked.summary ?? picked.label}, ${label}` : label}
       aria-describedby={describedBy}
       className={POLICY_TRIGGER_CLASS}
       data-testid={`${dataTestId}-policy`}
     >
-      {picked && picked.code !== '' ? (
-        <span className={POLICY_CODE_CLASS}>{picked.code}</span>
-      ) : (
-        <span>{picked?.label ?? value}</span>
-      )}
+      <span>{picked ? (picked.summary ?? picked.label) : value}</span>
       {options.length > 0 && <ChevronDown aria-hidden />}
     </Button>
   );

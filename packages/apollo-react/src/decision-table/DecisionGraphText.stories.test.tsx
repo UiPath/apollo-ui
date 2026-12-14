@@ -205,8 +205,10 @@ describe('DecisionGraphText stories', () => {
     const chip = within(screen.getByTestId('graph-hit-policy-risk'));
     await userEvent.click(chip.getByRole('button', { name: /Hit policy/ }));
     await userEvent.click(await screen.findByRole('menuitemradio', { name: /First/ }));
-    expect(chip.getByRole('button', { name: 'F, Hit policy: First' })).toHaveTextContent('F');
-    expect(screen.getByTestId('graph-hit-policy-eligibility')).toHaveTextContent('U');
+    expect(chip.getByRole('button', { name: 'first match, Hit policy: First' })).toHaveTextContent(
+      'first match'
+    );
+    expect(screen.getByTestId('graph-hit-policy-eligibility')).toHaveTextContent('unique');
     expect(body('risk').queryByTestId(/-header$/)).toBeNull();
   });
 

@@ -1,7 +1,7 @@
 import type { Mark } from './marks';
 import type { OpenCitation, SentenceCitation, SentenceSelection } from './sentenceTypes';
 
-/** A decision's logic as its heading shows it: a table's hit policy, worded by the host, and rule count, or nothing for any other logic. */
+/** A decision's logic as its heading shows it: a table's hit policy and rule count, or nothing for any other logic. The host words the policy as its catalog's `summary` ("first match"), so a card reads the same before and after its body mounts. */
 export type DecisionGraphLogic =
   | { kind: 'table'; hitPolicy: string; ruleCount: number }
   | { kind: 'other' };

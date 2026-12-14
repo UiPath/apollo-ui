@@ -144,7 +144,7 @@ describe('DecisionGraphText citations', () => {
     expect(onOpenCitation).toHaveBeenCalledWith(other);
   });
 
-  it('puts the table body citations and mark on its card heading, the mark last', () => {
+  it('puts the table body citations and mark on its card heading, the mark after the name', () => {
     const table = tableOf(2);
     render(
       graph({
@@ -172,13 +172,14 @@ describe('DecisionGraphText citations', () => {
         }),
       })
     );
-    const heading = screen.getByTestId(`graph-toggle-${firstId()}`).parentElement;
     expect(
       within(screen.getByTestId(`graph-decision-${firstId()}`)).getByTestId(
         `graph-citation-${firstId()}`
       )
     ).toBeTruthy();
-    expect(heading?.lastElementChild).toBe(screen.getByTestId(`graph-mark-${firstId()}`));
+    expect(screen.getByTestId(`graph-toggle-${firstId()}`).nextElementSibling).toBe(
+      screen.getByTestId(`graph-mark-${firstId()}`)
+    );
   });
 
   it.each([

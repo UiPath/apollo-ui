@@ -160,6 +160,7 @@ export const HIT_POLICIES: HitPolicyCatalog<FixturePolicy, FixtureTotal> = [
         code: 'U',
         label: 'Unique',
         hint: 'Exactly one rule may match. Overlaps are errors.',
+        summary: 'unique',
       },
       {
         kind: 'totals',
@@ -179,6 +180,7 @@ export const HIT_POLICIES: HitPolicyCatalog<FixturePolicy, FixtureTotal> = [
             code: 'C<',
             label: 'Minimum',
             hint: 'Returns the smallest match.',
+            summary: 'lowest match',
             offer: { kind: 'offered' },
           },
         ],
@@ -194,6 +196,7 @@ export const HIT_POLICIES: HitPolicyCatalog<FixturePolicy, FixtureTotal> = [
         code: 'F',
         label: 'First',
         hint: 'Stops at the first matching rule.',
+        summary: 'first match',
       },
       {
         kind: 'policy',

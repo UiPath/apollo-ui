@@ -21,6 +21,8 @@ export interface DecisionGraphLabels
   usedBy: (names: string) => string;
   /** A heading mark's action, e.g. "Error: Overlapping rules. Show it". */
   showProblem: (status: string) => string;
+  /** The fold arrow's action, e.g. "Expand Risk" or "Collapse Risk". */
+  foldDecision: (name: string, open: boolean) => string;
   minimapDecision: (name: string, count: number) => string;
   minimapReference: (name: string) => string;
 }
@@ -43,6 +45,10 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
         _({ id: 'decision-graph.see_above', message: 'See {name} above', values: { name } }),
       usedBy: (names) =>
         _({ id: 'decision-graph.used_by', message: 'Used by {names}', values: { names } }),
+      foldDecision: (name, open) =>
+        open
+          ? _({ id: 'decision-graph.collapse', message: 'Collapse {name}', values: { name } })
+          : _({ id: 'decision-graph.expand', message: 'Expand {name}', values: { name } }),
       showProblem: (status) =>
         _({
           id: 'decision-graph.show_problem',

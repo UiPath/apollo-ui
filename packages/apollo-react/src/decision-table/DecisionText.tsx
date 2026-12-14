@@ -81,8 +81,8 @@ export const policyTitleOf = <Op, Policy, Total, Type, Refusal>(
   fallback: string
 ): DecisionTextHeaderProps['title'] => {
   const shown = (picked: HitPolicyPick<Policy, Total>) => {
-    const { code, label } = policyHeaderOf(hitPolicies, picked);
-    return { code, label: label || fallback };
+    const { code, label, summary } = policyHeaderOf(hitPolicies, picked);
+    return { code, label: label || fallback, summary: summary || fallback };
   };
   if (mode.kind === 'edit') {
     const policy = policyMenuOf(hitPolicies, pick, mode.onPolicyChange, labels);
