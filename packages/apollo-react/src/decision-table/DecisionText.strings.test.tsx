@@ -23,6 +23,11 @@ const VIEW_CALLS: Calls<DecisionTextLabels> = {
     ['error', undefined],
     ['warning', undefined],
   ],
+  hintStatus: [
+    ['hint', 'Check the age band'],
+    ['hint', ''],
+    ['info', ''],
+  ],
   moreValues: [[9980]],
   searchInputs: [[1], [12]],
   searchOutputs: [[1], [12]],

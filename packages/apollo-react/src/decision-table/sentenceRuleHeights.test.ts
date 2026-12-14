@@ -96,6 +96,12 @@ describe('sentenceRuleOffsets', () => {
     ).toEqual([0, 67, 134]);
   });
 
+  it('adds a gap and a line for a problem, and another gap and line for a note', () => {
+    const lines = (count: number) => ({ ...READ_RULE_ROWS, messageLines: () => count });
+    expect(sentenceRuleOffsets([ruleWith({})], undefined, lines(1))).toEqual([0, 41 + 2 + 24]);
+    expect(sentenceRuleOffsets([ruleWith({})], undefined, lines(2))).toEqual([0, 41 + 4 + 48]);
+  });
+
   it('treats a whitespace name as no name', () => {
     expect(heightOf(ruleWith({ name: '   ' }))).toBe(41);
   });

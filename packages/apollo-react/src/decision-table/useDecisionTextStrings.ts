@@ -3,6 +3,7 @@ import { useSafeLingui } from '../i18n/useSafeLingui';
 import type { DiffChange } from './decisionTextDiff';
 import type { DecisionTextEditLabels, DecisionTextLabels } from './decisionTextTypes';
 import type { GlyphTone } from './sentenceMarks';
+import type { SentenceRuleHint } from './sentenceTypes';
 
 /** The view's own strings in the active locale. */
 export const useDecisionTextLabels = (): DecisionTextLabels => {
@@ -12,6 +13,10 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
       error: _({ id: 'decision-text.mark_error', message: 'Error' }),
       warning: _({ id: 'decision-text.mark_warning', message: 'Warning' }),
     } satisfies Record<GlyphTone, string>;
+    const hintKinds = {
+      hint: _({ id: 'decision-text.hint_kind_hint', message: 'Hint' }),
+      info: _({ id: 'decision-text.hint_kind_info', message: 'Note' }),
+    } satisfies Record<SentenceRuleHint['kind'], string>;
     const matched = _({ id: 'decision-text.condition_matched', message: 'Matched' });
     const notMatched = _({ id: 'decision-text.condition_not_matched', message: 'Not matched' });
     const changes = {
@@ -38,6 +43,14 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
       bandAddOutput: _({ id: 'decision-text.band_add_output', message: 'Add output' }),
       inputs: _({ id: 'decision-text.band_inputs', message: 'Inputs' }),
       outputs: _({ id: 'decision-text.band_outputs', message: 'Outputs' }),
+      hintStatus: (kind, text) =>
+        text
+          ? _({
+              id: 'decision-text.hint_status',
+              message: '{kind}: {text}',
+              values: { kind: hintKinds[kind], text },
+            })
+          : hintKinds[kind],
       markStatus: (tone, message) =>
         message
           ? _({

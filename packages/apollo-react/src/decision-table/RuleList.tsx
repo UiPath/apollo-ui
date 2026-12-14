@@ -7,7 +7,7 @@ import { RuleCard, type RuleCardMode, type RuleCardProps } from './RuleCard';
 import type { SentenceListStyle } from './sentenceRuleHeights';
 import { RULE_LIST_CLASS } from './sentenceStyles';
 import type { RuleMenuKind } from './sentenceTargets';
-import type { SentenceRule, SentenceValueId } from './sentenceTypes';
+import type { SentenceRule, SentenceRuleHint, SentenceValueId } from './sentenceTypes';
 import type { RuleDrag } from './useRuleDrag';
 import type { AxisSegment } from './useVirtualizedAxis';
 
@@ -22,6 +22,8 @@ export interface RuleListProps {
   segments: readonly AxisSegment[];
   numbered: boolean;
   marks: TableMarks['rows'];
+  /** The host's hints by row id; a diff shows none. */
+  hints: ReadonlyMap<string, SentenceRuleHint>;
   selectedRow: number | null;
   /** The selected row's cell, or null for its rule. */
   selectedColumnId: string | null;
@@ -59,6 +61,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
       segments,
       numbered,
       marks,
+      hints,
       selectedRow,
       selectedColumnId,
       selectable,
@@ -126,6 +129,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
                 setSize={rules.length}
                 numbered={numbered}
                 mark={marks.get(rule.rowId)}
+                hint={mode.kind === 'diff' ? undefined : hints.get(rule.rowId)}
                 selectedColumnId={
                   segment.from + offset === selectedRow ? selectedColumnId : undefined
                 }

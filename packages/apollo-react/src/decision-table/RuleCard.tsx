@@ -7,7 +7,9 @@ import { ConditionLine } from './ConditionLine';
 import { type DiffChange, type RuleDiff, removedLineKey } from './decisionTextDiff';
 import { LineEnd } from './LineEnd';
 import { RuleActions, type RuleActionsLabels } from './RuleActions';
+import { RuleHintLine } from './RuleHintLine';
 import { RuleLine } from './RuleLine';
+import { RuleMessageLine } from './RuleMessageLine';
 import { type RenameRule, RuleName, type RuleNameLabels } from './RuleName';
 import {
   type CardMode,
@@ -98,6 +100,7 @@ export const RuleCard = memo<RuleCardProps>(
     idPrefix,
     dataTestId,
     labels,
+    hint,
     ...mode
   }) => {
     const diff = mode.kind === 'diff' ? mode.diff : undefined;
@@ -111,6 +114,7 @@ export const RuleCard = memo<RuleCardProps>(
       selectable,
       decisionLinks,
       idPrefix,
+      hint,
       labels,
       ...mode,
     });
@@ -120,6 +124,7 @@ export const RuleCard = memo<RuleCardProps>(
       stopOf: card.stopOf,
       linkOf: card.linkOf,
       diffOf: card.diffOf,
+      badColumnIds: card.badColumnIds,
       labels,
     };
     const removedLines = diff?.removedLines ?? [];
@@ -261,6 +266,21 @@ export const RuleCard = memo<RuleCardProps>(
                   />
                 ))}
               </ul>
+            )}
+            {card.message && (
+              <RuleMessageLine
+                id={card.messageId}
+                tone={card.message.tone}
+                text={card.message.text}
+                status={card.message.status}
+              />
+            )}
+            {hint && (
+              <RuleHintLine
+                id={card.hintId}
+                hint={hint}
+                status={labels.hintStatus(hint.kind, hint.text)}
+              />
             )}
             {citations.kind === 'cited' && citationLines && (
               <CitationLines

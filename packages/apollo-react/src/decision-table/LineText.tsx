@@ -54,6 +54,8 @@ export interface LineTextProps {
   linkOf: (token: SentenceToken) => DecisionLink | undefined;
   /** A value token's change in a diff. */
   diffOf: (token: SentenceToken) => TokenDiff | undefined;
+  /** The columns whose values their rule's problem is about. */
+  badColumnIds?: ReadonlySet<string>;
   labels: LineTextLabels;
 }
 
@@ -91,6 +93,7 @@ export const LineText: React.FC<LineTextProps> = ({
   stopOf,
   linkOf,
   diffOf,
+  badColumnIds,
   labels,
 }) => {
   const { shown, clamped } = boundedParts(
@@ -129,6 +132,7 @@ export const LineText: React.FC<LineTextProps> = ({
           stop={stopOf(part)}
           link={linkOf(part)}
           change={diff?.change}
+          bad={part.kind === 'value' && badColumnIds?.has(part.columnId)}
         />
         {diff?.after.map((struck, index) => (
           <StruckText key={index} struck={struck} className="ms-1" labels={labels} />

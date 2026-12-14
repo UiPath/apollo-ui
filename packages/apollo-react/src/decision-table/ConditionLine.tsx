@@ -19,7 +19,7 @@ import type { SentenceLine } from './sentenceTypes';
 export interface ConditionLineProps
   extends Pick<
     LineTextProps,
-    'cells' | 'selectedColumnId' | 'stopOf' | 'linkOf' | 'diffOf' | 'labels'
+    'cells' | 'selectedColumnId' | 'stopOf' | 'linkOf' | 'diffOf' | 'badColumnIds' | 'labels'
   > {
   line: SentenceLine;
   /** A condition the rule holds; one the open editor adds, its value a placeholder; or one a diff removed, struck, or added. */
