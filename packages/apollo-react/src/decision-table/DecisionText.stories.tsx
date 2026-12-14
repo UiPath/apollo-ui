@@ -384,6 +384,27 @@ export const Errors: StoryObj = {
   ),
 };
 
+const TWO_OUTPUTS_DISCOUNTS: Record<string, string> = { r1: '0', r2: '5', r3: '10' };
+
+const TWO_OUTPUTS_TABLE: EditableTable = {
+  ...EDITABLE_TABLE,
+  outputs: [...EDITABLE_TABLE.outputs, { id: 'discount', name: 'discount' }],
+  rules: EDITABLE_TABLE.rules.map((rule) => ({
+    ...rule,
+    outcomes: { ...rule.outcomes, discount: TWO_OUTPUTS_DISCOUNTS[rule.rowId] ?? '0' },
+  })),
+};
+
+export const TwoOutputs: StoryObj = {
+  render: () => (
+    <TableHost
+      initialTable={TWO_OUTPUTS_TABLE}
+      mode="edit"
+      caption="Two outputs: each outcome follows its output's name, so the sentence stays clear."
+    />
+  ),
+};
+
 const MANY_INPUTS_TABLE: EditableTable = {
   ...EDITABLE_TABLE,
   inputs: [
