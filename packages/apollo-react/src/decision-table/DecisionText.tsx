@@ -355,6 +355,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     onSelect,
     navigation,
     labels,
+    onOpenDecision,
     container: ruleWindow.container,
   });
   const ruleMenus = useRuleMenus({

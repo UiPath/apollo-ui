@@ -4,7 +4,6 @@ import { LineEnd } from './LineEnd';
 import { LineLead } from './LineLead';
 import { LineText, type LineTextProps } from './LineText';
 import type { MarkBadgeProps } from './MarkBadge';
-import type { RemoveConditionButtonProps } from './RemoveConditionButton';
 import {
   ADDED_LINE_CLASS,
   CLAUSE_CLASS,
@@ -19,21 +18,26 @@ import type { SentenceLine } from './sentenceTypes';
 export interface ConditionLineProps
   extends Pick<
     LineTextProps,
-    'cells' | 'selectedColumnId' | 'stopOf' | 'linkOf' | 'diffOf' | 'badColumnIds' | 'labels'
+    | 'cells'
+    | 'selectedColumnId'
+    | 'stopOf'
+    | 'linkOf'
+    | 'diffOf'
+    | 'badColumnIds'
+    | 'removalOf'
+    | 'labels'
   > {
   line: SentenceLine;
   /** A condition the rule holds; one the open editor adds, its value a placeholder; or one a diff removed, struck, or added. */
   state: 'held' | 'pending' | 'add' | 'delete';
   badge: MarkBadgeProps | null;
-  removal: RemoveConditionButtonProps | null;
 }
 
-/** One condition line of a card: its bullet or its run's verdict, its text, its remove action, then its glyph. */
+/** One condition line of a card: its bullet or its run's verdict, its text, its glyph. */
 export const ConditionLine: React.FC<ConditionLineProps> = ({
   line,
   state,
   badge,
-  removal,
   ...lineProps
 }) => {
   const matched = lineProps.cells?.[line.columnId]?.matched;
@@ -58,11 +62,7 @@ export const ConditionLine: React.FC<ConditionLineProps> = ({
       <span className={CLAUSE_TEXT_CLASS}>
         <LineText parts={line.parts} {...lineProps} />
       </span>
-      <LineEnd
-        removals={removal ? [removal] : []}
-        badges={badge ? [badge] : []}
-        selected={lineProps.selectedColumnId !== undefined}
-      />
+      <LineEnd badges={badge ? [badge] : []} selected={lineProps.selectedColumnId !== undefined} />
     </li>
   );
 };

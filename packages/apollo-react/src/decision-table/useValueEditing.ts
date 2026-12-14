@@ -45,7 +45,8 @@ export interface ValueEditingParams {
   selected: SentenceSelection | null | undefined;
   onSelect: SentenceNavigationSource['onSelect'];
   navigation: SentenceNavigation;
-  labels: Pick<RuleCardLabels, 'cell' | 'emptyValue'>;
+  labels: Pick<RuleCardLabels, 'cell' | 'emptyValue' | 'openDecision'>;
+  onOpenDecision: ((decisionId: string, byKey: boolean) => void) | undefined;
   container: RuleWindow['container'];
 }
 
@@ -100,6 +101,20 @@ const textIn = (rules: readonly SentenceRule[], cell: SentenceSelection): string
   return rule && (cell.kind === 'rule' ? '' : cellTextOf(rule, cell.columnId));
 };
 
+const producerOf = (
+  rule: SentenceRule,
+  columnId: string
+): { text: string; decisionId: string } | undefined => {
+  for (const parts of [rule.lead, ...rule.lines.map((line) => line.parts)]) {
+    for (const part of parts) {
+      if (typeof part !== 'string' && part.kind === 'input' && part.columnId === columnId) {
+        if (part.producedBy !== undefined) return { text: part.text, decisionId: part.producedBy };
+      }
+    }
+  }
+  return undefined;
+};
+
 /** The view's value editing: starting an edit, the editor's context, and where a commit or cancel moves. */
 export const useValueEditing = ({
   edit,
@@ -109,6 +124,7 @@ export const useValueEditing = ({
   onSelect,
   navigation,
   labels,
+  onOpenDecision,
   container,
 }: ValueEditingParams): ValueEditing => {
   const pendingRef = useRef<PendingSettle | null>(null);
@@ -151,8 +167,18 @@ export const useValueEditing = ({
       awaitHost({ from: target, move: 'cancel', rules, refocus: true });
       edit.onCancel();
     };
+    const producer = onOpenDecision && producerOf(rule, target.columnId);
     return {
       target,
+      producer: producer
+        ? {
+            label: labels.openDecision(producer.text),
+            onOpen: (byKey) => {
+              edit.onCancel();
+              onOpenDecision?.(producer.decisionId, byKey);
+            },
+          }
+        : undefined,
       value: token?.text ?? '',
       ariaLabel: held
         ? labels.cell(column, token ? tokenText(token, labels.emptyValue) : '', row + 1)

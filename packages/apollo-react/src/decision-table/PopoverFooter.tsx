@@ -19,7 +19,7 @@ export interface PopoverFooterLabels {
 export interface PopoverFooterLink {
   label: string;
   icon?: React.ReactNode;
-  onClick: () => void;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
   dataTestId: string;
 }
 

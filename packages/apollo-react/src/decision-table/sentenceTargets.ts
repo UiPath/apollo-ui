@@ -22,6 +22,14 @@ export const valueTokenAt = (target: EventTarget | null): HoveredToken | null =>
   return chip && rowId && columnId ? { chip, cell: { rowId, columnId } } : null;
 };
 
+export const conditionAt = (target: EventTarget | null): SentenceCellId | null => {
+  const condition =
+    target instanceof Element ? target.closest<HTMLElement>('[data-condition]') : null;
+  const rowId = condition?.closest<HTMLElement>('li[data-row-id]')?.dataset.rowId;
+  const columnId = condition?.dataset.condition;
+  return rowId && columnId ? { rowId, columnId } : null;
+};
+
 /** The input token at `target` that stops for its cell, the rule wording no value for it. */
 const inputStopAt = (target: EventTarget | null): SentenceCellId | null => {
   const stop =
@@ -33,6 +41,14 @@ const inputStopAt = (target: EventTarget | null): SentenceCellId | null => {
   return rowId && columnId ? { rowId, columnId } : null;
 };
 
+/** The `+N more` count at `target`, which stands for its condition's hidden values. */
+const moreValuesAt = (target: EventTarget | null): SentenceCellId | null => {
+  const more = target instanceof Element ? target.closest<HTMLElement>('[data-more-values]') : null;
+  const rowId = more?.closest<HTMLElement>('li[data-row-id]')?.dataset.rowId;
+  const columnId = more?.dataset.columnId;
+  return rowId && columnId ? { rowId, columnId } : null;
+};
+
 /** What a click on `target` selects: the cell of a value token, an input stop or a `+N more` count, else the rule of its row. */
 export const clickedSelection = (target: EventTarget | null): SentenceSelection | null => {
   const element = target instanceof Element ? target : null;
@@ -40,18 +56,19 @@ export const clickedSelection = (target: EventTarget | null): SentenceSelection 
   const columnId =
     valueTokenAt(target)?.cell.columnId ??
     inputStopAt(target)?.columnId ??
+    conditionAt(target)?.columnId ??
     element?.closest<HTMLElement>('[data-more-values]')?.dataset.columnId;
   if (rowId === undefined) return null;
   return selectionOf(rowId, columnId);
 };
 
-/** The value a click on `target` hit: its cell and its place among the cell's values, the first for an input stop. */
+/** The value a click on `target` hit: its cell and its place among the cell's values, the first for an input stop, its condition or a `+N more` count. */
 export const clickedValue = (target: EventTarget | null): SentenceValueId | null => {
   const chip = target instanceof Element ? target.closest<HTMLElement>('[data-value-index]') : null;
   const hit = valueTokenAt(chip);
   const index = Number(chip?.dataset.valueIndex);
   if (hit && Number.isInteger(index)) return { ...hit.cell, index };
-  const stop = inputStopAt(target);
+  const stop = inputStopAt(target) ?? conditionAt(target) ?? moreValuesAt(target);
   return stop ? { ...stop, index: 0 } : null;
 };
 
@@ -127,7 +144,7 @@ export const clickedDecision = (target: EventTarget | null): string | undefined 
 export const stopDecisionOf = (target: EventTarget | null): string | undefined => {
   const stop = target instanceof Element ? target.closest<HTMLElement>('[data-kind]') : null;
   const card = stop?.closest<HTMLElement>('li[data-row-id]');
-  const links = card?.querySelectorAll<HTMLElement>('[data-rule-action="decision"]') ?? [];
+  const links = card?.querySelectorAll<HTMLElement>('[data-decision-id]') ?? [];
   return [...links].find((link) => link.dataset.columnId === stop?.dataset.columnId)?.dataset
     .decisionId;
 };

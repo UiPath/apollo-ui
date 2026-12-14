@@ -125,6 +125,8 @@ export const RuleCard = memo<RuleCardProps>(
       linkOf: card.linkOf,
       diffOf: card.diffOf,
       badColumnIds: card.badColumnIds,
+      removalOf: (columnId: string) =>
+        columnId === pendingColumnId ? null : card.removalOf(columnId),
       labels,
     };
     const removedLines = diff?.removedLines ?? [];
@@ -230,11 +232,7 @@ export const RuleCard = memo<RuleCardProps>(
                     {...lineProps}
                   />
                 </div>
-                <LineEnd
-                  removals={card.removals.lead}
-                  badges={firstLineBadges}
-                  selected={rowSelected}
-                />
+                <LineEnd badges={firstLineBadges} selected={rowSelected} />
               </div>
             </div>
             {lined && (
@@ -245,11 +243,6 @@ export const RuleCard = memo<RuleCardProps>(
                     line={line}
                     state={line.columnId === pendingColumnId ? 'pending' : 'held'}
                     badge={card.badges.lines[index] ?? null}
-                    removal={
-                      line.columnId === pendingColumnId
-                        ? null
-                        : (card.removals.lines[index] ?? null)
-                    }
                     {...lineProps}
                   />
                 ))}
@@ -259,8 +252,8 @@ export const RuleCard = memo<RuleCardProps>(
                     line={line}
                     state={line.change}
                     badge={null}
-                    removal={null}
                     {...lineProps}
+                    removalOf={undefined}
                   />
                 ))}
               </ul>

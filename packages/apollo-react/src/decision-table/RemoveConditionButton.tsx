@@ -1,17 +1,20 @@
-import { Button } from '@uipath/apollo-wind';
+import { Button, cn } from '@uipath/apollo-wind';
 import { X } from 'lucide-react';
 import type React from 'react';
-import { REMOVE_CONDITION_CLASS } from './sentenceStyles';
+import { REMOVE_CONDITION_CLASS, REMOVE_CONDITION_ON_HOVER_CLASS } from './sentenceStyles';
 
 export interface RemoveConditionButtonProps {
   columnId: string;
   label: string;
+  /** Shown at rest, for the selected condition; else only while the condition is hovered. */
+  shown?: boolean;
 }
 
-/** A condition's remove action, shown while its line is hovered or focused; the section resolves its click, and Delete is its keyboard path. */
+/** A condition's remove action at the condition's end; the section resolves its click, and Delete is its keyboard path. */
 export const RemoveConditionButton: React.FC<RemoveConditionButtonProps> = ({
   columnId,
   label,
+  shown = true,
 }) => (
   <Button
     variant="ghost"
@@ -19,7 +22,7 @@ export const RemoveConditionButton: React.FC<RemoveConditionButtonProps> = ({
     icon
     tabIndex={-1}
     aria-label={label}
-    className={REMOVE_CONDITION_CLASS}
+    className={cn(REMOVE_CONDITION_CLASS, !shown && REMOVE_CONDITION_ON_HOVER_CLASS)}
     data-rule-action="clear"
     data-column-id={columnId}
   >
