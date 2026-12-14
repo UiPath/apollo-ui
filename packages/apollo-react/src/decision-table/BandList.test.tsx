@@ -451,7 +451,7 @@ describe('BandList fitting', () => {
     const shown = shownChips()[0]?.querySelector('[data-icon-slot]');
     const measured = document.querySelector('[data-measure-icon]');
     expect(shown?.className).toBe(measured?.className);
-    expect(shown).toHaveClass('size-3.5');
+    expect(shown).toHaveClass('size-[18px]');
   });
 
   it('drops the hold when a diff closes +N more, refitting once it reads again', async () => {
@@ -474,6 +474,28 @@ describe('BandList fitting', () => {
     row = 2000;
     resize();
     expect(shownChips()).toHaveLength(10);
+  });
+
+  it('clears the +N more search when a diff closes the list, so it opens unfiltered again', async () => {
+    const user = userEvent.setup();
+    const columns = named(...Array.from({ length: 10 }, () => 'x'.repeat(8)));
+    const band = (mode: BandListProps['mode']) => (
+      <BandList
+        band={{ id: 'inputs', label: 'Inputs', columns }}
+        marks={new Map()}
+        badgeIdPrefix="band"
+        labels={labels}
+        mode={mode}
+        onAddColumn={null}
+      />
+    );
+    const { rerender } = render(band({ kind: 'read' }));
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    rerender(band({ kind: 'diff', changes: new Map() }));
+    rerender(band({ kind: 'read' }));
+    await user.click(screen.getByRole('button', { name: '+6 more' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 
   it('leaves focus on the control Tab moves to when +N more closes with every chip fitting', async () => {

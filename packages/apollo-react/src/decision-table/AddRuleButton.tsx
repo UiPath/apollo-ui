@@ -9,7 +9,7 @@ export interface AddRuleButtonProps {
 }
 
 export const AddRuleButton: React.FC<AddRuleButtonProps> = ({ label, onAdd }) => (
-  <Button variant="link" size="sm" className={ADD_RULE_LINK_CLASS} onClick={onAdd}>
+  <Button variant="ghost" size="sm" className={ADD_RULE_LINK_CLASS} onClick={onAdd}>
     <Plus aria-hidden />
     {label}
   </Button>

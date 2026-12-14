@@ -3,7 +3,7 @@ import { DROP_INDICATOR_Z_CLASS } from './gridStyles';
 import type { MarkTone } from './marks';
 
 const DECISION_TEXT_SURFACE_CLASS =
-  'relative bg-background-secondary future:bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden';
+  'relative bg-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden';
 
 export const TEXT_COLUMN_CLASS = 'mx-auto w-full max-w-3xl';
 
@@ -28,12 +28,11 @@ export const GUTTER_CLASS = 'px-[var(--sentence-gutter,0.875rem)]';
 export const RULE_LIST_CLASS = cn('relative', GUTTER_CLASS);
 
 export const DECISION_TEXT_BANDS_CLASS = cn(
-  'grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-2 gap-y-2 pt-3.5 pb-4',
+  'grid grid-cols-[minmax(4rem,max-content)_minmax(0,1fr)] items-start gap-x-2 gap-y-2 pt-3.5 pb-4',
   GUTTER_CLASS
 );
 
-export const BAND_CAPTION_CLASS =
-  'pt-1 text-[10px] leading-4 font-bold tracking-[0.4px] whitespace-nowrap text-foreground-de-emp uppercase';
+export const BAND_CAPTION_CLASS = 'text-sm leading-6 whitespace-nowrap text-foreground-de-emp';
 
 export const BAND_COLUMNS_CLASS =
   'relative flex min-h-6 min-w-0 flex-nowrap items-start gap-1.5 data-[diff=true]:flex-wrap [&>li[data-column-id]]:shrink';
@@ -67,7 +66,7 @@ export const MARKED_CHIP_CLASS = cn(
 );
 
 export const BAND_COLUMN_CLASS = cn(
-  'inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-md border border-border-de-emp bg-background px-2 text-xs leading-4 font-medium text-foreground',
+  'inline-flex h-6 min-w-0 max-w-full shrink-0 items-center gap-1 rounded-md border border-border-de-emp bg-background px-1 text-xs leading-4 font-medium text-foreground',
   MARKED_CHIP_CLASS
 );
 
@@ -217,8 +216,13 @@ export const MARK_TOOLTIP_CLASS = 'max-w-[320px] data-[state=closed]:animate-non
 
 export const MARK_TOOLTIP_TEXT_CLASS = 'flex items-center gap-1.5 whitespace-pre-line text-xs';
 
-export const VALUE_EDITOR_CLASS =
-  'fixed inset-auto m-0 mt-1 w-72 min-w-0 max-w-full rounded-md border border-border-de-emp bg-popover p-3 text-sm text-popover-foreground shadow-md backdrop:bg-transparent future:rounded-lg';
+/** The text view's and graph text view's popovers, menus and dialogs are white. In the future themes `bg-background` and `bg-popover` are grey; only the overlay token is white there. */
+export const POPOVER_SURFACE_CLASS = 'bg-background future:bg-(--color-background-overlay)';
+
+export const VALUE_EDITOR_CLASS = cn(
+  'fixed inset-auto m-0 mt-1 w-72 min-w-0 max-w-full rounded-md border border-border-de-emp p-3 text-sm text-popover-foreground shadow-md backdrop:bg-transparent future:rounded-lg',
+  POPOVER_SURFACE_CLASS
+);
 
 export const COLUMN_EDITOR_CLASS = cn(VALUE_EDITOR_CLASS, 'w-80');
 
@@ -231,7 +235,7 @@ export const POPOVER_ICON_CLASS = 'flex shrink-0 text-foreground-de-emp [&_svg]:
 /** A band chip's icon slot, one fixed size whatever the host's icon, so a measured chip matches its shown copy. */
 export const BAND_ICON_SLOT_CLASS = cn(
   POPOVER_ICON_CLASS,
-  'size-3.5 items-center justify-center overflow-hidden'
+  'size-[18px] items-center justify-center overflow-hidden rounded bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-background))]'
 );
 
 export const POPOVER_TITLE_CLASS =
@@ -341,16 +345,16 @@ export const REMOVE_CONDITION_CLASS = cn(
 );
 
 export const ADD_RULE_LINK_CLASS =
-  'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] [&_svg]:size-3.5';
+  'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-foreground-de-emp future:text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5';
 
 export const ADD_RULE_FOOTER_CLASS = cn('pb-4', GUTTER_CLASS);
 
 export const POLICY_TRIGGER_CLASS =
   'inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-xs font-normal text-foreground-de-emp future:text-foreground-de-emp hover:bg-background-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary aria-expanded:bg-background-hover aria-expanded:text-foreground [&_svg]:size-3.5';
 
-export const POLICY_MENU_CLASS = 'w-[380px] max-w-[calc(100vw-2rem)]';
+export const POLICY_MENU_CLASS = cn('w-[380px] max-w-[calc(100vw-2rem)]', POPOVER_SURFACE_CLASS);
 
-export const POLICY_SUBMENU_CLASS = 'w-[320px] max-w-[calc(100vw-2rem)]';
+export const POLICY_SUBMENU_CLASS = cn('w-[320px] max-w-[calc(100vw-2rem)]', POPOVER_SURFACE_CLASS);
 
 /** An option without the radio dot: the picked one shows `POLICY_CHECK_CLASS` instead. */
 export const POLICY_ITEM_CLASS = 'relative [&_.lucide-circle]:hidden';

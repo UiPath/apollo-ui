@@ -1,8 +1,7 @@
 import { cn } from '@uipath/apollo-wind';
 import { TEXT_COLUMN_CLASS } from './sentenceStyles';
 
-export const GRAPH_FRAME_CLASS =
-  'relative flex min-h-0 flex-1 flex-col bg-background-secondary future:bg-background';
+export const GRAPH_FRAME_CLASS = 'relative flex min-h-0 flex-1 flex-col bg-background';
 
 export const GRAPH_SCROLLER_CLASS =
   'min-h-0 flex-1 scroll-pt-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] overflow-auto';
@@ -60,11 +59,8 @@ export const MENU_BUTTON_CLASS =
 
 export const GRAPH_MENU_BUTTON_CLASS = cn(MENU_BUTTON_CLASS, GRAPH_REVEAL_CLASS);
 
-export const GRAPH_ADD_DECISION_CLASS =
-  'flex w-fit cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-start text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5';
-
 export const GRAPH_BODY_CLASS =
-  'flex flex-col gap-3 rounded-b-[9px] bg-background-secondary px-3.5 pt-3.5 pb-4 future:bg-background';
+  'flex flex-col gap-3 rounded-b-[9px] bg-background px-3.5 pt-3.5 pb-4';
 
 export const GRAPH_NEST_CLASS = 'ms-[22px] flex flex-col gap-3 pt-3 ps-6';
 
@@ -87,7 +83,7 @@ export const MINIMAP_TRIGGER_CLASS =
   'h-8 h-control-8 gap-2 rounded-md px-3 px-button-3 text-sm font-medium text-foreground future:text-foreground hover:bg-muted data-[state=open]:bg-accent [&_svg]:size-4';
 
 export const MINIMAP_CONTENT_CLASS =
-  'flex max-h-[min(440px,var(--radix-popover-content-available-height))] w-[296px] flex-col overflow-hidden border-border-subtle bg-background p-0 shadow-lg';
+  'flex max-h-[min(440px,var(--radix-popover-content-available-height))] w-[296px] flex-col overflow-hidden border-border-subtle bg-background p-0 shadow-lg future:bg-(--color-background-overlay)';
 
 export const MINIMAP_ROW_CLASS =
   'flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[4px] pe-1.5 text-xs whitespace-nowrap text-foreground-de-emp select-none data-[selected]:bg-accent data-[selected]:text-foreground data-[current]:font-semibold data-[current]:text-primary';

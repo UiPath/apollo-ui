@@ -9,6 +9,7 @@ import {
 } from '@uipath/apollo-wind';
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { POPOVER_SURFACE_CLASS } from './sentenceStyles';
 
 export interface GridMenuItem {
   label: string;
@@ -219,7 +220,7 @@ export const GridMenuButton: React.FC<GridMenuButtonProps> = ({
         align="end"
         side="bottom"
         aria-label={label}
-        className="min-w-52"
+        className={cn('min-w-52', POPOVER_SURFACE_CLASS)}
         data-testid={`${dataTestId}-menu`}
         onCloseAutoFocus={onCloseAutoFocus}
         onDoubleClick={(event) => event.stopPropagation()}

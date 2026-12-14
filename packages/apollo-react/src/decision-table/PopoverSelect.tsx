@@ -1,7 +1,12 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@uipath/apollo-wind';
 import type React from 'react';
 import { useRef } from 'react';
-import { POPOVER_FIELD_CLASS, POPOVER_ICON_CLASS, POPOVER_OPTION_CLASS } from './sentenceStyles';
+import {
+  POPOVER_FIELD_CLASS,
+  POPOVER_ICON_CLASS,
+  POPOVER_OPTION_CLASS,
+  POPOVER_SURFACE_CLASS,
+} from './sentenceStyles';
 
 /** One option a popover's select offers: the id its pick carries, its words and its glyph. */
 export interface PopoverSelectOption {
@@ -57,6 +62,7 @@ export const PopoverSelect: React.FC<PopoverSelectProps> = ({
       </SelectTrigger>
       <SelectContent
         container={container}
+        className={POPOVER_SURFACE_CLASS}
         onCloseAutoFocus={
           returnFocus &&
           ((event) => {

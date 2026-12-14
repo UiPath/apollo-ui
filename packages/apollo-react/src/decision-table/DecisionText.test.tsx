@@ -832,7 +832,8 @@ describe('DecisionText', () => {
       await userEvent.click(await screen.findByRole('menuitem', { name: 'Add output' }));
       expect(onAddColumn.mock.calls).toEqual([['input'], ['output']]);
       const add = screen.getByRole('button', { name: 'Add input' }).closest('li');
-      expect(add).toHaveClass('ml-auto', 'shrink-0');
+      expect(add).not.toHaveClass('ml-auto');
+      expect(add).toHaveClass('shrink-0');
       rerender(<DecisionText name="Discount" {...props} mode={{ kind: 'read', selected: null }} />);
       expect(screen.queryByTestId('nl-menu')).toBeNull();
       expect(screen.getByTestId('nl-rule-count')).toBeInTheDocument();
@@ -857,7 +858,8 @@ describe('DecisionText', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Add output' }));
       expect(onAddColumn.mock.calls).toEqual([['input'], ['output']]);
       const add = screen.getByRole('button', { name: 'Add input' }).closest('li');
-      expect(add).toHaveClass('ml-auto', 'shrink-0');
+      expect(add).not.toHaveClass('ml-auto');
+      expect(add).toHaveClass('shrink-0');
       rerender(<DecisionText name="Discount" {...props} mode={{ kind: 'read', selected: null }} />);
       expect(screen.queryByRole('button', { name: /^Add (input|output)$/ })).toBeNull();
     });
@@ -1933,9 +1935,57 @@ describe('DecisionText', () => {
       expect(chip).toHaveClass('h-6', 'text-xs');
     });
 
-    it('shows Add rule as a link button', () => {
+    it('labels each band in sentence case from its string, not from CSS', () => {
+      renderView();
+      const captions = [...document.querySelectorAll('[data-band-id] > span[aria-hidden]')];
+      expect(captions.map((caption) => caption.textContent)).toEqual(['Inputs', 'Outputs']);
+      for (const caption of captions) expect(caption).not.toHaveClass('uppercase');
+    });
+
+    it('puts the band "+" right after the last chip', () => {
+      const props = textPropsOf({
+        rules: MULTI_SENTENCE_RULES,
+        ...MULTI_SENTENCE_COLUMNS,
+        hitPolicy: MULTI_SENTENCE_POLICY,
+        ariaLabel: 'Rules',
+        dataTestId: 'nl',
+        edit: editWith(),
+      });
+      if (props.mode.kind !== 'edit') throw new Error('expected edit mode');
+      render(
+        <DecisionText name="Discount" {...props} mode={{ ...props.mode, onAddColumn: vi.fn() }} />
+      );
+      const list = screen.getByRole('list', { name: 'Inputs' });
+      const add = list.querySelector('li[data-band-add]');
+      const lastChip = [...list.querySelectorAll('li[data-column-id], li[data-band-more-item]')].at(
+        -1
+      );
+      expect(add).not.toBeNull();
+      expect(lastChip?.nextElementSibling).toBe(add);
+      expect(add).not.toHaveClass('ml-auto');
+    });
+
+    it('draws each chip glyph in a tinted square', () => {
+      renderView();
+      const slots = document.querySelectorAll('[data-icon-slot]');
+      expect(slots.length).toBeGreaterThan(0);
+      for (const slot of slots) {
+        expect(slot).toHaveClass('rounded', 'size-[18px]');
+        expect(slot.className).toContain('color-mix(in_srgb,var(--color-primary)_10%');
+      }
+    });
+
+    it('draws the page behind the rules white', () => {
+      renderView();
+      expect(screen.getByTestId('nl')).toHaveClass('bg-background');
+      expect(screen.getByTestId('nl')).not.toHaveClass('bg-background-secondary');
+    });
+
+    it('shows Add rule as grey text', () => {
       renderView({ selected: null, onSelect: vi.fn(), edit: editWith(), onAddRule: vi.fn() });
-      expect(screen.getByRole('button', { name: 'Add rule' })).toHaveClass('w-fit', 'text-primary');
+      const add = screen.getByRole('button', { name: 'Add rule' });
+      expect(add).toHaveClass('w-fit', 'text-foreground-de-emp');
+      expect(add).not.toHaveClass('text-primary');
     });
 
     it('thickens the underline of a selected value chip', () => {
