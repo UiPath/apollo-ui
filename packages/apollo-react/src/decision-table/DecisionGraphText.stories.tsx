@@ -269,6 +269,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
           size="sm"
           disabled={!selected?.selection}
           onClick={revealSelected}
+          data-keep-rule-selection
           data-testid="graph-reveal-selected"
         >
           Reveal selected rule

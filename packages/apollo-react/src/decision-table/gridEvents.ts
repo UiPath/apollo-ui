@@ -24,10 +24,12 @@ export const isRedoKey = (event: ShortcutKeyEvent): boolean =>
   !event.altKey &&
   (event.shiftKey ? event.key.toLowerCase() === 'z' : event.key.toLowerCase() === 'y');
 
-/** The focused element as a node's own document or shadow root sees it. */
+/** The focused element as a node's own document or shadow root sees it, so a node in an iframe reads that frame's focus. */
 export const activeElementOf = (node: Node): Element | null => {
   const root = node.getRootNode();
-  return (root instanceof ShadowRoot ? root.activeElement : null) ?? document.activeElement;
+  // `instanceof ShadowRoot` would test against this window's class, which a frame's shadow root is not an instance of.
+  const scoped = 'activeElement' in root ? (root.activeElement as Element | null) : null;
+  return scoped ?? (node.ownerDocument ?? document).activeElement;
 };
 
 /** Whether nothing on the page has focus, as once the focused element is removed: focus rests on the body, or on the host of a node's shadow root. */

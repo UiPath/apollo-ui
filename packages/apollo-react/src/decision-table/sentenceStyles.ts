@@ -165,9 +165,6 @@ export const LINE_SLOT_CLASS =
 /** A line's end: its remove actions, then its glyph, at the card's end edge. */
 export const LINE_END_CLASS = 'ms-auto flex h-[var(--sentence-line)] shrink-0 items-center';
 
-/** The room a floating card's actions take on its first line, before the glyph column. */
-export const ACTIONS_RESERVE_CLASS = 'w-[calc(2*var(--sentence-line))] shrink-0';
-
 export const SENTENCE_CLASS = 'min-h-[var(--sentence-line)]';
 
 export const RULE_TITLE_CLASS = 'flex min-h-[var(--sentence-line)] items-start gap-2 font-semibold';
@@ -320,22 +317,15 @@ export const POPOVER_APPLY_DIMMED_CLASS = 'aria-disabled:opacity-50';
 export const PENDING_LINE_CLASS =
   '[&_[data-kind=value]]:rounded-md [&_[data-kind=value]]:border [&_[data-kind=value]]:border-dashed [&_[data-kind=value]]:border-border [&_[data-kind=value]]:px-1.5 [&_[data-kind=value]]:font-normal [&_[data-kind=value]]:text-foreground-de-emp';
 
-export const RULE_ACTIONS_CLASS = 'ms-auto flex h-[var(--sentence-line)] shrink-0 items-center';
+export const RULE_ACTIONS_ROW_CLASS =
+  'mt-[var(--sentence-lines-gap)] flex h-[var(--sentence-line)] items-center gap-1';
 
-/** An unnamed card's actions over its top end. */
-export const RULE_ACTIONS_FLOAT_CLASS =
-  'absolute end-2 top-[var(--sentence-row-padding)] flex h-[var(--sentence-line)] items-center';
-
-/** An unnamed card's actions one slot in, leaving the edge to its first line's mark. */
-export const RULE_ACTIONS_FLOAT_BESIDE_MARK_CLASS = cn(
-  RULE_ACTIONS_FLOAT_CLASS,
-  'end-[calc(0.5rem+var(--sentence-line))]'
-);
+export const RULE_CONDITION_BUTTON_CLASS =
+  'h-[var(--sentence-line)] gap-1 px-1.5 text-xs text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5';
 
 export const RULE_ACTION_CLASS = cn(
   LINE_SLOT_CLASS,
-  'text-foreground-de-emp hover:text-foreground',
-  'opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-has-[[data-selected]]/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+  'text-foreground-de-emp hover:text-foreground'
 );
 
 export const RULE_DRAG_HANDLE_CLASS =

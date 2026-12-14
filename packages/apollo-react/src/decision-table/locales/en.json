@@ -72,6 +72,7 @@
   "decision-text.clear_band_search": "Clear search",
   "decision-text.clear_rule": "Clear rule",
   "decision-text.column_label": "Label",
+  "decision-text.condition_button": "Condition",
   "decision-text.condition_matched": "Matched",
   "decision-text.condition_not_matched": "Not matched",
   "decision-text.current_value": "now",

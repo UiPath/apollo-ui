@@ -194,6 +194,7 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
           message: 'Add condition to rule {position}',
           values: { position },
         }),
+      conditionButton: _({ id: 'decision-text.condition_button', message: 'Condition' }),
       removeCondition: (column, position) =>
         _({
           id: 'decision-text.remove_condition',

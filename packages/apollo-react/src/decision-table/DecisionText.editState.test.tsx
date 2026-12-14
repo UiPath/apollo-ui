@@ -181,6 +181,7 @@ describe('DecisionText editing state', () => {
 
     it('opens a condition from the add-condition menu, and from Add input on the new input', () => {
       render(<Host />);
+      fireEvent.click(card('r3'));
       const add = within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' });
       fireEvent.click(add);
       fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'income' }));
@@ -198,6 +199,7 @@ describe('DecisionText editing state', () => {
       ['the host', null],
     ])('opens nothing, and keeps focus in the view, for an added input no band lists, while %s keeps editing', (_, controlled) => {
       render(<Host controlled={controlled} addInput={() => 'ghost'} />);
+      fireEvent.click(card('r3'));
       fireEvent.click(within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' }));
       fireEvent.click(
         within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Add input column' })
