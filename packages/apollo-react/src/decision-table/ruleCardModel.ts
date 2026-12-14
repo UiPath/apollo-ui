@@ -133,12 +133,6 @@ interface RuleBadges {
   lines: (MarkBadgeProps | null)[];
 }
 
-/** The clear actions of a card's heading, per outcome with a value, and the remove actions of its lead, per input it words, and of each condition line. */
-interface RuleRemovals {
-  lead: RemoveConditionButtonProps[];
-  lines: (RemoveConditionButtonProps | null)[];
-}
-
 /** How a card is shown: read, editable with its removal strings, or painted with its change in a diff. */
 export type CardMode =
   | { kind: 'read' }
@@ -166,6 +160,7 @@ export type RuleCardModelParams = RuleCardBase & CardMode;
 interface RuleCardModel
   extends Pick<RowMark, 'tone' | 'dim' | 'title' | 'cells'>,
     Pick<LineTextProps, 'stopOf' | 'linkOf' | 'diffOf'> {
+  removalOf: (columnId: string) => RemoveConditionButtonProps | null;
   ariaLabel: string;
   /** The number the card shows, or null for none. */
   number: number | null;
@@ -180,16 +175,7 @@ interface RuleCardModel
   badColumnIds: ReadonlySet<string>;
   stops: CellStop[];
   badges: RuleBadges;
-  removals: RuleRemovals;
 }
-
-const inputColumnIds = (parts: readonly SentencePart[]): string[] => [
-  ...new Set(
-    parts.flatMap((part) =>
-      typeof part !== 'string' && part.kind === 'input' ? [part.columnId] : []
-    )
-  ),
-];
 
 /** A rule card's mark, name and description, cell stops and decision links, glyph badges and remove actions. */
 export const ruleCardModel = ({
@@ -321,12 +307,10 @@ export const ruleCardModel = ({
             decisionId: token.producedBy,
             label: labels.openDecision(token.text),
             tabbable: !selectable,
+            editing: editLabels !== undefined,
           }
         : undefined,
     badges,
-    removals: {
-      lead: inputColumnIds(rule.lead).flatMap((columnId) => removalOf(columnId) ?? []),
-      lines: rule.lines.map((line) => removalOf(line.columnId)),
-    },
+    removalOf,
   };
 };

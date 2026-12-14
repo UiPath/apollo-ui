@@ -376,7 +376,7 @@ describe('DecisionText', () => {
         );
       const endOf = (line: Element) => line.querySelector(':scope > [data-line-end]');
 
-      it('ends every line in one slot holding its remove actions, then its glyph', () => {
+      it('ends a marked line in one slot holding its glyph, and no line with a remove action', () => {
         render(
           view({
             selected: null,
@@ -391,25 +391,45 @@ describe('DecisionText', () => {
         expect(lines.length).toBeGreaterThan(0);
         for (const line of lines) {
           const end = endOf(line);
-          expect(end).not.toBeNull();
-          expect(end).toBe(line.lastElementChild);
-          const glyph = end?.querySelector('[data-glyph]');
-          const removes = end?.querySelectorAll('[data-rule-action="clear"]') ?? [];
-          for (const remove of removes) {
-            if (glyph)
-              expect(
-                remove.compareDocumentPosition(glyph) & Node.DOCUMENT_POSITION_FOLLOWING
-              ).toBeTruthy();
-          }
+          expect(end === null || end === line.lastElementChild).toBe(true);
+          expect(end?.querySelector('[data-rule-action="clear"]') ?? null).toBeNull();
         }
+        expect(
+          endOf(card('m1').querySelector('li[data-column-id="debt"]') as Element)
+        ).not.toBeNull();
         expect(document.querySelector('li[data-row-id] [style*="padding-inline-end"]')).toBeNull();
       });
 
-      it("puts an unmarked line's remove action at the edge, reserving no glyph slot", () => {
-        render(view({ selected: null, onSelect: vi.fn(), edit: editWith() }));
-        const line = card('m1').querySelector('li[data-column-id]');
-        const end = line?.querySelector(':scope > [data-line-end]');
-        expect(end?.lastElementChild).toHaveAttribute('data-rule-action', 'clear');
+      it('puts a line condition remove action right after that condition, not in the line end', () => {
+        render(
+          view({
+            selected: { kind: 'cell', rowId: 'm1', columnId: 'debt' },
+            onSelect: vi.fn(),
+            edit: editWith(),
+          })
+        );
+        const remove = card('m1')
+          .querySelector('[data-condition="debt"]')
+          ?.querySelector(':scope > [data-rule-action="clear"]');
+        expect(remove).not.toBeNull();
+        expect(remove?.closest('[data-line-end]')).toBeNull();
+        expect(remove?.nextElementSibling).toBeNull();
+      });
+
+      it('rings the selected condition whole, not its values', () => {
+        render(
+          view({
+            selected: { kind: 'cell', rowId: 'm1', columnId: 'debt' },
+            onSelect: vi.fn(),
+            edit: editWith(),
+          })
+        );
+        const condition = card('m1').querySelector('[data-condition="debt"]');
+        expect(condition?.querySelector('[data-selected="true"]')).not.toBeNull();
+        expect(condition).toHaveClass(
+          'has-[[data-selected=true]]:outline-2',
+          '[&_[data-selected=true]]:outline-none!'
+        );
       });
 
       it('ends the first line with its glyph at the edge, leaving no room for card actions', () => {
@@ -428,8 +448,8 @@ describe('DecisionText', () => {
         expect(card('m3').querySelector('[data-actions-reserve]')).toBeNull();
       });
 
-      it("shares one slot size between a line's remove action, glyph and the menu button", () => {
-        editable({ kind: 'rule', rowId: 'r2' });
+      it("shares one slot size between a condition's remove action, a glyph and the menu button", () => {
+        editable({ kind: 'cell', rowId: 'r2', columnId: 'age' });
         const slot = (element: Element | null | undefined) =>
           element?.className.split(' ').includes('size-[var(--sentence-line)]');
         expect(slot(card('r2').querySelector('[data-rule-action="clear"]'))).toBe(true);
@@ -2010,7 +2030,7 @@ describe('DecisionText', () => {
       expectQuiet();
     });
 
-    it('marks a condition value as editable by its pointer and hover underline only while editable, and keeps a warning wave', () => {
+    it('makes a whole condition the pointer and hover target only while editable, with no underline on its values, and keeps a warning wave', () => {
       const inputIds = MULTI_SENTENCE_COLUMNS.inputs.map((column) => column.id);
       const conditionValues = () =>
         [...document.querySelectorAll('li [data-kind="value"]')].filter((value) =>
@@ -2025,10 +2045,13 @@ describe('DecisionText', () => {
       expect(Math.max(...perCell.values())).toBeGreaterThan(1);
       expect(conditionValues().length).toBeGreaterThan(0);
       for (const value of conditionValues()) {
-        expect(value).toHaveClass(
+        expect(value).toHaveClass('data-[tone=warning]:decoration-wavy');
+        expect(value.className).not.toContain('hover:underline');
+        expect(value.className).not.toContain('cursor-pointer');
+        expect(value.className).not.toContain('hover:bg-background-hover');
+        expect(value.closest('[data-condition]')).toHaveClass(
           'group-data-[editable=true]/row:cursor-pointer',
-          'group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline',
-          'data-[tone=warning]:decoration-wavy'
+          'group-data-[editable=true]/row:hover:bg-background-hover'
         );
         expect(value.closest('[data-editable="true"]')).not.toBeNull();
       }
@@ -2338,13 +2361,13 @@ describe('DecisionText', () => {
       expect(valueChip('r2', 'income')).not.toHaveAttribute('data-selected');
     });
 
-    it('selects the rule from a name token, an operator word or the row number', () => {
+    it('selects the rule from an output name, a connecting word or the row number', () => {
       const { onSelect } = renderSelectable({ numbered: true });
-      const name = card('r2').querySelector('[data-kind="input"]');
+      const heading = card('r2').querySelector('[data-kind="output"]');
       const word = within(card('r1')).getByText('when');
       const number = within(card('r3')).getByText('3');
-      if (!name) throw new Error('name token');
-      for (const target of [name, word, number]) fireEvent.click(target);
+      if (!heading) throw new Error('heading name');
+      for (const target of [heading, word, number]) fireEvent.click(target);
       expect(onSelect.mock.calls).toEqual([
         [{ kind: 'rule', rowId: 'r2' }],
         [{ kind: 'rule', rowId: 'r1' }],
@@ -3226,7 +3249,7 @@ describe('DecisionText', () => {
         bottom: 400 - frame.scrollTop,
       }));
       fireEvent.click(within(card('many-lines')).getAllByText('is')[3] as HTMLElement);
-      expect(focusedStop()).toBe('many-lines');
+      expect(focusedStop()).toBe('many-lines:input-0');
       expect(frame.scrollTop).toBe(150);
     });
 
@@ -3261,8 +3284,9 @@ describe('DecisionText', () => {
       const ClearingHost = () => {
         const [rules, setRules] = useState<SentenceRule[]>(() => [manyLinesRule(10)]);
         const [selected, setSelected] = useState<SentenceSelection | null>({
-          kind: 'rule',
+          kind: 'cell',
           rowId: 'many-lines',
+          columnId: 'input-3',
         });
         return view({
           rules,
@@ -3293,10 +3317,11 @@ describe('DecisionText', () => {
         if (this.tagName !== 'LI' || this.dataset.rowId !== 'many-lines') return bounds.call(this);
         return { ...rect(0, 400), top: -frame.scrollTop, bottom: 400 - frame.scrollTop };
       });
-      const remove = card('many-lines').querySelectorAll<HTMLElement>(
-        '[data-rule-action="clear"]'
-      )[3];
-      if (!remove) throw new Error('no fourth remove action');
+      const remove = card('many-lines').querySelector<HTMLElement>(
+        '[data-condition="input-3"] [data-rule-action="clear"]'
+      );
+      if (!remove) throw new Error('no remove action on the selected condition');
+      expect(remove).not.toHaveClass('hidden');
       const columnId = remove.closest<HTMLElement>('li[data-column-id]')?.dataset.columnId;
       fireEvent.pointerDown(remove);
       act(() => remove.focus());
@@ -3435,7 +3460,6 @@ describe('DecisionText', () => {
         />
       );
       const controls = card('r1').querySelectorAll<HTMLElement>('button, [tabindex]');
-      expect(controls.length).toBeGreaterThan(0);
       expect([...controls].filter((control) => control.tabIndex >= 0)).toEqual([]);
     });
 
@@ -3447,6 +3471,53 @@ describe('DecisionText', () => {
       expect(onSelect.mock.invocationCallOrder[0]).toBeLessThan(
         onStartEdit.mock.invocationCallOrder[0] ?? 0
       );
+    });
+
+    it('opens the editor from a click on the input name and on the operator words', () => {
+      const { onSelect, onStartEdit } = renderEditing();
+      const condition = card('r2').querySelector<HTMLElement>('[data-condition="age"]');
+      const name = condition?.querySelector('[data-kind="input"]');
+      const word = [...(condition?.children ?? [])].find((child) =>
+        child.textContent?.includes('is between')
+      );
+      if (!name || !word) throw new Error('condition parts');
+      fireEvent.click(name);
+      fireEvent.click(word);
+      expect(onSelect.mock.calls).toEqual([[{ kind: 'cell', rowId: 'r2', columnId: 'age' }]]);
+      expect(onStartEdit.mock.calls).toEqual([[r2Age(0)], [r2Age(0)]]);
+    });
+
+    it("opens no editor from a click that ends a drag selecting a condition's text, and selects its cell", () => {
+      const { onSelect, onStartEdit } = renderEditing();
+      const condition = card('r2').querySelector<HTMLElement>('[data-condition="age"]');
+      const word = [...(condition?.children ?? [])].find((child) =>
+        child.textContent?.includes('is between')
+      );
+      if (!condition || !word) throw new Error('condition parts');
+      const selection = document.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(condition);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      onTestFinished(() => {
+        selection?.removeAllRanges();
+      });
+      fireEvent.click(word);
+      expect(onStartEdit).not.toHaveBeenCalled();
+      expect(onSelect.mock.calls).toEqual([[{ kind: 'cell', rowId: 'r2', columnId: 'age' }]]);
+      selection?.removeAllRanges();
+      fireEvent.click(word);
+      expect(onStartEdit.mock.calls).toEqual([[r2Age(0)]]);
+    });
+
+    it("opens the editor of a clamped run's condition from a click on its count", () => {
+      const { onStartEdit } = renderEditing({ rules: [longValueListRule(10_000)] });
+      const more = card('long-list').querySelector<HTMLElement>('[data-more-values]');
+      if (!more) throw new Error('count');
+      fireEvent.click(more);
+      expect(onStartEdit.mock.calls).toEqual([
+        [{ rowId: 'long-list', columnId: 'country', index: 0 }],
+      ]);
     });
 
     it('stays read-only without edit: a click only selects and Enter, F2 and Delete reach the host', () => {
@@ -5508,15 +5579,26 @@ describe('DecisionText', () => {
   });
 
   describe('conditions', () => {
-    const renderConditions = () => {
-      const onClearCell = vi.fn();
-      const rendered = render(
-        view({ edit: editWith({ onClearCell }), selected: null, onSelect: vi.fn() })
-      );
-      return { onClearCell, ...rendered };
+    const ConditionsHost = ({ onClearCell }: { onClearCell: FixtureEdit['onClearCell'] }) => {
+      const [selected, setSelected] = useState<SentenceSelection | null>(null);
+      return view({ edit: editWith({ onClearCell }), selected, onSelect: setSelected });
     };
+    const renderConditions = (onClearCell: FixtureEdit['onClearCell'] = vi.fn()) => {
+      render(<ConditionsHost onClearCell={onClearCell} />);
+    };
+    const condition = (rowId: string, columnId: string) => {
+      const found = card(rowId).querySelector<HTMLElement>(`[data-condition="${columnId}"]`);
+      if (!found) throw new Error(`no condition ${columnId} in ${rowId}`);
+      return found;
+    };
+    const removes = (rowId: string) =>
+      card(rowId).querySelectorAll<HTMLElement>('[data-rule-action="clear"]');
     const button = (rowId: string, name: string) =>
       within(card(rowId)).getByRole('button', { name });
+    const removeOf = (rowId: string, columnId: string, name: string) => {
+      fireEvent.click(condition(rowId, columnId));
+      return button(rowId, name);
+    };
 
     it.each<[string, FixtureEdit['onClearCell'], string]>([
       [
@@ -5526,51 +5608,62 @@ describe('DecisionText', () => {
       ],
       ['announces nothing for an accepted clear', () => undefined, ''],
     ])('%s', (_, onClearCell, announced) => {
-      render(view({ edit: editWith({ onClearCell }), selected: null, onSelect: vi.fn() }));
-      fireEvent.click(button('m1', 'Remove Debt Ratio from rule 1'));
+      renderConditions(onClearCell);
+      fireEvent.click(removeOf('m1', 'debt', 'Remove Debt Ratio from rule 1'));
       expect(screen.getByTestId('nl-live').textContent).toBe(announced);
     });
 
     it("clears a list line's condition from its remove action, and each of a lead's from its own", () => {
-      const { onClearCell } = renderConditions();
-      fireEvent.click(button('m1', 'Remove Debt Ratio from rule 1'));
-      fireEvent.click(button('m3', 'Remove Channel from rule 3'));
-      fireEvent.click(button('m3', 'Remove Credit Score from rule 3'));
+      const onClearCell = vi.fn();
+      renderConditions(onClearCell);
+      fireEvent.click(removeOf('m1', 'debt', 'Remove Debt Ratio from rule 1'));
+      fireEvent.click(removeOf('m3', 'channel', 'Remove Channel from rule 3'));
+      fireEvent.click(removeOf('m3', 'score', 'Remove Credit Score from rule 3'));
       expect(onClearCell.mock.calls).toEqual([
         [{ rowId: 'm1', columnId: 'debt' }],
         [{ rowId: 'm3', columnId: 'channel' }],
         [{ rowId: 'm3', columnId: 'score' }],
       ]);
-      expect(
-        within(card('m3'))
-          .getAllByRole('button', { name: /^Remove / })
-          .map((remove) => remove.getAttribute('aria-label'))
-      ).toEqual(['Remove Credit Score from rule 3', 'Remove Channel from rule 3']);
     });
 
-    it("puts both remove actions of a lead with two conditions in its line's end slot", () => {
+    const removeIn = (rowId: string, columnId: string) =>
+      condition(rowId, columnId).querySelector<HTMLElement>(':scope > [data-rule-action="clear"]');
+
+    it('ends each condition with its remove button, shown at rest only on the selected one and else on hover', () => {
       renderConditions();
-      const lead = [...document.querySelectorAll<HTMLElement>('.group\\/clause')].find(
-        (clause) => clause.querySelectorAll('[data-rule-action="clear"]').length === 2
-      );
-      const end = lead?.querySelector(':scope > [data-line-end]');
-      expect(end?.querySelectorAll(':scope > [data-rule-action="clear"]')).toHaveLength(2);
+      const onHover = 'group-hover/condition:inline-flex';
+      expect(removes('m3')).toHaveLength(2);
+      expect(removeIn('m3', 'score')).toHaveClass('hidden', onHover);
+      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      fireEvent.click(condition('m3', 'score'));
+      expect(removeIn('m3', 'score')).not.toHaveClass('hidden');
+      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      expect(removeIn('m3', 'score')?.closest('[data-line-end]')).toBeNull();
+      expect(condition('m3', 'score')).toHaveClass('group/condition');
     });
 
-    it('puts one remove action on each condition line, revealed by that clause alone', () => {
+    it('clears an unselected condition from its hover remove button without opening the editor', () => {
+      const onClearCell = vi.fn();
+      renderConditions(onClearCell);
+      const remove = removeIn('m3', 'channel');
+      if (!remove) throw new Error('no remove button');
+      fireEvent.click(remove);
+      expect(onClearCell).toHaveBeenCalledWith({ rowId: 'm3', columnId: 'channel' });
+      expect(document.querySelector('[data-testid="nl-editor"]')).toBeNull();
+    });
+
+    it('shows the remove action at rest only on the selected condition line', () => {
       renderConditions();
+      fireEvent.click(condition('m1', 'debt'));
       const lines = [...card('m1').querySelectorAll<HTMLElement>('li[data-column-id]')];
       expect(lines.length).toBeGreaterThan(1);
       for (const line of lines) {
-        const removes = line.querySelectorAll<HTMLElement>('[data-rule-action="clear"]');
-        expect(removes).toHaveLength(1);
-        const reveal = removes[0];
-        expect(reveal?.className).toContain('group-hover/clause:opacity-100');
-        expect(reveal?.className).toContain('group-focus-within/clause:opacity-100');
-        expect(reveal?.className).not.toContain('group-has-[[data-selected]]/row');
-        expect(reveal?.className).not.toContain('group-hover/row');
-        expect(removes[0]).toHaveClass('text-foreground-de-emp');
-        expect(reveal?.closest('.group\\/clause')).toBe(line);
+        const inLine = line.querySelectorAll<HTMLElement>('[data-rule-action="clear"]');
+        expect(inLine).toHaveLength(1);
+        for (const remove of inLine) {
+          expect(remove.classList.contains('hidden')).toBe(line.dataset.columnId !== 'debt');
+          expect(remove).toHaveClass('text-foreground-de-emp');
+        }
       }
     });
 
@@ -5740,7 +5833,9 @@ describe('DecisionText', () => {
     });
 
     it('keeps focus on the rule after its ✕ removes a line with lines after it', () => {
-      render(<TableHost initial={{ kind: 'rule', rowId: 'r2' }} start={FOUR_LINES} />);
+      render(
+        <TableHost initial={{ kind: 'cell', rowId: 'r2', columnId: 'age' }} start={FOUR_LINES} />
+      );
       const remove = button('r2', 'Remove age from rule 2');
       act(() => remove.focus());
       fireEvent.click(remove);
@@ -5847,13 +5942,14 @@ describe('DecisionText', () => {
       expect(editor()).toHaveAccessibleName('income, rule 1');
     });
 
-    it('keeps focus on the rule after its ✕ re-words it, selecting that rule first', () => {
-      render(<TableHost initial={{ kind: 'cell', rowId: 'r1', columnId: 'age' }} />);
+    it('keeps focus on the rule after its ✕ re-words it', () => {
+      render(<TableHost initial={{ kind: 'cell', rowId: 'r2', columnId: 'channel' }} />);
       const remove = button('r2', 'Remove channel from rule 2');
       act(() => remove.focus());
       fireEvent.click(remove);
       expect(card('r2').querySelectorAll('li[data-column-id]')).toHaveLength(0);
       expect(document.activeElement).toBe(card('r2'));
+      fireEvent.click(card('r2').querySelector('[data-condition="age"]') as HTMLElement);
       const removeAge = button('r2', 'Remove age from rule 2');
       act(() => removeAge.focus());
       fireEvent.click(removeAge);
@@ -6772,23 +6868,81 @@ describe('DecisionText', () => {
       expect(onOpenDecision).toHaveBeenCalledTimes(1);
     });
 
-    it('opens the decision by a click on the input or Alt+Enter on its cell, without selecting or editing', () => {
+    it('opens the decision by a click on the input in select mode and by Alt+Enter on its cell in edit mode, without selecting or editing', () => {
       const onOpenDecision = vi.fn();
-      const edit = editWith();
-      const { onSelect } = renderSelectable({
-        rules: linkedRules,
-        onOpenDecision,
-        edit,
-        initial: { kind: 'cell', rowId: 'r1', columnId: 'income' } satisfies SentenceSelection,
-      });
+      const initial = { kind: 'cell', rowId: 'r1', columnId: 'income' } satisfies SentenceSelection;
+      const { onSelect } = renderSelectable({ rules: linkedRules, onOpenDecision, initial });
       expect(link('r1')).toHaveAttribute('tabindex', '-1');
       fireEvent.click(link('r2'));
       expect(onOpenDecision).toHaveBeenCalledWith('income-decision', true);
       expect(onSelect).not.toHaveBeenCalled();
+      cleanup();
+      const edit = editWith();
+      renderSelectable({ rules: linkedRules, onOpenDecision, edit, initial });
       act(() => valueChip('r1', 'income').focus());
       press('Enter', { altKey: true });
       expect(onOpenDecision).toHaveBeenCalledTimes(2);
       expect(edit.onStartEdit).not.toHaveBeenCalled();
+    });
+
+    it('renders a produced input as a plain name in edit mode and as a link in read mode', () => {
+      const props = { rules: linkedRules, onOpenDecision: vi.fn() };
+      const { unmount } = renderSelectable({ ...props, edit: editWith() });
+      const name = card('r1').querySelector('[data-kind="input"][data-column-id="income"]');
+      expect(name).not.toHaveAttribute('role');
+      expect(name).not.toHaveAttribute('tabindex');
+      expect(name).toHaveAttribute('data-decision-id', 'income-decision');
+      expect(screen.queryByRole('button', { name: "Open income's decision" })).toBeNull();
+      expect(name?.className).not.toContain('underline');
+      unmount();
+      renderView(props);
+      expect(link('r1')).toHaveAttribute('role', 'button');
+    });
+
+    it('offers Open <decision> in the editor of a produced input, closing the editor before it opens the decision', () => {
+      const onOpenDecision = vi.fn();
+      const { onCancel } = renderEditing({
+        rules: linkedRules,
+        onOpenDecision,
+        initial: { kind: 'cell', rowId: 'r1', columnId: 'income' },
+        initialEditing: { rowId: 'r1', columnId: 'income', index: 0 },
+      });
+      fireEvent.click(screen.getByTestId('nl-editor-producer'), { detail: 1 });
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onOpenDecision.mock.calls).toEqual([['income-decision', false]]);
+      expect(onCancel.mock.invocationCallOrder[0]).toBeLessThan(
+        onOpenDecision.mock.invocationCallOrder[0] ?? 0
+      );
+    });
+
+    it('moves nothing after a refused Enter once its editor opens the decision', async () => {
+      const user = userEvent.setup();
+      const onOpenDecision = vi.fn();
+      const { onCommit, onSelect } = renderEditing({
+        rules: linkedRules,
+        onOpenDecision,
+        refuse: true,
+        initial: { kind: 'cell', rowId: 'r1', columnId: 'income' },
+        initialEditing: { rowId: 'r1', columnId: 'income', index: 0 },
+      });
+      const editor = screen.getByTestId('nl-editor');
+      await user.type(editor, '9{Enter}');
+      expect(onCommit).toHaveBeenCalled();
+      expect(screen.getByTestId('nl-editor')).toBeInTheDocument();
+      onSelect.mockClear();
+      fireEvent.click(screen.getByTestId('nl-editor-producer'), { detail: 1 });
+      expect(onOpenDecision).toHaveBeenCalledTimes(1);
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('offers no decision link in the editor of an input nothing produces', () => {
+      renderEditing({
+        rules: linkedRules,
+        onOpenDecision: vi.fn(),
+        initial: { kind: 'cell', rowId: 'r1', columnId: 'age' },
+        initialEditing: { rowId: 'r1', columnId: 'age', index: 0 },
+      });
+      expect(screen.queryByTestId('nl-editor-producer')).toBeNull();
     });
 
     it('marks a selected linked input with no value as current on its link alone, without axe violations', async () => {
@@ -6843,11 +6997,10 @@ describe('DecisionText', () => {
     it.each([
       'read-only',
       'selectable',
-      'editable',
     ])('opens the decision of a linked input with no value on a click in the %s view, which arrow keys select', async (mode) => {
       const onOpenDecision = vi.fn();
       const onStartEdit = vi.fn();
-      const edit = mode === 'editable' ? editWith({ onStartEdit }) : undefined;
+      const edit = undefined;
       const props = { rules: noValueLinkedRules, onOpenDecision };
       const { onSelect } =
         mode === 'read-only'
@@ -6869,28 +7022,46 @@ describe('DecisionText', () => {
       expect(onStartEdit).not.toHaveBeenCalled();
     });
 
-    it.each<[string, boolean]>([
-      ['selectable', false],
-      ['editable', true],
-    ])('opens the decision of a selected linked input with no value on Space in the %s view, and on Enter unless Enter edits it', async (_, editable) => {
+    it('opens the editor of a linked input with no value on a click, Space or Enter in the editable view, not its decision', async () => {
       const onOpenDecision = vi.fn();
       const onStartEdit = vi.fn();
       renderSelectable({
         rules: noValueLinkedRules,
         onOpenDecision,
-        edit: editable ? editWith({ onStartEdit }) : undefined,
+        edit: editWith({ onStartEdit }),
+        initial: { kind: 'cell', rowId: 'r2', columnId: 'income' } satisfies SentenceSelection,
+      });
+      const user = userEvent.setup();
+      const name = () => {
+        const found = card('r2').querySelector<HTMLElement>('[data-kind="input"][data-stop]');
+        if (!found) throw new Error('no input stop');
+        return found;
+      };
+      await user.click(name());
+      act(() => name().focus());
+      await user.keyboard(' ');
+      await user.keyboard('{Enter}');
+      expect(onStartEdit.mock.calls).toEqual([
+        [{ rowId: 'r2', columnId: 'income', index: 0 }],
+        [{ rowId: 'r2', columnId: 'income', index: 0 }],
+        [{ rowId: 'r2', columnId: 'income', index: 0 }],
+      ]);
+      expect(onOpenDecision).not.toHaveBeenCalled();
+    });
+
+    it('opens the decision of a selected linked input with no value on Space and Enter in the selectable view', async () => {
+      const onOpenDecision = vi.fn();
+      renderSelectable({
+        rules: noValueLinkedRules,
+        onOpenDecision,
         initial: { kind: 'cell', rowId: 'r2', columnId: 'income' } satisfies SentenceSelection,
       });
       const user = userEvent.setup();
       act(() => link('r2').focus());
       await user.keyboard(' ');
       expect(onOpenDecision.mock.calls).toEqual([['income-decision', true]]);
-      expect(onStartEdit).not.toHaveBeenCalled();
       await user.keyboard('{Enter}');
-      expect(onOpenDecision).toHaveBeenCalledTimes(editable ? 1 : 2);
-      expect(onStartEdit.mock.calls).toEqual(
-        editable ? [[{ rowId: 'r2', columnId: 'income', index: 0 }]] : []
-      );
+      expect(onOpenDecision).toHaveBeenCalledTimes(2);
     });
 
     it('stops on each input with no value in reading order, and opens its decision by Alt+Enter', () => {

@@ -1,13 +1,16 @@
 import { cn } from '@uipath/apollo-wind';
 import type React from 'react';
 import { Fragment } from 'react';
+import { type ConditionGroup, conditionGroupsOf } from './conditionGroups';
 import { EMPTY_VALUE_DASH } from './constants';
 import type { DiffLabels, StruckValue, TokenDiff } from './decisionTextDiff';
 import type { LineLeadLabels } from './LineLead';
 import type { RowMark } from './marks';
+import { RemoveConditionButton, type RemoveConditionButtonProps } from './RemoveConditionButton';
 import { boundedParts, partsText, SENTENCE_LINE_VALUE_LIMIT } from './sentenceParts';
 import {
   CLAMPED_LINE_CLASS,
+  CONDITION_CLASS,
   HEADING_TEXT_CLASS,
   LINE_TEXT_CLASS,
   MORE_VALUES_CLASS,
@@ -56,6 +59,7 @@ export interface LineTextProps {
   diffOf: (token: SentenceToken) => TokenDiff | undefined;
   /** The columns whose values their rule's problem is about. */
   badColumnIds?: ReadonlySet<string>;
+  removalOf?: (columnId: string) => RemoveConditionButtonProps | null;
   labels: LineTextLabels;
 }
 
@@ -94,6 +98,7 @@ export const LineText: React.FC<LineTextProps> = ({
   linkOf,
   diffOf,
   badColumnIds,
+  removalOf,
   labels,
 }) => {
   const { shown, clamped } = boundedParts(
@@ -140,16 +145,38 @@ export const LineText: React.FC<LineTextProps> = ({
       </Fragment>
     );
   };
-  const text = (from: number, to = shown.length) =>
-    shown.slice(from, to).map((part, offset) =>
-      typeof part === 'string' ? (
-        <span key={from + offset} className={wordClass}>
-          {part}
-        </span>
-      ) : (
-        token(part, from + offset)
-      )
+  const piece = (part: SentencePart, key: number) =>
+    typeof part === 'string' ? (
+      <span key={key} className={wordClass}>
+        {part}
+      </span>
+    ) : (
+      token(part, key)
     );
+  const condition = (group: ConditionGroup, key: number) => {
+    const removal = removalOf?.(group.columnId);
+    return (
+      <Fragment key={key}>
+        <span className={CONDITION_CLASS} data-condition={group.columnId}>
+          {group.parts.map((part, offset) => piece(part, key + offset))}
+          {removal && (
+            <RemoveConditionButton {...removal} shown={group.columnId === selectedColumnId} />
+          )}
+        </span>
+      </Fragment>
+    );
+  };
+  const text = (from: number, to = shown.length) => {
+    const slice = shown.slice(from, to);
+    let key = from;
+    return (heading ? slice : conditionGroupsOf(slice)).map((part) => {
+      const at = key;
+      key += typeof part === 'object' && part.kind === 'condition' ? part.parts.length : 1;
+      return typeof part === 'object' && part.kind === 'condition'
+        ? condition(part, at)
+        : piece(part, at);
+    });
+  };
   if (clamped.length === 0) {
     return <span className={textClass}>{text(0)}</span>;
   }

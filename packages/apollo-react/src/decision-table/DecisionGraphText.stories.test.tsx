@@ -71,11 +71,11 @@ describe('DecisionGraphText stories', () => {
       for (let toggle = folded(); toggle; toggle = folded()) await userEvent.click(toggle);
       return screen.queryAllByRole('button', { name: /^Open .+'s decision$/ });
     };
-    const { unmount } = render(<Default graph={graph} />);
+    const { unmount } = render(<Default graph={graph} mode="read" />);
     const count = (await links()).length;
     unmount();
     for (let index = 0; index < count; index += 1) {
-      const { unmount: next } = render(<Default graph={graph} />);
+      const { unmount: next } = render(<Default graph={graph} mode="read" />);
       const link = (await links())[index];
       if (!link) throw new Error(`No link ${index}`);
       await userEvent.click(link);
@@ -306,19 +306,19 @@ describe('DecisionGraphText stories', () => {
             .queryAllByRole('button', { expanded: false })
             .find((toggle) => toggle.hasAttribute('data-graph-toggle'));
         for (let toggle = folded(); toggle; toggle = folded()) await userEvent.click(toggle);
-        return screen
-          .queryAllByRole('button', { name: /^Open .+'s decision$/ })
-          .map((link) => link.getAttribute('aria-label') ?? link.textContent);
+        return [...document.querySelectorAll('[data-kind="input"][data-decision-id]')].map(
+          (input) => input.getAttribute('data-decision-id')
+        );
       };
       render(<Default />);
-      expect(await links()).toContain("Open income's decision");
+      expect(await links()).toContain('net-income');
       focusOn('net-income');
       await userEvent.keyboard('{Delete}');
       await screen.findByRole('alertdialog');
       await userEvent.tab();
       await userEvent.keyboard('{Enter}');
       expect(screen.queryByTestId('graph-decision-net-income')).toBeNull();
-      expect(await links()).not.toContain("Open income's decision");
+      expect(await links()).not.toContain('net-income');
     });
 
     it('opens the menu from Tab, then adds a required decision from it', async () => {

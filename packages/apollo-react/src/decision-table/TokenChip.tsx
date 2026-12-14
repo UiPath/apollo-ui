@@ -50,6 +50,7 @@ export interface DecisionLink {
   label: string;
   /** False when the input's cell stop opens it with Alt+Enter instead. */
   tabbable: boolean;
+  editing: boolean;
 }
 
 const linkTabIndex = (link: DecisionLink, stop: CellStop | undefined, selected: boolean) => {
@@ -94,7 +95,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
 }) => {
   const isValue = token.kind === 'value';
   const { tone, title, matched } = chipMark(mark);
-  if (link) {
+  if (link && !link.editing) {
     return (
       // biome-ignore lint/a11y/useSemanticElements: a button box cannot wrap across lines inside a sentence
       <span
@@ -141,6 +142,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
       data-stop={stop && ''}
       data-kind={token.kind}
       data-column-id={token.columnId}
+      data-decision-id={link?.decisionId}
       data-value-index={token.kind === 'value' ? token.index : undefined}
       data-tone={tone}
       data-change={change}

@@ -1,4 +1,7 @@
 // Node types, not `instanceof`, so a node of an iframe's window passes too: it is not an instance of this window's classes.
+export const isNode = (target: EventTarget | null): target is Node =>
+  target !== null && 'nodeType' in target;
+
 export const isElement = (node: Node): node is Element => node.nodeType === Node.ELEMENT_NODE;
 
 export const isDocument = (node: Node): node is Document => node.nodeType === Node.DOCUMENT_NODE;

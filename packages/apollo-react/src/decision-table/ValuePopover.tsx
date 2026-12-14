@@ -52,6 +52,7 @@ export interface ValuePopoverProps
   /** The host's expression editor, which Edit expression swaps in for the fields on the whole condition; without it the popover's own text field. */
   renderEditor: ExpressionEditorFrameProps['renderEditor'];
   labels: ValuePopoverLabels;
+  producer?: { label: string; onOpen: (byKey: boolean) => void } | undefined;
   /** The host's refusal of the last commit, announced as it shows. */
   refusal: CommitRefusal | null;
   /** The text field's testid; derived ids: `-operator`, `-low`, `-high`, `-add`, `-expression`, `-clear` and the footer's. */
@@ -69,6 +70,7 @@ const isListKey = (key: string): boolean => key === 'ArrowDown' || key === 'Arro
 const footerLinks = (
   editExpression: (() => void) | undefined,
   onClear: (() => void) | undefined,
+  producer: ValuePopoverProps['producer'],
   labels: ValuePopoverLabels,
   dataTestId: string
 ): PopoverFooterLink[] => [
@@ -84,6 +86,15 @@ const footerLinks = (
     : []),
   ...(onClear
     ? [{ label: labels.clear, onClick: onClear, dataTestId: `${dataTestId}-clear` }]
+    : []),
+  ...(producer
+    ? [
+        {
+          label: producer.label,
+          onClick: (event: React.MouseEvent) => producer.onOpen(event.detail === 0),
+          dataTestId: `${dataTestId}-producer`,
+        },
+      ]
     : []),
 ];
 
@@ -102,6 +113,7 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
       onCancel,
       onOperatorChange,
       onClear,
+      producer,
       renderEditor,
       labels,
       refusal,
@@ -244,7 +256,13 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
           </span>
         )}
         <PopoverFooter
-          links={footerLinks(expression ? undefined : editExpression, onClear, labels, dataTestId)}
+          links={footerLinks(
+            expression ? undefined : editExpression,
+            onClear,
+            producer,
+            labels,
+            dataTestId
+          )}
           onCancel={onCancel}
           onApply={() => settle('none')}
           apply={

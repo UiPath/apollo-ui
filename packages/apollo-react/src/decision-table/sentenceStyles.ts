@@ -208,15 +208,15 @@ const NAME_TOKEN_CLASS =
 export const TOKEN_KIND_CLASS = {
   input: NAME_TOKEN_CLASS,
   output: NAME_TOKEN_CLASS,
-  value: 'rounded font-semibold text-foreground not-data-[tone]:hover:bg-background-hover',
+  value: 'rounded font-semibold text-foreground',
 } as const;
 
-/** A condition value: a warning mark's wave, and, while its rule is editable, a pointer and an underline on hover that a warning's wave keeps out. */
-export const EDITABLE_VALUE_CLASS = cn(
-  'data-[tone=warning]:underline data-[tone=warning]:decoration-wavy data-[tone=warning]:decoration-1 data-[tone=warning]:underline-offset-[3px] data-[tone=warning]:decoration-[var(--color-warning-icon)]',
-  'group-data-[editable=true]/row:cursor-pointer',
-  'group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline group-data-[editable=true]/row:not-data-[tone=warning]:hover:decoration-1 group-data-[editable=true]/row:not-data-[tone=warning]:hover:underline-offset-[3px] group-data-[editable=true]/row:not-data-[tone=warning]:hover:decoration-foreground-de-emp'
-);
+export const EDITABLE_VALUE_CLASS =
+  'data-[tone=warning]:underline data-[tone=warning]:decoration-wavy data-[tone=warning]:decoration-1 data-[tone=warning]:underline-offset-[3px] data-[tone=warning]:decoration-[var(--color-warning-icon)]';
+
+/** A selected or focused condition is ringed whole; its values drop their own ring. */
+export const CONDITION_CLASS =
+  'group/condition rounded [box-decoration-break:clone] outline-offset-1 outline-primary group-data-[editable=true]/row:cursor-pointer group-data-[editable=true]/row:hover:bg-background-hover has-[[data-selected=true]]:outline-2 [&_[data-selected=true]]:outline-none!';
 
 export const OUTPUT_VALUE_CLASS =
   'rounded font-semibold text-foreground-link hover:bg-background-hover group-data-[dim=true]/row:text-foreground-de-emp';
@@ -302,14 +302,14 @@ export const ADD_VALUE_CLASS = 'flex min-w-0 items-center gap-1';
 
 export const ADD_VALUE_BUTTON_CLASS = 'h-8 h-control-8 shrink-0 px-2 [&_svg]:size-4';
 
-export const POPOVER_FOOTER_CLASS =
-  'flex flex-wrap items-center justify-end gap-2 border-t border-border-de-emp pt-3';
+/** Links on their own line above Cancel and Apply. */
+export const POPOVER_FOOTER_CLASS = 'flex flex-col gap-2 border-t border-border-de-emp pt-3';
 
-export const POPOVER_LINKS_CLASS = 'me-auto flex min-w-0 items-center gap-3';
+export const POPOVER_LINKS_CLASS = 'flex min-w-0 flex-wrap items-center gap-3';
 
 export const POPOVER_LINK_CLASS = 'h-auto px-0 text-xs';
 
-export const POPOVER_ACTIONS_CLASS = 'flex shrink-0 items-center gap-2';
+export const POPOVER_ACTIONS_CLASS = 'flex shrink-0 items-center justify-end gap-2';
 
 export const POPOVER_APPLY_DIMMED_CLASS = 'aria-disabled:opacity-50';
 
@@ -344,9 +344,10 @@ export const CLAUSE_TEXT_CLASS = 'min-w-0';
 
 export const REMOVE_CONDITION_CLASS = cn(
   LINE_SLOT_CLASS,
-  'text-foreground-de-emp hover:text-foreground',
-  'opacity-0 group-hover/clause:opacity-100 group-focus-within/clause:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
+  'align-top text-foreground-de-emp hover:text-foreground'
 );
+
+export const REMOVE_CONDITION_ON_HOVER_CLASS = 'hidden group-hover/condition:inline-flex';
 
 export const ADD_RULE_LINK_CLASS =
   'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-foreground-de-emp future:text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5';
