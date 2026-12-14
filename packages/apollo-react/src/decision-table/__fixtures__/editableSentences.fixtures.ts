@@ -1,7 +1,6 @@
 import type {
   SentenceBandColumn,
   SentenceCellId,
-  SentenceLine,
   SentenceNameToken,
   SentencePart,
   SentenceRule,
@@ -74,7 +73,7 @@ const orderedConditions = (table: EditableTable, rule: EditableRule) =>
     return condition ? [{ input, condition }] : [];
   });
 
-/** The table's rules, worded: up to two conditions in the lead, more as lines. */
+/** The table's rules, worded: every condition in the lead, joined by "and". */
 export const wordedRules = (table: EditableTable): SentenceRule[] =>
   table.rules.map((rule) => {
     const conditions = orderedConditions(table, rule);
@@ -87,26 +86,11 @@ export const wordedRules = (table: EditableTable): SentenceRule[] =>
     if (conditions.length === 0) {
       return { rowId: rule.rowId, name: rule.name, heading, lead: ['in every case'], lines: [] };
     }
-    if (conditions.length <= 2) {
-      const lead = conditions.flatMap(({ input, condition }, index): SentencePart[] => [
-        index === 0 ? 'when ' : ' and ',
-        ...conditionParts(input, condition),
-      ]);
-      return { rowId: rule.rowId, name: rule.name, heading, lead, lines: [] };
-    }
-    const lines = conditions.map(
-      ({ input, condition }): SentenceLine => ({
-        columnId: input.id,
-        parts: conditionParts(input, condition),
-      })
-    );
-    return {
-      rowId: rule.rowId,
-      name: rule.name,
-      heading,
-      lead: ['when all of these are true:'],
-      lines,
-    };
+    const lead = conditions.flatMap(({ input, condition }, index): SentencePart[] => [
+      index === 0 ? 'when ' : ' and ',
+      ...conditionParts(input, condition),
+    ]);
+    return { rowId: rule.rowId, name: rule.name, heading, lead, lines: [] };
   });
 
 /** The table's inputs and outputs. */

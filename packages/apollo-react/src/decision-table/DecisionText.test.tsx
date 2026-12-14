@@ -45,6 +45,7 @@ import {
   GRID_SENTENCE_POLICY,
   GRID_SENTENCE_RULES,
   HIT_POLICIES,
+  inlineRule,
   longValueListRule,
   MULTI_SENTENCE_COLUMNS,
   MULTI_SENTENCE_POLICY,
@@ -1036,7 +1037,7 @@ describe('DecisionText', () => {
       expect(
         verdicts.map((verdict) => [
           verdict.textContent,
-          verdict.nextElementSibling?.getAttribute('data-column-id'),
+          verdict.parentElement?.nextElementSibling?.getAttribute('data-condition'),
         ])
       ).toEqual([
         ['Matched', 'score'],
@@ -1044,6 +1045,59 @@ describe('DecisionText', () => {
       ]);
       expect(verdicts.filter(isHiddenFromReaders)).toEqual([]);
       expect(within(ruleLine('m3', 0) as HTMLElement).queryByText(/matched/i)).toBeNull();
+    });
+
+    it('shows a run verdict on an inline condition: its tint, and its glyph before it', () => {
+      renderView({
+        marks: rowMarks({
+          m3: { cells: { score: { matched: true }, channel: { matched: false } } },
+        }),
+      });
+      const group = (columnId: string) =>
+        card('m3').querySelector<HTMLElement>(`[data-condition="${columnId}"]`);
+      expect(group('score')).toHaveAttribute('data-matched', 'true');
+      expect(group('channel')).toHaveAttribute('data-matched', 'false');
+      expect(group('score')?.className).toContain('data-[matched=true]:bg-');
+      expect(group('score')?.previousSibling?.textContent).toBe('\u2060');
+      expect(
+        group('score')?.previousElementSibling?.querySelector('[data-verdict="matched"]')
+      ).not.toBeNull();
+      expect(
+        group('channel')?.previousElementSibling?.querySelector('[data-verdict="unmatched"]')
+      ).not.toBeNull();
+    });
+
+    it("tints a clamped condition's count with its run verdict, as the values it cuts", () => {
+      renderView({
+        rules: [inlineRule(longValueListRule(10_000))],
+        marks: rowMarks({ 'long-list': { cells: { country: { matched: false } } } }),
+      });
+      const more = card('long-list').querySelector<HTMLElement>('[data-more-values]');
+      expect(more).toHaveAttribute('data-matched', 'false');
+      expect(more?.className).toContain('data-[matched=false]:bg-');
+      expect(card('long-list').querySelector('[data-condition="country"]')).toHaveAttribute(
+        'data-matched',
+        'false'
+      );
+    });
+
+    it('words every condition of a rule in its lead', () => {
+      const rule = inlineRule(MULTI_SENTENCE_RULES[0] as SentenceRule);
+      expect(rule.lines).toEqual([]);
+      renderView({ rules: [rule] });
+      expect(card('m1').querySelectorAll('li[data-column-id]')).toHaveLength(0);
+      expect(
+        [...card('m1').querySelectorAll('[data-condition]')].map((group) =>
+          group.getAttribute('data-condition')
+        )
+      ).toEqual(['score', 'debt', 'country', 'start', 'channel']);
+      expect(card('m1')).not.toHaveTextContent('when all of these are true');
+    });
+
+    it('still draws the condition lines of an older host that sends them', () => {
+      renderView({ rules: MULTI_SENTENCE_RULES });
+      expect(card('m1').querySelectorAll('li[data-column-id]')).toHaveLength(5);
+      expect(card('m1')).toHaveTextContent('when all of these are true:');
     });
 
     it('names a focused condition stop with its run verdict, in a lead and on a line, and an outcome without one', () => {

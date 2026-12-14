@@ -215,6 +215,9 @@ export const LINE_VERDICT_CLASS = {
 export const MATCHED_LINE_CLASS =
   'rounded-md [&[data-matched]_[data-tone]]:bg-transparent data-[matched=true]:bg-[color-mix(in_srgb,var(--color-success-icon)_10%,transparent)] data-[matched=false]:bg-[color-mix(in_srgb,var(--color-error-icon)_10%,transparent)]';
 
+export const CONDITION_MATCHED_CLASS =
+  'rounded [box-decoration-break:clone] [&[data-matched]_[data-tone]]:bg-transparent data-[matched=true]:bg-[color-mix(in_srgb,var(--color-success-icon)_10%,transparent)] data-[matched=false]:bg-[color-mix(in_srgb,var(--color-error-icon)_10%,transparent)]';
+
 /** A column's name in a sentence: an input's and an output's look the same. */
 const NAME_TOKEN_CLASS =
   'font-medium text-foreground group-data-[dim=true]/row:text-foreground-de-emp';
