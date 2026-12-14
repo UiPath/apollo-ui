@@ -57,6 +57,7 @@ const EDIT_CALLS: Calls<DecisionTextEditLabels> = {
   inputColumn: [['Score']],
   outputColumn: [['Risk']],
   allowedValuesExample: [['1, 2']],
+  columnCardRuleCount: [[0], [1], [3]],
 };
 
 /** Every string a label table gives, each function called with its samples. */

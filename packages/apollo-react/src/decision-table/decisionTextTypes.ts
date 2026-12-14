@@ -1,5 +1,6 @@
 import type { BandAddLabels, BandOverflowLabels } from './BandList';
 import type { BandLabels } from './bandColumns';
+import type { ColumnCardLabels } from './ColumnCard';
 import type { ColumnEdit, ColumnPopoverLabels } from './ColumnPopover';
 import type { DiffLabels } from './decisionTextDiff';
 import type { CellCommitMove } from './gridTypes';
@@ -34,6 +35,7 @@ export interface DecisionTextEditLabels
   extends RuleCardEditLabels,
     ValuePopoverLabels,
     ColumnPopoverLabels,
+    ColumnCardLabels,
     RuleMenuLabels {
   /** The editor of a condition the rule does not have yet, e.g. "New income condition, rule 3". */
   newCondition: (column: string, position: number) => string;

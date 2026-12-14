@@ -19,6 +19,8 @@ const labels: BandListProps['labels'] = {
   noMatchingOutputs: 'No matching outputs',
   bandAddInput: 'Add input',
   bandAddOutput: 'Add output',
+  searchSuggestedInputs: 'Search inputs',
+  newInput: 'New input…',
 };
 
 const columnsOf = (count: number) =>
@@ -32,7 +34,8 @@ const renderBand = (
   count: number,
   marks: ReadonlyMap<string, Mark> = new Map(),
   id = 'inputs',
-  onAddColumn: BandListProps['onAddColumn'] = null
+  onAddColumn: BandListProps['onAddColumn'] = null,
+  inputSuggestions?: BandListProps['inputSuggestions']
 ) =>
   render(
     <BandList
@@ -42,6 +45,7 @@ const renderBand = (
       labels={labels}
       mode={{ kind: 'read' }}
       onAddColumn={onAddColumn}
+      inputSuggestions={inputSuggestions}
     />
   );
 
@@ -186,6 +190,118 @@ describe('BandList', () => {
       within(items[items.length - 1] as HTMLElement).getByRole('button', { name })
     );
     expect(onAddColumn).toHaveBeenCalledWith(kind);
+  });
+
+  describe('input suggestions', () => {
+    const items = [
+      {
+        id: 'member',
+        label: 'Member',
+        children: [{ id: 'member.age', label: 'Member.age', value: 'Member.age' }],
+      },
+      { id: 'income', label: 'Income', value: 'Income' },
+    ];
+    const addInput = () => screen.getByRole('button', { name: 'Add input' });
+
+    it('opens a searchable list from the Inputs +, and a pick calls onPick with the item', async () => {
+      const user = userEvent.setup();
+      const onAddColumn = vi.fn();
+      const onPick = vi.fn();
+      renderBand(2, new Map(), 'inputs', onAddColumn, { items, onPick });
+
+      await user.click(addInput());
+      expect(onAddColumn).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: 'Add input: Income' })).toBeInTheDocument();
+      await user.type(screen.getByPlaceholderText('Search inputs'), 'inc');
+      await user.click(screen.getByText('Income'));
+      expect(onPick.mock.calls).toEqual([[items[1]]]);
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+    });
+
+    it('says when nothing matches the search', async () => {
+      const user = userEvent.setup();
+      renderBand(2, new Map(), 'inputs', vi.fn(), { items, onPick: vi.fn() });
+
+      await user.click(addInput());
+      await user.type(screen.getByPlaceholderText('Search inputs'), 'zzz');
+      expect(screen.getByText('No matching inputs')).toBeInTheDocument();
+    });
+
+    it('adds an empty input from New input…, and closes the list', async () => {
+      const user = userEvent.setup();
+      const onAddColumn = vi.fn();
+      const onPick = vi.fn();
+      renderBand(2, new Map(), 'inputs', onAddColumn, { items, onPick });
+
+      await user.click(addInput());
+      await user.click(screen.getByRole('option', { name: 'New input…' }));
+      expect(onAddColumn.mock.calls).toEqual([['input']]);
+      expect(onPick).not.toHaveBeenCalled();
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+    });
+
+    it('reaches New input… with the arrow keys after the suggestions', async () => {
+      const user = userEvent.setup();
+      const onAddColumn = vi.fn();
+      renderBand(2, new Map(), 'inputs', onAddColumn, { items, onPick: vi.fn() });
+
+      await user.click(addInput());
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}');
+      expect(onAddColumn.mock.calls).toEqual([['input']]);
+    });
+
+    it('adds an empty input from the + when the host suggests nothing', async () => {
+      const user = userEvent.setup();
+      const onAddColumn = vi.fn();
+      renderBand(2, new Map(), 'inputs', onAddColumn, { items: [], onPick: vi.fn() });
+
+      await user.click(addInput());
+      expect(onAddColumn.mock.calls).toEqual([['input']]);
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+      expect(screen.queryByText('No matching inputs')).toBeNull();
+    });
+
+    it('stays closed when the + comes back after the list was open', async () => {
+      const user = userEvent.setup();
+      const suggestions = { items, onPick: vi.fn() };
+      const band = (onAddColumn: BandListProps['onAddColumn']) => (
+        <BandList
+          band={{ id: 'inputs', label: 'Inputs', columns: columnsOf(2) }}
+          marks={new Map()}
+          badgeIdPrefix="band"
+          labels={labels}
+          mode={{ kind: 'read' }}
+          onAddColumn={onAddColumn}
+          inputSuggestions={suggestions}
+        />
+      );
+      const { rerender } = render(band(vi.fn()));
+
+      await user.click(addInput());
+      expect(screen.getByPlaceholderText('Search inputs')).toBeInTheDocument();
+      rerender(band(null));
+      rerender(band(vi.fn()));
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+    });
+
+    it('closes on Escape and returns focus to the +', async () => {
+      const user = userEvent.setup();
+      renderBand(2, new Map(), 'inputs', vi.fn(), { items, onPick: vi.fn() });
+
+      await user.click(addInput());
+      await user.keyboard('{Escape}');
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+      expect(document.activeElement).toBe(addInput());
+    });
+
+    it('leaves the Outputs + as it is', async () => {
+      const onAddColumn = vi.fn();
+      renderBand(2, new Map(), 'outputs', onAddColumn, { items, onPick: vi.fn() });
+
+      await userEvent.click(screen.getByRole('button', { name: 'Add output' }));
+      expect(onAddColumn).toHaveBeenCalledWith('output');
+      expect(screen.queryByPlaceholderText('Search inputs')).toBeNull();
+    });
   });
 });
 

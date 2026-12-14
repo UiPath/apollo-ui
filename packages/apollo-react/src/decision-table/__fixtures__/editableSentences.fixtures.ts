@@ -241,6 +241,32 @@ export const tableWithNewInput = (table: EditableTable): [EditableTable, string]
   ];
 };
 
+/** The table with a new input of the given name. */
+export const tableWithNamedInput = (
+  table: EditableTable,
+  name: string
+): [EditableTable, string] => {
+  const [next, id] = tableWithNewInput(table);
+  return [
+    { ...next, inputs: next.inputs.map((input) => (input.id === id ? { ...input, name } : input)) },
+    id,
+  ];
+};
+
+/** The table without an input or an output, and the conditions and outcomes that used it. */
+export const tableWithoutColumn = (table: EditableTable, columnId: string): EditableTable => ({
+  ...table,
+  inputs: table.inputs.filter((input) => input.id !== columnId),
+  outputs: table.outputs.filter((output) => output.id !== columnId),
+  rules: table.rules.map((rule) => ({
+    ...rule,
+    outcomes: Object.fromEntries(
+      Object.entries(rule.outcomes).filter(([outputId]) => outputId !== columnId)
+    ),
+    conditions: rule.conditions.filter((condition) => condition.inputId !== columnId),
+  })),
+});
+
 const ruleIndexOf = (table: EditableTable, rowId: string): number =>
   table.rules.findIndex((rule) => rule.rowId === rowId);
 

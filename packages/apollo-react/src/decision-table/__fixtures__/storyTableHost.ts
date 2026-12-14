@@ -1,3 +1,4 @@
+import type { VariablePickerItem } from '@uipath/apollo-wind';
 import type { ColumnChange, ColumnFieldData } from '../ColumnPopover';
 import type { DecisionGraphBody } from '../DecisionGraphText';
 import type { DecisionGraphDecisionNode } from '../decisionGraphTypes';
@@ -17,6 +18,7 @@ import {
   tableWithRuleName,
   tableWithNewInput,
   tableWithoutCell,
+  tableWithoutColumn,
   tableWithoutRule,
   tableWithRuleAt,
   tableWithValue,
@@ -131,9 +133,10 @@ const storyColumnField = (
   const column = [...table.inputs, ...table.outputs].find((candidate) => candidate.id === columnId);
   const common = { label: column?.name ?? columnId, type: columnTypeOf(columnId, edits) };
   const binding = edits[columnId]?.binding ?? columnId;
-  if (!isOutput(table, columnId)) return { kind: 'input', ...common, expression: binding };
   const allowedValues =
     edits[columnId]?.allowedValues ?? (ALLOWED_VALUES[columnId] ?? []).join(', ');
+  if (!isOutput(table, columnId))
+    return { kind: 'input', ...common, expression: binding, allowedValues };
   return { kind: 'output', ...common, name: binding, nameRequired: false, allowedValues };
 };
 
@@ -297,6 +300,7 @@ export const storyTableProps = ({
           },
         }),
       onMoreProperties,
+      onRemove: (columnId) => onChange({ ...state, table: tableWithoutColumn(table, columnId) }),
     },
     onClearCell: (cell) => setTable(tableWithoutCell(table, cell)),
     inputIds: table.inputs.map((input) => input.id),
@@ -324,3 +328,37 @@ export const storyTableProps = ({
   const onAddRule = () => addRuleAt(table.rules.length);
   return { columns: typedColumns(table, columnEdits), hitPolicy, edit, onPolicyChange, onAddRule };
 };
+
+const SUGGESTION_OBJECTS = [
+  'Member',
+  'Account',
+  'Loan',
+  'Card',
+  'Branch',
+  'Employer',
+  'Address',
+  'Device',
+  'Session',
+  'Payment',
+  'Policy',
+  'Claim',
+  'Vehicle',
+  'Property',
+  'Household',
+  'Beneficiary',
+  'Contact',
+  'Product',
+  'Offer',
+  'Risk',
+] as const;
+
+/** 376 suggested inputs in 20 objects, as a host's variable picker lists them. */
+export const storySuggestedInputs = (): VariablePickerItem[] =>
+  SUGGESTION_OBJECTS.map((object, objectIndex) => ({
+    id: object,
+    label: object,
+    children: Array.from({ length: objectIndex < 16 ? 19 : 18 }, (_, fieldIndex) => {
+      const path = `${object}.field${fieldIndex + 1}`;
+      return { id: path, label: path, value: path };
+    }),
+  }));

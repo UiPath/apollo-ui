@@ -3,7 +3,9 @@ import type React from 'react';
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { AddRuleFooter } from './AddRuleFooter';
 import { bandsOf } from './bandColumns';
+import type { InputSuggestions } from './BandList';
 import { ColumnEditorOverlay } from './ColumnEditorOverlay';
+import { readersOf } from './columnReaders';
 import { type ColumnTypeOption, glyphOf } from './columnTypes';
 import { DecisionTextHeader, type DecisionTextHeaderProps } from './DecisionTextHeader';
 import { type DecisionTextDiff, diffColumnsOf, diffRowsOf } from './decisionTextDiff';
@@ -125,6 +127,8 @@ export type DecisionTextMode<Op, Policy, Total, Type, Refusal> =
       onAddRule: () => void;
       /** Adds an input or output column; no add button on the bands when omitted. */
       onAddColumn?: (kind: SentenceNameToken['kind']) => void;
+      /** The inputs the "+" of the Inputs band suggests, as the host's variable picker lists them; picking one adds an input column with that variable as its expression. Without it the "+" adds an empty input. */
+      inputSuggestions?: InputSuggestions;
       /** The header menu's Rename and Delete, each offered only when given, and the words of their refusals; neither when omitted. */
       decisionActions?: DecisionTextDecisionActions<Refusal>;
     })
@@ -361,10 +365,12 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
       }),
   });
   const citationKeysHinted = !selectable && citedRows.length > 0;
+  const readers = useMemo(() => readersOf(rules), [rules]);
   const columnEditing = useColumnEditing({
     column: mode.kind === 'edit' ? mode.edit.column : undefined,
     bands,
     container: ruleWindow.container,
+    readers,
   });
   const columnEditorId = `${idPrefix}-column-editor`;
   const onExpandFold = useCallback(
@@ -433,6 +439,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             dataTestId={dataTestId}
             labels={labels}
             onAddColumn={mode.kind === 'edit' ? (mode.onAddColumn ?? null) : null}
+            inputSuggestions={mode.kind === 'edit' ? mode.inputSuggestions : undefined}
             mode={
               columns
                 ? { kind: 'diff', changes: columns.changes }

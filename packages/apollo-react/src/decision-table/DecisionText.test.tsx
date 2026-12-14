@@ -4898,6 +4898,10 @@ describe('DecisionText', () => {
     const pill = (name: string) =>
       within(screen.getByTestId('nl-bands')).getByRole('button', { name });
     const popover = () => screen.getByTestId('nl-column-editor');
+    const openForm = (name: string) => {
+      fireEvent.click(pill(name));
+      fireEvent.click(inPopover().getByRole('button', { name: 'Edit' }));
+    };
     const inPopover = () => within(popover());
     const field = (name: string) => inPopover().getByRole('textbox', { name }) as HTMLInputElement;
     const typeSelect = () => inPopover().getByRole('combobox', { name: 'Data type' });
@@ -4913,10 +4917,108 @@ describe('DecisionText', () => {
       expect(within(screen.getByTestId('nl-bands')).queryAllByRole('button')).toEqual([]);
     });
 
+    it("opens an input's card from its pill with its type, values and readers, and Rename opens its form", () => {
+      renderEditing({ column: columnEdit() });
+      fireEvent.click(pill('age'));
+      expect(screen.getByRole('dialog', { name: 'Input · age' })).toBe(popover());
+      expect(inPopover().getByText('Text')).toBeInTheDocument();
+      expect(inPopover().getByText('Any')).toBeInTheDocument();
+      expect(inPopover().getByText('Read by')).toBeInTheDocument();
+      expect(inPopover().getByText('3 rules')).toBeInTheDocument();
+      expect(inPopover().queryByRole('textbox')).toBeNull();
+      fireEvent.click(action('Edit'));
+      expect(field('Label')).toHaveValue('age');
+      expect(document.activeElement).toBe(field('Label'));
+    });
+
+    it("shows an output's card with its allowed values and no readers", () => {
+      renderColumns({ onRemove: vi.fn() });
+      fireEvent.click(pill('risk'));
+      expect(inPopover().getByText('"high", "low"')).toBeInTheDocument();
+      expect(inPopover().queryByText(/Read by/)).toBeNull();
+      expect(action('Remove output')).toBeInTheDocument();
+    });
+
+    it("offers Remove only with the host's onRemove, which removes the column and closes the card", () => {
+      const onRemove = vi.fn();
+      renderColumns({ onRemove });
+      fireEvent.click(pill('age'));
+      fireEvent.click(action('Remove input'));
+      expect(onRemove.mock.calls).toEqual([['age']]);
+      expect(screen.queryByTestId('nl-column-editor')).toBeNull();
+      cleanup();
+      renderColumns();
+      fireEvent.click(pill('age'));
+      expect(inPopover().queryByRole('button', { name: /^Remove/ })).toBeNull();
+    });
+
+    it('moves focus to the next pill after Remove, and keeps it on the pill when the host keeps the column', () => {
+      const spies: EditSpies = {
+        onSelect: vi.fn(),
+        onStartEdit: vi.fn(),
+        onCommit: vi.fn(),
+        onCommitValues: vi.fn(),
+        onCancel: vi.fn(),
+        onClearCell: vi.fn(),
+      };
+      const RemovingHost = () => {
+        const [inputs, setInputs] = useState(GRID_SENTENCE_COLUMNS.inputs);
+        const onRemove = (columnId: string) =>
+          setInputs((current) => current.filter((item) => item.id !== columnId));
+        return <EditingHost spies={spies} inputs={inputs} column={columnEdit({ onRemove })} />;
+      };
+      render(<RemovingHost />);
+      fireEvent.click(pill('age'));
+      fireEvent.click(action('Remove input'));
+      expect(
+        within(screen.getByTestId('nl-bands')).queryByRole('button', { name: 'age' })
+      ).toBeNull();
+      expect(document.activeElement).toBe(pill('income'));
+      cleanup();
+      renderColumns({ onRemove: vi.fn() });
+      fireEvent.click(pill('age'));
+      fireEvent.click(action('Remove input'));
+      expect(document.activeElement).toBe(pill('age'));
+    });
+
+    it('moves focus to another band after Remove of its last input', () => {
+      const spies: EditSpies = {
+        onSelect: vi.fn(),
+        onStartEdit: vi.fn(),
+        onCommit: vi.fn(),
+        onCommitValues: vi.fn(),
+        onCancel: vi.fn(),
+        onClearCell: vi.fn(),
+      };
+      const RemovingHost = () => {
+        const [inputs, setInputs] = useState(GRID_SENTENCE_COLUMNS.inputs.slice(0, 1));
+        const onRemove = (columnId: string) =>
+          setInputs((current) => current.filter((item) => item.id !== columnId));
+        return <EditingHost spies={spies} inputs={inputs} column={columnEdit({ onRemove })} />;
+      };
+      render(<RemovingHost />);
+      fireEvent.click(pill('age'));
+      fireEvent.click(action('Remove input'));
+      expect(document.activeElement).toBe(pill('risk'));
+    });
+
+    it('closes the card on Escape and returns focus to its pill, from the keyboard alone', async () => {
+      const user = userEvent.setup();
+      renderColumns();
+      act(() => pill('age').focus());
+      await user.keyboard('{Enter}');
+      expect(document.activeElement).toBe(action('Edit'));
+      await user.keyboard('{Enter}');
+      expect(field('Label')).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByTestId('nl-column-editor')).toBeNull();
+      expect(document.activeElement).toBe(pill('age'));
+    });
+
     it("opens an input's popover from its pill, titled by its kind and name, over its label, expression and type, with no allowed values", async () => {
       const { container } = renderEditing({ column: columnEdit() });
       expect(pill('age')).toHaveAttribute('aria-expanded', 'false');
-      fireEvent.click(pill('age'));
+      openForm('age');
       expect(pill('age')).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByRole('dialog', { name: 'Input · age' })).toBe(popover());
       expect(inPopover().getByText('Input · age')).toBeInTheDocument();
@@ -4947,6 +5049,8 @@ describe('DecisionText', () => {
       );
       await userEvent.click(screen.getByRole('button', { name: 'e' }));
       expect(pill('e')).toHaveAttribute('aria-expanded', 'true');
+      expect(inPopover().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+      await userEvent.click(inPopover().getByRole('button', { name: 'Edit' }));
       expect(field('Label')).toHaveValue('age');
       expect(document.activeElement).toBe(field('Label'));
     });
@@ -4970,7 +5074,7 @@ describe('DecisionText', () => {
         column: columnEdit({ field: () => ({ ...AGE_FIELD, type: 'number' }) }),
         inputs: GRID_SENTENCE_COLUMNS.inputs.map((column) => ({ ...column, type: 'number' })),
       });
-      fireEvent.click(pill('age'));
+      openForm('age');
       const header = inPopover().getByText('Input · age').parentElement;
       expect(header?.querySelector('svg')?.getAttribute('class')).toBe('lucide lucide-hash');
       expect(typeSelect().querySelector('svg')?.getAttribute('class')).toBe('lucide lucide-hash');
@@ -4981,19 +5085,20 @@ describe('DecisionText', () => {
 
     it("names an output's binding as its output name, required only when the host says so", () => {
       renderColumns();
-      fireEvent.click(pill('risk'));
+      openForm('risk');
       expect(inPopover().getByText('Output · risk')).toBeInTheDocument();
       expect(field('Output name')).toHaveValue('risk');
       expect(field('Output name')).not.toBeRequired();
       expect(field('Allowed values')).toHaveValue('"high", "low"');
     });
 
-    it('opens from Enter or Space on the pill, and closes from it again', async () => {
+    it('opens the card from Enter or Space on the pill, and closes from it again', async () => {
       const user = userEvent.setup();
       renderColumns();
       act(() => pill('age').focus());
       await user.keyboard('{Enter}');
       expect(popover()).toBeInTheDocument();
+      expect(inPopover().queryByRole('textbox')).toBeNull();
       await user.keyboard('{Escape}');
       expect(screen.queryByTestId('nl-column-editor')).toBeNull();
       expect(document.activeElement).toBe(pill('age'));
@@ -5005,7 +5110,7 @@ describe('DecisionText', () => {
 
     it('applies only the changed fields from Apply, with the picked type, and returns focus to the pill', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('risk'));
+      openForm('risk');
       fireEvent.change(field('Label'), { target: { value: '  Risk  ' } });
       fireEvent.click(typeSelect());
       fireEvent.click(screen.getByRole('option', { name: 'Number' }));
@@ -5021,7 +5126,7 @@ describe('DecisionText', () => {
 
     it('applies on Enter in a field, never mid-composition', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('risk'));
+      openForm('risk');
       fireEvent.change(field('Output name'), { target: { value: 'riskLevel' } });
       fireEvent.change(field('Allowed values'), { target: { value: '"high"' } });
       fireEvent.keyDown(field('Allowed values'), { key: 'Enter', isComposing: true });
@@ -5035,7 +5140,7 @@ describe('DecisionText', () => {
 
     it('closes without a commit when nothing changed', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.keyDown(field('Label'), { key: 'Enter' });
       expect(onCommit).not.toHaveBeenCalled();
       expect(screen.queryByTestId('nl-column-editor')).toBeNull();
@@ -5043,12 +5148,12 @@ describe('DecisionText', () => {
 
     it('cancels from Cancel or Escape back to the pill, keeping Escape in an open type list to the list', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.change(field('Label'), { target: { value: 'Age' } });
       fireEvent.click(action('Cancel'));
       expect(screen.queryByTestId('nl-column-editor')).toBeNull();
       expect(document.activeElement).toBe(pill('age'));
-      fireEvent.click(pill('age'));
+      openForm('age');
       expect(field('Label')).toHaveValue('age');
       fireEvent.click(typeSelect());
       fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
@@ -5062,7 +5167,7 @@ describe('DecisionText', () => {
       const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
       onTestFinished(() => showModal.mockRestore());
       renderColumns({ onMoreProperties: vi.fn() });
-      fireEvent.click(pill('age'));
+      openForm('age');
       expect(popover().tagName).toBe('DIALOG');
       expect(showModal.mock.contexts).toEqual([popover()]);
       act(() => action('Apply').focus());
@@ -5073,7 +5178,7 @@ describe('DecisionText', () => {
 
     it('closes without a commit on a press outside, and stays open on a press inside', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.change(field('Label'), { target: { value: 'Age' } });
       fireEvent.pointerDown(field('Label'));
       fireEvent.click(field('Label'));
@@ -5086,7 +5191,7 @@ describe('DecisionText', () => {
 
     it('refuses Apply while a required binding is empty, and says why', () => {
       const { onCommit } = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.change(field('Input expression'), { target: { value: '  ' } });
       expect(field('Input expression')).toHaveAttribute('aria-invalid', 'true');
       expect(field('Input expression')).toHaveAccessibleDescription(
@@ -5100,7 +5205,7 @@ describe('DecisionText', () => {
 
     it('refuses Apply while the label is empty, and says why', () => {
       const column = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.change(field('Label'), { target: { value: '   ' } });
       expect(action('Apply')).toBeDisabled();
       expect(field('Label')).toHaveAttribute('aria-invalid', 'true');
@@ -5111,7 +5216,7 @@ describe('DecisionText', () => {
 
     it('keeps the popover open from a press off its fields or on a label that leaves focus nowhere, as Safari does, and Escape still cancels it', () => {
       const column = renderColumns();
-      fireEvent.click(pill('age'));
+      openForm('age');
       safariPress(inPopover().getByText('Input · age'));
       expect(document.activeElement).toBe(document.body);
       safariPress(inPopover().getByText('Input expression'));
@@ -5128,7 +5233,7 @@ describe('DecisionText', () => {
     it("offers More properties only with the host's action, which closes the popover", () => {
       const onMoreProperties = vi.fn();
       const { onCommit } = renderColumns({ onMoreProperties });
-      fireEvent.click(pill('risk'));
+      openForm('risk');
       fireEvent.click(action('More properties'));
       expect(onMoreProperties.mock.calls).toEqual([['risk']]);
       expect(onCommit).not.toHaveBeenCalled();
@@ -5138,7 +5243,7 @@ describe('DecisionText', () => {
 
     it("offers an output's allowed values, its placeholder its type's example", () => {
       renderColumns();
-      fireEvent.click(pill('risk'));
+      openForm('risk');
       expect(field('Allowed values')).toHaveValue('"high", "low"');
       expect(field('Allowed values')).toHaveAttribute('placeholder', 'e.g. "web", "app"');
       expect(field('Allowed values')).toHaveAccessibleDescription(
@@ -5148,7 +5253,7 @@ describe('DecisionText', () => {
 
     it("lets a column of a type the host's types lack pick one of them", () => {
       const { onCommit } = renderColumns({ field: () => ({ ...AGE_FIELD, type: 'date' }) });
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.click(typeSelect());
       expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
         'Text',
@@ -5166,7 +5271,7 @@ describe('DecisionText', () => {
       const column = columnEdit();
       const { rerender, onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell } =
         renderEditing({ column });
-      fireEvent.click(pill('age'));
+      openForm('age');
       rerender(
         <EditingHost
           spies={{ onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell }}
@@ -5187,12 +5292,12 @@ describe('DecisionText', () => {
       const column = columnEdit();
       const { rerender, onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell } =
         renderEditing({ column, columnTypes: repeated });
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.click(typeSelect());
       fireEvent.click(screen.getByRole('option', { name: 'Text again' }));
       fireEvent.click(action('Apply'));
       expect(column.onCommit).not.toHaveBeenCalled();
-      fireEvent.click(pill('age'));
+      openForm('age');
       fireEvent.click(typeSelect());
       fireEvent.click(screen.getByRole('option', { name: 'Number' }));
       rerender(
@@ -5213,7 +5318,7 @@ describe('DecisionText', () => {
       const column = columnEdit({ field: () => (fields.current ? AGE_FIELD : undefined) });
       const { rerender, onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell } =
         renderEditing({ column });
-      fireEvent.click(pill('age'));
+      openForm('age');
       expect(popover()).toBeInTheDocument();
       fields.current = false;
       rerender(
@@ -5230,7 +5335,7 @@ describe('DecisionText', () => {
       const column = columnEdit();
       const { rerender, onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell } =
         renderEditing({ column });
-      fireEvent.click(pill('age'));
+      openForm('age');
       rerender(
         <EditingHost
           spies={{ onSelect, onStartEdit, onCommit, onCommitValues, onCancel, onClearCell }}

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { CommandItem } from '@/components/ui/command';
 import { VariablePicker, VariablePickerContent, type VariablePickerItem } from './variable-picker';
 
 const items: VariablePickerItem[] = [
@@ -211,5 +212,30 @@ describe('VariablePicker', () => {
     const host = await screen.findByRole('dialog');
     expect(host).toHaveClass('w-auto', 'max-w-[calc(100vw-1rem)]');
     expect(host).not.toHaveClass('w-[280px]');
+  });
+  it('reaches footer items with the arrow keys and keeps them when nothing matches', async () => {
+    const user = userEvent.setup();
+    const onFooter = vi.fn();
+    render(
+      <VariablePickerContent
+        items={[{ id: 'age', label: 'Age', value: '$vars.age' }]}
+        onSelect={vi.fn()}
+        emptyText="Nothing found"
+        footer={
+          <CommandItem value="footer-new" onSelect={onFooter}>
+            New one
+          </CommandItem>
+        }
+      />
+    );
+
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onFooter).toHaveBeenCalledTimes(1);
+
+    await user.type(screen.getByRole('combobox'), 'zzz');
+    expect(screen.getByText('Nothing found')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'New one' })).toBeInTheDocument();
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onFooter).toHaveBeenCalledTimes(2);
   });
 });
