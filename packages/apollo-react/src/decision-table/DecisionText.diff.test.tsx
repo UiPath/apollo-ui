@@ -405,10 +405,8 @@ describe('DecisionText diff', () => {
     const header = screen.getByTestId('nl-header');
     const before = header.querySelector('del');
     const after = header.querySelector('[data-change="update"]');
-    expect(before).toHaveTextContent('was FFirst');
-    expect(after).toHaveTextContent('now UUnique');
-    expect(before?.querySelector('[aria-hidden]')).toHaveTextContent('F');
-    expect(after?.querySelector('[aria-hidden]')).toHaveTextContent('U');
+    expect(before).toHaveTextContent('was first match');
+    expect(after).toHaveTextContent('now unique');
   });
 
   it("layers a value's change over its validation mark: both paint and the glyph still reads", () => {

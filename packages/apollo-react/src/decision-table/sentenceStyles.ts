@@ -345,12 +345,8 @@ export const ADD_RULE_LINK_CLASS =
 
 export const ADD_RULE_FOOTER_CLASS = cn('pb-4', GUTTER_CLASS);
 
-export const POLICY_TRIGGER_CLASS = cn(
-  BAND_COLUMN_BUTTON_CLASS,
-  '-my-0.5 -ms-1 bg-background-hover text-foreground-de-emp future:text-foreground-de-emp'
-);
-
-export const POLICY_CODE_CLASS = 'font-mono text-foreground';
+export const POLICY_TRIGGER_CLASS =
+  'inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-xs font-normal text-foreground-de-emp future:text-foreground-de-emp hover:bg-background-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary aria-expanded:bg-background-hover aria-expanded:text-foreground [&_svg]:size-3.5';
 
 export const POLICY_MENU_CLASS = 'w-[380px] max-w-[calc(100vw-2rem)]';
 
@@ -423,3 +419,9 @@ export const FOLD_ROW_CLASS = 'pb-[var(--sentence-row-gap)]';
 
 export const FOLD_BUTTON_CLASS =
   'w-full justify-start rounded-lg border border-dashed border-border-de-emp text-foreground-de-emp';
+
+/** The hit policy's words after the rule count, read-only. */
+export const POLICY_WORDS_CLASS = 'shrink-0 text-xs text-foreground-de-emp';
+
+/** The dot between the rule count and the hit policy. */
+export const POLICY_SEPARATOR_CLASS = 'shrink-0 text-xs text-foreground-de-emp';

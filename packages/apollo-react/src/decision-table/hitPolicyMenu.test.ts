@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { HIT_POLICIES } from './__fixtures__/sentences.fixtures';
 import {
   type HitPolicyCatalog,
   type HitPolicyLabels,
@@ -155,11 +156,51 @@ describe('policyHeaderOf', () => {
       label: 'Sum',
       hint: 'Adds.',
       code: 'A+',
+      summary: 'All Sum',
     });
     expect(policyHeaderOf(CATALOG, { kind: 'total', policy: 'one', total: 'sum' })).toEqual({
       label: '',
       hint: '',
       code: '',
+      summary: '',
+    });
+  });
+});
+
+describe('policyHeaderOf summary', () => {
+  it('gives the header the summary of the picked policy', () => {
+    expect(policyHeaderOf(HIT_POLICIES, { kind: 'policy', policy: 'first' }).summary).toBe(
+      'first match'
+    );
+  });
+
+  it('gives the header the label of a policy with no summary', () => {
+    expect(policyHeaderOf(HIT_POLICIES, { kind: 'policy', policy: 'collect' }).summary).toBe(
+      'Collect'
+    );
+  });
+
+  it('gives the header a total with no summary after its policy, joined by a space and not a second dot', () => {
+    expect(
+      policyHeaderOf(HIT_POLICIES, { kind: 'total', policy: 'collect', total: 'sum' }).summary
+    ).toBe('Collect Sum');
+  });
+
+  it('gives the header no words for a pick the catalog lacks', () => {
+    expect(
+      policyHeaderOf(HIT_POLICIES, { kind: 'total', policy: 'first', total: 'sum' }).summary
+    ).toBe('');
+  });
+
+  it('gives each menu option its summary', () => {
+    const menu = policyMenuOf(HIT_POLICIES, { kind: 'policy', policy: 'first' }, vi.fn(), LABELS);
+    const summaries = menu.groups
+      .flatMap((group) => group.options)
+      .flatMap((option) => (option.kind === 'submenu' ? option.options : [option]))
+      .flatMap((option) => (option.kind === 'option' ? [[option.label, option.summary]] : []));
+    expect(Object.fromEntries(summaries)).toMatchObject({
+      First: 'first match',
+      Sum: 'Collect Sum',
     });
   });
 });

@@ -28,6 +28,8 @@ export type PolicyOption =
       value: string;
       code: string;
       label: string;
+      /** Short words for the header after the rule count, e.g. "first match"; the label when omitted. */
+      summary?: string;
       note: { kind: 'hint'; text: string } | { kind: 'disabled'; reason: string };
     }
   | {

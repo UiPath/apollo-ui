@@ -19,18 +19,20 @@ export const graphColumnInsetOf = (launcherEnd: number): string =>
   `max(2rem, calc(${launcherEnd + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
 
 export const GRAPH_CARD_CLASS =
-  'group/chapter relative flex flex-col rounded-[10px] border border-border-de-emp bg-background data-[active]:border-border';
+  'group/chapter relative flex flex-col rounded-[10px] border border-border-de-emp bg-background data-[active]:border-border hover:border-primary focus-within:border-primary transition-[border-color] duration-200 motion-reduce:transition-none';
 
 export const GRAPH_CARD_COLLAPSED_CLASS =
   '[&>:first-child]:rounded-[10px] [&>:first-child]:border-b-0';
 
 export const GRAPH_CARD_TONE_CLASS = {
-  error: 'border-[var(--color-error-icon)] data-[active]:border-[var(--color-error-icon)]',
-  warning: 'border-[var(--color-warning-icon)] data-[active]:border-[var(--color-warning-icon)]',
+  error:
+    'border-[var(--color-error-icon)] data-[active]:border-[var(--color-error-icon)] hover:border-[var(--color-error-icon)] focus-within:border-[var(--color-error-icon)]',
+  warning:
+    'border-[var(--color-warning-icon)] data-[active]:border-[var(--color-warning-icon)] hover:border-[var(--color-warning-icon)] focus-within:border-[var(--color-warning-icon)]',
 } as const;
 
 export const GRAPH_HEADER_CLASS =
-  'sticky top-0 z-[2] m-0 flex h-12 h-header-12 items-center gap-2 rounded-t-[10px] border-b border-border-de-emp bg-background px-3 text-base font-normal';
+  'group/heading sticky top-0 z-[2] m-0 flex h-12 h-header-12 cursor-pointer items-center gap-2 rounded-t-[10px] border-b border-border-de-emp bg-background px-3 text-base font-normal';
 
 export const GRAPH_TOGGLE_CLASS =
   'flex min-w-0 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent p-0 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-foreground-de-emp';
@@ -89,3 +91,12 @@ export const MINIMAP_CONTENT_CLASS =
 
 export const MINIMAP_ROW_CLASS =
   'flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[4px] pe-1.5 text-xs whitespace-nowrap text-foreground-de-emp select-none data-[selected]:bg-accent data-[selected]:text-foreground data-[current]:font-semibold data-[current]:text-primary';
+
+export const GRAPH_POLICY_SEPARATOR_CLASS = cn(
+  'shrink-0 text-xs text-foreground-de-emp',
+  GRAPH_REVEAL_CLASS
+);
+
+/** The fold arrow at the heading's end; it turns from right to down as its card opens. */
+export const GRAPH_FOLD_CLASS =
+  'inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-foreground-de-emp hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:transition-transform [&_svg]:duration-200 motion-reduce:[&_svg]:transition-none group-data-[open]/chapter:[&_svg]:rotate-90';

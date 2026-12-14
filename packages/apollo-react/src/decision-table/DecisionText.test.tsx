@@ -489,10 +489,10 @@ describe('DecisionText', () => {
       expect(screen.getByTestId('nl-header').firstElementChild).toBe(screen.getByTestId('nl-name'));
     });
 
-    it('shows the header label and hint, then each band caption followed by its column names', () => {
+    it('reads the header count, then the policy and its hint, then each band caption followed by its column names', () => {
       renderView();
       expect(screen.getByTestId('nl-header')).toHaveTextContent(
-        'DiscountCCollectReturns the matches as a list.'
+        'Discount5 rules·CollectReturns the matches as a list.'
       );
       const bands = screen.getByTestId('nl-bands');
       expect([...bands.querySelectorAll('[data-band-id]')].map((band) => band.textContent)).toEqual(
@@ -613,9 +613,9 @@ describe('DecisionText', () => {
       expect(card('m5')).not.toHaveTextContent('Otherwise');
     });
 
-    it('fills the policy chip at rest, and rings a selected rule with its outline alone', () => {
+    it('quiets the policy trigger at rest, and rings a selected rule with its outline alone', () => {
       renderView({ onSelect: vi.fn(), edit: editWith(), selected: { kind: 'rule', rowId: 'm2' } });
-      expect(screen.getByTestId('nl-policy')).toHaveClass('bg-background-hover');
+      expect(screen.getByTestId('nl-policy')).toHaveClass('text-foreground-de-emp');
       const surface = card('m2').querySelector('[data-row-selected="true"]') ?? card('m2');
       expect(surface.className).toContain('data-[row-selected=true]:outline-2');
       expect(surface.className).not.toContain('ring-2');
@@ -6144,9 +6144,9 @@ describe('DecisionText', () => {
     const FIRST: FixturePick = { kind: 'policy', policy: 'first' };
     const trigger = () => screen.getByRole('button', { name: /Hit policy/ });
 
-    it('names the trigger by the code it shows, then the policy', () => {
+    it('names the trigger by its shown words, then the policy, not its code', () => {
       renderView({ hitPolicy: FIRST, onPolicyChange: vi.fn() });
-      expect(trigger()).toHaveAccessibleName(/^F, Hit policy: First/);
+      expect(trigger()).toHaveAccessibleName(/^first match, Hit policy: First/);
     });
 
     it('offers no menu from a picker the host gives no hit policies', async () => {
@@ -6159,12 +6159,12 @@ describe('DecisionText', () => {
     });
 
     it.each<[string, FixturePick, boolean, string, string]>([
-      ['the picked policy', FIRST, true, 'F', 'Stops at the first matching rule.'],
+      ['the picked policy', FIRST, true, 'first match', 'Stops at the first matching rule.'],
       [
         'a picked total',
         { kind: 'total', policy: 'collect', total: 'min' },
         true,
-        'C<',
+        'lowest match',
         'Returns the smallest match.',
       ],
       [
@@ -6175,18 +6175,38 @@ describe('DecisionText', () => {
         '',
       ],
       [
-        'the code and label outside editing',
+        'the words outside editing',
         GRID_SENTENCE_POLICY,
         false,
-        'UUnique',
+        'unique',
         'Exactly one rule may match. Overlaps are errors.',
       ],
-    ])('shows %s in place of the label, then its hint', (_, hitPolicy, editing, label, hint) => {
+    ])('shows %s after the rule count, with its hint after it', (_, hitPolicy, editing, words, hint) => {
       renderView({ hitPolicy, ...(editing ? { onPolicyChange: vi.fn() } : {}) });
-      expect(screen.queryByTestId('nl-policy')?.textContent).toBe(editing ? label : undefined);
+      if (editing) expect(screen.getByTestId('nl-policy').textContent).toBe(words);
       expect(screen.getByTestId('nl-header').textContent).toBe(
-        `Discount${label}${hint}${MULTI_SENTENCE_RULES.length} rules`
+        `Discount${MULTI_SENTENCE_RULES.length} rules·${words}${hint}`
       );
+    });
+
+    it('shows the hit policy after the rule count, with a dot hidden from readers', () => {
+      renderView({ hitPolicy: FIRST, onPolicyChange: vi.fn() });
+      const count = screen.getByTestId('nl-rule-count');
+      const policy = screen.getByTestId('nl-policy');
+      expect(count.compareDocumentPosition(policy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(count.nextElementSibling).toHaveAttribute('aria-hidden', 'true');
+      expect(count.nextElementSibling).toHaveTextContent('·');
+      expect(count.nextElementSibling?.nextElementSibling).toBe(policy);
+    });
+
+    it.each([
+      ['reading', {}],
+      ['editing', { onPolicyChange: vi.fn() }],
+    ])('draws no dot after the rule count when an empty catalog leaves the policy blank, %s', (_, editing) => {
+      renderView({ hitPolicies: [], ...editing });
+      const count = screen.getByTestId('nl-rule-count');
+      expect(count.nextElementSibling).not.toHaveTextContent('·');
+      expect(screen.getByTestId('nl-header').textContent).not.toContain('·');
     });
 
     it('reports the picked policy and focuses the trigger again', async () => {

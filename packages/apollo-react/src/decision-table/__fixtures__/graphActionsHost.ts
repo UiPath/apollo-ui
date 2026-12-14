@@ -237,7 +237,7 @@ export const fixtureActions = (
               ...decision.node,
               logic:
                 logic === 'table'
-                  ? { kind: 'table', hitPolicy: 'Unique', ruleCount: 0 }
+                  ? { kind: 'table', hitPolicy: 'unique', ruleCount: 0 }
                   : { kind: 'other' },
             },
           }))

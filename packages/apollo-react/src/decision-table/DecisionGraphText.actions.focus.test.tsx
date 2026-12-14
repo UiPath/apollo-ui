@@ -44,6 +44,16 @@ describe('rename', () => {
     expect(document.activeElement?.getAttribute('data-testid')).not.toBe('graph-toggle-risk');
   });
 
+  it('takes the hidden name toggle out of the Tab order while the name is edited, and back after', async () => {
+    render(graph([{ kind: 'rename', onRename: vi.fn() }]));
+    expect(toggle('risk')).not.toHaveAttribute('tabindex');
+    await press('risk', '{F2}');
+    expect(toggle('risk')).toHaveAttribute('tabindex', '-1');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByTestId('graph-name-risk-input')).toBeNull();
+    expect(toggle('risk')).not.toHaveAttribute('tabindex');
+  });
+
   it('lets a click on another heading keep focus when the name is unchanged', async () => {
     render(graph([{ kind: 'rename', onRename: vi.fn() }]));
     await press('risk', '{F2}');

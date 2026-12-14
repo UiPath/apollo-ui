@@ -21,12 +21,22 @@ export interface HitPolicyTotal<Total> {
   code: string;
   label: string;
   hint: string;
+  /** Short words for the header after the rule count, e.g. "first match"; when omitted, its policy's label and its own, e.g. "Collect Sum". */
+  summary?: string;
   offer: HitPolicyOffer;
 }
 
 /** One entry of a group: a policy, or a submenu of one policy's totals. */
 export type HitPolicyEntry<Policy, Total> =
-  | { kind: 'policy'; policy: Policy; code: string; label: string; hint: string }
+  | {
+      kind: 'policy';
+      policy: Policy;
+      code: string;
+      label: string;
+      hint: string;
+      /** Short words for the header after the rule count, e.g. "first match"; the label when omitted. */
+      summary?: string;
+    }
   | {
       kind: 'totals';
       policy: Policy;
@@ -79,15 +89,18 @@ const placedPicksOf = <Policy, Total>(
       group.entries.flatMap((entry, entryIndex): PlacedPick<Policy, Total>[] => {
         const key = `${groupIndex}-${entryIndex}`;
         if (entry.kind === 'policy') {
-          const { policy, code, label, hint } = entry;
-          return [{ key, pick: { kind: 'policy', policy }, code, label, hint, offer: OFFERED }];
+          const { policy, code, label, hint, summary } = entry;
+          return [
+            { key, pick: { kind: 'policy', policy }, code, label, hint, summary, offer: OFFERED },
+          ];
         }
-        return entry.totals.map(({ total, code, label, hint, offer }, totalIndex) => ({
+        return entry.totals.map(({ total, code, label, hint, summary, offer }, totalIndex) => ({
           key: `${key}-${totalIndex}`,
           pick: { kind: 'total', policy: entry.policy, total },
           code,
           label,
           hint,
+          summary,
           offer,
         }));
       })
@@ -107,15 +120,6 @@ const placedOf = <Policy, Total>(
 ): PlacedPick<Policy, Total> | undefined =>
   placedPicksOf(catalog).find((placed) => samePick(placed.pick, pick));
 
-/** The header line's label and hint for the picked policy, or empty ones when the host's catalog lacks it. */
-export const policyHeaderOf = <Policy, Total>(
-  catalog: HitPolicyCatalog<Policy, Total>,
-  pick: HitPolicyPick<Policy, Total>
-): { label: string; hint: string; code: string } => {
-  const placed = placedOf(catalog, pick);
-  return { label: placed?.label ?? '', hint: placed?.hint ?? '', code: placed?.code ?? '' };
-};
-
 const policyLabelOf = <Policy, Total>(
   catalog: HitPolicyCatalog<Policy, Total>,
   policy: Policy
@@ -123,6 +127,30 @@ const policyLabelOf = <Policy, Total>(
   const entries = catalog.flatMap((group) => group.entries);
   const own = entries.find((entry) => entry.kind === 'policy' && entry.policy === policy);
   return own?.label ?? entries.find((entry) => entry.policy === policy)?.label ?? '';
+};
+
+/** The words the header shows for a placed pick: its summary, else its label, a total's after its policy's with a space, as the header has a dot before them. */
+const summaryOf = <Policy, Total>(
+  catalog: HitPolicyCatalog<Policy, Total>,
+  placed: PlacedPick<Policy, Total>
+): string =>
+  placed.summary ??
+  (placed.pick.kind === 'total'
+    ? `${policyLabelOf(catalog, placed.pick.policy)} ${placed.label}`
+    : placed.label);
+
+/** The header line's label, hint and words for the picked policy, or empty ones when the host's catalog lacks it. */
+export const policyHeaderOf = <Policy, Total>(
+  catalog: HitPolicyCatalog<Policy, Total>,
+  pick: HitPolicyPick<Policy, Total>
+): { label: string; hint: string; code: string; summary: string } => {
+  const placed = placedOf(catalog, pick);
+  return {
+    label: placed?.label ?? '',
+    hint: placed?.hint ?? '',
+    code: placed?.code ?? '',
+    summary: placed ? summaryOf(catalog, placed) : '',
+  };
 };
 
 /** The picker's accessible name, a total after its policy, e.g. "Hit policy: Collect · Sum"; no policy for a pick the catalog lacks. */
@@ -160,6 +188,7 @@ export const policyMenuOf = <Policy, Total>(
         value: key,
         code,
         label,
+        summary: summaryOf(catalog, at),
         note:
           offer.kind === 'refused'
             ? { kind: 'disabled', reason: offer.reason }

@@ -12,7 +12,7 @@ import {
   type DecisionGraphMinimapSlotProps,
 } from './DecisionGraphMinimapSlot';
 import { type DecisionTextProps, DecisionTextView, policyTitleOf } from './DecisionText';
-import { HitPolicyChip } from './DecisionTextHeader';
+import { HitPolicyChip, showsPolicy } from './DecisionTextHeader';
 import type { DecisionGraphMode } from './decisionGraphActionTypes';
 import {
   childPositionsOf,
@@ -392,13 +392,15 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     text: ReturnType<typeof tableTextOf>,
     hitPolicy: string
   ): React.ReactNode => {
-    if (!text) return hitPolicy;
+    if (!text) return hitPolicy === '' ? null : hitPolicy;
     const { table, hitPolicies, mode: textMode } = text;
+    const title = policyTitleOf(hitPolicies, table.hitPolicy, textMode, textLabels, hitPolicy);
+    if (!showsPolicy(title)) return null;
     const hintId = `${idPrefix}-hint-${encodeURIComponent(decisionId)}`;
     const chip = (
       <>
         <HitPolicyChip
-          title={policyTitleOf(hitPolicies, table.hitPolicy, textMode, textLabels, hitPolicy)}
+          title={title}
           describedBy={hintId}
           labels={textLabels}
           dataTestId={`${dataTestId}-${decisionId}`}

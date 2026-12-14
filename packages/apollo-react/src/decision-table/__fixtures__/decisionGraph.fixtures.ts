@@ -16,7 +16,7 @@ export interface GraphFixture {
 
 const UNIQUE_TABLE: DecisionGraphLogic = {
   kind: 'table',
-  hitPolicy: 'Unique',
+  hitPolicy: 'unique',
   ruleCount: EDITABLE_TABLE.rules.length,
 };
 
@@ -109,7 +109,7 @@ export const MARKED: GraphFixture = {
       [decision('risk', 'Risk', [], { mark: { kind: 'rule', mark: WARNING_MARK, rowId: 'r20' } })],
       {
         mark: { kind: 'rule', mark: ERROR_MARK, rowId: 'r3' },
-        logic: { kind: 'table', hitPolicy: 'Unique', ruleCount: 30 },
+        logic: { kind: 'table', hitPolicy: 'unique', ruleCount: 30 },
       }
     ),
   ],
@@ -129,7 +129,7 @@ export const largeGraph = (decisions: number, rulesEach: number): GraphFixture =
     }
     if (index > 0 && index % 5 === 0) children.push(reference(`${id}-uses-d1`, 'Decision 1', 'd1'));
     return decision(id, `Decision ${index + 1}`, children, {
-      logic: { kind: 'table', hitPolicy: 'Unique', ruleCount: rulesEach },
+      logic: { kind: 'table', hitPolicy: 'unique', ruleCount: rulesEach },
     });
   };
   return { nodes: [node(0)], bodies };
