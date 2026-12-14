@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { onTestFinished, vi } from 'vitest';
 import { manySentenceRules } from './__fixtures__/sentences.fixtures';
-import { sentenceRuleOffsets } from './sentenceRuleHeights';
+import { READ_RULE_ROWS, sentenceRuleOffsets } from './sentenceRuleHeights';
 import { SENTENCE_RULE_OVERSCAN, useRuleWindow } from './useRuleWindow';
 import type { AxisSegment } from './useVirtualizedAxis';
 
@@ -102,6 +102,59 @@ describe('useRuleWindow', () => {
       type: 'spacer',
       sizePx: (offsets[400] ?? 0) - (offsets[windowEnd] ?? 0),
     });
+  });
+
+  it('sizes the rules it does not mount with the name row a mode adds', () => {
+    const rows = { ...READ_RULE_ROWS, nameRowFor: 'row-350' };
+    const { result } = renderHook(() => useRuleWindow(rules, undefined, [], 'self', rows));
+    act(() => result.current.attachSection(section));
+    expect(mounted(result.current.segments)).not.toContain(350);
+    expect(spacers(result.current.segments)[0]).toBe(
+      (offsets[400] ?? 0) - (offsets[windowEnd] ?? 0) + 24
+    );
+  });
+
+  it('drops a measured height once the rule no longer draws the rows it was measured with', () => {
+    const callbacks = stubResizeObserver();
+    const named = (rowId: string) => ({ ...READ_RULE_ROWS, nameRowFor: rowId });
+    const { result, rerender } = renderHook(
+      ({ rows }) => useRuleWindow(rules, undefined, [], 'self', rows),
+      { initialProps: { rows: named('row-2') } }
+    );
+    act(() => result.current.attachSection(section));
+    const list = document.createElement('ul');
+    const estimate = (offsets[3] ?? 0) - (offsets[2] ?? 0);
+    const wrapped = withHeight(estimate + 24, 'row-2');
+    list.append(wrapped);
+    act(() => result.current.attachList(list));
+    fire(callbacks, [wrapped]);
+    scrollTo(offsets[5] ?? 0);
+    expect(result.current.firstVisibleRow()).toBe(4);
+    rerender({ rows: named('row-9') });
+    expect(result.current.firstVisibleRow()).toBe(5);
+  });
+
+  it('drops a measured height once a diff strikes out lines under the rule', () => {
+    const callbacks = stubResizeObserver();
+    const struck = (count: number) => ({
+      ...READ_RULE_ROWS,
+      removedLines: (rule: { rowId: string }) => (rule.rowId === 'row-2' ? count : 0),
+    });
+    const { result, rerender } = renderHook(
+      ({ rows }) => useRuleWindow(rules, undefined, [], 'self', rows),
+      { initialProps: { rows: struck(0) } }
+    );
+    act(() => result.current.attachSection(section));
+    const list = document.createElement('ul');
+    const estimate = (offsets[3] ?? 0) - (offsets[2] ?? 0);
+    const wrapped = withHeight(estimate + 24, 'row-2');
+    list.append(wrapped);
+    act(() => result.current.attachList(list));
+    fire(callbacks, [wrapped]);
+    scrollTo((offsets[5] ?? 0) + 30);
+    expect(result.current.firstVisibleRow()).toBe(5);
+    rerender({ rows: struck(2) });
+    expect(result.current.firstVisibleRow()).toBe(4);
   });
 
   it('mounts a selected rule far from the window only when it is retained, at its own offset', () => {

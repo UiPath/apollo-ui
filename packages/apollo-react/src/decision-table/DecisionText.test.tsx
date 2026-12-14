@@ -413,7 +413,7 @@ describe('DecisionText', () => {
       it("floats an unmarked card's actions at the edge, its first line's remove actions left of them", () => {
         render(view({ selected: null, onSelect: vi.fn(), edit: editWith() }));
         const actions = card('m3').querySelector('[data-rule-actions]');
-        expect(actions?.className.split(' ')).toContain('end-3');
+        expect(actions?.className.split(' ')).toContain('end-2');
         const end = card('m3').querySelector('[data-sentence] [data-line-end]');
         expect(end?.lastElementChild).toHaveAttribute('data-actions-reserve');
         expect(
@@ -443,7 +443,7 @@ describe('DecisionText', () => {
           })
         );
         const actions = card('m3').querySelector('[data-rule-actions]');
-        expect(actions?.className).toContain('end-[calc(0.75rem+var(--sentence-line))]');
+        expect(actions?.className).toContain('end-[calc(0.5rem+var(--sentence-line))]');
         const end = card('m3').querySelector('[data-sentence] [data-line-end]');
         const reserve = end?.querySelector('[data-actions-reserve]');
         expect(reserve?.nextElementSibling?.querySelector('[data-glyph]')).not.toBeNull();
@@ -469,17 +469,40 @@ describe('DecisionText', () => {
         expect(slot(card('r2').querySelector('[data-rule-action="conditions"]'))).toBe(true);
       });
 
-      it("floats an unnamed, unselected rule's actions; gives a named or selected one a title row with them", () => {
+      it("floats an unnamed, unselected rule's actions without a rename callback; gives a named or selected one a title row with them", () => {
         const named = GRID_SENTENCE_RULES.map((rule) =>
           rule.rowId === 'r1' ? { ...rule, name: 'Young' } : rule
         );
-        editable({ kind: 'rule', rowId: 'r2' }, named);
+        render(
+          view({
+            rules: named,
+            ...GRID_SENTENCE_COLUMNS,
+            selected: { kind: 'rule', rowId: 'r2' },
+            onSelect: vi.fn(),
+            edit: editWith(),
+          })
+        );
         const titleOf = (rowId: string) => card(rowId).querySelector('[data-rule-title]');
         const actionsOf = (rowId: string) => card(rowId).querySelector('[data-rule-actions]');
         expect(titleOf('r1')?.contains(actionsOf('r1') ?? null)).toBe(true);
-        expect(titleOf('r2')?.contains(actionsOf('r2') ?? null)).toBe(true);
+        expect(titleOf('r2')).toBeNull();
         expect(titleOf('r3')).toBeNull();
         expect(actionsOf('r3')).toHaveAttribute('data-floating', 'true');
+      });
+
+      it('gives the selected rule a title row with its actions when the host can rename rules, and floats the actions of an unnamed other rule', () => {
+        editable({ kind: 'rule', rowId: 'r2' });
+        const title = card('r2').querySelector('[data-rule-title]');
+        expect(title?.contains(card('r2').querySelector('[data-rule-actions]'))).toBe(true);
+        for (const rowId of ['r1', 'r3']) {
+          const own = card(rowId).querySelector('[data-rule-title]');
+          const actions = card(rowId).querySelector('[data-rule-actions]');
+          expect(actions).not.toBeNull();
+          expect(own?.contains(actions) ?? false).toBe(own !== null);
+        }
+        expect(
+          ['r1', 'r3'].some((rowId) => card(rowId).querySelector('[data-rule-title]') === null)
+        ).toBe(true);
       });
     });
 
@@ -590,8 +613,8 @@ describe('DecisionText', () => {
       const title = card('m1').querySelector('[data-rule-title]');
       expect(title).toHaveTextContent('Terminal: confirmed sanctions match');
       expect(title).toHaveClass('font-semibold');
-      const surface = card('m1').firstElementChild;
-      expect([...(surface?.children ?? [])].find((child) => child.tagName !== 'SPAN')).toBe(title);
+      const body = card('m1').firstElementChild?.lastElementChild;
+      expect(body?.firstElementChild).toBe(title);
       expect(card('m1')).toHaveAccessibleName(
         expect.stringMatching(/^Terminal: confirmed sanctions match Decision is "approve"/)
       );
@@ -613,11 +636,12 @@ describe('DecisionText', () => {
       expect(card('m5')).not.toHaveTextContent('Otherwise');
     });
 
-    it('quiets the policy trigger at rest, and rings a selected rule with its outline alone', () => {
+    it('quiets the policy trigger at rest, and outlines a selected rule at rest with no ring', () => {
       renderView({ onSelect: vi.fn(), edit: editWith(), selected: { kind: 'rule', rowId: 'm2' } });
       expect(screen.getByTestId('nl-policy')).toHaveClass('text-foreground-de-emp');
       const surface = card('m2').querySelector('[data-row-selected="true"]') ?? card('m2');
-      expect(surface.className).toContain('data-[row-selected=true]:outline-2');
+      expect(surface.className).not.toContain('data-[selected=true]:outline-2');
+      expect(surface).toHaveClass('data-[row-selected=true]:outline-2');
       expect(surface.className).not.toContain('ring-2');
     });
 
@@ -1893,34 +1917,26 @@ describe('DecisionText', () => {
       expect(valueChip('m2', 'reason')).toHaveClass('border-dashed');
     });
 
-    it("shows a rule's number beside its card only while the card is hovered or focused, with no grip", () => {
+    it("shows each rule's number in a square in its row, always", () => {
       renderView({ numbered: true, edit: editWith(), selected: null, onSelect: vi.fn() });
       const number = card('m3').firstElementChild?.firstElementChild;
       expect(number).toHaveTextContent(/^3$/);
-      expect(number).toHaveClass(
-        'opacity-0',
-        'group-hover/row:opacity-100',
-        'group-focus-within/row:opacity-100'
-      );
+      expect(number).toHaveClass('h-[var(--sentence-line)]', 'min-w-6', 'rounded', 'tabular-nums');
+      expect(number?.className).not.toContain('opacity-0');
+      expect(number?.className).not.toContain('absolute');
       expect(document.querySelector('.lucide-grip-vertical, [data-grip]')).toBeNull();
     });
 
-    it('pads its scroll frame by the widest rule number, so every number beside a card stays inside it', () => {
+    it('adds no side margin to its scroll frame for the rule numbers', () => {
       renderView({ rules: manySentenceRules(300), numbered: true });
       const frame = screen.getByTestId('nl');
-      expect(frame.style.getPropertyValue('--sentence-number-digits')).toBe('3');
-      expect(frame).toHaveClass('px-[calc(var(--sentence-number-digits,1)*1ch+1.75rem)]');
+      expect(frame.style.getPropertyValue('--sentence-number-digits')).toBe('');
+      expect(frame.className).not.toContain('sentence-number-digits');
     });
 
-    it('keeps that margin when an ancestor scrolls it', () => {
-      renderView({
-        rules: manySentenceRules(300),
-        numbered: true,
-        scroll: { container: document.createElement('div') },
-      });
-      const frame = screen.getByTestId('nl');
-      expect(frame.style.getPropertyValue('--sentence-number-digits')).toBe('3');
-      expect(frame).toHaveClass('px-[calc(var(--sentence-number-digits,1)*1ch+1.75rem)]');
+    it('draws no number square without numbering', () => {
+      renderView({ numbered: false });
+      expect(card('m3').firstElementChild?.firstElementChild).not.toHaveClass('min-w-6');
     });
 
     it('lines the rule cards up with the band captions, the graph card owning the side margin', () => {
@@ -1979,6 +1995,32 @@ describe('DecisionText', () => {
       renderView();
       expect(screen.getByTestId('nl')).toHaveClass('bg-background');
       expect(screen.getByTestId('nl')).not.toHaveClass('bg-background-secondary');
+    });
+
+    it('paints the number square only behind a number, keeping the slot for an unnumbered grip', () => {
+      const editable = {
+        edit: editWith({ onMoveRule: vi.fn() }),
+        selected: null,
+        onSelect: vi.fn(),
+      };
+      const { unmount } = renderView({ numbered: true, ...editable });
+      const numbered = card('m1').querySelector('[data-numbered]');
+      expect(numbered?.textContent).toContain('1');
+      unmount();
+      renderView(editable);
+      const grip = card('m1').querySelector('[data-rule-action="drag"]');
+      expect(grip?.parentElement).not.toHaveAttribute('data-numbered');
+    });
+
+    it('ends the rules with a gap only when no Add rule footer follows them', () => {
+      const { unmount } = renderView();
+      const end = document.querySelector('[data-rule-list-end]');
+      expect(end).toHaveClass('h-2');
+      expect(document.querySelector('[data-add-rule]')).toBeNull();
+      unmount();
+      renderView({ selected: null, onSelect: vi.fn(), edit: editWith(), onAddRule: vi.fn() });
+      expect(document.querySelector('[data-add-rule]')).toHaveClass('pt-2', 'pb-4');
+      expect(document.querySelector('[data-rule-list-end]')).toBeNull();
     });
 
     it('shows Add rule as grey text', () => {
@@ -6123,7 +6165,7 @@ describe('DecisionText', () => {
     const nameField = (rowId: string) =>
       within(card(rowId)).queryByRole('textbox', { name: 'Rule name' });
 
-    it('names a named rule, and an unnamed one once selected, in a field; others keep their heading', () => {
+    it('names each rule in a field, with the name of a named rule as its value', () => {
       const onRenameRule = vi.fn();
       render(
         view({
@@ -6136,10 +6178,43 @@ describe('DecisionText', () => {
       expect(nameField('r1')).toHaveValue('Young');
       expect(nameField('r2')).toHaveValue('');
       expect(nameField('r2')).toHaveAttribute('placeholder', 'Name this rule…');
-      expect(nameField('r3')).toBeNull();
       fireEvent.change(nameField('r1') as HTMLElement, { target: { value: ' Old ' } });
       fireEvent.keyDown(nameField('r1') as HTMLElement, { key: 'Enter' });
       expect(onRenameRule.mock.calls).toEqual([['r1', 'Old']]);
+    });
+
+    it('shows the name field in edit mode on a named rule and on the selected one, a tab stop only on the selected one', () => {
+      render(
+        view({
+          rules: named,
+          selected: { kind: 'rule', rowId: 'r2' },
+          onSelect: vi.fn(),
+          edit: editWith({ onRenameRule: vi.fn() }),
+        })
+      );
+      expect(nameField('r1')).toHaveAttribute('tabindex', '-1');
+      expect(nameField('r2')).not.toBeNull();
+      expect(nameField('r2')).not.toHaveAttribute('tabindex', '-1');
+      expect(nameField('r3')).toBeNull();
+    });
+
+    it('shows no name row for an unnamed rule outside edit mode', () => {
+      render(view({ rules: named, selected: null, onSelect: vi.fn() }));
+      expect(card('r1').querySelector('[data-rule-title]')).toHaveTextContent('Young');
+      expect(card('r2').querySelector('[data-rule-title]')).toBeNull();
+      expect(card('r3').querySelector('[data-rule-title]')).toBeNull();
+    });
+
+    it('fills and outlines a selected row, and rings it for keyboard focus', () => {
+      render(view({ rules: named, selected: { kind: 'rule', rowId: 'r2' }, onSelect: vi.fn() }));
+      const surface = card('r2').querySelector<HTMLElement>('[data-row-selected="true"]');
+      expect(surface).not.toBeNull();
+      expect(surface?.className).toContain(
+        'data-[row-selected=true]:bg-[color-mix(in_srgb,var(--color-primary)_8%,var(--color-background))]'
+      );
+      expect(surface).toHaveClass('data-[row-selected=true]:outline-2');
+      expect(surface?.className).toContain('group-focus-visible/row:outline-2');
+      expect(card('r1').querySelector('[data-row-selected]')).toBeNull();
     });
 
     it('names the field after the host\'s label, and "Rule name" without one', () => {

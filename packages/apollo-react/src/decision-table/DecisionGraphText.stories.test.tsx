@@ -114,6 +114,16 @@ describe('DecisionGraphText stories', () => {
     expect(sentence('risk', 'r1')).toContain('review');
   });
 
+  it('numbers the rules of an open card and leaves the bottom padding to the card body', async () => {
+    render(<Editing />);
+    await userEvent.click(screen.getByTestId('graph-toggle-risk'));
+    const numbers = screen.getByTestId('graph-body-risk').querySelectorAll('[data-numbered]');
+    expect([...numbers].map((number) => number.textContent?.trim())).toEqual(['1', '2', '3']);
+    const footer = screen.getByTestId('graph-body-risk').querySelector('[data-add-rule]');
+    expect(footer).toHaveClass('pt-2');
+    expect(footer).not.toHaveClass('pb-4');
+  });
+
   it('undoes and redoes an edit in a body through the host, in the Editing story', async () => {
     render(<Editing />);
     await userEvent.click(screen.getByTestId('graph-toggle-risk'));

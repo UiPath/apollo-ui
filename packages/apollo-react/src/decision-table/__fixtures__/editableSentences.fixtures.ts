@@ -324,6 +324,7 @@ export const EDITABLE_TABLE: EditableTable = {
     },
     {
       rowId: 'r2',
+      name: 'Standard risk',
       outcomes: { risk: '"standard"' },
       conditions: [
         { inputId: 'age', operator: 'is between', values: ['25', '60'], joiner: ' and ' },

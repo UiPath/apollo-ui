@@ -22,13 +22,13 @@ import { EMPTY_MARKS, type TableMarks } from './marks';
 import { RuleList } from './RuleList';
 import { SentenceBands } from './SentenceBands';
 import { tableMarks } from './sentenceMarks';
-import { SENTENCE_LIST_STYLE, type SentenceListStyle } from './sentenceRuleHeights';
+import { type RuleRows, SENTENCE_LIST_STYLE } from './sentenceRuleHeights';
 import {
   DECISION_TEXT_FRAME_CLASS,
   DECISION_TEXT_INLINE_FRAME_CLASS,
-  NUMBER_MARGIN_CLASS,
   POPOVER_SURFACE_CLASS,
   RULE_DRAG_PREVIEW_CLASS,
+  RULE_LIST_END_CLASS,
   TEXT_COLUMN_CLASS,
 } from './sentenceStyles';
 import type {
@@ -281,7 +281,20 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     node?.setAttribute('inert', '');
     dragPreviewRef.current = node;
   }, []);
-  const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll);
+  const renamable = edit?.onRenameRule !== undefined;
+  const selectedRowId = selected?.rowId;
+  const ruleRows = useMemo(
+    (): RuleRows => ({
+      nameRowFor: renamable ? selectedRowId : undefined,
+      removedLines: (rule) => {
+        const row = diffRows?.rows.get(rule.rowId);
+        return row?.kind === 'rule' ? row.diff.removedLines.length : 0;
+      },
+      folded: (rule) => diffRows?.rows.get(rule.rowId)?.kind === 'fold',
+    }),
+    [renamable, selectedRowId, diffRows]
+  );
+  const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll, ruleRows);
   const citedRows = useMemo(
     (): CitedRow[] =>
       citations.kind === 'cited'
@@ -363,17 +376,11 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     [diff]
   );
 
-  const digits: SentenceListStyle = {
-    '--sentence-number-digits': String(rules.length).length,
-  };
-  const frameStyle = numbered ? { ...sectionProps.style, ...digits } : sectionProps.style;
-
   return (
     <section
       ref={ruleWindow.attachSection}
       data-testid={dataTestId}
       {...sectionProps}
-      style={frameStyle}
       aria-label={ariaLabel}
       aria-keyshortcuts={withHint(sectionProps['aria-keyshortcuts'], citationKeysHinted && 'Enter')}
       aria-description={withHint(
@@ -382,7 +389,6 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
       )}
       className={cn(
         scroll === 'self' ? DECISION_TEXT_FRAME_CLASS : DECISION_TEXT_INLINE_FRAME_CLASS,
-        header.kind === 'own' && NUMBER_MARGIN_CLASS,
         sectionProps.className
       )}
     >
@@ -475,7 +481,14 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
           />
         )}
         {addRuleAction && rules.length > 0 && (
-          <AddRuleFooter addRule={addRuleAction} style={SENTENCE_LIST_STYLE} />
+          <AddRuleFooter
+            addRule={addRuleAction}
+            style={SENTENCE_LIST_STYLE}
+            inCard={header.kind === 'card'}
+          />
+        )}
+        {!addRuleAction && rules.length > 0 && header.kind === 'own' && (
+          <div aria-hidden className={RULE_LIST_END_CLASS} data-rule-list-end />
         )}
       </div>
       {valueEditing.editor && edit && (

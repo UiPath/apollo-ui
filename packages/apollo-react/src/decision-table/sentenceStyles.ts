@@ -7,8 +7,6 @@ const DECISION_TEXT_SURFACE_CLASS =
 
 export const TEXT_COLUMN_CLASS = 'mx-auto w-full max-w-3xl';
 
-export const NUMBER_MARGIN_CLASS = 'px-[calc(var(--sentence-number-digits,1)*1ch+1.75rem)]';
-
 export const DECISION_TEXT_FRAME_CLASS = cn(
   'min-h-0 flex-1 overflow-auto',
   DECISION_TEXT_SURFACE_CLASS
@@ -76,7 +74,13 @@ export const BAND_COLUMN_NAME_CLASS = 'min-w-0 truncate';
 
 export const EMPTY_STATE_CLASS = 'rounded-lg border border-dashed border-border bg-background p-8';
 
-export const RULE_CARD_CLASS = 'group/row pb-[var(--sentence-row-gap)] focus-visible:outline-none';
+/** The line between rows: every row keeps the border's height, the last one too, as the estimate counts it for each rule; the line is drawn from after the number square to before the selection fill's corner. */
+const ROW_SEPARATOR_CLASS = cn(
+  'relative border-b-[length:var(--sentence-row-border)] border-transparent',
+  'after:pointer-events-none after:absolute after:start-[calc(var(--spacing)*4_+_1.5rem)] after:end-1.5 after:bottom-[calc(-1*var(--sentence-row-border))] after:h-[var(--sentence-row-border)] after:bg-border-de-emp last:after:hidden'
+);
+
+export const RULE_CARD_CLASS = cn('group/row focus-visible:outline-none', ROW_SEPARATOR_CLASS);
 
 /** A selected stop's ring: an inset outline, so it never moves a line and forced colors keep it. */
 const STOP_RING_CLASS = '-outline-offset-2 outline-primary';
@@ -98,24 +102,32 @@ export const SELECTED_CHIP_CLASS = cn(
   'data-[selected=true]:outline-2 data-[selected=true]:decoration-2 data-[selected=true]:border-primary focus-visible:outline-2 forced-colors:data-[tone]:data-[selected=true]:outline-2'
 );
 
-/** The card border's colour for each grid tone. */
-const CARD_TONE_CLASS = {
-  success: 'group-data-[tone=success]/row:border-success-icon',
-  error: 'group-data-[tone=error]/row:border-error-icon',
-  warning: 'group-data-[tone=warning]/row:border-warning-icon',
+/** A problem's 2 px line at the row's start, in its grid tone's colour. */
+const ROW_TONE_CLASS = {
+  success:
+    'group-data-[tone=success]/row:border-s-2 group-data-[tone=success]/row:border-s-success-icon',
+  error: 'group-data-[tone=error]/row:border-s-2 group-data-[tone=error]/row:border-s-error-icon',
+  warning:
+    'group-data-[tone=warning]/row:border-s-2 group-data-[tone=warning]/row:border-s-warning-icon',
 } satisfies Record<MarkTone, string>;
 
 export const ROW_SURFACE_CLASS = cn(
-  'relative flex flex-col rounded-lg border-[length:var(--sentence-row-border)] border-border-de-emp bg-background px-3 py-[var(--sentence-row-padding)] text-sm leading-[var(--sentence-line)] text-foreground shadow-sm not-group-data-[tone]/row:hover:border-border',
-  Object.values(CARD_TONE_CLASS),
+  'relative flex items-start gap-2 rounded-md px-2 py-[var(--sentence-row-padding)] text-sm leading-[var(--sentence-line)] text-foreground',
+  Object.values(ROW_TONE_CLASS),
   'forced-colors:group-data-[tone]/row:border-s-4',
   'group-data-[dim=true]/row:text-foreground-de-emp',
+  // The fill alone is about 1.1:1 on white; the outline is the 3:1 cue WCAG 1.4.11 asks of a state.
+  'data-[row-selected=true]:bg-[color-mix(in_srgb,var(--color-primary)_8%,var(--color-background))] data-[row-selected=true]:outline-2',
   STOP_RING_CLASS,
-  'data-[selected=true]:outline-2 data-[row-selected=true]:outline-2 group-focus-visible/row:outline-2'
+  'group-focus-visible/row:outline-2'
 );
 
-/** A dragged rule's copy: fixed under the pointer so scrolling leaves it put. */
-export const RULE_DRAG_PREVIEW_CLASS = 'pointer-events-none fixed top-0 left-0 z-50 opacity-85';
+/** The column right of the number that holds a rule's name, sentence and lines. */
+export const ROW_BODY_CLASS = 'flex min-w-0 flex-1 flex-col';
+
+/** A dragged rule's copy, fixed under the pointer. It is an `li` outside its list, so it turns off the list marker and sets its own fill. */
+export const RULE_DRAG_PREVIEW_CLASS =
+  'pointer-events-none fixed top-0 left-0 z-50 list-none rounded-md bg-background opacity-85 shadow-md';
 
 /** The line centred in the gap a dragged rule drops into, across the list's gutters. */
 export const RULE_DROP_INDICATOR_CLASS = cn(
@@ -123,8 +135,12 @@ export const RULE_DROP_INDICATOR_CLASS = cn(
   DROP_INDICATOR_Z_CLASS
 );
 
+/** The square is painted only behind a number; an unnumbered row keeps the slot for its grip. */
 export const ROW_NUMBER_CLASS =
-  'absolute end-[calc(100%+4px)] top-[9px] flex h-[22px] min-w-5 items-center justify-center rounded-md border border-border-de-emp bg-background px-1 text-xs leading-[min(20px,var(--apollo-host-font-s-line-height,20px))] whitespace-nowrap text-foreground-de-emp tabular-nums shadow-sm opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-has-[[data-selected]]/row:opacity-100';
+  'relative flex h-[var(--sentence-line)] min-w-6 shrink-0 items-center justify-center rounded px-1 text-xs tabular-nums text-foreground-de-emp data-numbered:bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-background))]';
+
+/** The number of a draggable row, which the grip covers while the row is hovered; it keeps its width so the sentence does not rewrap. */
+export const ROW_NUMBER_TEXT_CLASS = 'group-hover/row:invisible [@media(hover:none)]:hidden';
 
 export const LINE_CLASS = cn(
   'flex min-h-[var(--sentence-line)] items-start gap-2',
@@ -297,12 +313,12 @@ export const RULE_ACTIONS_CLASS = 'ms-auto flex h-[var(--sentence-line)] shrink-
 
 /** An unnamed card's actions over its top end. */
 export const RULE_ACTIONS_FLOAT_CLASS =
-  'absolute end-3 top-[calc(var(--sentence-row-padding)-var(--sentence-row-border))] flex h-[var(--sentence-line)] items-center';
+  'absolute end-2 top-[var(--sentence-row-padding)] flex h-[var(--sentence-line)] items-center';
 
 /** An unnamed card's actions one slot in, leaving the edge to its first line's mark. */
 export const RULE_ACTIONS_FLOAT_BESIDE_MARK_CLASS = cn(
   RULE_ACTIONS_FLOAT_CLASS,
-  'end-[calc(0.75rem+var(--sentence-line))]'
+  'end-[calc(0.5rem+var(--sentence-line))]'
 );
 
 export const RULE_ACTION_CLASS = cn(
@@ -315,10 +331,8 @@ export const RULE_ACTION_CLASS = cn(
 export const REVEALED_ACTION_CLASS =
   'opacity-0 group-hover/row:opacity-100 group-has-[[data-selected]]/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
 
-export const RULE_DRAG_HANDLE_CLASS = cn(
-  'size-3.5 shrink-0 cursor-grab touch-none text-foreground-de-emp',
-  REVEALED_ACTION_CLASS
-);
+export const RULE_DRAG_HANDLE_CLASS =
+  'absolute inset-0 m-auto hidden size-3.5 cursor-grab touch-none text-foreground-de-emp group-hover/row:block [@media(hover:none)]:block';
 
 export const CITATION_BUTTON_CLASS =
   'gap-1 text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0';
@@ -347,7 +361,13 @@ export const REMOVE_CONDITION_CLASS = cn(
 export const ADD_RULE_LINK_CLASS =
   'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-foreground-de-emp future:text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5';
 
-export const ADD_RULE_FOOTER_CLASS = cn('pb-4', GUTTER_CLASS);
+export const ADD_RULE_FOOTER_CLASS = cn('pt-2 pb-4', GUTTER_CLASS);
+
+/** In a graph card, whose body already pads its bottom. */
+export const ADD_RULE_CARD_FOOTER_CLASS = cn('pt-2', GUTTER_CLASS);
+
+/** Keeps a selected last rule's fill off the view's bottom edge when no Add rule footer follows; a graph card's body pads it already. */
+export const RULE_LIST_END_CLASS = 'h-2';
 
 export const POLICY_TRIGGER_CLASS =
   'inline-flex h-6 items-center gap-0.5 rounded-md px-1 text-xs font-normal text-foreground-de-emp future:text-foreground-de-emp hover:bg-background-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary aria-expanded:bg-background-hover aria-expanded:text-foreground [&_svg]:size-3.5';
@@ -419,7 +439,7 @@ export const MOVED_ICON_CLASS = 'size-3';
 
 export const HIT_POLICY_CHANGE_CLASS = cn(HEADER_LABEL_CLASS, 'inline-flex items-baseline gap-1');
 
-export const FOLD_ROW_CLASS = 'pb-[var(--sentence-row-gap)]';
+export const FOLD_ROW_CLASS = ROW_SEPARATOR_CLASS;
 
 export const FOLD_BUTTON_CLASS =
   'w-full justify-start rounded-lg border border-dashed border-border-de-emp text-foreground-de-emp';
