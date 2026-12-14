@@ -27,8 +27,9 @@ import {
   DECISION_TEXT_FRAME_CLASS,
   DECISION_TEXT_INLINE_FRAME_CLASS,
   NUMBER_MARGIN_CLASS,
-  TEXT_COLUMN_CLASS,
+  POPOVER_SURFACE_CLASS,
   RULE_DRAG_PREVIEW_CLASS,
+  TEXT_COLUMN_CLASS,
 } from './sentenceStyles';
 import type {
   DecisionTextCitations,
@@ -513,6 +514,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
         state={ruleMenus.state}
         entries={ruleMenus.entries}
         onClose={ruleMenus.onClose}
+        className={POPOVER_SURFACE_CLASS}
       />
       {headerActions.dialog}
       {announcements.region}

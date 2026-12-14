@@ -20,6 +20,7 @@ import type React from 'react';
 import { useId, useState } from 'react';
 import type { DecisionGraphActionLabels } from './decisionGraphActionTypes';
 import type { DecisionGraphDecisionNode } from './decisionGraphTypes';
+import { POPOVER_SURFACE_CLASS } from './sentenceStyles';
 
 interface DialogBase {
   labels: DecisionGraphActionLabels;
@@ -65,6 +66,7 @@ export const DecisionGraphDeleteDialog: React.FC<DecisionGraphDeleteDialogProps>
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent
+        className={POPOVER_SURFACE_CLASS}
         onCloseAutoFocus={onCloseAutoFocus}
         {...(users.kind === 'unknown' ? { 'aria-describedby': undefined } : {})}
         data-testid={dataTestId}
@@ -139,6 +141,7 @@ export const DecisionGraphLinksDialog: React.FC<DecisionGraphLinksDialogProps> =
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        className={POPOVER_SURFACE_CLASS}
         showCloseButton={false}
         onCloseAutoFocus={onCloseAutoFocus}
         aria-describedby={undefined}

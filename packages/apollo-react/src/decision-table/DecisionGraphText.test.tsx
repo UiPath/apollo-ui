@@ -190,6 +190,15 @@ describe('DecisionGraphText', () => {
     expect(body('eligibility')).not.toBeNull();
   });
 
+  it('draws the graph page and an open card body white', async () => {
+    render(graph());
+    expect(screen.getByTestId('graph')).toHaveClass('bg-background');
+    expect(screen.getByTestId('graph')).not.toHaveClass('bg-background-secondary');
+    await userEvent.click(toggle('risk'));
+    expect(body('risk')).toHaveClass('bg-background');
+    expect(body('risk')).not.toHaveClass('bg-background-secondary');
+  });
+
   it('names a nested decision with the decisions that use it', () => {
     render(graph());
     const heading = within(screen.getByTestId('graph-decision-risk')).getByRole('heading');

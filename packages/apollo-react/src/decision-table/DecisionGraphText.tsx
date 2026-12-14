@@ -1,4 +1,4 @@
-import { cn } from '@uipath/apollo-wind';
+import { Button, cn } from '@uipath/apollo-wind';
 import { Plus } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +22,6 @@ import {
   usersOf,
 } from './decisionGraphPositions';
 import {
-  GRAPH_ADD_DECISION_CLASS,
   GRAPH_BRANCH_CLASS,
   GRAPH_COLUMN_CLASS,
   GRAPH_EMPTY_CLASS,
@@ -47,6 +46,7 @@ import { policyHeaderOf } from './hitPolicyMenu';
 import { revealIn } from './revealIn';
 import { markSeverity } from './sentenceMarks';
 import { SENTENCE_MIN_RULE_HEIGHT_PX } from './sentenceRuleHeights';
+import { ADD_RULE_LINK_CLASS } from './sentenceStyles';
 import { cellOf } from './sentenceTargets';
 import { useDecisionGraphActions } from './useDecisionGraphActions';
 import { useDecisionGraphLabels } from './useDecisionGraphStrings';
@@ -605,16 +605,17 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
               return node && <div key={node.id}>{branch(node, 0, position)}</div>;
             })}
             {actions.addTop && (
-              <button
-                type="button"
-                className={GRAPH_ADD_DECISION_CLASS}
+              <Button
+                variant="ghost"
+                size="sm"
+                className={ADD_RULE_LINK_CLASS}
                 onClick={actions.addTop}
                 data-graph-add
                 data-testid={`${dataTestId}-add-decision`}
               >
                 <Plus aria-hidden />
                 {labels.addDecision}
-              </button>
+              </Button>
             )}
           </div>
         )}

@@ -6,7 +6,6 @@ import {
   defaultBodyRowHeightPx,
 } from './constants';
 import {
-  GRAPH_ADD_DECISION_CLASS,
   GRAPH_HEADER_CLASS,
   GRAPH_NAME_CLASS,
   GRAPH_REFERENCE_CLASS,
@@ -56,7 +55,6 @@ describe('decision table compact density', () => {
   it.each([
     ['the graph scroller top inset', GRAPH_SCROLLER_CLASS, 'scroll-pt', 48, 28],
     ['the decision name line', GRAPH_NAME_CLASS, 'leading', 24, 20],
-    ['the add decision link padding', GRAPH_ADD_DECISION_CLASS, 'py', 6, 2],
     ['the group row height', GROUP_CELL_CLASS, 'h', 33, 28],
     ['the label row top', HEADER_CELL_CLASS, 'top', 33, 28],
     ['the column header padding', HEADER_CELL_CLASS, 'py', 8, 4],

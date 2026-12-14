@@ -1,4 +1,5 @@
 import {
+  cn,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -19,12 +20,13 @@ import type { TableMarks } from './marks';
 import {
   BAND_ADD_BUTTON_CLASS,
   BAND_COLUMNS_CLASS,
-  BAND_MORE_DOT_CLASS,
-  BAND_MORE_LINK_CLASS,
   BAND_MEASURE_CLASS,
   BAND_MEASURE_ROW_CLASS,
+  BAND_MORE_DOT_CLASS,
+  BAND_MORE_LINK_CLASS,
   BAND_MORE_LIST_CLASS,
   MEASURE_LABEL_CLASS,
+  POPOVER_SURFACE_CLASS,
 } from './sentenceStyles';
 import type { BandColumnView, SentenceBand, SentenceNameToken } from './sentenceTypes';
 import { useBandFit } from './useBandFit';
@@ -137,6 +139,7 @@ export const BandList: React.FC<BandListProps> = ({
   const hidden = band.columns.filter((column) => !shown.includes(column));
   if ((more.open || more.focused) && (mode.kind === 'diff' || hidden.length === 0)) {
     setMore({ open: false, focused: false, count: fitted });
+    setQuery('');
   }
   const hiddenError = hidden.some((column) => marks.get(column.id)?.tone === 'error');
   const needle = query.trim().toLocaleLowerCase();
@@ -207,7 +210,10 @@ export const BandList: React.FC<BandListProps> = ({
               }}
               onCloseAutoFocus={onCloseAutoFocus}
               align="start"
-              className="flex max-h-[var(--radix-popover-content-available-height)] w-72 flex-col p-0"
+              className={cn(
+                'flex max-h-[var(--radix-popover-content-available-height)] w-72 flex-col p-0',
+                POPOVER_SURFACE_CLASS
+              )}
               aria-label={band.label}
             >
               <div className="border-b border-border-subtle p-2">
@@ -234,7 +240,7 @@ export const BandList: React.FC<BandListProps> = ({
         </li>
       )}
       {onAddColumn && (
-        <li className="ml-auto flex shrink-0" data-band-add>
+        <li className="flex shrink-0" data-band-add>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>

@@ -4,9 +4,10 @@ import { axe } from 'jest-axe';
 import { useState } from 'react';
 import { vi } from 'vitest';
 import { SHARED_DEPENDENCY } from './__fixtures__/decisionGraph.fixtures';
+import { AddRuleButton } from './AddRuleButton';
+import { DecisionGraphText } from './DecisionGraphText';
 import type { DecisionGraphAction } from './decisionGraphActionTypes';
 import type { DecisionGraphNode } from './decisionGraphTypes';
-import { DecisionGraphText } from './DecisionGraphText';
 
 type Action = DecisionGraphAction<string, string>;
 
@@ -78,11 +79,17 @@ describe('DecisionGraphText actions', () => {
     );
     expect(screen.queryByTestId('graph-reference-menu-r')).toBeNull();
     expect(screen.getByTestId('graph-add-decision')).toBeInTheDocument();
+    const { container } = render(<AddRuleButton label="Add rule" onAdd={() => {}} />);
+    expect(screen.getByTestId('graph-add-decision').className).toBe(
+      container.querySelector('button')?.className
+    );
   });
 
   it('lists only the items whose callbacks the host passes', async () => {
     render(graph([{ kind: 'delete', onDelete: vi.fn() }]));
-    expect(itemNames(await openMenu('graph-menu-risk'))).toEqual(['Delete decisionDelete']);
+    const menu = await openMenu('graph-menu-risk');
+    expect(itemNames(menu)).toEqual(['Delete decisionDelete']);
+    expect(menu).toHaveClass('bg-background', 'future:bg-(--color-background-overlay)');
   });
 
   it('orders a nested decision menu as the design does', async () => {
@@ -191,6 +198,27 @@ describe('DecisionGraphText actions', () => {
       await userEvent.keyboard('{Enter}');
       expect(onRename).not.toHaveBeenCalled();
     });
+  });
+
+  it('draws its dialogs on the white surface its menus use', async () => {
+    render(
+      graph([
+        { kind: 'delete', onDelete: vi.fn() },
+        { kind: 'chooseInputs', onChooseInputs: vi.fn() },
+      ])
+    );
+    await press('risk', '{Delete}');
+    expect(await screen.findByTestId('graph-delete-dialog')).toHaveClass(
+      'bg-background',
+      'future:bg-(--color-background-overlay)'
+    );
+    await userEvent.click(screen.getByTestId('graph-delete-dialog-cancel'));
+    await openMenu('graph-menu-risk');
+    await pick('Choose inputs');
+    expect(await screen.findByTestId('graph-links-dialog')).toHaveClass(
+      'bg-background',
+      'future:bg-(--color-background-overlay)'
+    );
   });
 
   describe('delete', () => {
