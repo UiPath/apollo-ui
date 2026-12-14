@@ -3,6 +3,7 @@ import { I18nProvider } from '@lingui/react';
 import {
   act,
   cleanup,
+  createEvent,
   fireEvent,
   type RenderResult,
   render,
@@ -128,6 +129,12 @@ const view = (props: ViewProps = {}) => (
 const renderView = (props: ViewProps = {}) => render(view(props));
 
 const card = (rowId: string) => screen.getByTestId(`nl-row-${rowId}`);
+
+/** The Tab stops inside a rule card, the card itself left out. */
+const innerTabStops = (rowId: string) => [...card(rowId).querySelectorAll('[tabindex="0"]')];
+
+/** The rule cards that are not Tab stops. */
+const untabbableCards = () => [...document.querySelectorAll('li[data-row-id]:not([tabindex="0"])')];
 const ruleLine = (rowId: string, index: 0 | 1) =>
   card(rowId).querySelector('[data-sentence]')?.firstElementChild?.firstElementChild?.children[
     index
@@ -428,8 +435,8 @@ describe('DecisionText', () => {
         const condition = card('m1').querySelector('[data-condition="debt"]');
         expect(condition?.querySelector('[data-selected="true"]')).not.toBeNull();
         expect(condition).toHaveClass(
-          'has-[[data-selected=true]]:outline-2',
-          '[&_[data-selected=true]]:outline-none!'
+          'has-[[data-stop]:focus-visible]:outline-2',
+          '[&_[data-stop]]:outline-none!'
         );
       });
 
@@ -2042,7 +2049,7 @@ describe('DecisionText', () => {
         expect(value.className).not.toContain('hover:bg-background-hover');
         expect(value.closest('[data-condition]')).toHaveClass(
           'group-data-[editable=true]/row:cursor-pointer',
-          'group-data-[editable=true]/row:hover:bg-background-hover'
+          'in-data-[row-selected=true]:hover:bg-background-hover'
         );
         expect(value.closest('[data-editable="true"]')).not.toBeNull();
       }
@@ -2387,10 +2394,12 @@ describe('DecisionText', () => {
       expect(more).not.toHaveAttribute('tabindex');
     });
 
-    it("paints and tab-stops the host's selection without taking focus", () => {
+    it("paints the host's selection and tab-stops its rule's stops, without taking focus", () => {
       renderSelectable({ initial: { kind: 'cell', rowId: 'r2', columnId: 'age' } });
-      const stops = document.querySelectorAll('li[data-row-id][tabindex="0"], li [tabindex="0"]');
-      expect([...stops]).toEqual([valueChip('r2', 'age')]);
+      expect(untabbableCards()).toEqual([]);
+      expect(innerTabStops('r2')).toContain(valueChip('r2', 'age'));
+      expect(innerTabStops('r1')).toEqual([]);
+      expect(innerTabStops('r3')).toEqual([]);
       expect(document.activeElement).toBe(document.body);
     });
 
@@ -2402,11 +2411,13 @@ describe('DecisionText', () => {
         'r3',
       ],
       ['a row that is gone, as nothing', { kind: 'rule', rowId: 'gone' }, null],
-    ])('paints and tab-stops the selection of %s', (_, initial, rowId) => {
+    ])('paints the selection of %s, and tab-stops every rule but only its stops', (_, initial, rowId) => {
       renderSelectable({ initial });
       const rows = rowId === null ? [] : [card(rowId)];
-      const stops = document.querySelectorAll('li[data-row-id][tabindex="0"], li [tabindex="0"]');
-      expect([...stops]).toEqual(rows);
+      expect(untabbableCards()).toEqual([]);
+      for (const other of ['r1', 'r2', 'r3'].filter((candidate) => candidate !== rowId)) {
+        expect(innerTabStops(other)).toEqual([]);
+      }
       expect([...document.querySelectorAll('[data-selected]')]).toEqual(
         rows.map((row) => row.firstElementChild)
       );
@@ -2424,7 +2435,7 @@ describe('DecisionText', () => {
           onSelect,
         })
       );
-      expect(card('r1')).toHaveAttribute('tabindex', '-1');
+      expect(innerTabStops('r1')).toEqual([]);
       expect(valueChip('r3', 'risk')).toHaveAttribute('tabindex', '0');
     });
 
@@ -2741,20 +2752,59 @@ describe('DecisionText', () => {
       return focused;
     };
 
-    it.each<[string, SentenceSelection, string]>([
-      ['a rule', { kind: 'rule', rowId: 'r2' }, 'r2'],
-      ['a cell', { kind: 'cell', rowId: 'r2', columnId: 'age' }, 'r2:age'],
-    ])('lands Tab into the view on the selected stop with %s selected, and Tab or Shift+Tab from it leaves the view', async (_, initial, stop) => {
-      const { onSelect } = renderSelectable({ initial, ...NO_COLUMNS });
-      const { before, after } = aroundView();
+    it('tabs onto the first rule and selects it, through its stops onto the next rule, and Shift+Tab back into them', async () => {
+      const { onSelect } = renderSelectable({ ...NO_COLUMNS });
+      const { before } = aroundView();
       act(() => before.focus());
-      await tabs(1);
-      expect(focusedStop()).toBe(stop);
-      expect(await tabs(1)).toEqual([after]);
+      expect(await tabs(1)).toEqual([card('r1')]);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r1' });
+      const stops = innerTabStops('r1');
+      expect(stops.length).toBeGreaterThan(0);
+      expect(await tabs(stops.length)).toEqual(stops);
+      expect(await tabs(1)).toEqual([card('r2')]);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r2' });
+      expect(innerTabStops('r1')).toEqual([]);
       await tabs(1, true);
-      expect(focusedStop()).toBe(stop);
-      expect(await tabs(1, true)).toEqual([before]);
+      expect(document.activeElement).toBe(innerTabStops('r1').at(-1));
+      expect(focusedStop()).toBe('r1:income');
+    });
+
+    it('walks Shift+Tab back into the controls of a rule whose row id is empty', async () => {
+      const rules = GRID_SENTENCE_RULES.map((rule) =>
+        rule.rowId === 'r1' ? { ...rule, rowId: '' } : rule
+      );
+      const { onSelect } = renderSelectable({
+        rules,
+        initial: { kind: 'rule', rowId: 'r2' },
+        ...NO_COLUMNS,
+      });
+      act(() => card('r2').focus());
+      await tabs(1, true);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: '' });
+      expect(document.activeElement).toBe(innerTabStops('').at(-1));
+    });
+
+    it('leaves a Shift+Tab that a control inside already handled', () => {
+      const { onSelect } = renderSelectable({
+        initial: { kind: 'rule', rowId: 'r2' },
+        ...NO_COLUMNS,
+      });
+      act(() => card('r2').focus());
+      onSelect.mockClear();
+      const handled = createEvent.keyDown(card('r2'), { key: 'Tab', shiftKey: true });
+      handled.preventDefault();
+      fireEvent(card('r2'), handled);
       expect(onSelect).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(card('r2'));
+    });
+
+    it('selects the cell Tab lands on, so the arrow keys move on from it', async () => {
+      const { onSelect } = renderSelectable({ initial: { kind: 'rule', rowId: 'r2' } });
+      const age = valueChip('r2', 'age');
+      act(() => card('r2').focus());
+      while (document.activeElement !== age) await tabs(1);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'cell', rowId: 'r2', columnId: 'age' });
+      expect(focusedStop()).toBe('r2:age');
     });
 
     it('shows the decision name as text with no collapse control when the host offers no action on it', () => {
@@ -2835,16 +2885,15 @@ describe('DecisionText', () => {
           fireEvent.pointerUp(header, { pointerType: 'touch' });
         },
       ],
-    ])('lands Tab into the view on the selected stop after %s', async (_, gesture) => {
+    ])('lands Tab into the view on the first rule, and selects it, after %s', async (_, gesture) => {
       const { onSelect } = renderSelectable({
         initial: { kind: 'cell', rowId: 'r2', columnId: 'age' },
       });
       const { before } = aroundView();
       gesture(screen.getByTestId('nl'), screen.getByTestId('nl-header'));
       act(() => before.focus());
-      await tabs(1);
-      expect(focusedStop()).toBe('r2:age');
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(await tabs(1)).toEqual([card('r1')]);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r1' });
     });
 
     it.each<[string, (view: HTMLElement, header: HTMLElement, before: HTMLElement) => void]>([
@@ -2912,12 +2961,20 @@ describe('DecisionText', () => {
       expect(onSelect).not.toHaveBeenCalled();
     });
 
-    it('lands Tab into the view on the view itself with nothing selected', async () => {
-      const { onSelect } = renderSelectable({ ...NO_COLUMNS });
+    it('leaves the view itself out of the Tab order while it has rules', async () => {
+      renderSelectable({ ...NO_COLUMNS });
+      const { before, after } = aroundView();
+      act(() => before.focus());
+      expect(await tabs(1)).toEqual([card('r1')]);
+      act(() => after.focus());
+      expect(await tabs(1, true)).toEqual([card('r3')]);
+    });
+
+    it('keeps the view itself in the Tab order while it has no rules', async () => {
+      const { onSelect } = renderSelectable({ rules: [], ...NO_COLUMNS });
       const { before, after } = aroundView();
       act(() => before.focus());
       expect(await tabs(2)).toEqual([screen.getByTestId('nl'), after]);
-      expect(await tabs(2, true)).toEqual([screen.getByTestId('nl'), before]);
       expect(onSelect).not.toHaveBeenCalled();
     });
 
@@ -5597,22 +5654,37 @@ describe('DecisionText', () => {
     const removeIn = (rowId: string, columnId: string) =>
       condition(rowId, columnId).querySelector<HTMLElement>(':scope > [data-rule-action="clear"]');
 
-    it('ends each condition with its remove button, shown at rest only on the selected one and else on hover', () => {
+    it('ends each condition of the selected rule with its remove button, shown at rest only on the selected one and else on hover', () => {
       renderConditions();
-      const onHover = 'group-hover/condition:inline-flex';
-      expect(removes('m3')).toHaveLength(2);
-      expect(removeIn('m3', 'score')).toHaveClass('hidden', onHover);
-      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      const onHover = 'group-hover/condition:max-w-none';
+      expect(removes('m3')).toHaveLength(0);
       fireEvent.click(condition('m3', 'score'));
-      expect(removeIn('m3', 'score')).not.toHaveClass('hidden');
-      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      expect(removes('m3')).toHaveLength(2);
+      expect(removeIn('m3', 'score')).not.toHaveClass('max-w-0');
+      expect(removeIn('m3', 'channel')).toHaveClass('max-w-0', onHover);
       expect(removeIn('m3', 'score')?.closest('[data-line-end]')).toBeNull();
       expect(condition('m3', 'score')).toHaveClass('group/condition');
+    });
+
+    it("tab-stops each remove button of the selected rule right after its condition's values, and none of other rules", () => {
+      renderConditions();
+      fireEvent.click(condition('m3', 'score'));
+      const stops = innerTabStops('m3');
+      for (const columnId of ['score', 'channel']) {
+        const remove = removeIn('m3', columnId);
+        const values = [...condition('m3', columnId).querySelectorAll('[data-stop][tabindex="0"]')];
+        expect(remove).toHaveAttribute('tabindex', '0');
+        expect(stops.indexOf(remove as HTMLElement)).toBe(
+          stops.indexOf(values.at(-1) as Element) + 1
+        );
+      }
+      expect(card('m1').querySelector('[data-rule-action="clear"][tabindex="0"]')).toBeNull();
     });
 
     it('clears an unselected condition from its hover remove button without opening the editor', () => {
       const onClearCell = vi.fn();
       renderConditions(onClearCell);
+      fireEvent.click(condition('m3', 'score'));
       const remove = removeIn('m3', 'channel');
       if (!remove) throw new Error('no remove button');
       fireEvent.click(remove);
@@ -5629,7 +5701,7 @@ describe('DecisionText', () => {
         const inLine = line.querySelectorAll<HTMLElement>('[data-rule-action="clear"]');
         expect(inLine).toHaveLength(1);
         for (const remove of inLine) {
-          expect(remove.classList.contains('hidden')).toBe(line.dataset.columnId !== 'debt');
+          expect(remove.classList.contains('max-w-0')).toBe(line.dataset.columnId !== 'debt');
           expect(remove).toHaveClass('text-foreground-de-emp');
         }
       }
@@ -6345,7 +6417,7 @@ describe('DecisionText', () => {
       expect(document.activeElement).toBe(screen.getByTestId('nl'));
     });
 
-    it("tabs from the selected stop to its rule's + to ⋯ to Add rule and then out of the view, leaving their keys to the browser", () => {
+    it("tabs from the selected stop through its rule's condition and its remove, + and ⋯ to Add rule, leaving their keys to the browser", () => {
       const { onSelect } = renderSelectable({
         initial: { kind: 'cell', rowId: 'r3', columnId: 'risk' } satisfies SentenceSelection,
         edit: editWith(),
@@ -6363,7 +6435,8 @@ describe('DecisionText', () => {
             (chip.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
       );
       const addRule = screen.getByRole('button', { name: 'Add rule' });
-      expect(tabbable).toEqual([chip, add, actions('r3'), addRule]);
+      const remove = card('r3').querySelector<HTMLElement>('[data-rule-action="clear"]');
+      expect(tabbable).toEqual([chip, valueChip('r3', 'age'), remove, add, actions('r3'), addRule]);
       expect(
         within(card('r2')).queryByRole('button', { name: 'Add condition to rule 2' })
       ).toBeNull();
@@ -6941,7 +7014,7 @@ describe('DecisionText', () => {
         />
       );
       const controls = document.querySelectorAll<HTMLElement>(
-        'li[data-row-id], li[data-row-id] [tabindex], li[data-row-id] button'
+        'li[data-row-id] [tabindex], li[data-row-id] button'
       );
       expect(screen.getAllByRole('button', { name: "Open income's decision" })).toHaveLength(2);
       expect([...controls].filter((control) => control.tabIndex >= 0)).toEqual([]);
@@ -6949,7 +7022,7 @@ describe('DecisionText', () => {
 
     it('keeps a selectable link in the tab order when its input has no value to open it from', async () => {
       const onOpenDecision = vi.fn();
-      renderSelectable({
+      const { onSelect } = renderSelectable({
         rules: noValueLinkedRules,
         onOpenDecision,
         ...NO_COLUMNS,
@@ -6957,7 +7030,12 @@ describe('DecisionText', () => {
       });
       const user = userEvent.setup();
       await user.tab();
+      expect(document.activeElement).toBe(card('r1'));
+      const stops = innerTabStops('r1');
+      expect(stops).toContain(link('r1'));
+      for (const _ of stops.slice(0, stops.indexOf(link('r1')) + 1)) await user.tab();
       expect(document.activeElement).toBe(link('r1'));
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'cell', rowId: 'r1', columnId: 'income' });
       await user.keyboard('{Enter}');
       expect(onOpenDecision.mock.calls).toEqual([['income-decision', true]]);
     });

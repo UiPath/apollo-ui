@@ -8,6 +8,7 @@ import {
   isUndoKey,
   onNextGesture,
 } from './gridEvents';
+import { selectionOf } from './sentenceSelection';
 import {
   clickedDecision,
   clickedSelection,
@@ -74,6 +75,8 @@ export interface ContainerHandlersParams {
   container: RuleWindow['container'];
   /** Whether a selected stop takes Tab into the view in place of the view itself. */
   stopTabbable: boolean;
+  /** Whether each rule card is a Tab stop, which leaves the view itself out of the Tab order. */
+  rulesTabbable: boolean;
   /** The rule holding focus, which the view keeps mounted. */
   focusRow: (rowId: string | undefined) => void;
   /** The edit mode's history; null while the view does not edit. */
@@ -139,6 +142,18 @@ const citationStopOf = (
   return event.key === 'Escape' ? { kind: 'view' } : undefined;
 };
 
+const RULE_CARD = 'li[data-row-id]';
+
+/** The rule card `target` is itself, not one of its controls. */
+const ruleCardOf = (target: EventTarget | null): HTMLElement | null =>
+  target instanceof HTMLElement && target.matches(RULE_CARD) ? target : null;
+
+const TABBABLE = ':is(button, input, [tabindex]):not(:disabled, [tabindex="-1"])';
+
+/** A card's last Tab stop, or the card itself when it has none. */
+const lastTabStopOf = (card: HTMLElement): HTMLElement =>
+  Array.from(card.querySelectorAll<HTMLElement>(TABBABLE)).at(-1) ?? card;
+
 /** Whether a key is a forward Tab pressed on the view itself. */
 const isTabOnView = (event: React.KeyboardEvent<HTMLElement>): boolean =>
   event.key === 'Tab' && !event.shiftKey && event.target === event.currentTarget;
@@ -153,6 +168,7 @@ export const useContainerHandlers = ({
   onOpenDecision,
   container,
   stopTabbable,
+  rulesTabbable,
   focusRow,
   history,
   citationKeys,
@@ -183,9 +199,11 @@ export const useContainerHandlers = ({
   });
   useEffect(() => () => stopPressRef.current?.(), []);
   const forwardTabRef = useRef(false);
+  const tabRef = useRef(false);
   useEffect(() => {
     const onDocumentKey = (event: KeyboardEvent) => {
-      forwardTabRef.current = event.type === 'keydown' && event.key === 'Tab' && !event.shiftKey;
+      tabRef.current = event.type === 'keydown' && event.key === 'Tab';
+      forwardTabRef.current = tabRef.current && !event.shiftKey;
     };
     document.addEventListener('keydown', onDocumentKey, true);
     document.addEventListener('keyup', onDocumentKey, true);
@@ -283,9 +301,21 @@ export const useContainerHandlers = ({
     return true;
   };
   const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    const card = ruleCardOf(event.target);
+    const previous = card?.previousElementSibling;
     if (stopTabbable && isTabOnView(event)) {
       event.preventDefault();
       navigation.refocus();
+    } else if (
+      !event.defaultPrevented &&
+      event.key === 'Tab' &&
+      event.shiftKey &&
+      previous instanceof HTMLElement &&
+      ruleCardOf(previous)?.dataset.rowId !== undefined
+    ) {
+      // Shift+Tab walks back into the previous rule's controls, the way Tab walked out of them.
+      event.preventDefault();
+      navigation.select(selectionOf(previous.dataset.rowId as string, undefined), lastTabStopOf);
     } else if (
       !moveAmongCitations(event) &&
       (openStopDecision(event) ||
@@ -302,6 +332,16 @@ export const useContainerHandlers = ({
     focusWithinRef.current = true;
     setFocusInside(true);
     focusRow(rowIdOf(event.target));
+    const { target } = event;
+    const tabbedTo =
+      tabRef.current &&
+      !pressedRef.current &&
+      target instanceof HTMLElement &&
+      (ruleCardOf(target) !== null || target.matches('[data-stop]'))
+        ? clickedSelection(target)
+        : null;
+    // Tab selects what it lands on, so the arrow keys move on from there.
+    if (tabbedTo) navigation.select(tabbedTo, () => target as HTMLElement, false);
     if (entered && stopTabbable && !pressedRef.current) {
       const first = event.currentTarget.querySelector<HTMLElement>(HEADER_CONTROL);
       if (first && forwardTabRef.current) first.focus();
@@ -341,7 +381,7 @@ export const useContainerHandlers = ({
 
   return {
     ...restContainerProps,
-    tabIndex: stopTabbable && focusInside ? -1 : 0,
+    tabIndex: rulesTabbable || (stopTabbable && focusInside) ? -1 : 0,
     onPointerOver,
     onPointerDown,
     onPointerCancel,

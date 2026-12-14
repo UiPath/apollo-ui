@@ -376,6 +376,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     onOpenDecision,
     container: ruleWindow.container,
     stopTabbable: selectable && ruleWindow.selectedRow !== null,
+    rulesTabbable: selectable && rules.length > 0,
     focusRow: setFocusedRowId,
     history: mode.kind === 'edit' ? { onUndo: mode.onUndo, onRedo: mode.onRedo } : null,
     citationKeys: !selectable,
