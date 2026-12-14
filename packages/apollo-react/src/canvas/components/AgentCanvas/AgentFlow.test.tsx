@@ -165,6 +165,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
   BackgroundVariant: {
     Dots: 'dots',
   },
+  useKeyPress: () => false,
   useReactFlow: () => ({
     setViewport: vi.fn(),
     fitView: vi.fn(),
