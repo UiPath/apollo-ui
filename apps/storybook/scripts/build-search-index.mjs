@@ -371,6 +371,11 @@ async function renderEntry(context, entry) {
       null,
       { timeout: RENDER_TIMEOUT_MS }
     );
+    // Storybook's error screen means the page threw while rendering. Count it as
+    // a failure rather than indexing the error screen as an empty page.
+    if (await page.evaluate(() => document.body.classList.contains('sb-show-errordisplay'))) {
+      throw new Error('Storybook showed its render error screen');
+    }
     await page.waitForTimeout(400);
     // Storybook's own containers for a docs page and a story. These and the body
     // classes above are Storybook's preview markup, not a public API, so a run
