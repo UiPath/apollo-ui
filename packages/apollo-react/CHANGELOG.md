@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.83.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.1...@uipath/apollo-react@7.83.2) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** glow outline-drawn nodes like box-shaped ones [MST-18532] ([c619fe1](https://github.com/UiPath/apollo-ui/commit/c619fe1b4c14228ae0bf6acaa2d80e900393e6b5))
+
 ## [@uipath/apollo-react-v7.83.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.0...@uipath/apollo-react@7.83.1) (2026-12-15)
 
 ### Bug Fixes

@@ -1,3 +1,13 @@
+## [@uipath/apollo-wind-v2.102.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.101.0...@uipath/apollo-wind@2.102.0) (2026-12-15)
+
+### Features
+
+* **apollo-wind:** add animate-glow-stroke, the glow ring for SVG shapes [MST-18532] ([568e86f](https://github.com/UiPath/apollo-ui/commit/568e86f4e6574bb0a32df39109841a2c6e12c51e))
+
+### Bug Fixes
+
+* **apollo-wind:** size the glow stroke from --glow-spread [MST-18532] ([1820b7e](https://github.com/UiPath/apollo-ui/commit/1820b7e639a8795ee57302715fa461ba0db57b44))
+
 ## [@uipath/apollo-wind-v2.100.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.99.0...@uipath/apollo-wind@2.100.0) (2026-12-11)
 
 ### Features
