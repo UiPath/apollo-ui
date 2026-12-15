@@ -15,8 +15,10 @@ export interface HeaderLabelEditingStrings {
 // `data-node-part="label"` marks an editable title or subtitle the way BaseNode marks its label,
 // so a host that claims node double-clicks (to open a properties panel) leaves those to rename.
 // Text that cannot be edited stays unmarked, so the host's double-click still reaches it.
+// `-mx-1` cancels the `px-1` padding, so the text stays where it is in view mode and the dashed
+// outline sits just outside it.
 const EDIT_INPUT_CLASS =
-  'nodrag nopan nowheel block w-full min-w-0 resize-none rounded-sm border-none bg-transparent px-1 font-[inherit] outline-1 outline-dashed outline-border-de-emp field-sizing-fixed';
+  'nodrag nopan nowheel -mx-1 block w-[calc(100%+0.5rem)] min-w-0 resize-none rounded-sm border-none bg-transparent px-1 font-[inherit] outline-1 outline-dashed outline-border-de-emp field-sizing-fixed';
 
 export function Header({
   testId,
@@ -134,6 +136,12 @@ export function Header({
         }
       : undefined;
 
+  // With no description yet, the description field floats under the title instead of adding a
+  // line to the header, and a strip in the header's colour extends behind it over the top of
+  // the body. So nothing moves: not the title, the badges, the body, its handles or children.
+  // Children start well below the strip (`getContainerSafeArea` in utils/container.ts).
+  // A custom `renderHeader` lays out the parts itself, so the field stays in its flow there.
+  const floatSubtitle = isEditing && subtitleEditable && !subtitle && !renderHeader;
   const subtitleContent =
     isEditing && subtitleEditable ? (
       <textarea
@@ -146,7 +154,13 @@ export function Header({
         onChange={(e) => setLocalSubLabel(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
-        className={cn(EDIT_INPUT_CLASS, 'text-xs leading-4 text-foreground-muted')}
+        className={cn(
+          EDIT_INPUT_CLASS,
+          'text-xs leading-4 text-foreground-muted',
+          // An existing description keeps the height it has in view mode: the field grows
+          // with its text up to the same two lines, then scrolls.
+          floatSubtitle ? 'absolute left-0 top-full' : 'max-h-8 field-sizing-content'
+        )}
       />
     ) : subtitle && !loading ? (
       // Line breaks show as in BaseNode's description. Two lines at most: child placement
@@ -177,6 +191,13 @@ export function Header({
       data-testid={testId}
       data-container-header
     >
+      {floatSubtitle ? (
+        <div
+          aria-hidden
+          data-testid="container-node-header-extension"
+          className="pointer-events-none absolute inset-x-0 top-full h-4 rounded-b-lg bg-surface-overlay shadow-(--canvas-node-shadow-lifted)"
+        />
+      ) : null}
       {renderHeader ? (
         renderHeader({
           icon: iconContent,
@@ -190,7 +211,7 @@ export function Header({
           <div className={cn('flex min-w-0 items-center gap-2.5', isEditing && 'flex-1')}>
             {iconContent}
             {subtitleContent ? (
-              <div className={cn('flex min-w-0 flex-col', isEditing && 'flex-1 gap-0.5')}>
+              <div className={cn('flex min-w-0 flex-col', isEditing && 'relative flex-1')}>
                 {titleContent}
                 {subtitleContent}
               </div>

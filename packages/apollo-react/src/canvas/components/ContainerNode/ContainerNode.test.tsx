@@ -681,6 +681,39 @@ describe('ContainerNode inline label editing', () => {
     }
   });
 
+  it('floats the description field when there is no description, so nothing moves', () => {
+    renderContainer({ selected: true, labelEditable: true });
+
+    fireEvent.doubleClick(titleEl());
+    const subtitle = screen.getByRole('textbox', { name: 'Edit container description' });
+    // Out of the header's flow, over a strip that covers the top of the body: the header
+    // keeps its height, so the body does not move.
+    expect(subtitle.className).toContain('absolute');
+    expect(screen.getByTestId('container-node-header-extension')).toBeTruthy();
+    // The fields cancel their padding, so the text does not move sideways.
+    expect(screen.getByRole('textbox', { name: 'Edit container name' }).className).toContain(
+      '-mx-1'
+    );
+  });
+
+  it('keeps an existing description in the header flow while editing', () => {
+    renderContainer({
+      selected: true,
+      labelEditable: true,
+      data: { display: { subLabel: 'Retries twice' } },
+    });
+
+    fireEvent.doubleClick(titleEl());
+    const subtitle = screen.getByRole('textbox', { name: 'Edit container description' });
+    expect(subtitle.className).not.toContain('absolute');
+    // It grows with its text up to the two lines that view mode shows, so the header keeps
+    // its height.
+    expect(subtitle.className).toContain('field-sizing-content');
+    expect(subtitle.className).toContain('max-h-8');
+    expect(subtitle.parentElement?.className).not.toContain('gap-0.5');
+    expect(screen.queryByTestId('container-node-header-extension')).toBeNull();
+  });
+
   it('leaves text that cannot be edited unmarked, so the host keeps its double-click', () => {
     renderContainer({
       selected: true,
