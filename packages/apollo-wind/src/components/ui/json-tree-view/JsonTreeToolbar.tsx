@@ -3,6 +3,8 @@ import {
   type ForwardedRef,
   forwardRef,
   type ReactNode,
+  type RefObject,
+  useCallback,
   useImperativeHandle,
   useRef,
   useState,
@@ -25,10 +27,55 @@ import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings 
 // Radio values must be strings; this stands in for the "no filter" (null) state.
 const ALL_FILTER_VALUE = '__all__';
 
-// The filter trigger drops its text once the controls' `@container` is narrower than 140px, where
-// it would crowd the search and collapse buttons. Tailwind reads class names whole, so the
-// breakpoint lives in the name rather than in a number.
-const FILTER_LABEL_COLLAPSED = '@max-[139px]:hidden';
+/**
+ * True once the row overflows with `leading`, until the row is as wide as the full version needed.
+ * Waiting for that width, not just past where it switched, keeps the row from flipping back into
+ * an overflow. Paused while search hides `leading`, which then takes no room to measure.
+ */
+function useCompactLeading(
+  rowRef: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+  paused: boolean
+): boolean {
+  const [compact, setCompact] = useState(false);
+  // Mirrors `compact` for the observer callback; state changes only when the decision flips.
+  const state = useRef({ compact: false, fullWidth: 0, paused });
+
+  const check = useCallback(() => {
+    const row = rowRef.current;
+    const current = state.current;
+    if (!row || row.clientWidth === 0 || current.paused) return;
+    if (!current.compact && row.scrollWidth > row.clientWidth) {
+      current.compact = true;
+      current.fullWidth = row.scrollWidth;
+      setCompact(true);
+    } else if (current.compact && row.clientWidth >= current.fullWidth) {
+      current.compact = false;
+      setCompact(false);
+    }
+  }, [rowRef]);
+
+  useIsomorphicLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!enabled || !row || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(check);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [rowRef, enabled, check]);
+
+  // After every render too, so a switch caused by new content lands before paint.
+  useIsomorphicLayoutEffect(() => {
+    state.current.paused = paused;
+    if (enabled) check();
+  });
+
+  return enabled && compact;
+}
+
+export interface JsonTreeToolbarLeadingProps {
+  /** The row doesn't fit at full width: render the narrow version. */
+  compact: boolean;
+}
 
 export interface JsonTreeToolbarProps {
   /** Current search query (controlled). */
@@ -43,9 +90,9 @@ export interface JsonTreeToolbarProps {
   activeFilterId?: string | null;
   onFilterChange?: (id: string | null) => void;
   /**
-   * Shows the active filter's name (or "Filter") beside the filter icon. By default it shows
-   * while the controls have room for it, beside a closed search; true always shows it, false
-   * never does.
+   * Shows the active filter's name (or "Filter") beside the filter icon. By default only a named
+   * filter shows, while the controls have room for it beside a closed search; true always shows
+   * it, false never does.
    */
   showFilterLabel?: boolean;
   /** Collapse-all toggle state. Omit `onToggleAll` to hide the control. */
@@ -54,9 +101,12 @@ export interface JsonTreeToolbarProps {
   /**
    * Content rendered at the start of the row, before the flexible spacer (e.g.
    * a tab switcher). The tree controls (search / filter / collapse) stay pinned
-   * to the end.
+   * to the end. Collapsed while search is open, so the field has the row's room.
+   *
+   * Pass a function to render a narrower version once `trailing` has shrunk as far as it can
+   * and the row still doesn't fit (e.g. the tabs as a dropdown): it gets `{ compact }`.
    */
-  leading?: ReactNode;
+  leading?: ReactNode | ((props: JsonTreeToolbarLeadingProps) => ReactNode);
   /**
    * Content rendered at the end of the row, after the tree controls (e.g. a
    * node output mode select). Stays visible when `controlsHidden` is set.
@@ -119,12 +169,21 @@ function JsonTreeToolbarContent({
   const filterLabel = activeFilter ? strings.filterActive(activeFilter.label) : strings.filter;
   const searchActionLabel = strings.searchFieldsAction;
   const toggleAllLabel = allCollapsed ? strings.expandAll : strings.collapseAll;
-  const filterTextClass =
-    showFilterLabel === true
-      ? undefined
-      : showFilterLabel === false || searchOpen
-        ? 'hidden'
-        : FILTER_LABEL_COLLAPSED;
+  const filterTextHidden =
+    showFilterLabel === false || (showFilterLabel !== true && (searchOpen || !activeFilter));
+
+  const hasFilter = !!filters?.length && !!onFilterChange;
+  // Search, filter and collapse buttons, the search one widening to an input while open.
+  const controlSlots = 1 + (hasFilter ? 1 : 0) + (onToggleAll ? 1 : 0);
+
+  const rowRef = useRef<HTMLDivElement>(null);
+  const leadingRef = useRef<HTMLDivElement>(null);
+  const trailingRef = useRef<HTMLDivElement>(null);
+  // Measured as search opens. `leading` hands over its room, gap included, without being squeezed
+  // (a squeezed tab strip would overflow and re-measure on close); `trailing` keeps its width, so
+  // the field takes the freed room.
+  const [searchPins, setSearchPins] = useState<{ leading?: number; trailing?: number }>();
+  const compact = useCompactLeading(rowRef, typeof leading === 'function', searchOpen);
 
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -139,19 +198,70 @@ function JsonTreeToolbarContent({
     searchButtonRef.current?.focus();
   }, [searchOpen]);
 
-  const closeSearch = () => {
+  const openSearch = () => {
+    const leadingEl = leadingRef.current;
+    const next = leadingEl?.nextElementSibling;
+    let leadingPin: number | undefined;
+    if (leadingEl && next) {
+      // From the start of `leading` to the start of what follows it, in the row's direction.
+      const leadingBox = leadingEl.getBoundingClientRect();
+      const nextBox = next.getBoundingClientRect();
+      leadingPin =
+        getComputedStyle(leadingEl).direction === 'rtl'
+          ? leadingBox.right - nextBox.right
+          : nextBox.left - leadingBox.left;
+    }
+    setSearchPins({
+      leading: leadingPin,
+      trailing: trailingRef.current?.getBoundingClientRect().width,
+    });
+    setSearchOpen(true);
+  };
+
+  const resetSearch = () => {
     onQueryChange('');
     setSearchOpen(false);
+    setSearchPins(undefined);
+  };
+
+  const closeSearch = () => {
+    resetSearch();
     refocusSearchRef.current = true;
   };
 
+  // Hiding the controls takes the field with them; close it so `leading` comes back.
+  useIsomorphicLayoutEffect(() => {
+    if (controlsHidden && searchOpen) resetSearch();
+  }, [controlsHidden, searchOpen]);
+
   return (
-    <div className={cn('flex items-center gap-1.5', className)}>
-      {leading}
+    <div ref={rowRef} className={cn('flex items-center gap-1.5', className)}>
+      {leading && (
+        // Never shrinks: past `trailing`'s minimum a render-function `leading` goes compact.
+        // While search is open it stays laid out (its height holds the row) but hidden, and a
+        // negative margin lets the controls take its place.
+        <div
+          ref={leadingRef}
+          className={cn('flex shrink-0 items-center', searchOpen && 'invisible')}
+          style={
+            searchOpen && searchPins?.leading !== undefined
+              ? { marginInlineEnd: -searchPins.leading }
+              : undefined
+          }
+          aria-hidden={searchOpen || undefined}
+        >
+          {typeof leading === 'function' ? leading({ compact }) : leading}
+        </div>
+      )}
       {!controlsHidden && (
-        // Its own `@container`, so the filter text follows the room the controls have beside
-        // `leading`, not the toolbar's whole width.
-        <div className="@container flex min-w-0 flex-1 items-center gap-1.5">
+        <div
+          className="flex flex-1 items-center gap-1.5"
+          // Just its 20px (`4xs`) buttons and their 6px gaps. Left to its content, this minimum
+          // would take in the filter label's full text, and the label could never truncate.
+          style={{
+            minWidth: `calc(${controlSlots - 1} * 1.625rem + ${searchOpen ? '5rem' : '1.25rem'})`,
+          }}
+        >
           {searchOpen ? (
             // Expanded search flexes to fill the row and shrinks with the
             // container (min-w-0) instead of taking a fixed width, so it never
@@ -212,7 +322,7 @@ function JsonTreeToolbarContent({
                   variant="ghost"
                   size="4xs"
                   icon
-                  onClick={() => setSearchOpen(true)}
+                  onClick={openSearch}
                   aria-label={searchActionLabel}
                   className="rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
                 >
@@ -237,8 +347,9 @@ function JsonTreeToolbarContent({
                     variant="ghost"
                     size="4xs"
                     aria-label={filterLabel}
-                    // Not an `icon` button: without its text it is the same 20px square.
-                    className="min-w-0 shrink gap-1 rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
+                    // Not an `icon` button: without its text it is the same 20px square, and it
+                    // never shrinks past that.
+                    className="min-w-5 shrink gap-1 rounded text-foreground-muted hover:bg-surface-overlay hover:text-foreground"
                   >
                     <span className="relative grid shrink-0 place-items-center">
                       <Filter size={12} />
@@ -246,7 +357,13 @@ function JsonTreeToolbarContent({
                         <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-primary ring-1 ring-surface" />
                       )}
                     </span>
-                    <span className={cn('min-w-0 max-w-28 truncate text-[11px]', filterTextClass)}>
+                    {/* Truncates as the controls narrow, down to the icon alone. */}
+                    <span
+                      className={cn(
+                        'min-w-0 max-w-28 truncate text-[11px]',
+                        filterTextHidden && 'hidden'
+                      )}
+                    >
                       {activeFilter?.label ?? strings.filter}
                     </span>
                   </Button>
@@ -305,7 +422,18 @@ function JsonTreeToolbarContent({
         <>
           {/* Keeps `trailing` at the end when the controls (and their spacer) are hidden. */}
           {controlsHidden && <div className="flex-1" />}
-          {trailing}
+          {/* The first thing to shrink: its content truncates before the row overflows. */}
+          <div
+            ref={trailingRef}
+            className="flex min-w-0 items-center"
+            style={
+              searchPins?.trailing === undefined
+                ? undefined
+                : { flex: `0 1 ${searchPins.trailing}px` }
+            }
+          >
+            {trailing}
+          </div>
         </>
       )}
     </div>
