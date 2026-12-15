@@ -158,21 +158,23 @@ export function NodeIOView({
   const useTabDropdown = (extraTabs?.length ?? 0) > 0;
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? tabs[0]!.label;
 
-  const tabSwitcher = useTabDropdown ? (
+  const tabDropdown = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="3xs"
-          className="gap-1 px-2 text-foreground"
+          className="min-w-0 gap-1 px-2 text-foreground"
           aria-label={_({
             id: 'canvas.json_value_panel.view_switcher',
             message: 'View: {label}',
             values: { label: activeTabLabel },
           })}
         >
-          <span className="text-xs font-medium">{activeTabLabel}</span>
-          <ChevronDown size={13} className="text-foreground-subtle" />
+          {/* Capped so a long label truncates instead of widening the toolbar; the aria-label
+              carries it in full. */}
+          <span className="min-w-0 max-w-28 truncate text-xs font-medium">{activeTabLabel}</span>
+          <ChevronDown size={13} className="shrink-0 text-foreground-subtle" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-44">
@@ -189,7 +191,8 @@ export function NodeIOView({
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  ) : (
+  );
+  const tabStrip = (
     <PanelTabsStrip>
       {tabs.map((tab) => (
         <PanelTabsTrigger key={tab.id} value={tab.id}>
@@ -261,7 +264,10 @@ export function NodeIOView({
           showFilterLabel={showFilterLabel}
           allCollapsed={allCollapsed}
           onToggleAll={containerPaths.length > 0 ? toggleAll : undefined}
-          leading={tabSwitcher}
+          // A narrow panel trades the tab strip for the dropdown once the trailing slot is fully shrunk.
+          leading={
+            useTabDropdown ? tabDropdown : ({ compact }) => (compact ? tabDropdown : tabStrip)
+          }
           trailing={toolbarTrailing}
           // Search / filter / collapse act on the schema tree only.
           controlsHidden={activeTab !== 'schema'}

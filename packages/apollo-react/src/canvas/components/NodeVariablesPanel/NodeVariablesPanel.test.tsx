@@ -1034,7 +1034,8 @@ describe('NodeVariablesPanel', () => {
     try {
       const { container } = renderPanel();
       const scroller = container.querySelector('.overflow-y-auto') as HTMLElement;
-      expect(observed).toEqual([scroller, scroller.firstElementChild]);
+      // The toolbar also observes its own row, for its narrow-width layout.
+      expect(observed).toEqual(expect.arrayContaining([scroller, scroller.firstElementChild]));
     } finally {
       globalThis.ResizeObserver = original;
     }
