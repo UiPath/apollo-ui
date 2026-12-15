@@ -86,8 +86,8 @@ describe('animate-glow-stroke', () => {
     expect(ring).toMatch(
       /stroke: color-mix\(\s*in srgb,\s*var\(--glow-color, var\(--brand, currentColor\)\) var\(--glow-strength, 40%\)/
     );
-    // Centred on the path, so twice the ring's 8px; the shape's own fill hides the inner half.
-    expect(ring).toContain('stroke-width: 16px');
+    // Centred on the path, so twice the ring's width; the shape's own fill hides the inner half.
+    expect(ring).toContain('stroke-width: calc(2 * var(--glow-spread, 8px))');
     expect(css.slice(start)).toMatch(/opacity: 0;\s*animation: apollo-glow-ring 2s infinite;/);
   });
 
@@ -98,6 +98,7 @@ describe('animate-glow-stroke', () => {
     const body = css.slice(start, css.indexOf('}', start));
     expect(body).toContain('animation: none');
     expect(body).toContain('opacity: 1');
-    expect(body).toContain('stroke-width: 10px');
+    // No wider than a narrower ring the host set, as `animate-glow-ring`.
+    expect(body).toContain('stroke-width: calc(2 * min(5px, var(--glow-spread, 8px)))');
   });
 });
