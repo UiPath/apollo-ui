@@ -868,6 +868,11 @@ export interface GuardrailListLabels {
   statusUnavailable: string;
   /** Administration chip on rows a governance policy owns. */
   administrationGovernance: string;
+  /**
+   * Screen-reader prefix of a row that opens details (`onSelect`): `{{name}}`. The row's own text
+   * follows it. Optional so a complete label object written before it existed still compiles.
+   */
+  viewDetailsRow?: string;
 }
 
 /** The subset of `useSafeLingui`'s translator the list labels need. */
@@ -940,6 +945,12 @@ function buildGuardrailListLabels(_: ListTranslate): Required<GuardrailListLabel
     administrationGovernance: _({
       id: 'guardrails.list.administration-governance',
       message: 'Governance managed',
+    }),
+    // The centralized rows' string, already translated: the same action on the same kind of row.
+    viewDetailsRow: _({
+      id: 'guardrails.centralized.view-details',
+      message: 'View details for {name}',
+      values: TEMPLATE_TOKENS,
     }),
   };
 }

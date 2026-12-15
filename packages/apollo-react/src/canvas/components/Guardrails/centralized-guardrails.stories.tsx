@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { CentralizedGuardrailDetails } from './centralized-guardrail-details';
 import { CentralizedGuardrailsSection } from './centralized-guardrails-section';
 import type { CentralizedGuardrail, CentralizedGuardrailDefinition } from './centralized-types';
+import { GuardrailStatusChip } from './components/guardrail-status-chip';
 
 const meta = {
   title: 'Components/UiPath/Centralized Guardrails',
@@ -427,6 +428,49 @@ export const DetailsInADialog: Story = {
       description: {
         story:
           'The dialog, its title and its dismissal are the host’s. Fifteen lines of shell is the reason this package ships no wrapper.',
+      },
+    },
+  },
+};
+
+/** The same details for a guardrail no policy enforces, such as one an agent configures. */
+export const DetailsForAnAgentGuardrail: Story = {
+  name: 'Details for an agent guardrail',
+  args: Default.args,
+  render: (args) => (
+    <CentralizedGuardrailDetails
+      guardrail={{
+        validator: '',
+        executionStage: 'Post',
+        appliesToAutonomousAgents: true,
+        appliesToConversationalAgents: false,
+        scopes: ['Tool'],
+        action: 'log',
+      }}
+      definitions={args.definitions}
+      notice="This guardrail is set on Create File and applies to this subagent. You cannot edit it here."
+      noticeAction={
+        <Button type="button" variant="link" size="sm" className="h-auto p-0">
+          Edit on Create File
+        </Button>
+      }
+      originChip={<GuardrailStatusChip tone="neutral">Tool guardrail</GuardrailStatusChip>}
+      typeName="Custom rule"
+      description="Logs every file Create File saves."
+      extraFields={[
+        {
+          id: 'why',
+          label: 'Why it applies to reviewer',
+          content: 'Tool scope. Tools enabled for this subagent: Create File',
+        },
+      ]}
+    />
+  ),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Without a policy name the policy field is not shown, and without a recorded stage neither is the stage. The host replaces the notice, adds an action to it, swaps the origin chip, names a guardrail that has no definition and adds its own fields after the type.',
       },
     },
   },

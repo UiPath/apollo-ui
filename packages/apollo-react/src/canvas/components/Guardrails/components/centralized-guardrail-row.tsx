@@ -7,6 +7,7 @@ import { formatGuardrailFormMessage } from '../i18n';
 import type { GuardrailDetectionScope } from '../types';
 import { CentralizedGuardrailOriginChip } from './centralized-guardrail-origin-chip';
 import { GuardrailStatusChip } from './guardrail-status-chip';
+import { SummarySeparator } from './summary-separator';
 
 export interface CentralizedGuardrailRowProps {
   guardrail: CentralizedGuardrail;
@@ -20,17 +21,6 @@ export interface CentralizedGuardrailRowProps {
   detection?: GuardrailDetectionScope;
   labels: Required<CentralizedGuardrailsLabels>;
   onSelect?: () => void;
-}
-
-function SummarySeparator() {
-  return (
-    <>
-      {' '}
-      <span aria-hidden="true" className="mx-0.5 opacity-50">
-        |
-      </span>{' '}
-    </>
-  );
 }
 
 function formatDetection(

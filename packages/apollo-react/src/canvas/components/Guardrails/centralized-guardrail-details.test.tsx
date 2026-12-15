@@ -328,6 +328,75 @@ describe('CentralizedGuardrailDetails', () => {
     expect(screen.getByText('スコープ')).toBeInTheDocument();
   });
 
+  describe('for a guardrail no policy enforces', () => {
+    const agentGuardrail = guardrail({ executionStage: '', scopes: ['Llm'], action: 'log' });
+
+    it('hides the policy field without a policy name, and the stage when none is recorded', () => {
+      render(<CentralizedGuardrailDetails guardrail={agentGuardrail} />);
+
+      expect(screen.queryByText('AI Trust Layer policy')).not.toBeInTheDocument();
+      expect(screen.queryByText('Execution stage')).not.toBeInTheDocument();
+      expect(screen.getByText('Scopes')).toBeInTheDocument();
+    });
+
+    it('takes the host notice, its action, chip, names and extra fields', () => {
+      render(
+        <CentralizedGuardrailDetails
+          guardrail={agentGuardrail}
+          notice="This guardrail is set on Create File."
+          noticeAction={<button type="button">Edit on Create File</button>}
+          originChip={<span>Tool guardrail</span>}
+          typeName="Custom rule"
+          description="Logs every file Create File saves"
+          extraFields={[
+            { id: 'why', label: 'Why it applies to reviewer', content: 'Create File is enabled' },
+          ]}
+        />
+      );
+
+      const notice = screen.getByRole('note');
+      expect(notice).toHaveTextContent('This guardrail is set on Create File.');
+      expect(
+        within(notice).getByRole('button', { name: 'Edit on Create File' })
+      ).toBeInTheDocument();
+      expect(valueFor('Guardrail type')).toBe('Custom ruleTool guardrail');
+      expect(valueFor('Why it applies to reviewer')).toBe('Create File is enabled');
+      expect(valueFor('Guardrail description')).toBe('Logs every file Create File saves');
+      expect(screen.queryByText('UiPath managed')).not.toBeInTheDocument();
+    });
+
+    it('lists the extra fields right after the guardrail type', () => {
+      render(
+        <CentralizedGuardrailDetails
+          guardrail={agentGuardrail}
+          extraFields={[{ id: 'why', label: 'Why it applies', content: 'LLM scope' }]}
+        />
+      );
+
+      const labels = screen.getAllByRole('term').map((term) => term.textContent);
+      expect(labels.slice(0, 2)).toEqual(['Guardrail type', 'Why it applies']);
+    });
+
+    it('drops the origin chip when the host passes null', () => {
+      render(<CentralizedGuardrailDetails guardrail={agentGuardrail} originChip={null} />);
+
+      expect(screen.queryByText('UiPath managed')).not.toBeInTheDocument();
+    });
+
+    it('has no axe violations', async () => {
+      const { container } = render(
+        <CentralizedGuardrailDetails
+          guardrail={agentGuardrail}
+          notice="This guardrail is set on the main agent."
+          noticeAction={<button type="button">Edit on the agent</button>}
+          extraFields={[{ id: 'why', label: 'Why it applies', content: 'LLM scope' }]}
+        />
+      );
+
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   it('has no axe violations', async () => {
     const { container } = render(
       <CentralizedGuardrailDetails

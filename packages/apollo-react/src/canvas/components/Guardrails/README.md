@@ -258,10 +258,18 @@ import { GuardrailList } from '@uipath/apollo-react/canvas/guardrails';
   | `formatScopes` / `formatAction` | raw values | Scope and action wording is product copy; return `null` to hide either line. |
   | `getItemId` | `id ?? name` | Flow keys rows by `id`, Agents by `name`. |
   | `getItemAdministration` | `'local'` | Governance-managed guardrails come from a different endpoint, so nothing on the record identifies them. |
+  | `onSelect` | none | Read-only details rows. The whole body, ending in a chevron, opens the host's details view, the way `CentralizedGuardrailsSection` rows do. `disabled` leaves it on, since viewing is not editing, and it takes the body over from `rowActivatesEdit` while an `onEdit` button stays beside it. Unlike `rowActivatesEdit` the body is named by its own text after a screen-reader-only "View details for {name}" (`viewDetailsRow`, the centralized rows' string), so the host's chips, summary and note are announced with it. |
+  | `renderNameChips` | none | Host chips after the name and the built-in chips, e.g. where the guardrail is set. |
+  | `formatSummary` | none | One summary line instead of the action badge and scopes, its parts joined by the centralized rows' `\|` separator. Return `null` for a row to keep the badge and scopes. |
+  | `renderRowNote` | none | An extra line under the summary, e.g. why a guardrail does not apply where the list is shown. On an activatable row it is named in `aria-describedby`. |
+  | `isItemMuted` | none | Fades a row (`opacity-60`), e.g. one that does not apply where the list is shown. |
 
   So Flow passes `previewChip` and `reorderDisabled={false}`; Agents passes `previewChip`,
   `byoChip`, `unstyled`, `hideHeader`, `emptyState={null}`, `footer`, `rowActivatesEdit`,
   `formatAction={() => null}`, `formatScopes`, `renderItemActions` and `renderRowTooltip`.
+  For a list it only shows, such as the guardrails that also run in a subagent, a host passes
+  `disabled`, `onSelect` and whichever of `renderNameChips`, `formatSummary`, `renderRowNote`
+  and `isItemMuted` it needs (the `Read Only Details Rows` story).
 
 - **Reorder is real dnd-kit, and keyboard operable.** Pointer and keyboard sensors, vertical
   and parent-bound modifiers, and a drag handle that is a real button: Agents' handle today is
@@ -676,6 +684,24 @@ orchestration. The `Details in a dialog` and `Details in a panel overlay` storie
   rather than `GuardrailValidatorParameter`s. A disabled input, which is how Flow renders this
   today, is also worse than text: it cannot be focused, so its content is not selectable, not
   copyable and skipped by a screen reader.
+
+#### For a guardrail no policy enforces
+
+The same details render a guardrail an agent configures, such as one shown read-only where it
+also runs (the `Details for an agent guardrail` story). Every option is off by default, so
+centralized guardrails render as before:
+
+| prop | default | for |
+| --- | --- | --- |
+| `policyName` | required before, now optional | Left out, the policy field is not shown. |
+| `notice` | `managedMessage` | The notice text, e.g. where the guardrail is set and that it cannot be edited here. |
+| `noticeAction` | none | A control at the end of the notice, e.g. a link to the editor that owns it. |
+| `originChip` | BYO / UiPath managed | Replaces the origin chip after the type; `null` shows none. |
+| `typeName` / `description` | resolved from the definitions | For a guardrail with no definition to resolve, such as a custom rule. |
+| `extraFields` | none | Labelled fields right after the type, e.g. why the guardrail applies here. |
+
+The execution stage is not shown when `guardrail.executionStage` is empty: a policy always sets
+it, and a guardrail configured elsewhere may not record one.
 
 Both components resolve a built-in validator's name and description from the canonical copy
 table (see *Definitions layer*), never from the definitions array: a policy can enforce a

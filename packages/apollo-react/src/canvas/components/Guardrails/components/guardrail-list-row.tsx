@@ -7,7 +7,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@uipath/apollo-wind';
-import { Pencil, Trash2 } from 'lucide-react';
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import * as React from 'react';
 import { getGuardrailListChips } from '../guardrail-list-utils';
 import { formatGuardrailFormMessage, type GuardrailListLabels } from '../i18n';
@@ -20,9 +20,11 @@ import type {
 } from '../list-types';
 import { GuardrailStatusChip } from './guardrail-status-chip';
 import { nonBlankPolicyName, PolicyNameText } from './policy-name-text';
+import { SummarySeparator } from './summary-separator';
 
 export interface GuardrailListRowProps
-  extends Omit<React.ComponentPropsWithoutRef<'div'>, 'children'> {
+  // The DOM's `onSelect` (text selection) gives way to the row's own.
+  extends Omit<React.ComponentPropsWithoutRef<'div'>, 'children' | 'onSelect'> {
   item: GuardrailListItem;
   /** The row's resolved id, and its index in the rendered list. */
   id: string;
@@ -49,6 +51,13 @@ export interface GuardrailListRowProps
   renderRowTooltip?: GuardrailRowTooltipRenderer;
   formatScopes?: (item: GuardrailListItem) => React.ReactNode;
   formatAction?: (item: GuardrailListItem) => React.ReactNode;
+  /** Makes the row body a button that opens read-only details. See `GuardrailListProps`. */
+  onSelect?: (item: GuardrailListItem) => void;
+  renderNameChips?: (item: GuardrailListItem) => React.ReactNode;
+  formatSummary?: (item: GuardrailListItem) => React.ReactNode[] | null;
+  renderRowNote?: (item: GuardrailListItem) => React.ReactNode;
+  /** Fades the row, e.g. a guardrail that does not apply where the list is shown. */
+  muted?: boolean;
 }
 
 /**
@@ -80,6 +89,11 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
       renderRowTooltip,
       formatScopes,
       formatAction,
+      onSelect,
+      renderNameChips,
+      formatSummary,
+      renderRowNote,
+      muted = false,
       className,
       ...props
     },
@@ -155,7 +169,14 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
       : defaultActions;
 
     const tooltip = renderRowTooltip?.(item);
-    const activatable = rowActivatesEdit && handleEdit !== undefined;
+    // Viewing details is not editing, so `disabled` leaves it on; it also takes the body over
+    // from `rowActivatesEdit`, the edit button staying available beside it.
+    const handleSelect = onSelect ? () => onSelect(item) : undefined;
+    const selectable = handleSelect !== undefined;
+    const activatable = !selectable && rowActivatesEdit && handleEdit !== undefined;
+    const nameChips = renderNameChips?.(item);
+    const summaryParts = formatSummary?.(item);
+    const note = renderRowNote?.(item);
 
     // ARIA treats the children of a `role="button"` as presentational, so an activatable row
     // is announced as its label alone. `aria-describedby` puts back only what changes what
@@ -169,6 +190,7 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
     const byoUnavailableId = `${bodyId}-byo-unavailable`;
     const policyDisabledId = `${bodyId}-policy-disabled`;
     const descriptionId = `${bodyId}-description`;
+    const noteId = `${bodyId}-note`;
     const describedBy = activatable
       ? [
           ...chips.map((chip) => chipId(chip.id)),
@@ -176,6 +198,7 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
           state.byoUnavailable ? byoUnavailableId : undefined,
           state.policyDisabled ? policyDisabledId : undefined,
           item.description ? descriptionId : undefined,
+          note ? noteId : undefined,
         ]
           .filter(Boolean)
           .join(' ')
@@ -183,37 +206,40 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
 
     // Only the body carries the role: the handle and the actions are siblings, so an
     // activatable row never nests interactive controls inside a button.
-    const bodyProps: React.HTMLAttributes<HTMLDivElement> = activatable
-      ? {
-          role: 'button',
-          tabIndex: 0,
-          'aria-label': nameRow(labels.editRow, labels.editItem),
-          ...(describedBy ? { 'aria-describedby': describedBy } : {}),
-          onClick: handleEdit,
-          onKeyDown: (event: React.KeyboardEvent) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              handleEdit?.();
-            }
-          },
+    const activate = (handler: () => void) => ({
+      role: 'button',
+      tabIndex: 0,
+      onClick: handler,
+      onKeyDown: (event: React.KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          handler();
         }
-      : // Not activatable, but tooltipped: Radix opens on focus as well as hover, so the body
-        // has to be focusable or the tooltip content is pointer-only (WCAG 1.4.13).
-        tooltip
-        ? { tabIndex: 0 }
-        : {};
+      },
+    });
+    const bodyProps: React.HTMLAttributes<HTMLDivElement> = selectable
+      ? // Named by its own text, as the centralized rows are: an `aria-label` would drop what
+        // the host put in the row (its chips, summary and note) from the announcement.
+        activate(handleSelect)
+      : activatable && handleEdit
+        ? {
+            ...activate(handleEdit),
+            'aria-label': nameRow(labels.editRow, labels.editItem),
+            ...(describedBy ? { 'aria-describedby': describedBy } : {}),
+          }
+        : // Not activatable, but tooltipped: Radix opens on focus as well as hover, so the body
+          // has to be focusable or the tooltip content is pointer-only (WCAG 1.4.13).
+          tooltip
+          ? { tabIndex: 0 }
+          : {};
 
-    const body = (
-      <div
-        className={cn(
-          'min-w-0 flex-1',
-          // An element that is itself a control carries the cursor and its own focus ring, where
-          // the row around it only highlights. Without this the body falls back to the UA outline.
-          activatable &&
-            'cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    const content = (
+      <>
+        {selectable && rowName && (
+          <span className="sr-only">
+            {formatGuardrailFormMessage(labels.viewDetailsRow, { name: rowName })}
+          </span>
         )}
-        {...bodyProps}
-      >
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">{item.name}</span>
           {byoChip && state.isByo && (
@@ -230,6 +256,7 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
               {chip.label}
             </GuardrailStatusChip>
           ))}
+          {nameChips}
         </div>
         {/* Ungated: a guardrail that cannot run is not an opt-in detail, and both products
               already show these. `text-error` not `text-destructive`, which resolve differently
@@ -281,25 +308,73 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
             {labels.provider}: {state.provider}
           </div>
         )}
-        {(actionContent || scopesContent) && (
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {actionContent && (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'border-border bg-muted/60 text-xs text-muted-foreground',
-                  // Only the raw `$actionType` needs casing help. Host-localized output is
-                  // already cased for its locale, and `capitalize` would mangle it.
-                  !formatAction && 'capitalize'
-                )}
+        {summaryParts
+          ? summaryParts.length > 0 && (
+              <div
+                className="mt-1 truncate text-xs text-muted-foreground"
+                data-slot="guardrail-list-row-summary"
               >
-                {actionContent}
-              </Badge>
+                {summaryParts.map((part, partIndex) => (
+                  // Parts are positional, as on the centralized rows' summary line.
+                  <React.Fragment key={partIndex}>
+                    {partIndex > 0 && <SummarySeparator />}
+                    {part}
+                  </React.Fragment>
+                ))}
+              </div>
+            )
+          : (actionContent || scopesContent) && (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {actionContent && (
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      'border-border bg-muted/60 text-xs text-muted-foreground',
+                      // Only the raw `$actionType` needs casing help. Host-localized output is
+                      // already cased for its locale, and `capitalize` would mangle it.
+                      !formatAction && 'capitalize'
+                    )}
+                  >
+                    {actionContent}
+                  </Badge>
+                )}
+                {scopesContent && (
+                  <span className="text-xs text-muted-foreground">{scopesContent}</span>
+                )}
+              </div>
             )}
-            {scopesContent && (
-              <span className="text-xs text-muted-foreground">{scopesContent}</span>
-            )}
+        {note && (
+          <div
+            id={noteId}
+            className="truncate text-xs text-muted-foreground"
+            data-slot="guardrail-list-row-note"
+          >
+            {note}
           </div>
+        )}
+      </>
+    );
+
+    const body = (
+      <div
+        className={cn(
+          'min-w-0 flex-1',
+          // An element that is itself a control carries the cursor and its own focus ring, where
+          // the row around it only highlights. Without this the body falls back to the UA outline.
+          (activatable || selectable) &&
+            'cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          // The chevron sits inside the body, so the whole of it, chevron included, opens details.
+          selectable && 'flex items-center gap-2'
+        )}
+        {...bodyProps}
+      >
+        {selectable ? (
+          <>
+            <div className="min-w-0 flex-1">{content}</div>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </>
+        ) : (
+          content
         )}
       </div>
     );
@@ -318,6 +393,7 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
           // alone so the 8px between rows still separates two tinted boxes. `accent` is
           // Apollo's hover surface; `muted` is `surface-overlay`, the panel the list sits on.
           '-mx-1 rounded-md p-1 transition-colors hover:bg-accent',
+          muted && 'opacity-60',
           className
         )}
         {...props}
