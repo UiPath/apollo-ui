@@ -649,6 +649,7 @@ export type {
   JsonTreeRowWrapper,
   JsonTreeRowWrapperProps,
   JsonTreeToolbarHandle,
+  JsonTreeToolbarLeadingProps,
   JsonTreeToolbarProps,
   JsonTreeViewHandle,
   JsonTreeViewProps,
