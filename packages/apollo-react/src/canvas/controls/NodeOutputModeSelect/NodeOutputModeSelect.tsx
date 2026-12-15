@@ -168,7 +168,7 @@ export function NodeOutputModeSelect({
           {CurrentIcon && (
             <ModeIcon icon={CurrentIcon} className="text-foreground-subtle" size={10} />
           )}
-          <span className="min-w-0 flex-1 truncate shrink-0">{current?.label}</span>
+          <span className="min-w-0 truncate">{current?.label}</span>
           <ChevronDown className="text-foreground-subtle" />
         </Button>
       </DropdownMenuTrigger>

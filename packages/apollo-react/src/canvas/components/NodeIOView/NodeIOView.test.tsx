@@ -699,6 +699,20 @@ describe('NodeIOView', () => {
     expect(onTabChange).toHaveBeenCalledWith('results');
   });
 
+  it('truncates a long tab label in the dropdown, keeping it whole in the accessible name', () => {
+    const label = 'A very long translated results label';
+    render(
+      <NodeIOView
+        schema={SCHEMA}
+        value={VALUE}
+        defaultTab="results"
+        extraTabs={[{ id: 'results', label, content: <div /> }]}
+      />
+    );
+    expect(screen.getByRole('button', { name: `View: ${label}` })).toBeInTheDocument();
+    expect(screen.getByText(label)).toHaveClass('truncate');
+  });
+
   it('opens on defaultTab and falls back to Schema when the tab disappears', async () => {
     const { rerender } = render(
       <NodeIOView
