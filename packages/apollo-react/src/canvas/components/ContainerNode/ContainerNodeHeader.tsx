@@ -12,6 +12,9 @@ export interface HeaderLabelEditingStrings {
   subtitleAriaLabel: string;
 }
 
+// `data-node-part="label"` marks an editable title or subtitle the way BaseNode marks its label,
+// so a host that claims node double-clicks (to open a properties panel) leaves those to rename.
+// Text that cannot be edited stays unmarked, so the host's double-click still reaches it.
 const EDIT_INPUT_CLASS =
   'nodrag nopan nowheel block w-full min-w-0 resize-none rounded-sm border-none bg-transparent px-1 font-[inherit] outline-1 outline-dashed outline-border-de-emp field-sizing-fixed';
 
@@ -95,6 +98,7 @@ export function Header({
       rows={1}
       placeholder={editingStrings.titlePlaceholder}
       aria-label={editingStrings.titleAriaLabel}
+      data-node-part="label"
       onChange={(e) => setLocalLabel(e.target.value)}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
@@ -108,6 +112,7 @@ export function Header({
       className="truncate text-[15px] font-semibold leading-5 tracking-normal"
       onDoubleClick={editable ? handleDoubleClick(labelInputRef) : undefined}
       data-testid="container-node-title"
+      data-node-part={editable ? 'label' : undefined}
     >
       {title}
     </span>
@@ -137,6 +142,7 @@ export function Header({
         rows={1}
         placeholder={editingStrings.subtitlePlaceholder}
         aria-label={editingStrings.subtitleAriaLabel}
+        data-node-part="label"
         onChange={(e) => setLocalSubLabel(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
@@ -149,6 +155,7 @@ export function Header({
           editable && subtitleEditable ? handleDoubleClick(subLabelInputRef) : undefined
         }
         data-testid="container-node-subtitle"
+        data-node-part={editable && subtitleEditable ? 'label' : undefined}
       >
         {subtitle}
       </span>

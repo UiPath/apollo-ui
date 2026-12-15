@@ -652,6 +652,34 @@ describe('ContainerNode inline label editing', () => {
     });
   });
 
+  it('marks the title and subtitle as label parts, in view and while editing', () => {
+    renderContainer({
+      selected: true,
+      labelEditable: true,
+      data: { display: { subLabel: 'Retries twice' } },
+    });
+
+    expect(titleEl().getAttribute('data-node-part')).toBe('label');
+    expect(screen.getByTestId('container-node-subtitle').getAttribute('data-node-part')).toBe(
+      'label'
+    );
+    fireEvent.doubleClick(titleEl());
+    for (const name of ['Edit container name', 'Edit container description']) {
+      expect(screen.getByRole('textbox', { name }).getAttribute('data-node-part')).toBe('label');
+    }
+  });
+
+  it('leaves text that cannot be edited unmarked, so the host keeps its double-click', () => {
+    renderContainer({
+      selected: true,
+      subtitle: 'Fixed subtitle',
+      data: { display: { subLabel: 'Ignored' } },
+    });
+
+    expect(titleEl().getAttribute('data-node-part')).toBeNull();
+    expect(screen.getByTestId('container-node-subtitle').getAttribute('data-node-part')).toBeNull();
+  });
+
   it('can be enabled from the manifest', () => {
     setContainerDisplay({ labelEditable: true });
     renderContainer({ selected: true });
@@ -700,6 +728,11 @@ describe('ContainerNode inline label editing', () => {
 
   it('does not offer the subtitle when it comes from a prop', () => {
     renderContainer({ selected: true, labelEditable: true, subtitle: 'Fixed' });
+
+    // The title can be edited, so the host leaves it to the rename. The fixed
+    // subtitle cannot, so it stays unmarked and the host keeps its double-click.
+    expect(titleEl().getAttribute('data-node-part')).toBe('label');
+    expect(screen.getByTestId('container-node-subtitle').getAttribute('data-node-part')).toBeNull();
 
     fireEvent.doubleClick(titleEl());
     expect(screen.queryByRole('textbox', { name: 'Edit container description' })).toBeNull();
