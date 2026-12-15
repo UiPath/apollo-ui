@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.83.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.0...@uipath/apollo-react@7.83.1) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** open the toolbar tooltip of the button under the pointer ([eb7f981](https://github.com/UiPath/apollo-ui/commit/eb7f9810b30b32c811067410be70a36ef2639dd1))
+
 ## [@uipath/apollo-react-v7.83.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.82.0...@uipath/apollo-react@7.83.0) (2026-12-11)
 
 ### Features
