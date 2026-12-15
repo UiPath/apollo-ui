@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.83.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.2...@uipath/apollo-react@7.83.3) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** key each centralized guardrail row apart when two share an id [AL-775] ([fc10220](https://github.com/UiPath/apollo-ui/commit/fc102206a6cc2e1c2767873a0747a12994e0db83))
+
 ## [@uipath/apollo-react-v7.83.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.1...@uipath/apollo-react@7.83.2) (2026-12-15)
 
 ### Bug Fixes
