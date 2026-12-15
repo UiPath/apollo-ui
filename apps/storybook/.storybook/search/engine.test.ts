@@ -84,7 +84,7 @@ describe('createSearch', () => {
   });
 
   it('shows one row for a section indexed in several chunks', () => {
-    const group = search('tw-translate-z').find(
+    const group = search('CSS Custom Properties').find(
       (g) => g.title === 'Apollo Core/Theme/CSS Variables'
     );
     expect(group?.hits.filter((hit) => hit.kind === 'section')).toHaveLength(1);

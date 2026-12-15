@@ -360,18 +360,17 @@ async function renderEntry(context, entry) {
   try {
     const url = `${baseUrl}/iframe.html?id=${encodeURIComponent(entry.id)}&viewMode=${isDocs ? 'docs' : 'story'}`;
     await page.goto(url, { waitUntil: 'load', timeout: RENDER_TIMEOUT_MS });
-    // Storybook toggles body classes once a story or docs page has rendered.
-    await page
-      .waitForFunction(
-        () =>
-          !document.body.classList.contains('sb-show-preparing-story') &&
-          !document.body.classList.contains('sb-show-preparing-docs') &&
-          (document.body.classList.contains('sb-show-main') ||
-            document.body.classList.contains('sb-show-errordisplay')),
-        null,
-        { timeout: RENDER_TIMEOUT_MS }
-      )
-      .catch(() => {});
+    // Storybook toggles body classes once a story or docs page has rendered. A
+    // page that never gets there throws to the catch below and counts as failed.
+    await page.waitForFunction(
+      () =>
+        !document.body.classList.contains('sb-show-preparing-story') &&
+        !document.body.classList.contains('sb-show-preparing-docs') &&
+        (document.body.classList.contains('sb-show-main') ||
+          document.body.classList.contains('sb-show-errordisplay')),
+      null,
+      { timeout: RENDER_TIMEOUT_MS }
+    );
     await page.waitForTimeout(400);
     // Storybook's own containers for a docs page and a story. These and the body
     // classes above are Storybook's preview markup, not a public API, so a run
