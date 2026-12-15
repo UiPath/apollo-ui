@@ -11,6 +11,7 @@ import { MoreVertical } from 'lucide-react';
 import { useState } from 'react';
 import type { GuardrailScope } from './builder-types';
 import { GuardrailStatusBanner } from './components/guardrail-status-banner';
+import { GuardrailStatusChip } from './components/guardrail-status-chip';
 import { GuardrailList } from './guardrail-list';
 import type { GuardrailListDefinition, GuardrailListItem } from './list-types';
 
@@ -244,6 +245,44 @@ export const EmbeddedInHostSection: Story = {
       </TooltipProvider>
     ),
   ],
+};
+
+const notApplying = (item: GuardrailListItem) => item.id === 'g3';
+
+/**
+ * Read-only details rows: what a host shows for guardrails it lists but does not edit in place,
+ * such as the guardrails that also run in an agent's subagent.
+ */
+export const ReadOnlyDetailsRows: Story = {
+  args: {
+    guardrails,
+    definitions,
+    disabled: true,
+    unstyled: true,
+    hideHeader: true,
+    emptyState: null,
+    onSelect: noop,
+    renderNameChips: (item) => (
+      <GuardrailStatusChip tone="neutral">
+        {item.selector?.scopes.includes('Llm') ? 'Main agent' : 'Tool guardrail'}
+      </GuardrailStatusChip>
+    ),
+    formatSummary: (item) => [
+      `Scope: ${(item.selector?.scopes ?? []).join(', ')}`,
+      `Action: ${item.action?.$actionType ?? 'Unknown'}`,
+    ],
+    renderRowNote: (item) =>
+      notApplying(item) ? 'Tools not enabled for this subagent: Send email' : null,
+    isItemMuted: notApplying,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Each row opens the host details view from anywhere on it, chevron included, and stays available while the list is read-only. The host adds its own chips, a one-line summary, a note and a faded look for rows that do not apply. None of it shows unless the host passes it.',
+      },
+    },
+  },
 };
 
 /** Reordering reports the visible array plus the move, and the host owns the write. */

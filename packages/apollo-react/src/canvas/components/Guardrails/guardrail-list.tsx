@@ -115,6 +115,25 @@ export interface GuardrailListProps {
   /** Localize a row's action badge. Return `null` to hide it. Default: the raw action type. */
   formatAction?: (item: GuardrailListItem) => ReactNode;
 
+  /**
+   * Read-only details rows: the whole row body opens the host's details view and ends in a
+   * chevron, the way centralized guardrail rows do. Unaffected by `disabled`, since viewing is
+   * not editing, and it takes the body over from `rowActivatesEdit`. Pass no `onEdit`,
+   * `onRemove` or `onAdd` for a list that only shows.
+   */
+  onSelect?: (item: GuardrailListItem) => void;
+  /** Extra chips after a row's name and its built-in chips, e.g. where the guardrail is set. */
+  renderNameChips?: (item: GuardrailListItem) => ReactNode;
+  /**
+   * Replace a row's action badge and scopes line with one summary line, its parts joined by
+   * `|` separators as on centralized guardrail rows. Return `null` for the badge and scopes.
+   */
+  formatSummary?: (item: GuardrailListItem) => ReactNode[] | null;
+  /** An extra line under a row's summary, e.g. why the guardrail does not apply here. */
+  renderRowNote?: (item: GuardrailListItem) => ReactNode;
+  /** Fade a row, e.g. a guardrail that does not apply where the list is shown. */
+  isItemMuted?: (item: GuardrailListItem) => boolean;
+
   labels?: Partial<GuardrailListLabels>;
   className?: string;
 }
@@ -243,6 +262,11 @@ export function GuardrailList({
   renderItemActions,
   formatScopes,
   formatAction,
+  onSelect,
+  renderNameChips,
+  formatSummary,
+  renderRowNote,
+  isItemMuted,
   labels: labelOverrides,
   className,
 }: GuardrailListProps) {
@@ -288,6 +312,11 @@ export function GuardrailList({
       renderItemActions,
       formatScopes,
       formatAction,
+      onSelect,
+      renderNameChips,
+      formatSummary,
+      renderRowNote,
+      muted: isItemMuted?.(item) ?? false,
     };
     return isReorderable ? (
       <SortableGuardrailRow key={id} {...rowProps} />

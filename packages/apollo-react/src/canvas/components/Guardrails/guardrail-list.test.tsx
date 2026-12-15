@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { expectArbitrary } from '../../../test/density';
@@ -321,6 +321,132 @@ describe('GuardrailList', () => {
 
   it('has no accessibility violations while empty and read-only', async () => {
     const { container } = renderList({ guardrails: [], disabled: true, onAdd: vi.fn() });
+
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('GuardrailList read-only details rows', () => {
+  const rowOf = (name: string) =>
+    screen.getByText(name).closest('[data-slot="guardrail-list-row"]') as HTMLElement;
+
+  it('opens details from the whole row, chevron included, by click and by keyboard', () => {
+    const onSelect = vi.fn();
+    renderList({ onSelect });
+
+    const row = screen.getByRole('button', { name: /View details for PII detection 1/ });
+    fireEvent.click(row);
+    expect(onSelect).toHaveBeenCalledWith(PII_GUARDRAIL);
+
+    fireEvent.keyDown(row, { key: 'Enter' });
+    fireEvent.keyDown(row, { key: ' ' });
+    expect(onSelect).toHaveBeenCalledTimes(3);
+
+    const chevron = rowOf('PII detection 1').querySelector('svg.lucide-chevron-right');
+    expect(chevron).not.toBeNull();
+    fireEvent.click(chevron as Element);
+    expect(onSelect).toHaveBeenCalledTimes(4);
+  });
+
+  it('names a row by its own text, so the host additions are announced', () => {
+    renderList({
+      onSelect: vi.fn(),
+      renderNameChips: () => <span>Tool guardrail</span>,
+      renderRowNote: () => 'Tools not enabled: Create File',
+    });
+
+    expect(
+      screen.getByRole('button', {
+        name: /View details for PII detection 1.*Tool guardrail.*Tools not enabled: Create File/,
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps details available while read-only, with no edit or remove', () => {
+    const onSelect = vi.fn();
+    renderList({ onSelect, disabled: true });
+
+    fireEvent.click(screen.getByRole('button', { name: /View details for Blocked words/ }));
+
+    expect(onSelect).toHaveBeenCalledWith(CUSTOM_GUARDRAIL);
+    expect(screen.queryByRole('button', { name: /^Edit / })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
+  });
+
+  it('takes the body over from rowActivatesEdit, the edit button staying beside it', () => {
+    const onSelect = vi.fn();
+    const onEdit = vi.fn();
+    renderList({ onSelect, onEdit, rowActivatesEdit: true });
+
+    fireEvent.click(screen.getByRole('button', { name: /View details for PII detection 1/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onEdit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit PII detection 1' }));
+    expect(onEdit).toHaveBeenCalledWith(PII_GUARDRAIL);
+  });
+
+  it('adds the host chips after the name', () => {
+    renderList({
+      renderNameChips: (item) =>
+        item.$guardrailType === 'custom' ? <span>Tool guardrail</span> : null,
+    });
+
+    expect(rowOf('Blocked words')).toHaveTextContent('Tool guardrail');
+    expect(screen.getAllByText('Tool guardrail')).toHaveLength(1);
+  });
+
+  it('replaces the action badge and scopes with one summary line', () => {
+    renderList({
+      formatAction: () => 'Block',
+      formatSummary: (item) =>
+        item.name === 'PII detection 1'
+          ? ['Scope: LLM calls', 'Detection: Text', 'Action: Log']
+          : null,
+    });
+
+    const summary = rowOf('PII detection 1').querySelector(
+      '[data-slot="guardrail-list-row-summary"]'
+    );
+    expect(summary).toHaveTextContent('Scope: LLM calls | Detection: Text | Action: Log');
+    expect(within(rowOf('PII detection 1')).queryByText('Block')).not.toBeInTheDocument();
+    // `null` keeps the badge and scopes on that row.
+    expect(within(rowOf('Blocked words')).getByText('Block')).toBeInTheDocument();
+  });
+
+  it('adds a note line and fades the rows the host asks for', () => {
+    renderList({
+      renderRowNote: (item) =>
+        item.$guardrailType === 'custom' ? 'Tools not enabled: Create File' : null,
+      isItemMuted: (item) => item.$guardrailType === 'custom',
+    });
+
+    expect(rowOf('Blocked words')).toHaveTextContent('Tools not enabled: Create File');
+    expect(rowOf('Blocked words')).toHaveClass('opacity-60');
+    expect(rowOf('PII detection 1')).not.toHaveClass('opacity-60');
+    expect(screen.getAllByText('Tools not enabled: Create File')).toHaveLength(1);
+  });
+
+  it('changes nothing when none of these props is passed', () => {
+    renderList({ onEdit: vi.fn(), rowActivatesEdit: true });
+
+    expect(screen.queryByRole('button', { name: /View details/ })).not.toBeInTheDocument();
+    // As before: the row body and its edit button both open the editor.
+    expect(screen.getAllByRole('button', { name: 'Edit PII detection 1' })).toHaveLength(2);
+    expect(document.querySelector('[data-slot="guardrail-list-row-summary"]')).toBeNull();
+    expect(document.querySelector('[data-slot="guardrail-list-row-note"]')).toBeNull();
+    expect(document.querySelector('.opacity-60')).toBeNull();
+  });
+
+  it('has no accessibility violations', async () => {
+    const { container } = renderList({
+      disabled: true,
+      onSelect: vi.fn(),
+      renderNameChips: () => <span>Tool guardrail</span>,
+      formatSummary: () => ['Scope: LLM calls', 'Action: Log'],
+      renderRowNote: () => 'Tools not enabled: Create File',
+      isItemMuted: (item) => item.$guardrailType === 'custom',
+    });
 
     expect(await axe(container)).toHaveNoViolations();
   });

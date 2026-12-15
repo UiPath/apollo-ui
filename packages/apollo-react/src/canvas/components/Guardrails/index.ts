@@ -38,7 +38,10 @@ export {
   getGuardrailSelectorErrorFields,
   initGuardrailBuilderFormData,
 } from './builder-utils';
-export type { CentralizedGuardrailDetailsProps } from './centralized-guardrail-details';
+export type {
+  CentralizedGuardrailDetailsProps,
+  GuardrailDetailsExtraField,
+} from './centralized-guardrail-details';
 export { CentralizedGuardrailDetails } from './centralized-guardrail-details';
 export type {
   CentralizedDetectionDefinition,
