@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.83.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.3...@uipath/apollo-react@7.83.4) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** keep line breaks in a container's description [MST-19495] ([87d9aed](https://github.com/UiPath/apollo-ui/commit/87d9aed40816425d5cc62d7376781bce9e0dea21))
+* **apollo-react:** mark a container's editable title as a label part [MST-19495] ([5b6cc3e](https://github.com/UiPath/apollo-ui/commit/5b6cc3e55c53706e2a70253b114b071dabfd5aba))
+
 ## [@uipath/apollo-react-v7.83.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.2...@uipath/apollo-react@7.83.3) (2026-12-15)
 
 ### Bug Fixes
