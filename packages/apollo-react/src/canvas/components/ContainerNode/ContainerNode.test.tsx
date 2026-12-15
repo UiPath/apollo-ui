@@ -623,6 +623,18 @@ describe('ContainerCanvasNode preset selection', () => {
   });
 });
 
+describe('ContainerNode subtitle', () => {
+  it('keeps line breaks and shows at most two lines', () => {
+    renderContainer({ data: { display: { subLabel: 'First line\nSecond line\nThird line' } } });
+
+    const subtitle = screen.getByTestId('container-node-subtitle');
+    expect(subtitle.textContent).toBe('First line\nSecond line\nThird line');
+    expect(subtitle.className).toContain('whitespace-pre-line');
+    expect(subtitle.className).toContain('line-clamp-2');
+    expect(subtitle.className).not.toContain('truncate');
+  });
+});
+
 describe('ContainerNode inline label editing', () => {
   function titleEl() {
     return screen.getByTestId('container-node-title');
