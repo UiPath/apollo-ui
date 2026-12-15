@@ -35,6 +35,24 @@ export const isEmptyTooltipContent = (content: ReactNode) =>
 
 type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
+type ReactWarningGetter = (() => unknown) & { isReactWarning?: boolean };
+const warnsOnRead = (target: object) =>
+  !!(Object.getOwnPropertyDescriptor(target, 'ref')?.get as ReactWarningGetter | undefined)
+    ?.isReactWarning;
+
+/**
+ * An element's own ref on React 18 and 19. React 18 keeps it on `element.ref` and has
+ * `props.ref` warn and read `undefined`; React 19 moves it to `props.ref` and warns on
+ * `element.ref`. Each side's warning getter says which one not to read, as Radix's Slot does.
+ */
+export function getElementRef(element: React.ReactElement): React.Ref<HTMLElement> | undefined {
+  const { props } = element as React.ReactElement<{ ref?: React.Ref<HTMLElement> }>;
+  const legacyRef = () => (element as unknown as { ref?: React.Ref<HTMLElement> }).ref;
+  if (warnsOnRead(props)) return legacyRef();
+  if (warnsOnRead(element)) return props.ref;
+  return props.ref ?? legacyRef();
+}
+
 interface CanvasTooltipProps extends PropsWithChildren {
   /** Tooltip content (text or ReactNode). */
   content: ReactNode;
@@ -70,7 +88,8 @@ interface CanvasTooltipProps extends PropsWithChildren {
   /**
    * When true, the tooltip gets its own provider scope so Radix's global
    * skip-delay window (instant open shortly after another tooltip was shown)
-   * never applies — every open waits its full delay.
+   * never applies — every open waits its full delay. The own scope also keeps
+   * the pointer's path toward this tooltip from blocking other triggers.
    */
   disableSkipDelay?: boolean;
   /**
@@ -121,7 +140,7 @@ export function CanvasTooltip({
   const setChildRef = useCallback((node: HTMLElement | null) => {
     childRef.current = node;
 
-    const childRefProp = childElementRef.current.props.ref;
+    const childRefProp = getElementRef(childElementRef.current);
     if (typeof childRefProp === 'function') {
       childRefProp(node);
     } else if (childRefProp && typeof childRefProp === 'object') {

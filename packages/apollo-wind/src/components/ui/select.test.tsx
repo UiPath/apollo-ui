@@ -501,14 +501,14 @@ describe('SelectTrigger remount safety', () => {
       renderTrigger(true);
       const trigger = screen.getByRole('combobox');
       for (const cls of [
-        'h-9',
+        'h-9 h-control-9',
         'border',
         'rounded-md',
-        'px-3',
-        'future:h-10',
+        'px-3 px-control-3',
+        'future:h-10 future:h-control-10',
         'future:bg-surface-overlay',
         'future:rounded-xl',
-        'future:px-4',
+        'future:px-4 future:px-control-4',
       ]) {
         expect(trigger).not.toHaveClass(cls);
       }
@@ -536,7 +536,11 @@ describe('SelectTrigger remount safety', () => {
 
     it('keeps its own box outside a group', () => {
       renderTrigger();
-      expect(screen.getByRole('combobox')).toHaveClass('h-9', 'border', 'future:h-10');
+      expect(screen.getByRole('combobox')).toHaveClass(
+        'h-9 h-control-9',
+        'border',
+        'future:h-10 future:h-control-10'
+      );
       expect(screen.getByRole('combobox')).toHaveAttribute('data-slot', 'select-trigger');
     });
   });

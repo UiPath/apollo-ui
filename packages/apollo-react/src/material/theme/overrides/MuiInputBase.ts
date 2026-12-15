@@ -1,5 +1,6 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiInputBase = (palette: Palette): ComponentsOverrides['MuiInputBase'] => ({
@@ -16,7 +17,7 @@ export const MuiInputBase = (palette: Palette): ComponentsOverrides['MuiInputBas
     },
   },
   input: {
-    fontSize: token.FontFamily.FontMSize,
+    fontSize: fontVars.FontMSize,
     fontFamily: token.FontFamily.FontNormal,
     '&.Mui-disabled': {
       color: palette.semantic.colorForegroundDisable,

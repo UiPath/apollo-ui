@@ -163,10 +163,40 @@ export interface NodeVariablesPanelStrings {
   focusNodeLabel: (label: string) => string;
   editVariable: (name: string) => string;
   deleteVariable: (name: string) => string;
+  /** A section's count while a search or filter narrows it, e.g. "3 of 12". */
+  matchCount: (shown: number, total: number) => string;
+  /** A node row's type badge, its tooltip and accessible name. */
+  nodeType: string;
+  /** Announced once a search or filter settles: how many entries it leaves. */
+  searchResults: (count: number) => string;
+  /** An open section with nothing in it. */
+  emptyInputs: string;
+  emptyOutputs: string;
+  emptyVariables: string;
+  emptyAssets: string;
+  emptyNodes: string;
+  /** Read in place of a loading section's placeholder rows. */
+  loading: string;
   searchPlaceholder: string;
   noMatches: string;
   /** Shown when a filter leaves nothing and has no `emptyMessage`. */
   filterEmpty: string;
+}
+
+/** Options for `NodeVariablesPanelHandle.revealPath`. */
+export interface NodeVariablesRevealOptions {
+  /**
+   * How long to wait for a row that isn't there yet (e.g. one the host is
+   * still adding), in milliseconds. The panel retries as its data changes and
+   * reveals the row once it appears. Default 5000; 0 doesn't wait.
+   */
+  timeoutMs?: number;
+  /**
+   * Moves focus to the row. Default: only when focus is already in the
+   * panel's sections, so a reveal never takes it from a host dialog. Either
+   * way the row becomes the sections' Tab stop.
+   */
+  focus?: boolean;
 }
 
 /** Imperative controls, through the panel's `ref`. */
@@ -179,12 +209,14 @@ export interface NodeVariablesPanelHandle {
    * changes go through `onExpandedSectionsChange` and `onActiveFilterChange`.
    * Apply them synchronously in those callbacks: the reveal scrolls and
    * highlights in the render they trigger, so a change applied later (e.g.
-   * after an async store update) opens the row without either. Returns false
-   * when no row has that reference. In a section large enough to window its
-   * rows, the row is opened but may not be scrolled to. A node in both Inputs
-   * and Nodes has the same reference there; the first section in display order wins.
+   * after an async store update) opens the row without either. Returns whether
+   * the row was there to reveal. When it isn't, the reveal waits for it (see
+   * `timeoutMs`); a later call replaces a waiting one. In a section large enough
+   * to window its rows, the row is opened but may not be scrolled to. A node in
+   * both Inputs and Nodes has the same reference there; the first section in
+   * display order wins.
    */
-  revealPath: (reference: string) => boolean;
+  revealPath: (reference: string, options?: NodeVariablesRevealOptions) => boolean;
 }
 
 /**
@@ -244,6 +276,17 @@ export interface NodeVariablesPanelProps {
   activeFilterId?: string | null;
   /** Called when a filter is picked or cleared from the menu. */
   onActiveFilterChange?: (id: string | null) => void;
+  /**
+   * Shows the active filter's name beside the filter icon. By default it shows
+   * while the toolbar's controls have room for it, beside a closed search; true
+   * always shows it, false never does.
+   */
+  showFilterLabel?: boolean;
+  /**
+   * Sections still loading their data, or true for all: each shows placeholder
+   * rows while it has none, and is marked busy.
+   */
+  loading?: boolean | Partial<Record<NodeVariablesSection, boolean>>;
   /** Called from a node row's "Focus on node" action, shown on every node row. Omit to hide it. */
   onFocusNode?: (nodeId: string) => void;
   /**
@@ -309,6 +352,8 @@ export interface NodeVariablesPanelProps {
   leading?: ReactNode;
   /** Custom row container for every section's tree (e.g. to make rows drag sources). */
   rowWrapper?: NodeVariablesRowWrapper;
+  /** Marks fields the schemas list as `required`. Default true. */
+  showRequired?: boolean;
   /** Custom type-badge icons for every section's tree (e.g. File or Secret icons). */
   deriveTypeIcon?: DeriveTypeIcon;
   /** Custom type names for every section's badge tooltips (e.g. File or Secret). */

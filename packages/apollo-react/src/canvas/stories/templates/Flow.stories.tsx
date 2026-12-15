@@ -1058,7 +1058,7 @@ function PropertiesPanel({
       action={
         <button
           type="button"
-          className="flex h-8 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-foreground-on-accent"
+          className="flex h-8 h-control-8 items-center gap-2 rounded-lg bg-brand px-4 px-button-4 text-sm font-semibold text-foreground-on-accent"
         >
           <Play size={14} />
           Run
@@ -1085,7 +1085,7 @@ export function QuickFormPropertiesPanelPreview({ onClose }: { onClose: () => vo
       action={
         <button
           type="button"
-          className="flex h-8 items-center gap-2 rounded-lg bg-brand px-4 text-sm font-semibold text-foreground-on-accent"
+          className="flex h-8 h-control-8 items-center gap-2 rounded-lg bg-brand px-4 px-button-4 text-sm font-semibold text-foreground-on-accent"
         >
           <Play size={14} />
           Run
@@ -1124,7 +1124,7 @@ export function QuickFormPropertiesPanelPreview({ onClose }: { onClose: () => vo
                 <button
                   type="button"
                   aria-label="Generate with AI"
-                  className="grid size-7 shrink-0 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
+                  className="grid size-[min(calc(var(--spacing)*7),var(--apollo-toolbar-button-size,calc(var(--spacing)*7)))] shrink-0 place-items-center rounded-lg text-foreground-subtle transition hover:bg-surface-overlay hover:text-foreground"
                 >
                   <Sparkles size={14} />
                 </button>

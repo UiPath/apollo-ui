@@ -5,6 +5,8 @@ import React, { useCallback, useId, useRef, useState } from 'react';
 
 import { ApTypography } from '../ap-typography';
 import type { ApTextAreaProps } from './ApTextArea.types';
+import { controlPaddingX, trimmed } from '../../theme/densityVars';
+import { fontVars } from '../../theme/fontVars';
 
 interface StyledTextareaAutosizeProps {
   hasError?: boolean;
@@ -16,9 +18,9 @@ const StyledTextareaAutosize = styled(TextareaAutosize, {
   shouldForwardProp: (prop) => prop !== 'hasError' && prop !== 'width' && prop !== 'resize',
 })<StyledTextareaAutosizeProps>(({ hasError, width, resize = 'vertical' }) => ({
   width: width || '100%',
-  padding: `${token.Spacing.SpacingXs} ${token.Spacing.SpacingS}`,
-  fontSize: token.FontFamily.FontMSize,
-  lineHeight: token.FontFamily.FontMLineHeight,
+  padding: `${trimmed(token.Spacing.SpacingXs)} ${controlPaddingX(token.Spacing.SpacingS)}`,
+  fontSize: fontVars.FontMSize,
+  lineHeight: fontVars.FontMLineHeight,
   fontFamily: token.FontFamily.FontMFamily,
   color: 'var(--color-foreground)',
   backgroundColor: 'var(--color-background)',

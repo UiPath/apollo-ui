@@ -148,3 +148,60 @@ export function getInwardHandleLayout(
       };
   }
 }
+
+// Depth of a node-anchored handle's `strip` hit region.
+const HIT_REGION_DEPTH_PX = 8;
+
+const QUADRANT_CLIP_PATH: Record<Position, string> = {
+  [Position.Top]: 'polygon(50% 50%, 0% 0%, 100% 0%)',
+  [Position.Right]: 'polygon(50% 50%, 100% 0%, 100% 100%)',
+  [Position.Bottom]: 'polygon(50% 50%, 100% 100%, 0% 100%)',
+  [Position.Left]: 'polygon(50% 50%, 0% 100%, 0% 0%)',
+};
+
+/** `clip-path` limiting a node-filling handle to its `hitRegion`. */
+export const getHandleHitRegionClipPath = (
+  position: Position,
+  hitRegion: 'strip' | 'quadrant' = 'strip'
+): string => {
+  if (hitRegion === 'quadrant') return QUADRANT_CLIP_PATH[position];
+  const rest = `calc(100% - ${HIT_REGION_DEPTH_PX}px)`;
+  switch (position) {
+    case Position.Top:
+      return `inset(0 0 ${rest} 0)`;
+    case Position.Right:
+      return `inset(0 0 0 ${rest})`;
+    case Position.Bottom:
+      return `inset(${rest} 0 0 0)`;
+    default:
+      return `inset(0 ${rest} 0 0)`;
+  }
+};
+
+/**
+ * The lines a wrapped label draws: one per space-separated word, never broken inside a word, so
+ * text without spaces (CJK included) stays on one line. The renderer and the toolbar clearance
+ * both read it, so the label always takes the lines the clearance reserves.
+ */
+export const splitWrappedLabel = (label: string): string[] => label.trim().split(/\s+/);
+
+/**
+ * How far a toolbar must move out to clear the tallest wrapped label among `handles`, in px: one
+ * 16px line per word, plus the label's 4px padding and its 4px gap from the handle. 0 when no
+ * label wraps onto more than one line.
+ * The 8px holds only because the handle's 12px half-height cancels the toolbar's 12px rest; change
+ * either and this must change too.
+ * Only targets count: a node gives every source its add action, which draws the label under the
+ * "+" instead, where it does not wrap.
+ */
+export function getWrappedLabelClearance(
+  handles: readonly { type: string; label?: string; labelWrap?: boolean; visible?: unknown }[]
+): number {
+  const lines = Math.max(
+    0,
+    ...handles
+      .filter((h) => h.type === 'target' && h.labelWrap && h.label && h.visible !== false)
+      .map((h) => splitWrappedLabel(h.label ?? '').length)
+  );
+  return lines > 1 ? 8 + 16 * lines : 0;
+}

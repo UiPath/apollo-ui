@@ -9,6 +9,7 @@ import type { DiscoveryModel } from '../types';
 import type { DeriveModelTagsContext } from '../utils';
 import { GroupHeader } from './GroupHeader';
 import { DENSE_OPTION_HEIGHT, FULL_OPTION_HEIGHT, ModelOptionRow } from './ModelOptionRow';
+import { hostIsCompact, iconSize } from '../../../theme/densityVars';
 
 export interface AnnotatedModel extends DiscoveryModel {
   groupKey: string;
@@ -86,7 +87,7 @@ const DEFAULT_LIST_MAX_HEIGHT = 362;
  */
 function groupLeadingIcon(groupKey: string): React.ReactNode {
   if (groupKey === BYO_GROUP_KEY) {
-    return <ShieldOutlinedIcon sx={{ fontSize: 14 }} />;
+    return <ShieldOutlinedIcon sx={{ fontSize: iconSize('14px') }} />;
   }
   return null;
 }
@@ -150,7 +151,7 @@ export const GroupedOptionList: React.FC<OptionListProps> = ({
   groupCounts,
   renderRowActions,
   renderRowMeta,
-  dense,
+  dense = hostIsCompact(),
   maxHeight = DEFAULT_LIST_MAX_HEIGHT,
   hideGroupHeaders,
   hideTagKinds,
@@ -240,7 +241,7 @@ export const VirtualOptionList: React.FC<OptionListProps> = ({
   groupCounts,
   renderRowActions,
   renderRowMeta,
-  dense,
+  dense = hostIsCompact(),
   maxHeight = DEFAULT_LIST_MAX_HEIGHT,
   hideGroupHeaders,
   hideTagKinds,

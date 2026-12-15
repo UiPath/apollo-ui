@@ -1,4 +1,6 @@
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { trimmed } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiAlert = (palette: Palette) => ({
@@ -44,9 +46,9 @@ export const MuiAlert = (palette: Palette) => ({
       '& .MuiIconButton-sizeSmall': { padding: '3px' },
     },
     '& .MuiAlert-message': {
-      padding: '12px 0 12px 0',
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      padding: `${trimmed('12px')} 0 ${trimmed('12px')} 0`,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
       fontWeight: 'normal',
       maxWidth: '491px',
     },
@@ -58,8 +60,8 @@ export const MuiAlert = (palette: Palette) => ({
     '& .alert-bottom-button': {
       background: 'none',
       color: palette.semantic.colorForegroundInverse,
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
       borderRadius: 0,
       minWidth: '114px',
       '&.MuifocusVisible': { border: `1px solid ${palette.semantic.colorBorder}` },
@@ -67,8 +69,8 @@ export const MuiAlert = (palette: Palette) => ({
     '& .alert-top-button': {
       background: 'none',
       color: palette.semantic.colorForegroundInverse,
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
       borderRadius: 0,
       borderBottom: `1px solid ${palette.semantic.colorBorderDeEmp}`,
       minWidth: '114px',

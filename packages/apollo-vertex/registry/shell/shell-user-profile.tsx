@@ -43,9 +43,9 @@ export const UserProfile = ({
             <motion.button
               type="button"
               className="flex items-center justify-center cursor-pointer rounded-full p-1"
-              initial={{ opacity: 0, scale: 0.8 }}
+              initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
+              exit={{ opacity: 0, scale: 0.95 }}
               whileTap={{ scale: 0.95 }}
               transition={sidebarSpring}
             >

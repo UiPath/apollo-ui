@@ -147,7 +147,7 @@ const MessageScrollerButton = React.forwardRef<HTMLButtonElement, MessageScrolle
         data-slot="message-scroller-button"
         direction={direction}
         className={cn(
-          'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-card px-3 py-1.5 text-xs font-medium text-foreground shadow-md transition-opacity hover:bg-surface-overlay data-[active=false]:pointer-events-none data-[active=false]:opacity-0',
+          'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-card px-3 px-button-3 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-xs font-medium text-foreground shadow-md transition-opacity hover:bg-surface-overlay data-[active=false]:pointer-events-none data-[active=false]:opacity-0',
           direction === 'start' && 'top-3 bottom-auto',
           className
         )}

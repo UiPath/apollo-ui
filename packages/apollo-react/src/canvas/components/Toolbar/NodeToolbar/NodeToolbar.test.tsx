@@ -1,7 +1,14 @@
 import { setupI18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, type UserEvent, userEvent, waitFor } from '../../../utils/testing';
+import {
+  fireEvent,
+  render,
+  screen,
+  type UserEvent,
+  userEvent,
+  waitFor,
+} from '../../../utils/testing';
 import type { ToolbarActionItem } from '../shared';
 import { NodeToolbar } from './NodeToolbar';
 import type { NodeToolbarConfig } from './NodeToolbar.types';
@@ -120,7 +127,8 @@ describe('NodeToolbar', () => {
 
       await user.click(screen.getByLabelText('Edit'));
 
-      expect(mockAction1.onAction).toHaveBeenCalledWith('test-node');
+      // With the button pressed, for a panel to anchor to.
+      expect(mockAction1.onAction).toHaveBeenCalledWith('test-node', expect.any(HTMLButtonElement));
     });
 
     it('should not call onAction when disabled action is clicked', async () => {
@@ -167,7 +175,36 @@ describe('NodeToolbar', () => {
 
       await user.click(screen.getByLabelText('Delete'));
 
-      expect(mockAction2.onAction).toHaveBeenCalledWith(differentNodeId);
+      expect(mockAction2.onAction).toHaveBeenCalledWith(differentNodeId, expect.anything());
+    });
+  });
+
+  describe('test ids', () => {
+    it('has none by default', () => {
+      render(<NodeToolbar {...defaultProps} />);
+
+      expect(screen.getByRole('toolbar')).not.toHaveAttribute('data-testid');
+      expect(screen.getByLabelText('Edit')).not.toHaveAttribute('data-testid');
+    });
+
+    it('puts the config testId on the toolbar and each action testId on its button', async () => {
+      const user = userEvent.setup();
+      render(
+        <NodeToolbar
+          {...defaultProps}
+          config={{
+            actions: [{ ...mockAction1, testId: 'item-edit' }],
+            overflowActions: [{ ...mockAction2, testId: 'item-delete' }],
+            testId: 'toolbar',
+          }}
+        />
+      );
+
+      expect(screen.getByTestId('toolbar')).toHaveAttribute('role', 'toolbar');
+      expect(screen.getByTestId('item-edit')).toBe(screen.getByLabelText('Edit'));
+
+      await user.click(screen.getByLabelText('More options'));
+      expect(screen.getByTestId('item-delete')).toHaveAttribute('role', 'menuitem');
     });
   });
 
@@ -270,6 +307,23 @@ describe('NodeToolbar', () => {
       expect(screen.getByText('Info')).toBeInTheDocument();
     });
 
+    it('marks an overflow item whose panel is open as expanded', async () => {
+      const configWithOverflow: NodeToolbarConfig = {
+        actions: [mockAction1],
+        overflowActions: [{ ...overflowAction1, isExpanded: true }, overflowAction2],
+        position: 'top',
+      };
+
+      render(<NodeToolbar {...defaultProps} config={configWithOverflow} />);
+      await user.click(screen.getByLabelText('More options'));
+
+      expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
+      expect(screen.getByRole('menuitem', { name: 'Info' })).not.toHaveAttribute('aria-expanded');
+    });
+
     it('should close dropdown menu when overflow button is clicked again', async () => {
       const configWithOverflow: NodeToolbarConfig = {
         actions: [mockAction1],
@@ -302,7 +356,10 @@ describe('NodeToolbar', () => {
       await user.click(screen.getByLabelText('More options'));
       await user.click(screen.getByText('Settings'));
 
-      expect(overflowAction1.onAction).toHaveBeenCalledWith('test-node');
+      expect(overflowAction1.onAction).toHaveBeenCalledWith(
+        'test-node',
+        expect.any(HTMLButtonElement)
+      );
     });
 
     it('should close dropdown after clicking overflow action', async () => {
@@ -518,6 +575,27 @@ describe('NodeToolbar', () => {
       expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('48px');
     });
 
+    it("beside an add button, bridges only the gap beyond the button's own bridge", () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={72} clearsAddButton />);
+
+      // The add button's bridge spans 12px + 48px out from the node; the toolbar sits 12px + 72px out.
+      expect(bridge()).toBeInTheDocument();
+      expect(bridge()?.style.height).toBe('24px');
+      expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('72px');
+    });
+
+    it("adds no bridge beside an add button when the button's bridge reaches the toolbar", () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={40} clearsAddButton />);
+
+      expect(bridge()).not.toBeInTheDocument();
+    });
+
+    it('keeps the hover bridge for a numeric offset with no add button to clear', () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={72} />);
+
+      expect(bridge()).toBeInTheDocument();
+    });
+
     it('treats offsetToolbar={true} as a back-compat alias for "button"', () => {
       render(<NodeToolbar {...defaultProps} offsetToolbar={true} />);
 
@@ -525,10 +603,136 @@ describe('NodeToolbar', () => {
       expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('48px');
     });
 
+    it('applies a smaller offset for an add button that has no label', () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar="button-only" />);
+
+      expect(bridge()).not.toBeInTheDocument();
+      expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('36px');
+    });
+
+    it('applies an explicit pixel offset and keeps the hover bridge', () => {
+      render(<NodeToolbar {...defaultProps} offsetToolbar={16} />);
+
+      expect(bridge()).toBeInTheDocument();
+      expect(positioner()?.style.getPropertyValue('--toolbar-offset')).toBe('16px');
+    });
+
     it('does not render the hover bridge when the toolbar is hidden', () => {
       render(<NodeToolbar {...defaultProps} expanded={false} />);
 
       expect(bridge()).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Action hover', () => {
+    const hoverConfig = (onHoverChange: ToolbarActionItem['onHoverChange']): NodeToolbarConfig => ({
+      actions: [{ ...mockAction1, onHoverChange }],
+    });
+
+    it('reports the pointer entering and leaving an action', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      render(<NodeToolbar {...defaultProps} config={hoverConfig(onHoverChange)} />);
+
+      await user.hover(screen.getByRole('button', { name: 'Edit' }));
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', true);
+
+      await user.unhover(screen.getByRole('button', { name: 'Edit' }));
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false);
+      expect(onHoverChange).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports the leave when the toolbar closes under the pointer', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      const config = hoverConfig(onHoverChange);
+      const { rerender } = render(<NodeToolbar {...defaultProps} config={config} />);
+
+      await user.hover(screen.getByRole('button', { name: 'Edit' }));
+      rerender(<NodeToolbar {...defaultProps} config={config} hidden />);
+
+      await waitFor(() => expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false));
+    });
+
+    it('ends the report when the host stops listening while an action is hovered', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <NodeToolbar {...defaultProps} config={hoverConfig(onHoverChange)} />
+      );
+
+      await user.hover(screen.getByRole('button', { name: 'Edit' }));
+      rerender(<NodeToolbar {...defaultProps} config={hoverConfig(undefined)} />);
+
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false);
+      expect(onHoverChange).toHaveBeenCalledTimes(2);
+    });
+
+    it('forgets a pointer that left while the host was not listening', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      const { rerender } = render(
+        <NodeToolbar {...defaultProps} config={hoverConfig(onHoverChange)} />
+      );
+      const edit = () => screen.getByRole('button', { name: 'Edit' });
+
+      await user.hover(edit());
+      rerender(<NodeToolbar {...defaultProps} config={hoverConfig(undefined)} />);
+      await user.unhover(edit());
+      rerender(<NodeToolbar {...defaultProps} config={hoverConfig(onHoverChange)} />);
+      onHoverChange.mockClear();
+
+      fireEvent.focus(edit());
+      fireEvent.blur(edit());
+      expect(onHoverChange.mock.calls).toEqual([
+        ['test-node', true],
+        ['test-node', false],
+      ]);
+    });
+
+    it('reports hover on a disabled overflow item', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      const config: NodeToolbarConfig = {
+        actions: [mockAction1],
+        overflowActions: [
+          {
+            id: 'locked',
+            icon: 'lock',
+            label: 'Locked',
+            disabled: true,
+            onAction: vi.fn(),
+            onHoverChange,
+          },
+        ],
+      };
+      render(<NodeToolbar {...defaultProps} config={config} />);
+
+      await user.click(screen.getByLabelText('More options'));
+      const target = screen.getByTestId('toolbar-menu-item-hover-target');
+      await user.hover(target);
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', true);
+      await user.unhover(target);
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false);
+    });
+
+    it('ends a focus report when the focused action becomes disabled', async () => {
+      const onHoverChange = vi.fn();
+      const user = userEvent.setup();
+      const config = (disabled: boolean): NodeToolbarConfig => ({
+        actions: [{ ...mockAction1, disabled, onHoverChange }],
+      });
+      const { rerender } = render(<NodeToolbar {...defaultProps} config={config(false)} />);
+
+      fireEvent.focus(screen.getByRole('button', { name: 'Edit' }));
+      rerender(<NodeToolbar {...defaultProps} config={config(true)} />);
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false);
+
+      const target = screen.getByTestId('toolbar-action-hover-target');
+      await user.hover(target);
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', true);
+      await user.unhover(target);
+      expect(onHoverChange).toHaveBeenLastCalledWith('test-node', false);
     });
   });
 });

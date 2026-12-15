@@ -540,3 +540,64 @@ describe('agent-flow-store hooks', () => {
     expect(updatedResult.current).toBeNull();
   });
 });
+
+describe('agent-flow-store subagents', () => {
+  const subagent: AgentFlowResource = {
+    id: 'subagent-1',
+    type: 'subagent',
+    name: 'researcher',
+    description: 'Reads',
+  };
+
+  const subagentNodes = (nodes: AgentFlowCustomNode[]) =>
+    nodes.filter((node) => node.type === 'resource' && node.data.type === 'subagent');
+
+  it.each([
+    [undefined, 0],
+    [true, 1],
+  ])('builds a suggested subagent only when enableSubagents is %s', (enableSubagents, count) => {
+    const store = createAgentFlowStore({
+      ...baseProps,
+      enableSubagents,
+      suggestionGroup: {
+        id: 'group-1',
+        suggestions: [{ id: 'suggestion-1', type: 'add', resource: subagent }],
+      },
+    });
+
+    expect(subagentNodes(store.getState().nodes)).toHaveLength(count);
+  });
+
+  it('keeps the subagents of an expanded agent tool while subagents are enabled', () => {
+    const store = createAgentFlowStore({
+      ...baseProps,
+      enableSubagents: true,
+      resources: [
+        {
+          id: 'agent-tool',
+          type: 'tool',
+          name: 'Nested agent',
+          description: 'desc',
+          projectType: 'Agent',
+        } as AgentFlowResource,
+      ],
+    });
+    const toolNode = store
+      .getState()
+      .nodes.find((node) => node.type === 'resource' && node.data.type === 'tool');
+    // The nodes are never measured here, so the real auto arrange would wait for them on
+    // requestAnimationFrame forever and fire after the test environment is torn down.
+    store.setState({ autoArrangeAndFitView: vi.fn() });
+
+    store.getState().expandAgent(toolNode!.id, {
+      rawAgentDefinition: baseProps.definition,
+      agentName: 'Nested agent',
+      agentDescription: 'desc',
+      agentResources: [subagent],
+      model: null,
+      error: null,
+    });
+
+    expect(subagentNodes(store.getState().nodes)).toHaveLength(1);
+  });
+});

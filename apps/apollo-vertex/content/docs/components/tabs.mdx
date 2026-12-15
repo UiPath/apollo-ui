@@ -64,6 +64,29 @@ import { Label } from '@/registry/label/label'
   </Tabs>
 </Preview>
 
+## Line
+
+Set `variant="line"` on `TabsList` to drop the pill and mark the selected tab with an underline.
+
+<Preview>
+  <Tabs defaultValue="overview" className="w-full max-w-[400px]">
+    <TabsList variant="line">
+      <TabsTrigger value="overview">Overview</TabsTrigger>
+      <TabsTrigger value="activity">Activity</TabsTrigger>
+      <TabsTrigger value="settings">Settings</TabsTrigger>
+    </TabsList>
+    <TabsContent value="overview" className="pt-2 text-sm text-muted-foreground">
+      A summary of the project and its current status.
+    </TabsContent>
+    <TabsContent value="activity" className="pt-2 text-sm text-muted-foreground">
+      Recent changes, comments and runs.
+    </TabsContent>
+    <TabsContent value="settings" className="pt-2 text-sm text-muted-foreground">
+      Project name, members and permissions.
+    </TabsContent>
+  </Tabs>
+</Preview>
+
 ## Usage
 
 ```tsx
@@ -79,4 +102,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@uipath/apollo-vertex"
   <TabsContent value="account">Account content</TabsContent>
   <TabsContent value="password">Password content</TabsContent>
 </Tabs>
+```
+
+```tsx
+// Underline style
+<TabsList variant="line">
+  <TabsTrigger value="overview">Overview</TabsTrigger>
+  <TabsTrigger value="activity">Activity</TabsTrigger>
+</TabsList>
 ```

@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
+import { expectArbitrary } from '../../../test/density';
 import {
   ApChat,
   type AutopilotChatConfiguration,
@@ -301,5 +301,24 @@ describe('Wind chat history', () => {
     act(() => list.dispatchEvent(new Event('scroll')));
 
     expect(events.filter(([event]) => event === AutopilotChatEvent.HistoryLoadMore)).toEqual([]);
+  });
+});
+
+describe('Wind chat compact density', () => {
+  it('keeps the header and history sizes without a host, and makes them compact with the host', async () => {
+    setup();
+    const header = document.querySelector('[data-slot="wind-chat-header"]') as HTMLElement;
+    // Embedded, not compact, no separator: a 64px min height and 16px paddings.
+    expectArbitrary(header.className, 'min-h', 64, 28);
+    expectArbitrary(header.className, 'py', 16, 8);
+
+    await userEvent.click(historyButton());
+    const dialog = await screen.findByRole('dialog', { name: 'Chat history' });
+    const heading = within(dialog).getAllByRole('heading')[0];
+    expect(heading).toHaveClass('px-3', 'px-row-3');
+    expectArbitrary(heading.className, 'pt', 12, 8);
+    const item = document.querySelector('[data-slot="wind-chat-history-item"]') as HTMLElement;
+    expect(item).toHaveClass('min-h-8', 'min-h-row-8');
+    expect(item.querySelector('button')).toHaveClass('py-1.5', 'py-row-1.5');
   });
 });

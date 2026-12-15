@@ -50,6 +50,12 @@ export type UseWaypointEditorArgs = {
    */
   onChange?: (next: Waypoint[]) => void;
   /**
+   * When given, each finished change comes here instead of `onChange`, which then gets only drag
+   * frames, so a consumer can take one undo step per change: `drag` once a drag that changed the
+   * route ends (even back where it began, or cut short), `edit` for an added or removed waypoint.
+   */
+  onCommit?: (route: Waypoint[], change: 'drag' | 'edit') => void;
+  /**
    * Rebuilds the rendered path for a candidate waypoint list (from
    * `useEdgeGeometry`), so drags can be previewed against the drawn route.
    */
@@ -92,7 +98,7 @@ export type WaypointEditor = {
  * the drawn route ({@link normalizeWaypoints}).
  */
 export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
-  const { edgeId, waypoints, pathPoints, enabled, onChange, buildPath } = args;
+  const { edgeId, waypoints, pathPoints, enabled, onChange, onCommit, buildPath } = args;
   const { screenToFlowPosition } = useReactFlow();
   const writeWaypoints = useEdgeWaypointWriter(edgeId, onChange);
 
@@ -100,6 +106,9 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
   const dragStartRef = useRef<Point | null>(null);
   const rafRef = useRef<number | null>(null);
   const lastPointerRef = useRef<Point | null>(null);
+  // The last frame this drag wrote, if any, so its end is committed even if it repeats it.
+  const lastFrameRef = useRef<Waypoint[] | null>(null);
+  const onCommitRef = useRef(onCommit);
 
   // Refs track the latest waypoints/pathPoints so the callbacks below stay
   // stable across renders. This keeps the mousemove effect from tearing down
@@ -112,7 +121,13 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
     waypointsRef.current = waypoints;
     pathPointsRef.current = pathPoints;
     buildPathRef.current = buildPath;
+    onCommitRef.current = onCommit;
   });
+
+  // A drag the editor was turned off during is over; it must not resume on re-enable.
+  useEffect(() => {
+    if (!enabled) setDragState((state) => (state.type === 'none' ? state : { type: 'none' }));
+  }, [enabled]);
 
   const updateWaypoints = useCallback(
     (next: Waypoint[]) => {
@@ -120,6 +135,14 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
       writeWaypoints(next);
     },
     [writeWaypoints]
+  );
+  const editWaypoints = useCallback(
+    (next: Waypoint[]) => {
+      const commit = onCommitRef.current;
+      if (!commit) return updateWaypoints(next);
+      if (!waypointsEqual(waypointsRef.current, next)) commit(next, 'edit');
+    },
+    [updateWaypoints]
   );
 
   useEffect(() => {
@@ -161,6 +184,10 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
       return null;
     };
 
+    // Tidies any waypoint a waypoint drag left off a corner.
+    const settle = (route: Waypoint[]) =>
+      dragState.type === 'waypoint' ? normalizeWaypoints(route, buildPathRef.current) : route;
+
     const handleMouseMove = (e: MouseEvent) => {
       if (!dragStartRef.current) return;
       const client = { x: e.clientX, y: e.clientY };
@@ -170,11 +197,15 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
       rafRef.current = requestAnimationFrame(() => {
         rafRef.current = null;
         const next = computeDrag(client, true);
-        if (next) updateWaypoints(next);
+        if (next && !waypointsEqual(waypointsRef.current, next)) {
+          lastFrameRef.current = next;
+          writeWaypoints(next);
+        }
       });
     };
 
-    const handleMouseUp = () => {
+    // Ends the drag on a mouseup, or when it is cut short, as when the editor turns off.
+    const endDrag = () => {
       if (rafRef.current !== null) {
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
@@ -185,14 +216,22 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
       // a just-inserted waypoint legitimately sits on its segment.
       const pointer = lastPointerRef.current;
       const final = pointer && computeDrag(pointer, false);
-      if (final && !waypointsEqual(final, dragState.initialWaypoints)) {
-        updateWaypoints(
-          dragState.type === 'waypoint' ? normalizeWaypoints(final, buildPathRef.current) : final
-        );
-      }
-      setDragState({ type: 'none' });
+      const moved = !!final && !waypointsEqual(final, dragState.initialWaypoints);
+      const commit = onCommitRef.current;
+      const lastFrame = lastFrameRef.current;
+      lastFrameRef.current = null;
       dragStartRef.current = null;
       lastPointerRef.current = null;
+      if (commit) {
+        if (moved || lastFrame) commit(settle(final ?? lastFrame!), 'drag');
+      } else if (moved) {
+        updateWaypoints(settle(final));
+      }
+    };
+
+    const handleMouseUp = () => {
+      endDrag();
+      setDragState({ type: 'none' });
     };
 
     window.addEventListener('mousemove', handleMouseMove);
@@ -200,9 +239,10 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      // A drag still running here was cut short without a mouseup; a finished one left nothing.
+      endDrag();
     };
-  }, [enabled, dragState, updateWaypoints, screenToFlowPosition]);
+  }, [enabled, dragState, writeWaypoints, updateWaypoints, screenToFlowPosition]);
 
   const beginDrag = useCallback((e: React.MouseEvent, state: DragState) => {
     e.stopPropagation();
@@ -227,10 +267,10 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
       },
       onDoubleClick: (index: number) => {
         if (!enabled) return;
-        updateWaypoints(removeWaypoint(waypointsRef.current, index));
+        editWaypoints(removeWaypoint(waypointsRef.current, index));
       },
     }),
-    [enabled, beginDrag, updateWaypoints]
+    [enabled, beginDrag, editWaypoints]
   );
 
   const segmentHandlers = useMemo<SegmentHandlers>(
@@ -259,12 +299,12 @@ export function useWaypointEditor(args: UseWaypointEditorArgs): WaypointEditor {
         // lands at the cursor regardless of pan/zoom.
         const flowPoint = screenToFlowPosition({ x: e.clientX, y: e.clientY });
         const snapped = snapPointToGrid(flowPoint);
-        updateWaypoints(
+        editWaypoints(
           insertWaypoint(pathPointsRef.current, waypointsRef.current, segmentIndex, snapped)
         );
       },
     }),
-    [enabled, beginDrag, screenToFlowPosition, updateWaypoints]
+    [enabled, beginDrag, screenToFlowPosition, editWaypoints]
   );
 
   const isDragging = enabled && dragState.type !== 'none';

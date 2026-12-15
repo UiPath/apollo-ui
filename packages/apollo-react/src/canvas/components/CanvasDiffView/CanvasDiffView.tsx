@@ -29,6 +29,11 @@ const KIND_DOT_CLASS: Record<ChangeKind, string> = {
   changed: 'bg-warning',
 };
 
+// The icon of an icon-only toggle has the toolbar icon size. A caller class replaces the 16px
+// icon class of the toggle in `cn()`.
+const TOGGLE_ICON_CLASS =
+  '[&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]';
+
 const noopViewportChange = () => {};
 
 function viewportsEqual(a: DiffViewport | undefined, b: DiffViewport): boolean {
@@ -175,7 +180,7 @@ function DiffPane<Node, Edge>({ ctx, label, renderPane, panelSlot }: DiffPanePro
       className="relative flex h-full min-h-0 w-full"
     >
       <div className="relative h-full min-w-0 flex-1">
-        <span className="pointer-events-none absolute left-3 top-2 z-10 rounded bg-surface-raised px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-foreground-muted">
+        <span className="pointer-events-none absolute left-3 top-2 z-10 rounded bg-surface-raised px-1.5 py-0.5 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] font-medium uppercase tracking-wide text-foreground-muted">
           {label}
         </span>
         {renderPane(ctx)}
@@ -360,7 +365,8 @@ export function CanvasDiffView<Node, Edge>({
       data-orientation={orientation}
       className={cn('flex h-full w-full flex-col bg-surface text-foreground', className)}
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-2">
+      {/* Compact density: the padding loses half of what the 41px header must lose. */}
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-4 py-[max(0px,calc(var(--spacing)*2_-_max(0px,41px_-_var(--apollo-header-height,41px))/2))]">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
           <Heading className="shrink-0 text-sm font-semibold">
             {title ?? _({ id: 'canvas.diff_view.title', message: 'Proposed changes' })}
@@ -391,10 +397,20 @@ export function CanvasDiffView<Node, Edge>({
               onValueChange={(next) => next && setView(next as 'visual' | 'code')}
               aria-label={_({ id: 'canvas.diff_view.view_toggle', message: 'Diff view' })}
             >
-              <ToggleGroupItem value="visual" aria-label={visualViewLabel} title={visualViewLabel}>
+              <ToggleGroupItem
+                value="visual"
+                aria-label={visualViewLabel}
+                title={visualViewLabel}
+                className={TOGGLE_ICON_CLASS}
+              >
                 <Workflow className="size-4" />
               </ToggleGroupItem>
-              <ToggleGroupItem value="code" aria-label={codeViewLabel} title={codeViewLabel}>
+              <ToggleGroupItem
+                value="code"
+                aria-label={codeViewLabel}
+                title={codeViewLabel}
+                className={TOGGLE_ICON_CLASS}
+              >
                 <Code2 className="size-4" />
               </ToggleGroupItem>
             </ToggleGroup>

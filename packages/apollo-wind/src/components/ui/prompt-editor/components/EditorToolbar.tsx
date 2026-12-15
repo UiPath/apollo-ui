@@ -65,13 +65,13 @@ const ToolbarButton = ({
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-muted-foreground',
+          'inline-flex h-7 w-7 max-h-(--apollo-toolbar-button-size) max-w-(--apollo-toolbar-button-size) cursor-pointer items-center justify-center rounded text-muted-foreground',
           'hover:bg-accent hover:text-accent-foreground',
           'disabled:opacity-50 disabled:pointer-events-none',
           pressed && 'bg-accent text-accent-foreground'
         )}
       >
-        <Icon className="h-3.5 w-3.5" />
+        <Icon className="h-3.5 w-3.5 max-h-(--apollo-toolbar-icon-size) max-w-(--apollo-toolbar-icon-size)" />
       </button>
     </TooltipTrigger>
     <TooltipContent side="bottom">
@@ -196,7 +196,7 @@ export const EditorToolbar = ({
           <button
             type="button"
             className={cn(
-              'cursor-pointer rounded px-2 py-0.5 text-[11px] font-semibold text-foreground transition-colors',
+              'cursor-pointer rounded px-2 py-0.5 text-[length:min(11px,var(--apollo-host-font-s-size,11px))] font-semibold text-foreground transition-colors',
               'hover:bg-accent disabled:pointer-events-none disabled:opacity-50'
             )}
             disabled={disabled}

@@ -198,7 +198,7 @@ function EditorToolbarButton({ icon, label }: { icon: React.ReactNode; label: st
   return (
     <button
       type="button"
-      className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
+      className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:text-foreground"
       aria-label={label}
     >
       {icon}
@@ -228,10 +228,13 @@ function JsonEditorDrawer({ open, onClose }: { open: boolean; onClose: () => voi
 
       {/* ── Toolbar ─────────────────────────────────────────── */}
       <div className="flex items-center gap-2 px-6 pb-4">
-        <EditorToolbarButton icon={<Undo2 className="h-5 w-5" />} label="Undo" />
-        <EditorToolbarButton icon={<Redo2 className="h-5 w-5" />} label="Redo" />
-        <EditorToolbarButton icon={<Variable className="h-5 w-5" />} label="Variables" />
-        <EditorToolbarButton icon={<Copy className="h-5 w-5" />} label="Copy" />
+        <EditorToolbarButton icon={<Undo2 className="size-5 size-toolbar-icon-5" />} label="Undo" />
+        <EditorToolbarButton icon={<Redo2 className="size-5 size-toolbar-icon-5" />} label="Redo" />
+        <EditorToolbarButton
+          icon={<Variable className="size-5 size-toolbar-icon-5" />}
+          label="Variables"
+        />
+        <EditorToolbarButton icon={<Copy className="size-5 size-toolbar-icon-5" />} label="Copy" />
       </div>
 
       {/* ── Code editor area ────────────────────────────────── */}

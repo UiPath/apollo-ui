@@ -90,6 +90,20 @@ export function ByoModelDialog({ open, onOpenChange, ...rest }: ByoModelDialogPr
   );
 }
 
+/**
+ * A connection secret is a provider key, not a sign-in, so browsers and password managers must not
+ * offer to save it. A `type="password"` field is what they detect, so the field is a text field whose
+ * characters are masked with `-webkit-text-security`, and the managers that read markup are told to skip it.
+ */
+const secretInputProps = {
+  type: 'text',
+  autoComplete: 'off',
+  'data-1p-ignore': 'true',
+  'data-lpignore': 'true',
+  'data-bwignore': 'true',
+  'data-form-type': 'other',
+} as const;
+
 const NEW = '__new__';
 const NO_FORM: FormState = {
   status: 'idle',
@@ -738,8 +752,7 @@ function DialogBody({
         ) : (
           <Input
             id={`byo-${f.key}`}
-            type={f.secret ? 'password' : 'text'}
-            autoComplete="off"
+            {...(f.secret ? secretInputProps : { type: 'text', autoComplete: 'off' })}
             spellCheck={false}
             placeholder={f.placeholder}
             value={values[f.key] ?? ''}
@@ -753,7 +766,7 @@ function DialogBody({
                   }
                 : undefined
             }
-            className={f.secret ? 'font-mono' : undefined}
+            className={f.secret ? 'font-mono [-webkit-text-security:disc]' : undefined}
           />
         )}
       </Field>
@@ -818,12 +831,12 @@ function DialogBody({
       strings={{ close: labels.close }}
       className="!flex h-[min(780px,90vh)] !max-w-[600px] flex-col gap-0 overflow-hidden p-0"
     >
-      <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
+      <DialogHeader className="shrink-0 px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pt-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pb-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
       </DialogHeader>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-6 pb-4">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6 overflow-y-auto overflow-x-hidden px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] pb-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         {context.status === 'running' && (
           <div className="flex items-center gap-2 text-xs text-foreground-muted">
             <Spinner size="sm" /> {editTarget ? labels.loadingModel : labels.loadingContext}
@@ -856,7 +869,12 @@ function DialogBody({
             </Step>
 
             <Step n={2} title={labels.providerStep} done={providerDone} disabled={!providerOpen}>
-              <Select value={providerId} onValueChange={chooseProvider} disabled={busy}>
+              {/* The fieldset greys the trigger out but does not stop Radix opening it on pointer down. */}
+              <Select
+                value={providerId}
+                onValueChange={chooseProvider}
+                disabled={busy || !providerOpen}
+              >
                 <SelectTrigger className="w-full" aria-label={labels.providerStep}>
                   <SelectValue placeholder={labels.providerPlaceholder} />
                 </SelectTrigger>
@@ -885,7 +903,11 @@ function DialogBody({
                   />
                 )}
                 {provider && providerConnections.length > 0 && (
-                  <Select value={connectionChoice} onValueChange={chooseConnection} disabled={busy}>
+                  <Select
+                    value={connectionChoice}
+                    onValueChange={chooseConnection}
+                    disabled={busy || !providerDone}
+                  >
                     <SelectTrigger className="w-full" aria-label={labels.connectionStep}>
                       <SelectValue />
                     </SelectTrigger>
@@ -1176,7 +1198,7 @@ function DialogBody({
       </div>
 
       {failure && (
-        <div className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border-subtle px-6 py-3">
+        <div className="max-h-[40%] shrink-0 overflow-y-auto border-t border-border-subtle px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] py-[min(calc(var(--spacing)*3),var(--apollo-dialog-padding,calc(var(--spacing)*3)))]">
           <FailureAlert
             failure={failure}
             labels={labels}
@@ -1193,7 +1215,7 @@ function DialogBody({
         </div>
       )}
 
-      <DialogFooter className="shrink-0 items-center border-t border-border-subtle px-6 py-4">
+      <DialogFooter className="shrink-0 items-center border-t border-border-subtle px-[min(calc(var(--spacing)*6),var(--apollo-dialog-padding,calc(var(--spacing)*6)))] py-[min(calc(var(--spacing)*4),var(--apollo-dialog-padding,calc(var(--spacing)*4)))]">
         <Button variant="secondary" onClick={onClose}>
           {labels.cancel}
         </Button>
@@ -1353,7 +1375,10 @@ function ConnectionChangeNotice({
             onCheckedChange={(v) => onAgreedChange(v === true)}
             className="mt-0.5"
           />
-          <Label htmlFor={id} className="text-xs font-normal leading-4">
+          <Label
+            htmlFor={id}
+            className="text-xs font-normal leading-[min(calc(var(--spacing)*4),var(--apollo-host-font-s-line-height,calc(var(--spacing)*4)))]"
+          >
             {change.agreement}
           </Label>
         </div>
@@ -1457,7 +1482,7 @@ function ModelRow({ model, selected, disabled, onSelect }: ModelRowProps) {
       disabled={disabled}
       title={model.reason}
       // Disabled rows keep pointer events so the reason tooltip still shows.
-      className="gap-2 py-1.5 data-[disabled=true]:pointer-events-auto data-[disabled=true]:cursor-default"
+      className="gap-2 py-1.5 py-row-1.5 data-[disabled=true]:pointer-events-auto data-[disabled=true]:cursor-default"
     >
       <Check
         size={14}

@@ -95,10 +95,11 @@ export const DROP_INDICATOR_Z_CLASS = 'z-6';
 
 /**
  * The group (caption) row is 33px — 32 inside plus its bottom line, as in the design — and the label
- * row sticks that far down, so the two numbers change together.
+ * row sticks that far down, so the two numbers change together. Compact density: both are at most
+ * the host header height.
  */
-const GROUP_ROW_HEIGHT_CLASS = 'h-[33px]';
-const HEADER_ROW_TOP_CLASS = 'top-[33px]';
+const GROUP_ROW_HEIGHT_CLASS = 'h-[min(33px,var(--apollo-header-height,33px))]';
+const HEADER_ROW_TOP_CLASS = 'top-[min(33px,var(--apollo-header-height,33px))]';
 
 /** A group row cell; the group's colour identity comes from its `toneClassName`. */
 export const GROUP_CELL_CLASS = cn(
@@ -271,7 +272,7 @@ export const HEADER_CELL_CLASS = cn(
   HEADER_ROW_TOP_CLASS,
   GRID_LINE_V_CLASS,
   HEADER_LINE_CLASS,
-  'px-2 py-2 text-left align-top text-foreground-de-emp'
+  'px-2 py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))] text-left align-top text-foreground-de-emp'
 );
 
 /** The top-left corner over the row numbers, one cell spanning every header row. */
@@ -461,7 +462,7 @@ export const IN_RANGE_CLASS =
 /** The transient note's visible form, for the cases a sighted user must not miss. */
 export const LIVE_NOTE_CLASS =
   'sticky bottom-2 left-2 z-5 w-fit max-w-[calc(100%-16px)] rounded border border-border-de-emp bg-background-secondary ' +
-  'px-2.5 py-1.5 text-xs text-foreground shadow-[0_2px_8px_rgb(0_0_0/12%)]';
+  'px-2.5 px-control-2.5 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-xs text-foreground shadow-[0_2px_8px_rgb(0_0_0/12%)]';
 
 /**
  * The footer row's add action, on a `text` `Button`. The `<td>` spans the whole table, so the button alone is stuck to

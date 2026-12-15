@@ -95,7 +95,7 @@ export const NodePropertiesPanel = memo(function NodePropertiesPanel({
         className="px-4 py-4 border-b border-(--canvas-border-de-emp) last:border-b-0"
       >
         {section.title && (
-          <div className="font-medium text-[14px] text-(--canvas-foreground) mb-2">
+          <div className="font-medium text-[length:var(--font-m-size,14px)] text-(--canvas-foreground) mb-2">
             {section.title}
           </div>
         )}
@@ -123,7 +123,7 @@ export const NodePropertiesPanel = memo(function NodePropertiesPanel({
     <Button
       variant="ghost"
       size="icon"
-      className="h-6 w-6"
+      className="size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))]"
       onClick={handleTogglePin}
       title={isPinned ? 'Unpin panel' : 'Pin panel'}
     >

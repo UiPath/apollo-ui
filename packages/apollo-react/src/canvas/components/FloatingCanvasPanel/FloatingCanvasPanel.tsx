@@ -215,7 +215,7 @@ export function FloatingCanvasPanel({
         right: isPinned ? 0 : undefined,
         top: isPinned ? 0 : undefined,
         zIndex: 1100,
-        pointerEvents: 'auto',
+        pointerEvents: isPinned ? 'auto' : (floatingStyles.pointerEvents ?? 'auto'),
       }}
     />
   );

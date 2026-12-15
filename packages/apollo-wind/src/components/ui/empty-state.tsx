@@ -76,8 +76,8 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
           <div
             className={
               compact
-                ? 'mb-3 flex items-center justify-center'
-                : 'mb-6 flex items-center justify-center'
+                ? 'mb-3 host:mb-[var(--empty-state-icon-gap,calc(var(--spacing)*3))] flex items-center justify-center [&>svg]:max-h-[var(--empty-state-icon-size,none)] [&>svg]:max-w-[var(--empty-state-icon-size,none)]'
+                : 'mb-6 host:mb-[var(--empty-state-icon-gap,calc(var(--spacing)*6))] flex items-center justify-center [&>svg]:max-h-[var(--empty-state-icon-size,none)] [&>svg]:max-w-[var(--empty-state-icon-size,none)]'
             }
           >
             {icon}
@@ -90,16 +90,22 @@ const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
             <h1 className="text-[40px] font-bold tracking-[-0.8px] leading-none mb-4">{code}</h1>
           ))}
         {compact ? (
-          <p className="text-sm text-foreground">{title}</p>
+          <p className="text-sm text-foreground studio:m-0! host:text-[length:var(--empty-state-title-size,var(--text-sm))] [font-weight:var(--empty-state-title-weight)] host:text-[color:color-mix(in_srgb,var(--muted-foreground)_var(--empty-state-title-muted,0%),var(--foreground))] opacity-[var(--empty-state-text-opacity,1)]">
+            {title}
+          </p>
         ) : (
-          <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
+          // The same host variables as the compact branch. The plain classes are the classes from
+          // before, and each `host:` class has the value of its plain class as the default.
+          <h3 className="text-xl font-semibold tracking-tight host:text-[length:var(--empty-state-title-size,var(--text-xl))] host:[font-weight:var(--empty-state-title-weight,var(--font-weight-semibold))] text-[color:color-mix(in_srgb,var(--muted-foreground)_var(--empty-state-title-muted,0%),currentColor)] opacity-[var(--empty-state-text-opacity,1)]">
+            {title}
+          </h3>
         )}
         {description && (
           <p
             className={
               compact
-                ? 'mt-1 max-w-md text-xs text-muted-foreground'
-                : 'mt-3 max-w-md text-sm text-muted-foreground leading-relaxed'
+                ? 'mt-1 max-w-md text-xs text-muted-foreground studio:mb-0! studio:mt-[var(--empty-state-description-gap,calc(var(--spacing)*1))]! host:text-[length:var(--empty-state-description-size,var(--text-xs))] [font-style:var(--empty-state-description-style)] opacity-[var(--empty-state-text-opacity,1)]'
+                : 'mt-3 max-w-md text-sm text-muted-foreground leading-relaxed host:mt-[var(--empty-state-description-gap,calc(var(--spacing)*3))] host:text-[length:var(--empty-state-description-size,var(--text-sm))] [font-style:var(--empty-state-description-style)] opacity-[var(--empty-state-text-opacity,1)]'
             }
           >
             {description}

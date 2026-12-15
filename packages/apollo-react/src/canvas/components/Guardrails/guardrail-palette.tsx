@@ -317,7 +317,7 @@ export function GuardrailPalette<T extends GuardrailPaletteDefinition>({
               className="flex shrink-0 items-center gap-2"
             >
               {searchable && (
-                <InputGroup className="h-8 min-w-0 flex-1 future:h-9">
+                <InputGroup className="h-8 h-control-8 min-w-0 flex-1 future:h-9 future:h-control-9">
                   <InputGroupAddon align="inline-start">
                     <Search className="size-4" aria-hidden="true" />
                   </InputGroupAddon>
@@ -367,7 +367,7 @@ export function GuardrailPalette<T extends GuardrailPaletteDefinition>({
                     onBlur={() => {
                       if (!sourceOpenRef.current) setSourcePointerFocus(false);
                     }}
-                    className="h-8 w-auto shrink-0 gap-2 future:h-9 data-[pointer-focus]:focus:ring-0 data-[pointer-focus]:focus-visible:ring-0"
+                    className="h-8 h-control-8 w-auto shrink-0 gap-2 future:h-9 future:h-control-9 data-[pointer-focus]:focus:ring-0 data-[pointer-focus]:focus-visible:ring-0"
                   >
                     {/* The bare label, so the trigger keeps its width while the counts change. */}
                     <SelectValue>{sourceLabels[activeSource]}</SelectValue>
@@ -436,7 +436,7 @@ export function GuardrailPalette<T extends GuardrailPaletteDefinition>({
                       tabIndex={rovingEntry === layout?.headerIndex ? 0 : -1}
                       onClick={() => toggleGroup(group.key)}
                       className={cn(
-                        'flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-left text-xs font-semibold text-muted-foreground ring-offset-background transition-colors',
+                        'flex w-full cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 py-row-1 text-left text-xs font-semibold text-muted-foreground ring-offset-background transition-colors',
                         'hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
                       )}
                     >

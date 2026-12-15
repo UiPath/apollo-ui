@@ -64,18 +64,22 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
     <DropdownMenu modal={false} onOpenChange={setOpen} open={open}>
       <DropdownMenuTrigger asChild>
         <button
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-popover px-3 py-1.5 text-xs leading-4 font-semibold text-brand hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-popover px-3 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-xs leading-[min(calc(var(--spacing)*4),var(--apollo-host-font-s-line-height,calc(var(--spacing)*4)))] font-semibold text-brand hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           data-slot="model-picker-folder-switcher"
           type="button"
         >
-          {isAll ? <LayoutGrid className="size-3.5" /> : <Folder className="size-3.5" />}
+          {isAll ? (
+            <LayoutGrid className="size-3.5 size-list-icon-3.5" />
+          ) : (
+            <Folder className="size-3.5 size-list-icon-3.5" />
+          )}
           <span className="whitespace-nowrap">
             {isAll ? allFoldersLabel : (current?.label ?? allFoldersLabel)}
           </span>
           <ChevronDown
             aria-hidden
             className={cn(
-              'size-3.5 text-foreground-muted transition-transform duration-150',
+              'size-3.5 size-list-icon-3.5 text-foreground-muted transition-transform duration-150',
               open && 'rotate-180'
             )}
           />
@@ -85,7 +89,7 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
         {showAllFolders && (
           <>
             <DropdownMenuItem className="cursor-pointer" onSelect={() => onChange(null)}>
-              <LayoutGrid className="size-3.5 text-foreground-muted" />
+              <LayoutGrid className="size-3.5 size-list-icon-3.5 text-foreground-muted" />
               {allFoldersLabel}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
@@ -93,7 +97,7 @@ export const FolderSwitcher: React.FC<FolderSwitcherProps> = ({
         )}
         {folders.map((f) => (
           <DropdownMenuItem className="cursor-pointer" key={f.id} onSelect={() => onChange(f.id)}>
-            <Folder className="size-3.5 text-foreground-muted" />
+            <Folder className="size-3.5 size-list-icon-3.5 text-foreground-muted" />
             {f.label}
           </DropdownMenuItem>
         ))}

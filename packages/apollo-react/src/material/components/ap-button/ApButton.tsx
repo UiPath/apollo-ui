@@ -4,6 +4,7 @@ import { styled, type SxProps } from '@mui/material/styles';
 import React from 'react';
 import token from '@uipath/apollo-core';
 
+import { controlHeight } from '../../theme/densityVars';
 import type { ApButtonProps, ButtonVariants } from './ApButton.types';
 
 const variantToProps: Record<ButtonVariants, Partial<ButtonProps>> = {
@@ -156,7 +157,7 @@ const StyledButton = styled(Button, {
   position: 'relative',
   borderRadius: 'var(--border-radius)',
   minWidth: customWidth === 'fit-content' ? undefined : '120px',
-  height: customSize === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl,
+  height: controlHeight(customSize === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl),
 
   '&.loading': { pointerEvents: 'none' },
 

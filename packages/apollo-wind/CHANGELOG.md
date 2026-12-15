@@ -1,3 +1,82 @@
+## [@uipath/apollo-wind-v2.102.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.101.0...@uipath/apollo-wind@2.102.0) (2026-12-15)
+
+### Features
+
+* **apollo-wind:** add animate-glow-stroke, the glow ring for SVG shapes [MST-18532] ([568e86f](https://github.com/UiPath/apollo-ui/commit/568e86f4e6574bb0a32df39109841a2c6e12c51e))
+
+### Bug Fixes
+
+* **apollo-wind:** size the glow stroke from --glow-spread [MST-18532] ([1820b7e](https://github.com/UiPath/apollo-ui/commit/1820b7e639a8795ee57302715fa461ba0db57b44))
+
+## [@uipath/apollo-wind-v2.100.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.99.0...@uipath/apollo-wind@2.100.0) (2026-12-11)
+
+### Features
+
+* **apollo-react,apollo-wind:** apply the density rule to the remaining components [MST-15066] ([ee48a60](https://github.com/UiPath/apollo-ui/commit/ee48a6045a22ea87213b5af9ac8771ea8b16c027))
+* **storybook:** add a density switch to the toolbar [MST-15066] ([0b18752](https://github.com/UiPath/apollo-ui/commit/0b187525b27b4430331394a17cfd59a6dec9e4e4))
+
+### Bug Fixes
+
+* **apollo-wind,apollo-react:** close the compact density gaps from the story audit [MST-20116] ([e0a9452](https://github.com/UiPath/apollo-ui/commit/e0a94520133ab7cf0eb8ebdfc7787e2164f9f962))
+* **storybook:** apply the toolbar density before the Material theme loads [MST-20116] ([dc0e46a](https://github.com/UiPath/apollo-ui/commit/dc0e46ac1bf79c8b9d0d0ca58f896d3da24e5b64))
+* **storybook:** keep the toolbar density through a reload without session storage [MST-20116] ([0c88801](https://github.com/UiPath/apollo-ui/commit/0c88801ccc18111edba5e21d7b0b22720f88108e))
+
+## [@uipath/apollo-wind-v2.99.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.3...@uipath/apollo-wind@2.99.0) (2026-12-10)
+
+### Features
+
+* **apollo-react,apollo-wind,apollo-core:** apply the density rule from the inventory [MST-15066] ([782fd0f](https://github.com/UiPath/apollo-ui/commit/782fd0f83e6e4f9aa7477f4c7186ef262ceb8a4c))
+* **apollo-wind:** support the Studio Desktop compact density [MST-15066] ([9a53dd0](https://github.com/UiPath/apollo-ui/commit/9a53dd052016840a19654a4fa1f12735feba457e))
+
+### Bug Fixes
+
+* **apollo-react:** cut the Toolbox icon tile only with a host profile [MST-15066] ([de0d2d0](https://github.com/UiPath/apollo-ui/commit/de0d2d0615d30435098896ca354407f623ae96e4))
+* **apollo-react:** keep the Toolbox icon tile inside its size with a host profile [MST-15066] ([30d7691](https://github.com/UiPath/apollo-ui/commit/30d769158dac82401585b7badc56fb03e1884104))
+* **apollo-wind:** keep the plain class next to each density class [MST-15066] ([31e86db](https://github.com/UiPath/apollo-ui/commit/31e86dbca81ac5f7b1875579047fb196abb2ec8e))
+* **apollo-wind:** keep the root font size in Studio Desktop [MST-15066] ([c43ed65](https://github.com/UiPath/apollo-ui/commit/c43ed650e618c7cc5c84b8f0567a287fd307d8dc))
+* **apollo-wind:** make the model picker list compact with a host profile [MST-15066] ([8ff8ace](https://github.com/UiPath/apollo-ui/commit/8ff8ace8c01088c728c32d8dc0983b98ad45123d))
+
+## [@uipath/apollo-wind-v2.98.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.2...@uipath/apollo-wind@2.98.3) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-wind:** stop webview focus outlines doubling input rings [MST-19157] ([7eebde7](https://github.com/UiPath/apollo-ui/commit/7eebde738f11fc52d50c96338178f0685aa62cba))
+
+## [@uipath/apollo-wind-v2.98.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.1...@uipath/apollo-wind@2.98.2) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-wind:** label the BYO hide toggle API response too [LLM-4518] ([9fa0953](https://github.com/UiPath/apollo-ui/commit/9fa09537aaa6e645378c3c0c1a6822cf2f293d1d))
+* **apollo-wind:** lock the BYO provider list, mask keys without a password field [LLM-4518] ([9fff1cd](https://github.com/UiPath/apollo-ui/commit/9fff1cd5d0bc5e0b8033d60f61231491994f58ba))
+
+## [@uipath/apollo-wind-v2.98.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.98.0...@uipath/apollo-wind@2.98.1) (2026-12-04)
+
+### Performance Improvements
+
+* **apollo-wind:** re-render only the rows a JSON tree key press touches [MST-18313] ([7b8848b](https://github.com/UiPath/apollo-ui/commit/7b8848b1e2c86fb7764dde38d4732c6647560479))
+
+## [@uipath/apollo-wind-v2.98.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.97.0...@uipath/apollo-wind@2.98.0) (2026-12-04)
+
+### Features
+
+* **apollo-wind:** let a host move focus into and out of JsonTreeView [MST-18313] ([3e2c113](https://github.com/UiPath/apollo-ui/commit/3e2c11348e8de37d58372df36fc28fd9ef20fb2f))
+* **apollo-wind:** name the active filter in the toolbar's filter trigger [MST-18313] ([a70f71d](https://github.com/UiPath/apollo-ui/commit/a70f71d8b64e34d142c110673c8084d3ac6550da))
+
+### Bug Fixes
+
+* **apollo-wind:** give the JSON tree's enabled text and icons the muted tone [MST-18313] ([7b12960](https://github.com/UiPath/apollo-ui/commit/7b129606c1910bc774a0abfc8945df44292fc875))
+* **apollo-wind:** let hosts hide required markers and badge tooltips [MST-18313] ([c3632ef](https://github.com/UiPath/apollo-ui/commit/c3632ef5f7dc5702d179db643c98392c0598cf2b))
+
+## [@uipath/apollo-wind-v2.97.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.4...@uipath/apollo-wind@2.97.0) (2026-12-03)
+
+### Features
+
+* **apollo-wind:** add a By UiPath badge for UiPath-built models ([296abb6](https://github.com/UiPath/apollo-ui/commit/296abb657daf3fc5795cbcd9d46e9bb7c32894fd))
+
+### Bug Fixes
+
+* **apollo-wind:** label the UiPathMls vendor as UiPath ([37070a8](https://github.com/UiPath/apollo-ui/commit/37070a825b30833577b4edf58dc65ead64422413))
+
 ## [@uipath/apollo-wind-v2.96.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.96.3...@uipath/apollo-wind@2.96.4) (2026-12-02)
 
 ### Bug Fixes

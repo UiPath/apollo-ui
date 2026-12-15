@@ -57,7 +57,9 @@ const promptSuggestionVariants = cva(
   {
     variants: {
       density: {
-        comfortable: 'gap-2 px-4 py-2 text-sm leading-5 [&_svg]:size-4 rounded-xl',
+        // Compact density: the host control inset and line height, and the padding loses one trim.
+        comfortable:
+          'gap-2 px-4 px-control-4 py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))] text-sm leading-[min(20px,var(--apollo-host-font-m-line-height,20px))] [&_svg]:size-4 rounded-xl',
         compact: 'gap-1.5 px-2 py-1 text-xs leading-4 [&_svg]:size-3.5 rounded-lg',
       },
       orientation: {

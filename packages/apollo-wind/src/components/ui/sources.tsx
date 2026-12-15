@@ -53,7 +53,7 @@ const Sources = React.forwardRef<HTMLDivElement, SourcesProps>(
         >
           <CollapsibleTrigger
             data-slot="sources-trigger"
-            className="inline-flex h-7 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
+            className="inline-flex h-7 h-control-7 w-fit cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle px-2.5 px-button-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-overlay hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5 [&_svg]:shrink-0"
           >
             <Link2 aria-hidden="true" />
             {text.sourceCount(count)}

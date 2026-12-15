@@ -13,6 +13,14 @@ import { Colors, FontFamily } from '@uipath/apollo-core';
 import { type ByoEditTarget, ByoModelDialog, type ByoSavedModel } from '@uipath/apollo-wind';
 import React from 'react';
 import { useSafeLingui } from '../../../i18n';
+import {
+  controlPaddingX,
+  iconSize,
+  rowPaddingX,
+  rowPaddingY,
+  trimmed,
+} from '../../theme/densityVars';
+import { fontVars } from '../../theme/fontVars';
 import type { ModelBadgeKind } from './badges';
 import { createCommunityByoApi } from './communityByoApi';
 import { communityDialogLabels, communitySavedMessage } from './communityByoLabels';
@@ -924,7 +932,7 @@ export const ModelPicker = React.forwardRef<HTMLButtonElement, ModelPickerProps>
           htmlFor={`${id}-trigger`}
           sx={{
             display: 'block',
-            fontSize: 13,
+            fontSize: 'min(13px, var(--apollo-host-font-m-size, 13px))',
             fontWeight: 600,
             color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
             mb: 0.875,
@@ -972,7 +980,7 @@ export const ModelPicker = React.forwardRef<HTMLButtonElement, ModelPickerProps>
               display: 'block',
               color: `var(--color-error-text, ${Colors.ColorRed700})`,
               mt: 0.5,
-              fontSize: 12,
+              fontSize: fontVars.FontSSize,
             }}
           >
             {errorText ?? effectiveError?.message}
@@ -1051,7 +1059,7 @@ export const ModelPicker = React.forwardRef<HTMLButtonElement, ModelPickerProps>
                 px: 2,
                 textAlign: 'center',
                 color: `var(--color-error-text, ${Colors.ColorRed700})`,
-                fontSize: 13,
+                fontSize: 'min(13px, var(--apollo-host-font-m-size, 13px))',
               }}
             >
               {effectiveError.message}
@@ -1065,7 +1073,7 @@ export const ModelPicker = React.forwardRef<HTMLButtonElement, ModelPickerProps>
                 py: 3,
                 textAlign: 'center',
                 color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
-                fontSize: 13,
+                fontSize: 'min(13px, var(--apollo-host-font-m-size, 13px))',
               }}
             >
               {query.trim()
@@ -1265,11 +1273,11 @@ const GroupBySegmented: React.FC<GroupBySegmentedProps> = ({ value, onChange }) 
             onClick={() => onChange(opt.key)}
             aria-pressed={active}
             sx={{
-              fontSize: 12.5,
+              fontSize: 'min(12.5px, var(--apollo-host-font-m-size, 12.5px))',
               fontWeight: 600,
               lineHeight: 1.2,
-              px: 1.25,
-              py: 0.625,
+              px: controlPaddingX('10px'),
+              py: trimmed('5px'),
               borderRadius: '6px',
               color: active
                 ? `var(--color-primary, ${Colors.ColorBlue500})`
@@ -1335,8 +1343,8 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
         alignItems: 'center',
         justifyContent: 'flex-start',
         gap: 1.25,
-        px: 2,
-        py: 1.5,
+        px: rowPaddingX('16px'),
+        py: rowPaddingY('12px'),
         textAlign: 'left',
         color: `var(--color-primary, ${Colors.ColorBlue500})`,
         transition: 'background-color 120ms',
@@ -1367,10 +1375,17 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
           color: `var(--color-primary, ${Colors.ColorBlue500})`,
         }}
       >
-        <AddIcon sx={{ fontSize: 18 }} />
+        <AddIcon sx={{ fontSize: iconSize('18px') }} />
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Box component="span" sx={{ fontSize: 13.5, fontWeight: 600, lineHeight: 1.3 }}>
+        <Box
+          component="span"
+          sx={{
+            fontSize: 'min(13.5px, var(--apollo-host-font-m-size, 13.5px))',
+            fontWeight: 600,
+            lineHeight: 1.3,
+          }}
+        >
           {_({
             id: 'modelPicker.useCustomModel.title',
             message: 'Use custom model',
@@ -1379,7 +1394,7 @@ const UseCustomModelFooter: React.FC<UseCustomModelFooterProps> = ({ onActivate,
         <Box
           component="span"
           sx={{
-            fontSize: 12,
+            fontSize: fontVars.FontSSize,
             color: `var(--color-foreground-de-emp, ${Colors.ColorGray550})`,
             fontWeight: 400,
             lineHeight: 1.3,

@@ -21,12 +21,20 @@ vi.mock('../Toolbox', () => ({
     initialItems,
     onClose,
     onItemSelect,
+    onSearch,
     renderEmptyState,
+    renderBelowSearch,
     searchPlaceholder,
   }: ToolboxProps<NodeItemData>) => (
     <div data-testid="toolbox-mock">
       <div data-testid="toolbox-title">{title}</div>
       <div data-testid="toolbox-search-placeholder">{searchPlaceholder}</div>
+      {renderBelowSearch?.({
+        query: '',
+        isSearching: false,
+        currentCategory: undefined,
+        categoryPath: [],
+      })}
       <div data-testid="toolbox-items">{JSON.stringify(initialItems)}</div>
       <button type="button" data-testid="toolbox-close" onClick={onClose}>
         Close
@@ -37,6 +45,15 @@ vi.mock('../Toolbox', () => ({
         onClick={() => initialItems[0] && onItemSelect(initialItems[0])}
       >
         Select First
+      </button>
+      <button
+        type="button"
+        data-testid="toolbox-search-in-category"
+        onClick={() =>
+          onSearch?.('agent', false, { currentItems: initialItems, category: 'agents' })
+        }
+      >
+        Search in category
       </button>
       {/* Match real Toolbox: only invoke renderEmptyState when there are no items. */}
       {renderEmptyState && initialItems.length === 0 && (
@@ -123,14 +140,14 @@ describe('AddNodePanel', () => {
     expect(screen.getByTestId('toolbox-title')).toHaveTextContent('Add node');
   });
 
-  it('should default the search placeholder to "Search nodes"', () => {
+  it('should default the search placeholder to "Search all nodes"', () => {
     render(
       <NodeRegistryProvider manifest={mockManifest}>
         <AddNodePanel {...defaultProps} />
       </NodeRegistryProvider>
     );
 
-    expect(screen.getByTestId('toolbox-search-placeholder')).toHaveTextContent('Search nodes');
+    expect(screen.getByTestId('toolbox-search-placeholder')).toHaveTextContent('Search all nodes');
   });
 
   it('should forward a custom searchPlaceholder to Toolbox', () => {
@@ -263,6 +280,19 @@ describe('AddNodePanel', () => {
     expect(items[0].id).toBe('agent-node');
   });
 
+  it('should forward renderBelowSearch to Toolbox', () => {
+    const renderBelowSearch = vi.fn(() => <div data-testid="below-search">suggested</div>);
+    render(<AddNodePanel {...defaultProps} renderBelowSearch={renderBelowSearch} />);
+
+    expect(screen.getByTestId('below-search')).toBeInTheDocument();
+    expect(renderBelowSearch).toHaveBeenCalledWith({
+      query: '',
+      isSearching: false,
+      currentCategory: undefined,
+      categoryPath: [],
+    });
+  });
+
   it('should forward renderEmptyState through to Toolbox when items are empty', () => {
     const renderEmptyState = vi.fn(() => <div data-testid="custom-empty">empty</div>);
 
@@ -287,6 +317,18 @@ describe('AddNodePanel', () => {
 
     expect(screen.queryByTestId('toolbox-empty-state')).not.toBeInTheDocument();
     expect(renderEmptyState).not.toHaveBeenCalled();
+  });
+
+  it('should pass the current items and category to a custom onSearch', () => {
+    const onSearch = vi.fn(() => Promise.resolve([]));
+    const items: ListItem[] = [{ id: 'agent-node', name: 'Agent Node', data: {} }];
+    render(
+      <AddNodePanel onNodeSelect={vi.fn()} onClose={vi.fn()} items={items} onSearch={onSearch} />
+    );
+
+    screen.getByTestId('toolbox-search-in-category').click();
+
+    expect(onSearch).toHaveBeenCalledWith('agent', false, items, 'agents');
   });
 
   it('should support custom nodeOptions instead of registry', () => {

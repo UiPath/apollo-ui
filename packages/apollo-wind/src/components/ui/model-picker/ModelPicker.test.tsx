@@ -724,9 +724,9 @@ describe('<ModelPicker> trigger chrome', () => {
     expect(trigger).toHaveClass(
       'border-input',
       'bg-transparent',
-      'min-h-9',
-      'px-3',
-      'py-1',
+      'min-h-9 min-h-control-9',
+      'px-3 px-control-3',
+      'py-[calc(var(--spacing)*1_-_var(--apollo-control-trim,0px))]',
       // Flat `text-sm`, not Input's `text-base md:text-sm`: the picker often
       // lives in a narrow side panel, where the responsive pair resolves to
       // 16px and the model name towers over every other field on the page.

@@ -35,11 +35,11 @@ export function CollapsibleRowGroup({
       >
         <CollapsibleTrigger
           aria-describedby={error ? errorId : undefined}
-          className="group/trigger flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-foreground hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="group/trigger flex w-full min-w-0 items-center gap-2 rounded-lg px-3 py-[max(0px,calc(var(--spacing)*2.5_-_max(0px,36px_-_var(--apollo-header-height,36px))/2))] text-left text-xs font-medium text-foreground hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ChevronDown
             aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=closed]/trigger:-rotate-90"
+            className="size-4 size-list-icon-4 shrink-0 text-muted-foreground transition-transform group-data-[state=closed]/trigger:-rotate-90"
           />
           <span className="shrink-0">{summary}</span>
           {!open && detail && (

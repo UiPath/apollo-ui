@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
+import { expectArbitrary } from '../../../test/density';
 import { GuardrailFormLayout } from './guardrail-form-layout';
 
 describe('GuardrailFormLayout', () => {
@@ -198,5 +199,18 @@ describe('GuardrailFormLayout', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       expect(document.activeElement).toBe(document.body);
     });
+  });
+});
+
+describe('GuardrailFormLayout compact density', () => {
+  it('makes the inline header the host header height (8 + 24 + 8 + 1px border = 41px box)', () => {
+    const { container } = render(
+      <GuardrailFormLayout open title="Add guardrail" onSave={vi.fn()} onCancel={vi.fn()} inline>
+        <div />
+      </GuardrailFormLayout>
+    );
+    const header = container.querySelector('[data-slot="guardrail-form-layout-header"]');
+    // Without a host: the old 8px. With the host: 1.5px, so 1.5 + 24 + 1.5 + 1 = 28px.
+    expectArbitrary(header?.className ?? '', 'py', 8, 1.5);
   });
 });

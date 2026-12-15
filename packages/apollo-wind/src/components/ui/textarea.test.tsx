@@ -138,6 +138,12 @@ describe('Textarea', () => {
     expect(textarea).toHaveValue('Line 1\nLine 2\nLine 3');
   });
 
+  // See input.test.tsx: webview hosts add an unlayered `textarea:focus` outline.
+  it('removes the focus outline with an important utility', () => {
+    render(<Textarea />);
+    expect(screen.getByRole('textbox')).toHaveClass('focus-visible:outline-none!');
+  });
+
   it('has focus-visible ring for keyboard navigation', () => {
     render(<Textarea aria-label="Message" />);
     const textarea = screen.getByRole('textbox');

@@ -2,7 +2,8 @@ import { InputAdornment, TextField, type TextFieldProps, Tooltip } from '@mui/ma
 import token, { FontVariantToken } from '@uipath/apollo-core';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
+import { controlHeight, controlPaddingX, controlPaddingY } from '../../theme/densityVars';
+import { fontVars } from '../../theme/fontVars';
 import { ApTypography } from '../ap-typography';
 import type { ApTextFieldProps, InputType } from './ApTextField.types';
 
@@ -90,7 +91,7 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
               marginRight: '0px',
               width: 'unset',
               color: 'var(--color-foreground)',
-              fontSize: token.FontFamily.FontMSize,
+              fontSize: fontVars.FontMSize,
             }}
           >
             {startAdornment}
@@ -104,7 +105,7 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
               marginLeft: '0px',
               width: 'unset',
               color: 'var(--color-foreground)',
-              fontSize: token.FontFamily.FontMSize,
+              fontSize: fontVars.FontMSize,
             }}
           >
             {endAdornment}
@@ -113,17 +114,27 @@ export function ApTextField<T extends InputType = 'text'>(props: Readonly<ApText
       },
       sx: {
         '& .MuiInputBase-root': {
-          height: size === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl,
+          height: controlHeight(
+            size === 'tall' ? token.Spacing.SpacingXxl : token.Spacing.SpacingXl
+          ),
           ...((startAdornment || endAdornment) && {
-            paddingLeft: token.Padding.PadL,
-            paddingRight: token.Padding.PadL,
+            paddingLeft: controlPaddingX(token.Padding.PadL),
+            paddingRight: controlPaddingX(token.Padding.PadL),
           }),
         },
         '& .MuiInputBase-input': {
-          ...(size === 'small' && { height: '0px' }),
+          ...(size === 'small' && {
+            height: '0px',
+            // The small input has no height, so the two paddings are its full height. The theme
+            // makes the paddings smaller for the control height of a compact host (Studio Desktop),
+            // and that leaves too little room for the text line. So each padding is at least half of
+            // the control height. Without the host the variable is not set and the theme value wins.
+            paddingTop: `max(${controlPaddingY('11.38px', '40px')}, calc(var(--apollo-control-height, 0px) / 2))`,
+            paddingBottom: `max(${controlPaddingY('12px', '40px')}, calc(var(--apollo-control-height, 0px) / 2))`,
+          }),
           ...((startAdornment || endAdornment) && {
-            paddingLeft: token.Padding.PadS,
-            paddingRight: token.Padding.PadS,
+            paddingLeft: controlPaddingX(token.Padding.PadS),
+            paddingRight: controlPaddingX(token.Padding.PadS),
           }),
         },
         ...customStyle,

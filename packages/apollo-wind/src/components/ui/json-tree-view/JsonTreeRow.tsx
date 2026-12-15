@@ -3,11 +3,14 @@ import {
   type ComponentProps,
   createContext,
   type MouseEvent,
+  memo,
   type ReactNode,
+  useCallback,
   useContext,
 } from 'react';
 import { RequiredIndicator } from '@/components/ui/label';
 import { cn } from '@/lib';
+import { hostIsCompact } from '@/lib/use-ancestor-density';
 import {
   type FlatJsonTreeRow,
   formatLeafValue,
@@ -43,10 +46,11 @@ import { isParentRow, type TreeGridCell } from './treeGrid';
 // occupy layout (at opacity-0) in the view state but are unmounted while
 // editing, which would otherwise let the row collapse to the badge height.
 const ROW_CLASS =
-  'group flex min-h-7 cursor-default items-center gap-2 py-1 pr-1 transition hover:bg-surface-overlay';
-/** `min-h-7` above (1.75rem) in px at the default root size: the virtualizer's estimate
- *  until each row is measured, so a different root size costs accuracy but not correctness. */
-export const ROW_MIN_HEIGHT_PX = 28;
+  'group flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 py-row-1 pr-1 transition hover:bg-surface-overlay';
+/** `min-h-7 min-h-row-7` above (1.75rem) in px at the default root size, or the 24px row of a compact
+ *  host: the virtualizer's estimate until each row is measured, so a different root size costs
+ *  accuracy but not correctness. */
+export const ROW_MIN_HEIGHT_PX = hostIsCompact() ? 24 : 28;
 
 // Wrapper for a value cell. `flex-1` lets it fill the space between the key
 // and the row actions, `min-w-8` keeps a sliver of it legible when squeezed.
@@ -112,14 +116,17 @@ export interface JsonTreeCopyState {
 }
 
 /**
- * Shared, node-invariant context every row needs: the tree config, the mutable
- * edit/copy state, and the handlers that mutate it. Held once by `JsonTreeView` so
- * each `JsonTreeRow` only takes its own `row` and `index`.
+ * Shared, node-invariant context every row needs: the tree config and the
+ * handlers that change the tree's state. Held once by `JsonTreeView`, and kept
+ * stable across renders so a memoized row re-renders only when its own props
+ * change. State that differs per row (Tab stop, editors, wrap, copy) is passed
+ * to each row as props instead.
  */
 export interface JsonTreeRowContextValue {
   collapsed: Record<string, boolean>;
   onToggleCollapsed?: (path: string) => void;
   readOnly: boolean;
+  showRequired: boolean;
   decorateNode?: (node: JsonTreeNode) => NodeDecoration | undefined;
   deriveTypeIcon?: DeriveTypeIcon;
   deriveTypeLabel?: DeriveTypeLabel;
@@ -134,12 +141,8 @@ export interface JsonTreeRowContextValue {
   RowWrapper: JsonTreeRowWrapper;
   /** Localized label for the synthesized array-item preview row. */
   templateItemLabel: string;
-  editingPath: string | null;
-  jsonEditingPath: string | null;
-  wrappedPaths: Record<string, boolean>;
-  copied: JsonTreeCopyState | null;
-  /** The row holding the tree's single Tab stop. */
-  activePath: string | null;
+  /** Records a row's element so the keyboard model finds it by path. */
+  registerRow: (path: string, element: HTMLElement | null) => void;
   /** Opening and closing an editor through these also moves focus into and back out of it. */
   setEditingPath: (path: string | null) => void;
   setJsonEditingPath: (path: string | null) => void;
@@ -161,19 +164,45 @@ function useJsonTreeRowContext(): JsonTreeRowContextValue {
   return ctx;
 }
 
+/** A row's own slice of the tree's state, as booleans so unrelated changes don't re-render it. */
+export interface JsonTreeRowProps {
+  row: FlatJsonTreeRow;
+  index: number;
+  /** Holds the tree's single Tab stop. */
+  isTabStop: boolean;
+  /** Its leaf editor (inline or wrapped) is open. */
+  editing: boolean;
+  /** Its edit-as-JSON editor is open. */
+  jsonEditing: boolean;
+  /** Wrap was turned on for it; applies only to a wrappable value. */
+  wrapped: boolean;
+  /** What was just copied from it, for the inline confirmation. */
+  copied: CopyEvent['kind'] | undefined;
+}
+
 /**
  * A single flattened tree row: the collapse chevron, type badge, field name,
  * decorations, and either the value cell (leaf) or key/item count (container),
- * plus the expanded wrapped-scalar and edit-as-JSON surfaces below it. All
- * shared state and handlers come from `JsonTreeRowContext`.
+ * plus the expanded wrapped-scalar and edit-as-JSON surfaces below it. Shared
+ * config and handlers come from `JsonTreeRowContext`. Memoized: moving the Tab
+ * stop re-renders only the two rows it moves between.
  */
-export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: number }) {
+export const JsonTreeRow = memo(function JsonTreeRow({
+  row,
+  index,
+  isTabStop,
+  editing,
+  jsonEditing,
+  wrapped: wrapOn,
+  copied,
+}: JsonTreeRowProps) {
   const { node, depth } = row;
   const strings = useJsonTreeViewStrings();
   const {
     collapsed,
     onToggleCollapsed,
     readOnly,
+    showRequired,
     decorateNode,
     deriveTypeIcon,
     deriveTypeLabel,
@@ -186,11 +215,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
     canEdit,
     RowWrapper,
     templateItemLabel,
-    editingPath,
-    jsonEditingPath,
-    wrappedPaths,
-    copied,
-    activePath,
+    registerRow,
     setEditingPath,
     setJsonEditingPath,
     copyPath,
@@ -198,7 +223,10 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
     toggleWrapped,
     commitEdit,
   } = useJsonTreeRowContext();
-  const isTabStop = activePath === node.path;
+  const rowRef = useCallback(
+    (element: HTMLDivElement | null) => registerRow(node.path, element),
+    [registerRow, node.path]
+  );
 
   // Assembles the built-in trailing actions for a row (wrap / edit-as-JSON /
   // copy-value), in display order. A consumer's `nodeActions` composes with,
@@ -272,8 +300,8 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
     node.value !== undefined &&
     node.type !== 'boolean' &&
     !node.schema?.enum?.length;
-  const wrapped = wrappable && !!wrappedPaths[node.path];
-  const copiedValue = copied?.path === node.path && copied.kind === 'value';
+  const wrapped = wrappable && wrapOn;
+  const copiedValue = copied === 'value';
 
   // Built-ins are assembled lazily: a consumer's `nodeActions` may
   // ignore `ctx.defaultActions` entirely (a fully custom list or
@@ -318,16 +346,14 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
   };
 
   const collapsedHere = isContainer && isPathCollapsed(collapsed, node.path);
-  const editingInline = editingPath === node.path && !wrapped;
+  const editingInline = editing && !wrapped;
   const showsValue =
     !isContainer &&
     !wrapped &&
     !decoration?.hideValue &&
     (customCell != null || !((readOnly && node.value === undefined) || isTemplate));
   const besideValue = isContainer ? customCell != null : showsValue;
-  const editingDetail =
-    (wrapped && editingPath === node.path && canEdit) ||
-    (isContainer && jsonEditingPath === node.path);
+  const editingDetail = (wrapped && editing && canEdit) || (isContainer && jsonEditing);
 
   return (
     // The row element itself is the grid row (not the consumer's `RowWrapper`),
@@ -335,6 +361,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
     // biome-ignore lint/a11y/useSemanticElements: A table layout can't host the flex rows and virtualization.
     // biome-ignore lint/a11y/useKeyWithClickEvents: The tree grid's onKeyDown handles the keys.
     <div
+      ref={rowRef}
       role="row"
       data-path={node.path}
       data-reference={displayPath}
@@ -366,7 +393,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
               }}
               title={collapsedHere ? strings.expandKey(node.key) : strings.collapseKey(node.key)}
               className={cn(
-                'grid size-2.5 shrink-0 place-items-center text-foreground-subtle transition',
+                'grid size-2.5 size-list-icon-2.5 shrink-0 place-items-center text-foreground-muted transition',
                 rowClickable && 'hover:text-foreground'
               )}
             >
@@ -391,25 +418,25 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
             label={isTemplateItem ? templateItemLabel : decoration?.label}
             displayPath={displayPath}
             onCopyPath={canCopyPath?.(node) === false ? undefined : copyPath}
-            className={isTemplateItem ? 'font-normal italic text-foreground-subtle' : undefined}
+            className={isTemplateItem ? 'font-normal italic text-foreground-muted' : undefined}
           />
           {/* Explicit color: the row establishes none, so an inherited indicator would fall back to black. */}
-          {node.required && (
+          {showRequired && node.required && (
             <RequiredIndicator
-              className="-ml-1.5 shrink-0 text-[10px] text-foreground"
+              className="-ml-1.5 shrink-0 text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground"
               srLabel={strings.requiredMarker}
             />
           )}
           {/* Clicking the key copies its path but dismisses the tooltip, so
               confirm the copy with an inline check (like copy-value). Hidden
               from assistive tech, which hears the tree's announcement instead. */}
-          {copied?.path === node.path && copied.kind === 'path' && (
+          {copied === 'path' && (
             <CircleCheck size={11} className="shrink-0 text-brand" aria-hidden />
           )}
           {decoration?.sublabel && (
             <span
               className={cn(
-                'min-w-0 truncate font-mono text-[10px] text-foreground-subtle leading-4',
+                'min-w-0 truncate font-mono text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground-muted leading-[min(calc(var(--spacing)*4),var(--apollo-host-font-s-line-height,calc(var(--spacing)*4)))]',
                 decoration.sublabelOnHover &&
                   'hidden group-hover:block group-focus-within/row:block'
               )}
@@ -429,7 +456,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
             )}
           >
             {showsCount && !decoration?.hideCount && (
-              <span className="shrink-0 whitespace-nowrap font-mono italic text-[10px] text-foreground-subtle">
+              <span className="shrink-0 whitespace-nowrap font-mono italic text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground-muted">
                 {node.type === 'array'
                   ? strings.itemCount(childCount)
                   : strings.keyCount(childCount)}
@@ -454,11 +481,11 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
                 customCell
               ) : (
                 <>
-                  <span className="shrink-0 font-mono text-xs text-foreground-subtle">=</span>
+                  <span className="shrink-0 font-mono text-xs text-foreground-muted">=</span>
                   <ScalarValueCell
                     node={node}
                     readOnly={readOnly}
-                    editing={editingPath === node.path}
+                    editing={editing}
                     onStartEdit={(n) => setEditingPath(n.path)}
                     onStopEdit={() => setEditingPath(null)}
                     onEdit={canEdit ? commitEdit : undefined}
@@ -466,7 +493,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
                 </>
               ))}
             {/* The cell fills the row, so `ml-auto` keeps the chip beside the actions. */}
-            {editingPath !== node.path && decoration?.chip && (
+            {!editing && decoration?.chip && (
               <span className="ml-auto flex min-w-0 items-center">
                 <DecorationChip decoration={decoration} />
               </span>
@@ -474,7 +501,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
           </GridCell>
         )}
         <GridCell cell="actions" className="ml-auto flex shrink-0 items-center gap-2">
-          {(isContainer || editingPath !== node.path) && (
+          {(isContainer || !editing) && (
             <RowActions
               node={node}
               actions={actions}
@@ -493,7 +520,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
           className="pb-1.5 pr-3.5"
           style={rowIndent(depth, KEY_ALIGN_OFFSET)}
         >
-          {editingPath === node.path && canEdit ? (
+          {editing && canEdit ? (
             <JsonMultilineLeafEditor
               node={node}
               onCommit={(value) => {
@@ -523,7 +550,7 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
         </GridCell>
       )}
 
-      {isContainer && jsonEditingPath === node.path && (
+      {isContainer && jsonEditing && (
         <GridCell
           cell="detail"
           editing
@@ -543,4 +570,4 @@ export function JsonTreeRow({ row, index }: { row: FlatJsonTreeRow; index: numbe
       )}
     </div>
   );
-}
+});

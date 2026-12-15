@@ -14,6 +14,10 @@ interface ToolbarButtonProps {
   children: ReactNode;
 }
 
+// Compact density: the 32px button follows the host toolbar button size. A caller's own size wins.
+const TOOLBAR_BUTTON_SIZE_CLASS =
+  'h-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))]';
+
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
   function ToolbarButton(
     { label, tooltip, testId, onClick, disabled, ariaPressed, className, tooltipSide, children },
@@ -40,7 +44,9 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
             size="xs"
             icon
             className={
-              softDisabled ? `${className ?? ''} opacity-50 cursor-not-allowed`.trim() : className
+              softDisabled
+                ? `${TOOLBAR_BUTTON_SIZE_CLASS} ${className ?? ''} opacity-50 cursor-not-allowed`.trim()
+                : `${TOOLBAR_BUTTON_SIZE_CLASS} ${className ?? ''}`.trim()
             }
             onClick={softDisabled ? undefined : onClick}
             disabled={nativeDisabled}

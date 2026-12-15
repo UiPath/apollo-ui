@@ -1,3 +1,5 @@
+// Keep this import first. See the file.
+import './density-boot';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
 import type { Preview } from '@storybook/react';
@@ -13,6 +15,11 @@ import {
 import { LocaleProvider } from '@uipath/apollo-wind/components/ui/locale-provider';
 // biome-ignore lint/correctness/noUnusedImports: needed
 import React, { useEffect } from 'react';
+import {
+  applyDensity,
+  DENSITY_GLOBAL_TYPE,
+  reloadOnDensityChange,
+} from '../../../packages/apollo-wind/.storybook/density';
 import { SAMPLE_DATE_PICKER_STRINGS } from '../../../packages/apollo-wind/.storybook/sample-date-picker-strings';
 import { ApolloDocsContainer } from './DocsContainer';
 import { GlobalStyles } from './GlobalStyles';
@@ -35,6 +42,8 @@ try {
 // Apollo core + canvas + chat CSS
 import '@uipath/apollo-react/core/tokens/css/variables.css';
 import '@uipath/apollo-react/core/tokens/css/theme-variables.css';
+// The Studio Desktop contract (density and type size variables) for the Density toolbar item.
+import '@uipath/apollo-react/core/tokens/css/studio-desktop.css';
 import '@uipath/apollo-react/canvas/styles/variables.css';
 import '@uipath/apollo-react/canvas/styles/tailwind.canvas.css';
 import '@uipath/apollo-react/canvas/xyflow/style.css';
@@ -113,6 +122,7 @@ const preview: Preview = {
     theme: 'future-dark',
     reactScan: 'off',
     locale: 'en',
+    density: 'default',
   },
   parameters: {
     backgrounds: { disable: true },
@@ -317,6 +327,7 @@ const preview: Preview = {
     theme: {
       description: 'Toggle design language theme',
     },
+    density: DENSITY_GLOBAL_TYPE,
     reactScan: {
       description: 'Toggle React Scan rendering highlights',
       toolbar: {
@@ -382,6 +393,12 @@ const preview: Preview = {
       // (forced by the `key={locale}` below) sees the new value on its first render.
       if (typeof document !== 'undefined' && document.documentElement.lang !== locale) {
         document.documentElement.lang = locale;
+      }
+      // Set during the render, so the story sees the host density in its first render. The Material
+      // theme reads the density when its module loads, so a change of density reloads the preview.
+      if (typeof document !== 'undefined') {
+        applyDensity(context.globals.density);
+        if (reloadOnDensityChange(context.globals.density)) return <div />;
       }
 
       const isFullscreen = context.parameters?.layout === 'fullscreen';

@@ -20,7 +20,7 @@ export const DECISION_TEXT_FRAME_CLASS = cn(
 export const DECISION_TEXT_INLINE_FRAME_CLASS = DECISION_TEXT_SURFACE_CLASS;
 
 export const DECISION_TEXT_HEADER_CLASS =
-  'group/header sticky top-0 z-2 flex flex-wrap items-center gap-x-2 rounded-t-[9px] border-b border-b-border-de-emp bg-background px-4 py-2 text-xs leading-4 text-foreground-de-emp';
+  'group/header sticky top-0 z-2 flex flex-wrap items-center gap-x-2 rounded-t-[9px] border-b border-b-border-de-emp bg-background px-4 py-[calc(var(--spacing)*2_-_var(--apollo-control-trim,0px))] text-xs leading-4 text-foreground-de-emp';
 
 export const HEADER_LABEL_CLASS = 'font-semibold';
 
@@ -127,7 +127,7 @@ export const RULE_DROP_INDICATOR_CLASS = cn(
 );
 
 export const ROW_NUMBER_CLASS =
-  'absolute end-[calc(100%+4px)] top-[9px] flex h-[22px] min-w-5 items-center justify-center rounded-md border border-border-de-emp bg-background px-1 text-xs leading-5 whitespace-nowrap text-foreground-de-emp tabular-nums shadow-sm opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-has-[[data-selected]]/row:opacity-100';
+  'absolute end-[calc(100%+4px)] top-[9px] flex h-[22px] min-w-5 items-center justify-center rounded-md border border-border-de-emp bg-background px-1 text-xs leading-[min(20px,var(--apollo-host-font-s-line-height,20px))] whitespace-nowrap text-foreground-de-emp tabular-nums shadow-sm opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-has-[[data-selected]]/row:opacity-100';
 
 export const LINE_CLASS = cn(
   'flex min-h-[var(--sentence-line)] items-start gap-2',
@@ -241,9 +241,9 @@ export const BAND_ICON_SLOT_CLASS = cn(
 );
 
 export const POPOVER_TITLE_CLASS =
-  'min-w-0 truncate text-sm leading-5 font-semibold text-foreground';
+  'min-w-0 truncate text-sm leading-[min(20px,var(--apollo-host-font-m-line-height,20px))] font-semibold text-foreground';
 
-export const POPOVER_FIELD_CLASS = 'h-8 min-w-0';
+export const POPOVER_FIELD_CLASS = 'h-8 h-control-8 min-w-0';
 
 export const POPOVER_OPTION_CLASS = 'flex min-w-0 items-center gap-1.5';
 
@@ -264,7 +264,7 @@ export const VALUE_POPOVER_CHOICES_CLASS = 'flex min-w-0 flex-col gap-1';
 export const ALLOWED_VALUES_CLASS = 'flex max-h-48 flex-col gap-0 overflow-y-auto';
 
 export const ALLOWED_VALUE_CLASS =
-  'flex h-7 min-w-0 items-center gap-2 rounded px-1 hover:bg-background-hover';
+  'flex h-7 h-row-7 min-w-0 items-center gap-2 rounded px-1 hover:bg-background-hover';
 
 export const ALLOWED_VALUE_LABEL_CLASS = 'min-w-0 flex-1 cursor-pointer truncate text-sm';
 
@@ -278,7 +278,7 @@ export const RANGE_INCLUDED_CLASS = 'shrink-0 cursor-pointer text-xs text-foregr
 
 export const ADD_VALUE_CLASS = 'flex min-w-0 items-center gap-1';
 
-export const ADD_VALUE_BUTTON_CLASS = 'h-8 shrink-0 px-2 [&_svg]:size-4';
+export const ADD_VALUE_BUTTON_CLASS = 'h-8 h-control-8 shrink-0 px-2 [&_svg]:size-4';
 
 export const POPOVER_FOOTER_CLASS =
   'flex flex-wrap items-center justify-end gap-2 border-t border-border-de-emp pt-3';
@@ -346,7 +346,8 @@ export const REMOVE_CONDITION_CLASS = cn(
   'opacity-0 group-hover/clause:opacity-100 group-focus-within/clause:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'
 );
 
-export const ADD_RULE_LINK_CLASS = 'h-auto w-fit gap-1 rounded-md px-2 py-1.5 [&_svg]:size-3.5';
+export const ADD_RULE_LINK_CLASS =
+  'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] [&_svg]:size-3.5';
 
 export const ADD_RULE_FOOTER_CLASS = cn('pb-4', GUTTER_CLASS);
 

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildJsonTree } from './buildJsonTree';
 import { JsonTreeView } from './JsonTree';
 import { JsonTypeBadge } from './JsonTypeBadge';
@@ -121,5 +121,41 @@ describe('JsonTypeBadge type label', () => {
     ]);
     await user.hover(badges[2] as Element);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Customer email');
+  });
+});
+
+describe('JsonTypeBadge tooltip', () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** Hovers past the badge tooltip's 700ms delay. */
+  async function hoverOpen(element: HTMLElement) {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.hover(element);
+    act(() => vi.advanceTimersByTime(800));
+  }
+
+  it('shows the type on hover by default', async () => {
+    render(<JsonTypeBadge type="object" />);
+    await hoverOpen(screen.getByRole('img', { name: 'Object' }));
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Object');
+  });
+
+  it('shows no tooltip for a null tooltip and keeps the type as its name', async () => {
+    render(<JsonTypeBadge type="object" tooltip={null} />);
+    await hoverOpen(screen.getByRole('img', { name: 'Object' }));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('shows no tooltip on a reference badge with a null tooltip', () => {
+    const { rerender } = render(<JsonTypeBadge type="string" reference={{}} />);
+    const badge = screen.getByRole('img', { name: 'String · reference' });
+    act(() => badge.focus());
+    expect(screen.getByRole('tooltip')).toHaveTextContent('String · reference');
+
+    act(() => badge.blur());
+    rerender(<JsonTypeBadge type="string" reference={{}} tooltip={null} />);
+    act(() => badge.focus());
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });

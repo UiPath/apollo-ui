@@ -76,13 +76,24 @@ export function CentralizedGuardrailsSection<
     return emptyState === undefined ? null : <>{emptyState}</>;
   }
 
+  // A policy can enforce several LLM-as-judge guardrails at one stage, which share an item id.
+  const repeats = new Map<string, number>();
+
+  // Compact density: the header padding loses half of what the 36px header box (8 + 20 + 8) must
+  // lose, so the box is the host header height.
   return (
     <div
       data-slot="centralized-guardrails-section"
       className={cn(!unstyled && 'rounded-md border', className)}
     >
       {!hideHeader && (
-        <div className={cn('space-y-0.5', !unstyled && 'px-3 py-2')}>
+        <div
+          className={cn(
+            'space-y-0.5',
+            !unstyled &&
+              'px-3 py-[max(0px,calc(var(--spacing)*2_-_max(0px,36px_-_var(--apollo-header-height,36px))/2))]'
+          )}
+        >
           <div className="flex items-center gap-2">
             <ShieldCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="text-sm font-medium">{labels.title}</span>
@@ -119,6 +130,9 @@ export function CentralizedGuardrailsSection<
 
       <div className={cn('space-y-2', !unstyled && 'p-3')}>
         {guardrails.map((guardrail) => {
+          const itemId = getCentralizedGuardrailItemId(guardrail);
+          const repeat = repeats.get(itemId) ?? 0;
+          repeats.set(itemId, repeat + 1);
           const definition = findCentralizedByoDefinition(guardrail, definitions);
           const { name, description } = getCentralizedGuardrailDisplay(guardrail, {
             definition,
@@ -126,7 +140,7 @@ export function CentralizedGuardrailsSection<
           });
           return (
             <CentralizedGuardrailRow
-              key={getCentralizedGuardrailItemId(guardrail)}
+              key={JSON.stringify([itemId, repeat])}
               guardrail={guardrail}
               name={name}
               description={description}

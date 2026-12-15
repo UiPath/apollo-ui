@@ -13,7 +13,7 @@ const MenuContainer = styled(motion.div, {
   box-shadow:
     0 8px 24px rgba(0, 0, 0, 0.08),
     0 2px 8px rgba(0, 0, 0, 0.04);
-  padding: 6px 0px;
+  padding: min(6px, var(--apollo-dialog-padding, 6px)) 0px;
   z-index: 10000;
   pointer-events: auto;
 `;
@@ -22,12 +22,13 @@ const MenuItem = styled.button`
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 6px 12px;
+  /* Compact density: host row padding, control padding and small text size. */
+  padding: min(6px, var(--apollo-row-padding-y, 6px)) min(12px, var(--apollo-control-padding-x, 12px));
   background: transparent;
   border: none;
   cursor: pointer;
   transition: background 0.15s ease;
-  font-size: 12px;
+  font-size: var(--font-s-size, 12px);
   font-weight: 400;
   color: var(--canvas-foreground-de-emp);
   text-align: left;

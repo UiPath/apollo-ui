@@ -1100,6 +1100,72 @@ export const NodePanelStaticItems: Story = {
   ),
 };
 
+/**
+ * Drops the title row so search is the first thing in the panel. Drill into a
+ * category: the search field shows a back button and a chip with the
+ * category's name (hover it for the full path), and Backspace in the empty
+ * field goes back. The panel title stays as the panel's accessible name.
+ */
+export const NodePanelSearchFirst: Story = {
+  name: 'Add node panel without a title row',
+  args: {
+    items: CATEGORY_ITEMS,
+    headerVariant: 'none',
+    onNodeSelect: (node) => console.log('Selected node:', node),
+    onClose: () => console.log('Closed selector'),
+  },
+  render: (args) => (
+    <StandalonePanelWrapper>
+      <AddNodePanel {...args} />
+    </StandalonePanelWrapper>
+  ),
+};
+
+const SUGGESTED = [
+  { id: 's1', name: 'Analyze Files', icon: 'file-search' },
+  { id: 's2', name: 'Web Search', icon: 'globe' },
+  { id: 's3', name: 'Summarize', icon: 'sparkles' },
+  { id: 's4', name: 'Create File', icon: 'file-plus' },
+  { id: 's5', name: 'Classifier', icon: 'tag' },
+];
+
+/**
+ * Renders host content between the search field and the list through
+ * `renderBelowSearch`. The row hides while a search is active and after
+ * drilling into a category, and the list keeps the panel at its size.
+ */
+export const NodePanelBelowSearch: Story = {
+  name: 'Add node panel with suggestions below search',
+  args: {
+    items: CATEGORY_ITEMS,
+    onNodeSelect: (node) => console.log('Selected node:', node),
+    onClose: () => console.log('Closed selector'),
+    renderBelowSearch: ({ isSearching, currentCategory }) =>
+      isSearching || currentCategory ? null : (
+        <div className="flex flex-col gap-2 border-b border-(--canvas-border-de-emp) px-1 pb-3">
+          <span className="text-xs font-semibold text-(--canvas-foreground-de-emp)">Suggested</span>
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className="flex items-center gap-1.5 rounded-full border border-(--canvas-border) px-2.5 py-1 text-sm text-(--canvas-foreground) hover:bg-(--canvas-background-hover)"
+              >
+                <CanvasIcon icon={s.icon} size={14} color="var(--color-primary)" />
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      ),
+  },
+  render: (args) => (
+    <StandalonePanelWrapper>
+      <AddNodePanel {...args} />
+    </StandalonePanelWrapper>
+  ),
+};
+
 export const NodePanelWithCustomSearch: Story = {
   name: 'Add node panel with custom search',
   args: {

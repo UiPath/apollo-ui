@@ -4,6 +4,7 @@ import InputBase from '@mui/material/InputBase';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
 import { useSafeLingui } from '../../../../i18n';
+import { controlPaddingX, hostIsCompact, iconSize, trimmed } from '../../../theme/densityVars';
 
 export interface PickerSearchInputProps {
   value: string;
@@ -50,7 +51,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
   activeDescendantId,
   inputRef,
   listboxId,
-  dense,
+  dense = hostIsCompact(),
   leading,
   trailing,
   className,
@@ -69,7 +70,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
         display: 'flex',
         alignItems: 'center',
         gap: 1,
-        p: dense ? 1.25 : 1.5,
+        p: trimmed(dense ? '10px' : '12px'),
         borderBottom: '1px solid',
         borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
         backgroundColor: `var(--color-background-raised, ${Colors.ColorWhite})`,
@@ -88,8 +89,8 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
           border: '1px solid',
           borderColor: `var(--color-border-de-emp, ${Colors.ColorGray300})`,
           borderRadius: '8px',
-          px: 1.25,
-          py: dense ? 0.5 : 0.75,
+          px: controlPaddingX('10px'),
+          py: trimmed(dense ? '4px' : '6px'),
           backgroundColor: `var(--color-background-raised, ${Colors.ColorWhite})`,
           transition: 'border-color 120ms',
           '&:focus-within': {
@@ -99,7 +100,7 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
       >
         <SearchIcon
           sx={{
-            fontSize: dense ? 16 : 18,
+            fontSize: iconSize(dense ? '16px' : '18px'),
             color: `var(--color-foreground-disable, ${Colors.ColorGray500})`,
           }}
           aria-hidden
@@ -112,7 +113,9 @@ export const PickerSearchInput: React.FC<PickerSearchInputProps> = ({
           placeholder={resolvedPlaceholder}
           sx={{
             flex: 1,
-            fontSize: dense ? 13 : 13.5,
+            fontSize: dense
+              ? 'min(13px, var(--apollo-host-font-m-size, 13px))'
+              : 'min(13.5px, var(--apollo-host-font-m-size, 13.5px))',
             color: `var(--color-foreground, ${Colors.ColorGray850})`,
             '& .MuiInputBase-input::placeholder': {
               color: `var(--color-foreground-disable, ${Colors.ColorGray500})`,

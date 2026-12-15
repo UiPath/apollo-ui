@@ -1,9 +1,17 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createInstance } from "i18next";
+import { DateTime } from "luxon";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { toDateTime } from "@/lib/relative-time";
 import { VERTEX_NAMESPACE } from "@/lib/vertex-translation";
 import en from "../../locales/en.json";
 import {
@@ -22,7 +30,10 @@ beforeAll(async () => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function inEnglish(ui: ReactNode) {
   return <I18nextProvider i18n={i18n}>{ui}</I18nextProvider>;
@@ -125,16 +136,50 @@ describe("MessageThread", () => {
     expect(expandedToggles()[0]?.textContent).toContain("Re: INV-1 status");
   });
 
-  it("shows the same relative time in both states", () => {
+  it("expands a message from its time and keeps the same relative time", () => {
     render(thread({ messages: [question, answer] }));
+    const oldestTime = () =>
+      screen.getAllByRole("listitem")[1]?.querySelector("time");
 
-    const collapsed = toggles()[0]?.querySelector("time");
-    expect(collapsed?.textContent).toMatch(/ago|in /u);
+    const collapsed = oldestTime()?.textContent;
+    expect(collapsed).toMatch(/ago|in /u);
 
-    fireEvent.click(toggleFor(QUESTION_BODY));
+    fireEvent.click(oldestTime() ?? document.body);
 
-    expect(expandedToggles()[0]?.querySelector("time")?.textContent).toBe(
-      collapsed?.textContent,
+    expect(expandedToggles()).toHaveLength(2);
+    expect(oldestTime()?.textContent).toBe(collapsed);
+  });
+
+  it("shows the full sent date when the time gets keyboard focus", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    render(thread({ messages: [question, answer] }));
+    const absolute = toDateTime(answer.sentAt)
+      .setLocale("en")
+      .toLocaleString(DateTime.DATETIME_MED);
+    const toggle = expandedToggles()[0];
+    const time = screen.getAllByRole("listitem")[0]?.querySelector("time");
+    if (toggle == null || time == null) throw new Error("No header time");
+
+    expect(time.tabIndex).toBe(0);
+    expect(toggle.contains(time)).toBe(false);
+    expect(
+      toggle.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    act(() => time.focus());
+    expect(document.activeElement).toBe(time);
+    expect((await screen.findByRole("tooltip")).textContent).toBe(absolute);
+
+    const descriptionId = time?.getAttribute("aria-describedby");
+    expect(document.querySelector(`[id="${descriptionId}"]`)?.textContent).toBe(
+      absolute,
     );
   });
 

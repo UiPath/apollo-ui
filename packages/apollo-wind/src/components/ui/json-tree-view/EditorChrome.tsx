@@ -87,7 +87,7 @@ export function EditorTextarea({
       aria-invalid={invalid || undefined}
       placeholder={placeholder}
       className={cn(
-        'w-full resize-y rounded-lg border bg-surface p-2 font-mono text-xs leading-5 text-foreground outline-none',
+        'w-full resize-y rounded-lg border bg-surface p-2 font-mono text-xs leading-5 text-foreground outline-none!',
         invalid ? 'border-error' : 'border-border-subtle focus:border-brand',
         className
       )}

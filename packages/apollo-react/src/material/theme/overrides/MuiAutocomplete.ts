@@ -1,5 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { compactOnly, controlPaddingY, ROW_MIN_HEIGHT, rowPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiAutocomplete = (palette: Palette): ComponentsOverrides['MuiAutocomplete'] => ({
@@ -10,11 +12,16 @@ export const MuiAutocomplete = (palette: Palette): ComponentsOverrides['MuiAutoc
       paddingTop: '2.38px',
       paddingBottom: '2px',
     },
+    // A small autocomplete keeps the MUI input padding (2.5px): the box is 26px. Compact: 24px.
+    '& .MuiOutlinedInput-root.MuiInputBase-sizeSmall .MuiAutocomplete-input': {
+      paddingTop: controlPaddingY('2.5px', '26px'),
+      paddingBottom: controlPaddingY('2.5px', '26px'),
+    },
   },
   paper: {
     boxShadow: token.Shadow.ShadowDp8,
     background: palette.semantic.colorBackgroundRaised,
-    fontSize: '14px',
+    fontSize: fontVars.FontMSize,
   },
   noOptions: {
     overflow: 'hidden',
@@ -23,8 +30,17 @@ export const MuiAutocomplete = (palette: Palette): ComponentsOverrides['MuiAutoc
   },
   option: {
     background: palette.semantic.colorBackgroundRaised,
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
+    // The MUI rule for an option (6px padding, 48px or `auto` min height by screen size) is more
+    // specific than this slot, so a fallback cannot keep it. The rule exists only in a compact host.
+    ...compactOnly({
+      '&.MuiAutocomplete-option': {
+        paddingTop: rowPaddingY('6px'),
+        paddingBottom: rowPaddingY('6px'),
+        minHeight: ROW_MIN_HEIGHT,
+      },
+    }),
     '&.MuiAutocomplete-option.Mui-focusVisible': {
       outline: `${token.Stroke.StrokeM} solid ${palette.semantic.colorPrimaryFocused}`,
       outlineOffset: '-2px',

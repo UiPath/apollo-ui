@@ -1,25 +1,27 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
+import { controlHeight, controlPaddingX, toolbarIconSize } from '../densityVars';
+import { fontVars } from '../fontVars';
 
 export const MuiFab = (palette: Palette): ComponentsOverrides['MuiFab'] => ({
   root: {
     backgroundColor: palette.semantic.colorBackground,
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     fontWeight: token.FontFamily.FontWeightSemibold,
     textTransform: 'none',
     '&:focus-visible': { outlineOffset: '1px' },
     '& .MuiSvgIcon-root': {
-      width: '14px',
-      height: '14px',
+      width: toolbarIconSize('14px'),
+      height: toolbarIconSize('14px'),
     },
     '&:not(.MuiFab-primary):not(.MuiFab-secondary) .MuiSvgIcon-root': {
       color: palette.semantic.colorForegroundDeEmp,
     },
     '&.MuiFab-extended.MuiFab-sizeSmall': {
-      height: '40px',
-      padding: '0 15px',
+      height: controlHeight('40px'),
+      padding: `0 ${controlPaddingX('15px')}`,
       borderRadius: '20px',
     },
     '&:hover': {

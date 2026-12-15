@@ -15,7 +15,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@uipath/apollo-wind';
+import { CircleStop, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { fn } from 'storybook/test';
 import { DefaultCanvasTranslations } from '../../types';
 import {
   createGroupModificationHandlers,
@@ -32,7 +34,12 @@ import { StageEdge } from './StageEdge';
 import { StageHeaderChips } from './StageHeaderChips';
 import { StageNode } from './StageNode';
 import { StageNodeWrapper } from './StageNode.stories.utils';
-import { StageHeaderChipType, type StageNodeProps, type StageTaskItem } from './StageNode.types';
+import {
+  StageHeaderChipType,
+  type StageNodeProps,
+  type StageTaskExecution,
+  type StageTaskItem,
+} from './StageNode.types';
 
 // Default stage width used by the Maestro (PO.Frontend) case-management canvas.
 // Kept in sync with the product's stage width so these stories render stages at
@@ -628,6 +635,53 @@ export const ExecutionStatus: Story = {
         targetHandle: '3____target____left',
       },
     ] as Edge[],
+  },
+};
+
+const runningTaskWithStop = (name: string): StageTaskExecution => ({
+  status: 'InProgress',
+  durationMs: 81000,
+  statusAction: {
+    label: `Stop ${name}`,
+    icon: <CircleStop />,
+    onClick: fn(),
+  },
+});
+
+const failedTaskWithRerun = (name: string): StageTaskExecution => ({
+  status: 'Failed',
+  durationMs: 12000,
+  statusAction: {
+    label: `Re-run ${name}`,
+    icon: <RotateCcw />,
+    onClick: fn(),
+    destructive: false,
+  },
+});
+
+export const TaskStatusAction: Story = {
+  args: {
+    stageDetails: {
+      label: 'Application review',
+      isReadOnly: true,
+      tasks: [
+        [{ id: 'review', label: 'Review documents' }],
+        [{ id: 'request', label: 'Request documents' }],
+        [{ id: 'upload', label: 'Upload signed forms' }],
+        [{ id: 'manual', label: 'Collect additional details', taskGroupType: 'adhoc' }],
+        [{ id: 'event', label: 'Check case update', taskGroupType: 'event-driven' }],
+      ],
+    },
+    execution: {
+      stageStatus: { status: 'InProgress' },
+      taskStatus: {
+        review: runningTaskWithStop('Review documents'),
+        request: { status: 'Stopped', durationMs: 4000 },
+        upload: failedTaskWithRerun('Upload signed forms'),
+        manual: runningTaskWithStop('Collect additional details'),
+        event: runningTaskWithStop('Check case update'),
+      },
+    },
   },
 };
 

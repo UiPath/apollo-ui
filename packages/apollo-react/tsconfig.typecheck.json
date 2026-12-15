@@ -10,7 +10,8 @@
   "include": [
     "src/decision-table/**/*.ts",
     "src/decision-table/**/*.tsx",
-    "src/i18n/useSafeLingui.ts"
+    "src/i18n/useSafeLingui.ts",
+    "src/test/density.ts"
   ],
   "exclude": [
     "node_modules",

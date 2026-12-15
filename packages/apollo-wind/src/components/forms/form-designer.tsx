@@ -1003,7 +1003,7 @@ function FieldConfigForm({ field, onUpdate, allFields, existingFieldNames }: Fie
           <AccordionItem value="options" className="border rounded-lg px-3">
             <AccordionTrigger className="text-sm font-medium">
               <div className="flex items-center gap-2">
-                <Database className="h-4 w-4" />
+                <Database className="size-4 size-list-icon-4" />
                 Options
               </div>
             </AccordionTrigger>
@@ -1022,7 +1022,7 @@ function FieldConfigForm({ field, onUpdate, allFields, existingFieldNames }: Fie
         <AccordionItem value="data-source" className="border rounded-lg px-3">
           <AccordionTrigger className="text-sm font-medium">
             <div className="flex items-center gap-2">
-              <Database className="h-4 w-4" />
+              <Database className="size-4 size-list-icon-4" />
               Data source
             </div>
           </AccordionTrigger>
@@ -1040,7 +1040,7 @@ function FieldConfigForm({ field, onUpdate, allFields, existingFieldNames }: Fie
         <AccordionItem value="rules" className="border rounded-lg px-3">
           <AccordionTrigger className="text-sm font-medium">
             <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4" />
+              <GitBranch className="size-4 size-list-icon-4" />
               Rules & conditions
             </div>
           </AccordionTrigger>
@@ -1276,13 +1276,13 @@ export function FormDesigner() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Layers className="h-4 w-4" />
+                <Layers className="size-4 size-list-icon-4" />
                 Sections
               </CardTitle>
               <CardDescription>Organize fields into sections</CardDescription>
             </div>
             <Button onClick={addSection} variant="outline" size="sm">
-              <Plus className="h-3 w-3 mr-1" />
+              <Plus className="size-3 size-list-icon-3 mr-1" />
               Section
             </Button>
           </div>
@@ -1300,13 +1300,13 @@ export function FormDesigner() {
                 value={section.id}
                 className={`group/section border rounded-lg ${selectedSectionId === section.id && !selectedFieldId ? 'ring-2 ring-primary' : ''}`}
               >
-                <div className="flex items-center gap-1 px-2 py-1.5">
+                <div className="flex items-center gap-1 px-2 py-1.5 py-row-1.5">
                   <AccordionTrigger
                     aria-label={`Toggle section ${section.title}`}
                     className="h-5 w-5 p-0 hover:no-underline hover:bg-accent rounded [&>svg]:hidden flex items-center justify-center shrink-0"
                   >
                     <span className="flex items-center justify-center">
-                      <ChevronRight className="h-3 w-3 shrink-0 transition-transform duration-200 group-data-[state=open]/section:rotate-90" />
+                      <ChevronRight className="size-3 size-list-icon-3 shrink-0 transition-transform duration-200 group-data-[state=open]/section:rotate-90" />
                     </span>
                   </AccordionTrigger>
                   <button
@@ -1320,14 +1320,16 @@ export function FormDesigner() {
                   >
                     <span className="text-sm font-medium truncate">{section.title}</span>
                     {section.collapsible && (
-                      <span className="text-[10px] text-muted-foreground">(collapsible)</span>
+                      <span className="text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-muted-foreground">
+                        (collapsible)
+                      </span>
                     )}
                   </button>
                   <div className="flex gap-0.5 opacity-0 group-hover/section:opacity-100 transition-opacity">
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-5 w-5 p-0"
+                      className="size-5 size-toolbar-5 p-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         moveSection(section.id, 'up');
@@ -1335,12 +1337,12 @@ export function FormDesigner() {
                       disabled={sectionIndex === 0}
                       aria-label={`Move section ${section.title} up`}
                     >
-                      <MoveUp className="h-2.5 w-2.5" />
+                      <MoveUp className="size-2.5 size-toolbar-icon-2.5" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-5 w-5 p-0"
+                      className="size-5 size-toolbar-5 p-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         moveSection(section.id, 'down');
@@ -1348,12 +1350,12 @@ export function FormDesigner() {
                       disabled={sectionIndex === sections.length - 1}
                       aria-label={`Move section ${section.title} down`}
                     >
-                      <MoveDown className="h-2.5 w-2.5" />
+                      <MoveDown className="size-2.5 size-toolbar-icon-2.5" />
                     </Button>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-5 w-5 p-0"
+                      className="size-5 size-toolbar-5 p-0"
                       onClick={(e) => {
                         e.stopPropagation();
                         removeSection(section.id);
@@ -1361,7 +1363,7 @@ export function FormDesigner() {
                       disabled={sections.length <= 1}
                       aria-label={`Delete section ${section.title}`}
                     >
-                      <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                      <Trash2 className="size-2.5 size-toolbar-icon-2.5 text-destructive" />
                     </Button>
                   </div>
                 </div>
@@ -1373,7 +1375,7 @@ export function FormDesigner() {
                         key={field.id}
                         role="button"
                         tabIndex={0}
-                        className={`group/field flex items-center gap-1 px-2 py-1 rounded cursor-pointer hover:bg-accent transition-colors ${
+                        className={`group/field flex items-center gap-1 px-2 py-1 py-row-1 rounded cursor-pointer hover:bg-accent transition-colors ${
                           selectedFieldId === field.id ? 'bg-accent' : ''
                         }`}
                         onClick={() => {
@@ -1388,22 +1390,22 @@ export function FormDesigner() {
                           }
                         }}
                       >
-                        <GripVertical className="h-3 w-3 text-muted-foreground opacity-0 group-hover/field:opacity-50" />
+                        <GripVertical className="size-3 size-list-icon-3 text-muted-foreground opacity-0 group-hover/field:opacity-50" />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-1">
                             <span className="text-xs font-medium truncate">{field.label}</span>
                             {field.rules?.some((r) => r.effects.required) && (
-                              <RequiredIndicator className="ml-0 text-[10px]" />
+                              <RequiredIndicator className="ml-0 text-[length:min(10px,var(--apollo-host-font-xs-size,10px))]" />
                             )}
                             {rulesNeedAttention(field.rules, ruleOptions) && (
                               <AlertTriangle
                                 role="img"
                                 aria-label="Rules need attention"
-                                className="h-3 w-3 shrink-0 text-destructive"
+                                className="size-3 size-list-icon-3 shrink-0 text-destructive"
                               />
                             )}
                           </div>
-                          <div className="text-[9px] text-muted-foreground">
+                          <div className="text-[length:min(9px,var(--apollo-host-font-xs-size,9px))] text-muted-foreground">
                             {field.type}
                             {field.valueModes && ` · ${field.valueModes.modes.length} modes`}
                           </div>
@@ -1412,7 +1414,7 @@ export function FormDesigner() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-5 w-5 p-0"
+                            className="size-5 size-toolbar-5 p-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               moveField(section.id, field.id, 'up');
@@ -1420,12 +1422,12 @@ export function FormDesigner() {
                             disabled={fieldIndex === 0}
                             aria-label={`Move field ${field.label} up`}
                           >
-                            <MoveUp className="h-2.5 w-2.5" />
+                            <MoveUp className="size-2.5 size-toolbar-icon-2.5" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-5 w-5 p-0"
+                            className="size-5 size-toolbar-5 p-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               moveField(section.id, field.id, 'down');
@@ -1433,25 +1435,25 @@ export function FormDesigner() {
                             disabled={fieldIndex === section.fields.length - 1}
                             aria-label={`Move field ${field.label} down`}
                           >
-                            <MoveDown className="h-2.5 w-2.5" />
+                            <MoveDown className="size-2.5 size-toolbar-icon-2.5" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-5 w-5 p-0"
+                            className="size-5 size-toolbar-5 p-0"
                             onClick={(e) => {
                               e.stopPropagation();
                               removeField(section.id, field.id);
                             }}
                             aria-label={`Delete field ${field.label}`}
                           >
-                            <Trash2 className="h-2.5 w-2.5 text-destructive" />
+                            <Trash2 className="size-2.5 size-toolbar-icon-2.5 text-destructive" />
                           </Button>
                         </div>
                       </div>
                     ))}
                     <Button onClick={() => addField(section.id)} variant="outline" size="sm">
-                      <Plus className="h-3 w-3 mr-1" />
+                      <Plus className="size-3 size-list-icon-3 mr-1" />
                       Field
                     </Button>
                   </div>
@@ -1466,7 +1468,7 @@ export function FormDesigner() {
       <Card className="overflow-hidden flex flex-col">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
+            <Settings className="size-4 size-list-icon-4" />
             {selectedFieldId
               ? 'Field configuration'
               : selectedSectionId
@@ -1509,7 +1511,7 @@ export function FormDesigner() {
           <div className="space-y-4">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <View className="h-4 w-4" />
+                <View className="size-4 size-list-icon-4" />
                 Preview & export
               </CardTitle>
               <CardDescription>See how your form looks</CardDescription>
@@ -1538,11 +1540,11 @@ export function FormDesigner() {
           <Tabs defaultValue="preview" className="h-full flex flex-col">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="preview">
-                <Eye className="h-4 w-4 mr-2" />
+                <Eye className="size-4 size-list-icon-4 mr-2" />
                 Preview
               </TabsTrigger>
               <TabsTrigger value="code">
-                <Code className="h-4 w-4 mr-2" />
+                <Code className="size-4 size-list-icon-4 mr-2" />
                 Schema
               </TabsTrigger>
             </TabsList>
@@ -1645,7 +1647,7 @@ function FieldOptionsEditor({ options, onChange }: FieldOptionsEditorProps) {
         </div>
       ))}
       <Button onClick={addOption} variant="outline" size="sm" className="w-full">
-        <Plus className="h-3 w-3 mr-2" />
+        <Plus className="size-3 size-list-icon-3 mr-2" />
         Add option
       </Button>
     </div>
@@ -1962,7 +1964,7 @@ function FieldRulesEditor({ field, allFields, onUpdate }: FieldRulesEditorProps)
                   validation: { ...field.validation, requiredMessage: e.target.value || undefined },
                 })
               }
-              className="h-8 text-sm"
+              className="h-8 h-control-8 text-sm"
             />
           </div>
         )}

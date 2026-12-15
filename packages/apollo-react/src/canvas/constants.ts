@@ -20,6 +20,13 @@ export const TOOLBOX_WIDTH = 320;
  * edge, hinting that the list scrolls.
  */
 export const TOOLBOX_HEIGHT = 410;
+/**
+ * CSS values for the Toolbox size. A host profile such as
+ * `.studio-desktop` sets `--toolbox-width` and `--toolbox-height` to make the panel smaller.
+ * The px constants above stay the defaults.
+ */
+export const TOOLBOX_WIDTH_CSS = `var(--toolbox-width, ${TOOLBOX_WIDTH}px)`;
+export const TOOLBOX_HEIGHT_CSS = `var(--toolbox-height, ${TOOLBOX_HEIGHT}px)`;
 /** Horizontal padding inside the Toolbox (in px; `px` prop on its outer `Column`). */
 export const TOOLBOX_PADDING_X = 12;
 /** Vertical padding inside the Toolbox (in px; `py` prop on its outer `Column`). */

@@ -395,6 +395,14 @@ describe('NodeIOView', () => {
     expect(screen.queryByRole('button', { name: /Filter/ })).not.toBeInTheDocument();
   });
 
+  it('passes showFilterLabel to the toolbar', () => {
+    render(
+      <NodeIOView schema={SCHEMA} value={VALUE} filters={UNSET_FILTERS} showFilterLabel={false} />
+    );
+
+    expect(screen.getByText('Filter')).toHaveClass('hidden');
+  });
+
   it('applies a consumer-provided filter', async () => {
     render(<NodeIOView schema={SCHEMA} value={VALUE} filters={UNSET_FILTERS} />);
     await userEvent.click(screen.getByRole('button', { name: /Filter/ }));

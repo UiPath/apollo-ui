@@ -13,6 +13,7 @@ describe('useExecutionStatusLabel', () => {
     expect(getLabel('Failed')).toBe('Failed');
     expect(getLabel('Cancelled')).toBe('Cancelled');
     expect(getLabel('UserCancelled')).toBe('Cancelled');
+    expect(getLabel('Stopped')).toBe('Stopped');
     expect(getLabel('Terminated')).toBe('Terminated');
     expect(getLabel('NotExecuted')).toBe('Not started');
     expect(getLabel('Warning')).toBe('Warning');

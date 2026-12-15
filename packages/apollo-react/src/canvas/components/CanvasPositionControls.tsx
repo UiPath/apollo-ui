@@ -23,6 +23,11 @@ export interface CanvasPositionControlsProps {
   onOrganize?: () => void;
 }
 
+// Compact density: the 32px button and its 16px icon follow the host toolbar sizes. The class must set the icon
+// size, because the `[&_svg]:size-4` rule of `Button` wins over the `size` prop of the icon.
+const CONTROL_BUTTON_CLASS =
+  'size-[min(calc(var(--spacing)*8),var(--apollo-toolbar-button-size,calc(var(--spacing)*8)))] [&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]';
+
 export const CanvasPositionControls = memo(
   ({
     orientation = 'horizontal',
@@ -64,7 +69,7 @@ export const CanvasPositionControls = memo(
             <Button
               variant="ghost"
               size="icon"
-              className="h-8 w-8"
+              className={CONTROL_BUTTON_CLASS}
               aria-label={translations.organize}
               onClick={handleOrganize}
             >
@@ -76,7 +81,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomIn}
             onClick={handleZoomIn}
           >
@@ -87,7 +92,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomOut}
             onClick={handleZoomOut}
           >
@@ -98,7 +103,7 @@ export const CanvasPositionControls = memo(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className={CONTROL_BUTTON_CLASS}
             aria-label={translations.zoomToFit}
             onClick={handleFitToView}
           >

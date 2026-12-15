@@ -11,6 +11,7 @@ import katex from 'katex';
 import React from 'react';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { toolbarIconSize } from '../../../../../theme/densityVars';
 import { AutopilotChatActionButton } from '../../common/action-button';
 
 enum LANGUAGES {
@@ -327,8 +328,8 @@ export const Code = React.memo(({ inline, className, children, isStreaming, ...p
           >
             <CloseIcon
               sx={{
-                width: token.Spacing.SpacingBase,
-                height: token.Spacing.SpacingBase,
+                width: toolbarIconSize(token.Spacing.SpacingBase),
+                height: toolbarIconSize(token.Spacing.SpacingBase),
               }}
             />
           </CloseButton>

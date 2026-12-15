@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import type { i18n as I18n } from "i18next";
 import type { LucideIcon } from "lucide-react";
 import type { FC, PropsWithChildren, ReactNode } from "react";
@@ -110,22 +111,24 @@ export const ApolloShell: FC<ApolloShellProps> = ({
   locales,
 }) => {
   return (
-    <LocaleProvider
-      i18n={i18n}
-      locales={locales}
-      loadingElement={<ShellLoadingSkeleton />}
-    >
-      <ApolloShellContent
-        companyName={companyName}
-        productName={productName}
-        companyLogo={companyLogo}
-        variant={variant}
-        navItems={navItems}
-        loginDescription={loginDescription}
-        unauthenticatedElement={unauthenticatedElement}
+    <MotionConfig reducedMotion="user">
+      <LocaleProvider
+        i18n={i18n}
+        locales={locales}
+        loadingElement={<ShellLoadingSkeleton />}
       >
-        {children}
-      </ApolloShellContent>
-    </LocaleProvider>
+        <ApolloShellContent
+          companyName={companyName}
+          productName={productName}
+          companyLogo={companyLogo}
+          variant={variant}
+          navItems={navItems}
+          loginDescription={loginDescription}
+          unauthenticatedElement={unauthenticatedElement}
+        >
+          {children}
+        </ApolloShellContent>
+      </LocaleProvider>
+    </MotionConfig>
   );
 };

@@ -672,14 +672,20 @@ export function FolderPicker({
               aria-expanded={open}
               // Clears the overlaid controls: their width, the overlay's
               // `right-2` and a gap matching the leading padding.
-              style={trailingWidth > 0 ? { paddingRight: trailingWidth + 20 } : undefined}
+              style={
+                trailingWidth > 0
+                  ? {
+                      paddingRight: `calc(${trailingWidth + 8}px + min(12px, var(--apollo-control-padding-x, 12px)))`,
+                    }
+                  : undefined
+              }
               // Mirrors SelectTrigger, including its `future:` overrides, so a
               // folder field and a select field in the same panel are one control.
               className={cn(
-                'flex h-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent pl-3 pr-3 text-left text-base transition-colors md:text-sm',
+                'flex h-9 h-control-9 w-full min-w-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-transparent pl-3 pl-control-3 pr-3 pr-control-3 text-left text-base text-control-base transition-colors md:text-sm',
                 'focus:outline-none focus:ring-2 focus:ring-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 'disabled:cursor-not-allowed disabled:opacity-50',
-                'future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:font-normal future:hover:bg-surface-hover'
+                'future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:px-4 future:px-control-4 future:font-normal future:hover:bg-surface-hover'
               )}
             >
               <FolderOpen size={16} className="shrink-0 text-foreground-muted" />
@@ -743,7 +749,7 @@ export function FolderPicker({
             <button
               type="button"
               aria-label={clearAriaLabel}
-              className="pointer-events-auto grid size-4 cursor-pointer place-items-center rounded text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
+              className="pointer-events-auto grid size-4 size-toolbar-4 cursor-pointer place-items-center rounded text-foreground-muted opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100"
               // The control unmounts once the value is empty, so focus moves
               // to the field first rather than falling to the document, as the
               // search's clear control does.

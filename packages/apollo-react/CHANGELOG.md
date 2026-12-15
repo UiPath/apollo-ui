@@ -1,3 +1,261 @@
+## [@uipath/apollo-react-v7.83.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.3...@uipath/apollo-react@7.83.4) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** keep line breaks in a container's description [MST-19495] ([87d9aed](https://github.com/UiPath/apollo-ui/commit/87d9aed40816425d5cc62d7376781bce9e0dea21))
+* **apollo-react:** mark a container's editable title as a label part [MST-19495] ([5b6cc3e](https://github.com/UiPath/apollo-ui/commit/5b6cc3e55c53706e2a70253b114b071dabfd5aba))
+
+## [@uipath/apollo-react-v7.83.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.2...@uipath/apollo-react@7.83.3) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** key each centralized guardrail row apart when two share an id [AL-775] ([fc10220](https://github.com/UiPath/apollo-ui/commit/fc102206a6cc2e1c2767873a0747a12994e0db83))
+
+## [@uipath/apollo-react-v7.83.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.1...@uipath/apollo-react@7.83.2) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** glow outline-drawn nodes like box-shaped ones [MST-18532] ([c619fe1](https://github.com/UiPath/apollo-ui/commit/c619fe1b4c14228ae0bf6acaa2d80e900393e6b5))
+
+## [@uipath/apollo-react-v7.83.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.0...@uipath/apollo-react@7.83.1) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-react:** open the toolbar tooltip of the button under the pointer ([eb7f981](https://github.com/UiPath/apollo-ui/commit/eb7f9810b30b32c811067410be70a36ef2639dd1))
+
+## [@uipath/apollo-react-v7.83.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.82.0...@uipath/apollo-react@7.83.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** add a renderBelowSearch slot to Toolbox and AddNodePanel ([5b3af51](https://github.com/UiPath/apollo-ui/commit/5b3af511622ed13c626899968e97e5c18fe3b06a))
+
+## [@uipath/apollo-react-v7.81.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.80.0...@uipath/apollo-react@7.81.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** pass the browsed category path to Toolbox search suggestions ([23c6c4e](https://github.com/UiPath/apollo-ui/commit/23c6c4ea836d40da5e196099e3dc5b99b430741b))
+
+### Bug Fixes
+
+* **apollo-react:** keep the browsed route when Toolbox items refresh ([6130848](https://github.com/UiPath/apollo-ui/commit/6130848fc30db93aa4319bdc49ac3ac3b7bf3dac))
+
+## [@uipath/apollo-react-v7.80.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.79.0...@uipath/apollo-react@7.80.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** reveal a rule in DecisionGraphText on request [ECS-2260] ([a82b0ac](https://github.com/UiPath/apollo-ui/commit/a82b0ac8af179a028a6cb2ea4c37c61d93ce1419))
+
+### Bug Fixes
+
+* **apollo-react:** label the add-under action "Add required decision" [ECS-2260] ([4a4c708](https://github.com/UiPath/apollo-ui/commit/4a4c708fd910fecdd912f165b4c7e28cd4509836))
+
+## [@uipath/apollo-react-v7.79.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.78.0...@uipath/apollo-react@7.79.0) (2026-12-11)
+
+### Features
+
+* **apollo-react,apollo-wind:** apply the density rule to the remaining components [MST-15066] ([ee48a60](https://github.com/UiPath/apollo-ui/commit/ee48a6045a22ea87213b5af9ac8771ea8b16c027))
+
+### Bug Fixes
+
+* **apollo-wind,apollo-react:** close the compact density gaps from the story audit [MST-20116] ([e0a9452](https://github.com/UiPath/apollo-ui/commit/e0a94520133ab7cf0eb8ebdfc7787e2164f9f962))
+
+## [@uipath/apollo-react-v7.78.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.77.0...@uipath/apollo-react@7.78.0) (2026-12-11)
+
+### Features
+
+* **apollo-react:** draw a BPMN flow's actions in one toolbar [MST-17835] ([0edfa47](https://github.com/UiPath/apollo-ui/commit/0edfa47488889c59bc437686da420d4b1407df42))
+* **apollo-react:** let a BPMN host pick which sides of a node can add [MST-17835] ([3d71a19](https://github.com/UiPath/apollo-ui/commit/3d71a1965b6aa95d51cdd01a81ca4305f8e4e992))
+* **apollo-react:** let a BPMN host place a control on a flow [MST-17835] ([f381e7a](https://github.com/UiPath/apollo-ui/commit/f381e7a280da921698fe1ab851bf5f2e4a587b6b))
+* **apollo-react:** let a BPMN host start label editing [MST-17835] ([5d3bbff](https://github.com/UiPath/apollo-ui/commit/5d3bbffb104679932a1bbdbfc93c509d48d95a6a))
+* **apollo-react:** let a BPMN host supply node and flow toolbars [MST-17835] ([58addfa](https://github.com/UiPath/apollo-ui/commit/58addfa29536f8d1400c7f0dca5ea20b63235cdc))
+* **apollo-react:** mark why a BPMN flow's route was stored [MST-17835] ([92d554d](https://github.com/UiPath/apollo-ui/commit/92d554db6a2b207e62ff65d9d45f4f7285cbc13a))
+* **apollo-react:** put a BPMN node's toolbar and "+" next in keyboard order [MST-17835] ([5db2474](https://github.com/UiPath/apollo-ui/commit/5db24746a5b0f9d2fdf037d61e8611457df27203))
+* **apollo-react:** show run, validation and host state on BPMN flows [MST-17835] ([5d77eaa](https://github.com/UiPath/apollo-ui/commit/5d77eaaca33352f13680f7e01da65f53e40fbaf6))
+
+### Bug Fixes
+
+* **apollo-react:** leave BPMN edit mode in a mixed multi-selection [MST-17835] ([7a392f5](https://github.com/UiPath/apollo-ui/commit/7a392f5840a7f5fcd2357691cf950d3f70caf551))
+
+## [@uipath/apollo-react-v7.77.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.76.0...@uipath/apollo-react@7.77.0) (2026-12-10)
+
+### Features
+
+* **apollo-react:** refactor of stage node for less re-renders ([ecfd65e](https://github.com/UiPath/apollo-ui/commit/ecfd65e5fcdcb0d76106c806353bf3a1ea3d8142))
+
+## [@uipath/apollo-react-v7.76.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.75.0...@uipath/apollo-react@7.76.0) (2026-12-10)
+
+### Features
+
+* **apollo-react,apollo-wind,apollo-core:** apply the density rule from the inventory [MST-15066] ([782fd0f](https://github.com/UiPath/apollo-ui/commit/782fd0f83e6e4f9aa7477f4c7186ef262ceb8a4c))
+* **apollo-react:** support the Studio Desktop compact density [MST-15066] ([6f7c756](https://github.com/UiPath/apollo-ui/commit/6f7c756774f47a38baaef1cc84aa597cdf7e21a6))
+
+### Bug Fixes
+
+* **apollo-react:** body2 line height follows the host [MST-15066] ([5925ad2](https://github.com/UiPath/apollo-ui/commit/5925ad267b2f4f43c700156aef0801a655a4bd23))
+* **apollo-react:** compact icons in the canvas position and suggestion buttons [MST-15066] ([2545009](https://github.com/UiPath/apollo-ui/commit/2545009d75877467b80b23dce7eb252849f88013))
+* **apollo-react:** cut the Toolbox icon tile only with a host profile [MST-15066] ([de0d2d0](https://github.com/UiPath/apollo-ui/commit/de0d2d0615d30435098896ca354407f623ae96e4))
+* **apollo-react:** give body2 text the host text size [MST-15066] ([2e905bd](https://github.com/UiPath/apollo-ui/commit/2e905bd8f2348eacdc62fffbaa016d1c17cc7a52))
+* **apollo-react:** give the Properties box the host control height [MST-15066] ([7536cab](https://github.com/UiPath/apollo-ui/commit/7536cabba6ca7b4bd0491cb9615c8503a905d923))
+* **apollo-react:** keep a compact radio and checkbox at the old place in a label [MST-15066] ([4a80ce0](https://github.com/UiPath/apollo-ui/commit/4a80ce0b9da5f06fc685bd0748e38fd1cedbf8f1))
+* **apollo-react:** keep the height of the first Toolbox section header at a row scale [MST-15066] ([8dda8d5](https://github.com/UiPath/apollo-ui/commit/8dda8d5a16508e0d781c52b4f13ffcb05f19b56c))
+* **apollo-react:** keep the text line in a small text field in a compact host [MST-15066] ([09ec771](https://github.com/UiPath/apollo-ui/commit/09ec771cf5783753257534f52e1857c387002db8))
+* **apollo-react:** keep the Toolbox icon tile inside its size with a host profile [MST-15066] ([30d7691](https://github.com/UiPath/apollo-ui/commit/30d769158dac82401585b7badc56fb03e1884104))
+* **apollo-react:** let caller styles win over the density values of the MUI theme [MST-15066] ([ed3ed11](https://github.com/UiPath/apollo-ui/commit/ed3ed11c150fa4e9d42f46b60256421363eeb834))
+* **apollo-react:** make the node toolbar compact chrome with a host profile [MST-15066] ([714e02c](https://github.com/UiPath/apollo-ui/commit/714e02c5776807cbeb2940ca5f4f573a4225531b))
+* **apollo-react:** the Toolbox divider uses the row inset [MST-15066] ([725c5cf](https://github.com/UiPath/apollo-ui/commit/725c5cf95dfec45c9c5bd35c3130284b4c0fe17a))
+* **apollo-react:** use the toolbar icon size in compact toolbars [MST-15066] ([1d50174](https://github.com/UiPath/apollo-ui/commit/1d5017475eada6b983b0ba89a152f218032ee9a3))
+* **apollo-wind:** keep the root font size in Studio Desktop [MST-15066] ([c43ed65](https://github.com/UiPath/apollo-ui/commit/c43ed650e618c7cc5c84b8f0567a287fd307d8dc))
+
+## [@uipath/apollo-react-v7.75.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.74.0...@uipath/apollo-react@7.75.0) (2026-12-09)
+
+### Features
+
+* **apollo-react:** draw a Toolbox row's details from the row and focus them [MST-19659] ([a627e83](https://github.com/UiPath/apollo-ui/commit/a627e837294fad1aeab6311aae753259c72ff077))
+* **apollo-react:** view-only Toolbox rows, a details view and exported row parts [MST-19659] ([a969412](https://github.com/UiPath/apollo-ui/commit/a96941261e35677bcb379063d10a66696bf7ea05))
+
+### Bug Fixes
+
+* **apollo-react:** keep arrow keys for sliders and the highlight off view-only rows [MST-19659] ([4092319](https://github.com/UiPath/apollo-ui/commit/40923194e5b472dc4512a0d6582ca3a6a78f9bd2))
+* **apollo-react:** pass both names of checkVisibility's visibility option [MST-19659] ([ede0127](https://github.com/UiPath/apollo-ui/commit/ede0127e1ac7df08aeb9deef3de3f0e90bd7d8ab))
+* **apollo-react:** restore the field's active row and mark details arrow targets [MST-19659] ([1ecd6b7](https://github.com/UiPath/apollo-ui/commit/1ecd6b7dadd110852f0dd98d2c2fb0bbf6448e5f))
+* **apollo-react:** stop only on focusable marked targets in a details view [MST-19659] ([820ff9b](https://github.com/UiPath/apollo-ui/commit/820ff9b9df1409473fe42c94278ed727dcd0d4fb))
+
+## [@uipath/apollo-react-v7.74.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.73.0...@uipath/apollo-react@7.74.0) (2026-12-09)
+
+### Features
+
+* **apollo-react:** add a non-destructive option to stage task status actions [MST-17734] ([c401086](https://github.com/UiPath/apollo-ui/commit/c401086cf05120a2e8c99b8ef5d40e99c6870cfc))
+
+## [@uipath/apollo-react-v7.73.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.72.0...@uipath/apollo-react@7.73.0) (2026-12-08)
+
+### Features
+
+* **apollo-react:** let a handle label wrap at its spaces ([98fd69e](https://github.com/UiPath/apollo-ui/commit/98fd69e2c9548ff56cebf315779434d5f17be9ba))
+
+### Bug Fixes
+
+* **apollo-react:** restore the ICU 'other' plural keyword in decision-table catalogs ([bb61714](https://github.com/UiPath/apollo-ui/commit/bb61714fbef6d18091e371d110c5ebb1272f72b7))
+* **apollo-react:** stop the subagent expand test leaving a requestAnimationFrame loop ([6367e05](https://github.com/UiPath/apollo-ui/commit/6367e05382969e0c039f2a45953b2d8101e70726))
+
+## [@uipath/apollo-react-v7.72.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.71.0...@uipath/apollo-react@7.72.0) (2026-12-08)
+
+### Features
+
+* **apollo-react:** add subagent resources to the agent canvas ([117c4fa](https://github.com/UiPath/apollo-ui/commit/117c4fa172202d16d8509975659741da0922cd38))
+
+## [@uipath/apollo-react-v7.71.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.70.0...@uipath/apollo-react@7.71.0) (2026-12-07)
+
+### Features
+
+* **apollo-react:** add a Toolbox header variant without a title row ([e960461](https://github.com/UiPath/apollo-ui/commit/e960461505e468e70bc2da7b461bb84b72c3b428))
+* **apollo-react:** add a trailing slot to Toolbox rows ([0d33b63](https://github.com/UiPath/apollo-ui/commit/0d33b63d996e36ed8d6b48c2a07fc1b3fbc1c83e))
+* **apollo-react:** let Toolbox consumers render row tooltips ([8bc7fb9](https://github.com/UiPath/apollo-ui/commit/8bc7fb9b718ea07ba9591ef624395a67fa52b434))
+* **apollo-react:** mute bare Toolbox row icons ([f0c31cd](https://github.com/UiPath/apollo-ui/commit/f0c31cd51bcca01420c0dfad363b1e4489ac6f43))
+* **apollo-react:** scope the Toolbox search placeholder to the current level ([d7be7f6](https://github.com/UiPath/apollo-ui/commit/d7be7f6018eb56ec07bb54b5358e547a9a9c1817))
+
+## [@uipath/apollo-react-v7.70.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.69.0...@uipath/apollo-react@7.70.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** add the case stage node manifest ([63e9971](https://github.com/UiPath/apollo-ui/commit/63e99710a646ca5edc3d5b6b024bde018caed475))
+
+## [@uipath/apollo-react-v7.69.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.68.0...@uipath/apollo-react@7.69.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** BPMN element family [MST-17835] ([3fed8ed](https://github.com/UiPath/apollo-ui/commit/3fed8ed0548b80add8e913937f97c5456995ecff))
+* **apollo-react:** opt-in canvas primitives for host-drawn node families [MST-17835] ([a167a00](https://github.com/UiPath/apollo-ui/commit/a167a00321184a7c7bc3b6a2c1592bd01f646a41))
+
+## [@uipath/apollo-react-v7.68.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.1...@uipath/apollo-react@7.68.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** reveal stage task actions on row hover and show stopped tasks [MST-17735] ([435e967](https://github.com/UiPath/apollo-ui/commit/435e967934d34e409ca2ad358048528349a90861))
+
+### Bug Fixes
+
+* **apollo-react:** expose running status as the Stop button description ([4496ecb](https://github.com/UiPath/apollo-ui/commit/4496ecb97818331176afaf85fba5278cbb693988))
+* **apollo-react:** include Stopped in the stage element status enum ([5dd357a](https://github.com/UiPath/apollo-ui/commit/5dd357a533811c68c395237eb1edcfcacd13651a))
+* **apollo-react:** remove button hover styling from stopped tasks ([46ebdb7](https://github.com/UiPath/apollo-ui/commit/46ebdb707b5dea25759ec6834b2ddbd6c567fc1f))
+* **apollo-react:** tint task card borders on Stop hover ([10aaad4](https://github.com/UiPath/apollo-ui/commit/10aaad48335cff02e4096dc48ecb4779bf258a88))
+
+## [@uipath/apollo-react-v7.67.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.67.0...@uipath/apollo-react@7.67.1) (2026-12-04)
+
+### Bug Fixes
+
+* **apollo-react:** label the community BYO hide toggle API response [LLM-4518] ([4d7685b](https://github.com/UiPath/apollo-ui/commit/4d7685b60fa4cee041329496f52ef87c9addad64))
+* **apollo-react:** say a BYO delete keeps the connection, label the API response [LLM-4518] ([14d6f55](https://github.com/UiPath/apollo-ui/commit/14d6f55a2cb9ef51fca1e19bba9d48bbc311cf7f))
+
+## [@uipath/apollo-react-v7.67.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.66.0...@uipath/apollo-react@7.67.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** deprecate exclude runtime constraints in favor of include ([bcdab1c](https://github.com/UiPath/apollo-ui/commit/bcdab1c3776f9dfc111f6833de1063de452feee0))
+
+### Bug Fixes
+
+* **apollo-react:** ship JSDoc in the published declarations ([aa0a73c](https://github.com/UiPath/apollo-ui/commit/aa0a73c33557ff25b7fed19890c941c26f5750f9))
+
+## [@uipath/apollo-react-v7.66.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.65.0...@uipath/apollo-react@7.66.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** add search-empty suggestions to Toolbox [MST-10528] ([8f9ee57](https://github.com/UiPath/apollo-ui/commit/8f9ee57fc73cab8e372bfc566108ba4d03362ac0))
+
+## [@uipath/apollo-react-v7.65.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.64.0...@uipath/apollo-react@7.65.0) (2026-12-04)
+
+### Features
+
+* **apollo-react:** Expand all opens every section, with empty and loading states [MST-18313] ([32c954c](https://github.com/UiPath/apollo-ui/commit/32c954c60a56769f976df57b95c039680d8b6551))
+* **apollo-react:** one keyboard list across the Variables panel sections [MST-18313] ([c979127](https://github.com/UiPath/apollo-ui/commit/c97912798c8cb41d5cde953e2cd6d3df6b8aa7e4))
+
+### Bug Fixes
+
+* **apollo-react:** border tokens, muted text, and a focus ring on panel headers [MST-18313] ([456df6e](https://github.com/UiPath/apollo-ui/commit/456df6e4650b927394f7abda931fcf84a10a6154))
+* **apollo-react:** count search matches, name node badges, wait in revealPath [MST-18313] ([5c4b793](https://github.com/UiPath/apollo-ui/commit/5c4b7933071ca4fab339ecaf7d461bf87db3e946))
+
+## [@uipath/apollo-react-v7.64.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.2...@uipath/apollo-react@7.64.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add stage task status actions [MST-17735] ([a17bc31](https://github.com/UiPath/apollo-ui/commit/a17bc31adc825ef5f98c970ffb279153c05d2899))
+
+## [@uipath/apollo-react-v7.63.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.1...@uipath/apollo-react@7.63.2) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** import rich text editor icons per module ([38d6b77](https://github.com/UiPath/apollo-ui/commit/38d6b771019749b9268b50386a6a8a7d9981df04))
+* **apollo-react:** keep canvas floating panels next to their anchor while panning [MST-18772] ([86c4861](https://github.com/UiPath/apollo-ui/commit/86c4861ac7156190541cafb0cf8fffb644fa63ec))
+
+## [@uipath/apollo-react-v7.63.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.63.0...@uipath/apollo-react@7.63.1) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** fade the handle notch with colours, not opacity [MST-19158] ([49339be](https://github.com/UiPath/apollo-ui/commit/49339be2db8fbe0de069bc4741cf5c43fd695191))
+
+## [@uipath/apollo-react-v7.63.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.1...@uipath/apollo-react@7.63.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add a By UiPath badge for UiPath-built models ([be30ce6](https://github.com/UiPath/apollo-ui/commit/be30ce6d3cbe4316dedf68f4c60288235d855dc6))
+
+### Bug Fixes
+
+* **apollo-react:** label the UiPathMls vendor as UiPath ([932c350](https://github.com/UiPath/apollo-ui/commit/932c35094e64d9efbe9683016b0f5e57f221f171))
+
+## [@uipath/apollo-react-v7.62.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.62.0...@uipath/apollo-react@7.62.1) (2026-12-03)
+
+### Bug Fixes
+
+* **apollo-react:** keep host locale spelling and fill late switches in ApI18nProvider ([74c1f37](https://github.com/UiPath/apollo-ui/commit/74c1f37813376ee168dcf0254d28ddbfd88f2eab))
+* **apollo-react:** match host locales case-insensitively in ApI18nProvider ([ad57f62](https://github.com/UiPath/apollo-ui/commit/ad57f62b7c68e63eb208f32335725234cb05bb17))
+
+## [@uipath/apollo-react-v7.62.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.61.0...@uipath/apollo-react@7.62.0) (2026-12-03)
+
+### Features
+
+* **apollo-react:** add a paused state and click handler to CanvasAutopilotStatus [MST-19227] ([bc21912](https://github.com/UiPath/apollo-ui/commit/bc21912104b761db361a6856feeb471f24535b04))
+
 ## [@uipath/apollo-react-v7.61.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.60.2...@uipath/apollo-react@7.61.0) (2026-12-02)
 
 ### Features

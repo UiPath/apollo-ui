@@ -1,9 +1,9 @@
 import { Column } from '@uipath/apollo-react/canvas/layouts';
 import { CanvasIcon, cx, partition } from '@uipath/apollo-react/canvas/utils';
-import { badgeVariants, cn, Skeleton } from '@uipath/apollo-wind';
 import { motion } from 'motion/react';
 import {
   forwardRef,
+  type MouseEvent,
   memo,
   useCallback,
   useEffect,
@@ -14,9 +14,17 @@ import {
 import { List, type ListImperativeAPI, type RowComponentProps } from 'react-window';
 import { useSafeLingui } from '../../../i18n';
 import { useCanvasTheme } from '../BaseCanvas/CanvasThemeContext';
-import { CanvasTooltip } from '../CanvasTooltip';
 import { InitialsBadge } from '../shared/InitialsBadge';
+import { ListItemBadge } from './ListItemBadge';
 import { ListViewIconContainer } from './ListViewIconContainer';
+import {
+  ListItemDivider,
+  ListItemSkeleton,
+  ListItemTooltip,
+  TOOLBOX_FOCUS_RING_CLASS,
+  TOOLBOX_ROW_CLASS,
+  TOOLBOX_SECTION_LABEL_CLASS,
+} from './ToolboxParts';
 
 export interface ListItemIcon {
   /**
@@ -98,6 +106,14 @@ export type ListItem<T = any> = {
    * drill-in chevron takes that slot otherwise.
    */
   trailingIcon?: { name: string; color?: string };
+  /**
+   * Content at the row's trailing edge, after {@link ListItem.badge} and before
+   * the drill-in chevron or {@link ListItem.trailingIcon}: several badges (see
+   * `ListItemBadge`), extra icons or other decoration. It renders inside the
+   * row's button, so use phrasing content only (spans and svgs, no divs) and
+   * nothing interactive. Its text joins the row's accessible name.
+   */
+  trailing?: React.ReactNode;
   icon?: ListItemIcon;
   color?: string;
   colorDark?: string;
@@ -110,7 +126,26 @@ export type ListItem<T = any> = {
    * array.
    */
   childrenLoading?: boolean | ChildrenLoadingSpec;
+  /**
+   * Set to `false` for a row that only shows information, such as a status line
+   * above a category's items. It keeps its tooltip but takes no hover, click or
+   * keyboard highlight, and the arrow keys, Home and End skip it.
+   */
+  selectable?: boolean;
+  /**
+   * Opens a details view instead of a list: choosing the row shows what this
+   * draws, in place of the list, under the search field, which stays in place
+   * but takes no input. Back, ArrowLeft or Escape returns. For a row read or
+   * acted on in place, such as an install card. Takes precedence over `children`.
+   */
+  renderDetails?: (item: ListItem<T>) => React.ReactNode;
 };
+
+/** True for a row the keyboard highlight and a click can land on. */
+export const isSelectableRenderItem = <T extends ListItem>(
+  renderItem: RenderItem<T> | undefined
+): renderItem is { type: 'item'; item: T; sectionName?: string } =>
+  renderItem?.type === 'item' && renderItem.item.selectable !== false;
 
 export type RenderItem<T extends ListItem> =
   | { type: 'section'; sectionName: string; first: boolean }
@@ -127,6 +162,7 @@ export const TOOLBOX_LISTBOX_ID = 'toolbox-listbox';
 // can coexist inside one virtualized list.
 export const ROW_HEIGHT_ITEM = 32;
 export const ROW_HEIGHT_ITEM_TWO_LINE = 44;
+const MIN_ROW_HEIGHT_TWO_LINE = 36;
 // Section headers are spaced uppercase labels (no rule). They carry more top
 // padding when following other rows (12px) than at the very top (4px).
 export const ROW_HEIGHT_SECTION = 30;
@@ -229,23 +265,24 @@ export function buildRenderedItems<T extends ListItem>(
 // reset: the row combines width:100% + an explicit react-window height with its
 // own padding, so content-box would overflow the slot and desync the
 // virtualizer's row positions.
-//
-// The focus-ring geometry is reserved in the resting state (invisible via a
-// transparent color) so activating a row only flips outline-color. Without this
-// the outline falls back to UA defaults (3px / currentColor) and every
-// sub-property jumps at once, flashing a thick dark border under transition.
 const ROW_BUTTON_CLASS =
-  'box-border flex w-full cursor-pointer items-center gap-2.5 border-none bg-transparent text-left ' +
-  'rounded-lg ' +
-  'outline-1 outline-transparent [outline-offset:-1px] ' +
+  `${TOOLBOX_ROW_CLASS} ${TOOLBOX_FOCUS_RING_CLASS} ` +
+  'box-border w-full cursor-pointer border-none bg-transparent py-1 text-left ' +
   'hover:bg-(--canvas-background-hover) ' +
   'aria-selected:bg-(--canvas-background-hover) aria-selected:outline-(--canvas-primary) ' +
   'disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50 [&:disabled_*]:opacity-70 ' +
   'transition-[background-color,opacity,outline-color] duration-150';
 
+// A view-only row keeps the layout of a selectable one, without the hover,
+// highlight or pointer affordances.
+const ROW_STATIC_CLASS = `${TOOLBOX_ROW_CLASS} box-border w-full cursor-default py-1 text-left`;
+
+const preventFocusMove = (event: MouseEvent) => event.preventDefault();
+
 // Thin scrollbar for every theme. apollo-wind already ships this for the dark
 // families (including future-dark), but the light ones would otherwise fall
 // back to the platform's full-width scrollbar inside a 320px panel.
+
 const LIST_SCROLLBAR_CLASS =
   '[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent ' +
   '[&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-(--canvas-border-de-emp) ' +
@@ -259,6 +296,7 @@ export interface ListViewRowProps<T extends ListItem> {
   isDarkMode?: boolean;
   onItemClick: (item: T, index: number) => void;
   onItemHover?: (item: T) => void;
+  renderItemTooltip?: (item: T) => React.ReactNode;
 }
 
 const ListViewRow = memo(
@@ -273,23 +311,20 @@ const ListViewRow = memo(
     isDarkMode,
     onItemClick,
     onItemHover,
+    renderItemTooltip,
   }: RowComponentProps<ListViewRowProps<T>>) => {
     const renderItem = renderedItems[index]!;
     const { _ } = useSafeLingui();
     const descriptionId = useId();
 
-    // `style` from react-window already carries the row height (rowHeight), so
-    // we only layer on the padding that insets content from the focus ring.
-    const buttonStyle = useMemo(() => ({ ...style, padding: '4px 6px' }), [style]);
-
     const handleButtonClick = useCallback(() => {
       const clickTarget = renderedItems[index];
-      if (clickTarget?.type === 'item') onItemClick(clickTarget.item, index);
+      if (isSelectableRenderItem(clickTarget)) onItemClick(clickTarget.item, index);
     }, [onItemClick, renderedItems, index]);
 
     const handleButtonHover = useCallback(() => {
       const hoverTarget = renderedItems[index];
-      if (hoverTarget?.type === 'item') onItemHover?.(hoverTarget.item);
+      if (isSelectableRenderItem(hoverTarget)) onItemHover?.(hoverTarget.item);
     }, [onItemHover, renderedItems, index]);
 
     if (renderItem.type === 'section') {
@@ -301,12 +336,10 @@ const ListViewRow = memo(
         <div
           role="presentation"
           style={style}
-          className={`flex items-end box-border ${renderItem.first ? 'px-2 py-1' : 'px-2 pt-3 pb-1'}`}
+          className={`flex items-end box-border ${renderItem.first ? 'px-2 px-row-2 py-1' : 'px-2 px-row-2 pt-3 pb-1'}`}
           data-testid="list-section-header"
         >
-          <span className="uppercase text-foreground-muted font-bold text-xs">
-            {renderItem.sectionName}
-          </span>
+          <span className={TOOLBOX_SECTION_LABEL_CLASS}>{renderItem.sectionName}</span>
         </div>
       );
     }
@@ -322,58 +355,36 @@ const ListViewRow = memo(
     if (renderItem.type === 'divider') {
       // Decorative separator: presentation-only and hidden from assistive tech,
       // so the row's listbox `ariaAttributes` are deliberately omitted.
-      return (
-        <div
-          role="presentation"
-          aria-hidden="true"
-          data-testid="list-item-divider"
-          style={style}
-          className="flex items-center box-border px-1.5"
-        >
-          <div className="w-full border-t border-border-de-emp" />
-        </div>
-      );
+      return <ListItemDivider style={style} />;
     }
 
     const item = renderItem.item;
     const bgColor = isDarkMode ? (item.colorDark ?? item.color) : item.color;
 
     const isActive = index === activeIndex;
+    const customTooltip = renderItemTooltip?.(item);
 
     // Read the section name with each option: screen readers announce only the
     // active option, never the section header text between options.
     const description = [
       renderItem.sectionName,
       item.detail,
-      item.children ? _({ id: 'toolbox.item.submenu', message: 'Has submenu' }) : undefined,
+      item.children || item.renderDetails
+        ? _({ id: 'toolbox.item.submenu', message: 'Has submenu' })
+        : undefined,
     ]
       .filter(Boolean)
       .join('. ');
 
-    const button = (
-      <motion.button
-        {...ariaAttributes}
-        type="button"
-        tabIndex={-1}
-        id={`toolbox-item-${item.id}`}
-        role="option"
-        aria-selected={isActive}
-        aria-describedby={descriptionId}
-        style={buttonStyle}
-        onClick={handleButtonClick}
-        onHoverStart={handleButtonHover}
-        // `loading` carries no styling of its own (the `disabled:` variants do
-        // that) but stays on the row as its public busy-state hook.
-        className={cx(ROW_BUTTON_CLASS, { loading: !!isLoading })}
-        disabled={isLoading}
-      >
+    const rowContent = (
+      <>
         <ListViewIconContainer background={bgColor} color={item.contentColor}>
           {item.icon?.url && (
             <img
               src={item.icon.url}
               alt={item.icon.alt ?? ''}
               draggable={false}
-              className="w-5 h-5"
+              className="size-5 size-list-icon-5"
             />
           )}
           {item.icon?.name && <CanvasIcon icon={item.icon.name} size={20} />}
@@ -393,21 +404,13 @@ const ListViewRow = memo(
             <span className="truncate text-xs text-foreground-muted">{item.description}</span>
           )}
         </Column>
-        {item.badge && (
-          // Wind's badge styling on a span rather than <Badge>, which renders a
-          // div: a button only admits phrasing content, so a div here would be
-          // invalid markup. Sharing `badgeVariants` keeps the look in step.
-          <span
-            className={cn(
-              badgeVariants({ variant: 'outline' }),
-              'shrink-0 rounded border-border px-1 py-1 text-[8px] uppercase text-foreground-muted'
-            )}
-            data-testid="list-item-badge"
-          >
-            {item.badge}
+        {item.badge && <ListItemBadge>{item.badge}</ListItemBadge>}
+        {item.trailing != null && (
+          <span data-testid="list-item-trailing" className="flex shrink-0 items-center gap-1">
+            {item.trailing}
           </span>
         )}
-        {item.trailingIcon && !item.children && (
+        {item.trailingIcon && !item.children && !item.renderDetails && (
           <span data-testid="list-item-trailing-icon" className="flex shrink-0">
             <CanvasIcon
               icon={item.trailingIcon.name}
@@ -416,36 +419,69 @@ const ListViewRow = memo(
             />
           </span>
         )}
-        {!!item.children && (
+        {(!!item.children || !!item.renderDetails) && (
           <CanvasIcon icon="chevron-right" size={16} color="var(--canvas-foreground-de-emp)" />
         )}
         <span id={descriptionId} hidden>
           {description}
         </span>
-      </motion.button>
+      </>
     );
 
+    const rowAttributes = {
+      ...ariaAttributes,
+      id: `toolbox-item-${item.id}`,
+      'aria-describedby': descriptionId,
+      style,
+    } as const;
+
+    const button =
+      item.selectable === false ? (
+        // Still an option, so the listbox counts and reads it, but one that can't be chosen.
+        <div
+          {...rowAttributes}
+          tabIndex={-1}
+          role="option"
+          aria-selected={false}
+          aria-disabled="true"
+          className={ROW_STATIC_CLASS}
+          // Focusable only because an option must be; a press would take focus, and with it the
+          // arrow keys, from the search box. Capture, so a host that stops presses on the way up
+          // can't skip it.
+          onMouseDownCapture={preventFocusMove}
+        >
+          {rowContent}
+        </div>
+      ) : (
+        <motion.button
+          {...rowAttributes}
+          type="button"
+          tabIndex={-1}
+          role="option"
+          aria-selected={isActive}
+          onClick={handleButtonClick}
+          onHoverStart={handleButtonHover}
+          // `loading` carries no styling of its own (the `disabled:` variants do
+          // that) but stays on the row as its public busy-state hook.
+          className={cx(ROW_BUTTON_CLASS, { loading: !!isLoading })}
+          disabled={isLoading}
+        >
+          {rowContent}
+        </motion.button>
+      );
+
     return (
-      <CanvasTooltip
+      <ListItemTooltip
         key={item.id}
-        content={
-          <div className="flex flex-col gap-0.5">
-            <span className="text-sm">{item.name}</span>
-            {!!item.description && (
-              <span className="text-xs text-foreground-muted">{item.description}</span>
-            )}
-            {!!item.detail && <span className="text-xs">{item.detail}</span>}
-          </div>
-        }
-        placement="right"
-        delay
+        name={item.name}
+        description={item.description}
+        detail={item.detail}
+        content={customTooltip}
         isOpen={(isActive && keyboardNav) || undefined}
         hide={(keyboardNav && !isActive) || undefined}
-        contentClassName="max-w-64"
-        disableSkipDelay
       >
         {button}
-      </CanvasTooltip>
+      </ListItemTooltip>
     );
   }
 ) as <T extends ListItem>(props: RowComponentProps<ListViewRowProps<T>>) => React.ReactElement;
@@ -458,6 +494,8 @@ interface ListViewProps<T extends ListItem> {
   items: T[];
   activeIndex?: number;
   listRef?: React.RefObject<ListImperativeAPI | null>;
+  /** Multiplier for the row heights. Default 1. */
+  rowScale?: number;
   onItemClick: (item: T, index: number) => void;
   onItemHover?: (item: T) => void;
   onScroll?: React.UIEventHandler<HTMLDivElement>;
@@ -493,33 +531,23 @@ interface ListViewProps<T extends ListItem> {
    * state and back, so a controlling combobox can keep `aria-controls` valid.
    */
   onListboxPresenceChange?: (present: boolean) => void;
+  /** Replaces a row's tooltip content; see `ToolboxProps.renderItemTooltip`. */
+  renderItemTooltip?: (item: T) => React.ReactNode;
   /** Accessible name of the listbox, such as the toolbox title. */
   listboxLabel?: string;
+  /**
+   * Puts every row under this one section header. Takes precedence over
+   * `enableSections` and the items' own `section` and `dividerBefore`.
+   */
+  heading?: string;
 }
-
-/**
- * Skeleton row used for the {@link ListItem.childrenLoading} drill-in path
- * and the legacy `isLoading && items.length === 0` empty-state. Mirrors a
- * real row's geometry — 24×24 icon tile + single name line — so the layout
- * stays stable when real items take over.
- */
-const ListItemSkeleton = () => (
-  <div
-    className="flex items-center gap-2.5 h-8 px-1.5"
-    role="presentation"
-    aria-hidden="true"
-    data-testid="list-item-skeleton"
-  >
-    <Skeleton className="h-6 w-6 shrink-0 rounded-md future:rounded-lg" />
-    <Skeleton className="h-3.5 w-1/2" />
-  </div>
-);
 
 const ListViewInner = forwardRef(function ListView<T extends ListItem>(
   {
     items,
     activeIndex = -1,
     listRef,
+    rowScale = 1,
     onItemClick,
     onItemHover,
     onScroll,
@@ -533,6 +561,8 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
     loadingSkeleton,
     onListboxPresenceChange,
     listboxLabel,
+    heading,
+    renderItemTooltip,
   }: ListViewProps<T>,
   ref: React.Ref<ListViewHandle<T>>
 ) {
@@ -546,10 +576,16 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
   const activeSkeleton =
     loadingSkeleton ?? ((isLoading || searchPending) && items.length === 0 ? true : undefined);
 
-  const renderedItems = useMemo(
-    () => buildRenderedItems(items, enableSections, activeSkeleton),
-    [items, enableSections, activeSkeleton]
-  );
+  const renderedItems = useMemo((): RenderItem<T>[] => {
+    if (!heading) return buildRenderedItems(items, enableSections, activeSkeleton);
+    if (items.length === 0) return buildRenderedItems(items, false, activeSkeleton);
+    return [
+      { type: 'section', sectionName: heading, first: true },
+      ...buildRenderedItems(items, false, activeSkeleton).map((renderItem) =>
+        renderItem.type === 'item' ? { ...renderItem, sectionName: heading } : renderItem
+      ),
+    ];
+  }, [items, enableSections, activeSkeleton, heading]);
 
   useImperativeHandle(ref, () => ({ renderedItems }), [renderedItems]);
 
@@ -567,13 +603,40 @@ const ListViewInner = forwardRef(function ListView<T extends ListItem>(
       isDarkMode,
       onItemClick,
       onItemHover,
+      renderItemTooltip,
     }),
-    [renderedItems, activeIndex, keyboardNav, isLoading, isDarkMode, onItemClick, onItemHover]
+    [
+      renderedItems,
+      activeIndex,
+      keyboardNav,
+      isLoading,
+      isDarkMode,
+      onItemClick,
+      onItemHover,
+      renderItemTooltip,
+    ]
   );
 
+  // React-window needs row heights as numbers. The Toolbox reads the host row height
+  // (`--apollo-row-height`) and passes the scale to the 32px item row in `rowScale`.
+  // The row has `box-border` and the height from react-window, so the 4px padding does not add to it.
+  // In that profile the icon tile is 18px (`--toolbox-icon-tile`), so 6px of the 24px row are between two tiles.
+
   const getRowHeight = useCallback(
-    (index: number) => getRenderItemHeight(renderedItems[index]),
-    [renderedItems]
+    (index: number) => {
+      const renderItem = renderedItems[index];
+      const height = getRenderItemHeight(renderItem);
+      // The first section header has 8px of padding and one 14px line of text, so its 22px are
+      // the minimum. A smaller slot puts the text above the list. The other section headers have
+      // 12px of top padding, which takes the difference.
+      if (renderItem?.type === 'section' && renderItem.first) return height;
+      const scaled = Math.round(height * rowScale);
+      // A row with a description has two lines of text. Keep enough height for them at a small scale.
+      return height === ROW_HEIGHT_ITEM_TWO_LINE
+        ? Math.max(scaled, MIN_ROW_HEIGHT_TWO_LINE)
+        : scaled;
+    },
+    [renderedItems, rowScale]
   );
 
   // Show empty state when nothing would render — neither real items nor

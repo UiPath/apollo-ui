@@ -1,5 +1,7 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { toolbarButtonSize } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 const dayFocusIndicatorSize = 3;
@@ -61,8 +63,8 @@ export const MuiDatepicker = (palette: Palette): ComponentsOverrides['MuiPopper'
 
         // Month Name Dropdown Icon
         '& .MuiPickersCalendarHeader-switchViewButton, & .MuiPickersArrowSwitcher-button': {
-          width: token.Spacing.SpacingXl,
-          height: token.Spacing.SpacingXl,
+          width: toolbarButtonSize(token.Spacing.SpacingXl),
+          height: toolbarButtonSize(token.Spacing.SpacingXl),
           padding: 0,
 
           '&:focus-visible': { outlineColor: `${palette.semantic.colorFocusIndicator} !important` },
@@ -108,7 +110,7 @@ export const MuiDatepicker = (palette: Palette): ComponentsOverrides['MuiPopper'
           fontWeight: token.FontFamily.FontWeightSemibold,
           backgroundColor: 'transparent',
           color: palette.semantic.colorForegroundDeEmp,
-          fontSize: token.FontFamily.FontMSize,
+          fontSize: fontVars.FontMSize,
           margin: 0,
 
           '&:focus-visible': {
@@ -148,9 +150,9 @@ export const MuiDatepicker = (palette: Palette): ComponentsOverrides['MuiPopper'
           borderRadius: token.Border.BorderRadiusS,
           backgroundColor: 'transparent',
           color: palette.semantic.colorForegroundDeEmp,
-          fontSize: token.FontFamily.FontMSize,
+          fontSize: fontVars.FontMSize,
           fontWeight: token.FontFamily.FontWeightSemibold,
-          lineHeight: token.FontFamily.FontMLineHeight,
+          lineHeight: fontVars.FontMLineHeight,
 
           '&:focus-visible': {
             outline: `2px ${palette.semantic.colorFocusIndicator} solid !important`,

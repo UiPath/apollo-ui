@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { ApI18nProvider } from '../../../i18n';
+import { expectArbitrary } from '../../../test/density';
 import { CentralizedGuardrailsSection } from './centralized-guardrails-section';
 import type { CentralizedGuardrail, CentralizedGuardrailDefinition } from './centralized-types';
 
@@ -235,6 +236,34 @@ describe('CentralizedGuardrailsSection', () => {
     expect(onSelect).toHaveBeenCalledWith(one);
   });
 
+  it('renders and reports each of several judges enforced at the same stage', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const judge = (rule: string) =>
+      guardrail({
+        validator: 'llm_as_judge',
+        parameters: [{ id: 'guardrailText', parameterType: 'text', value: rule }],
+      });
+    const judges = [judge('No competitor mentions'), judge('No medical advice')];
+    const { container } = render(
+      <CentralizedGuardrailsSection
+        guardrails={judges}
+        policyName="Acme policy"
+        onSelect={onSelect}
+      />
+    );
+
+    expect(summaries(container)).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole('button', { name: /View details for/ })[1]!);
+
+    expect(onSelect).toHaveBeenCalledWith(judges[1]);
+    const keyWarnings = consoleError.mock.calls.filter((args) =>
+      args.some((arg) => String(arg).includes('same key'))
+    );
+    consoleError.mockRestore();
+    expect(keyWarnings).toEqual([]);
+  });
+
   it('keeps the whole row in the accessible name, not just the "view details" phrase', () => {
     render(
       <CentralizedGuardrailsSection
@@ -334,5 +363,16 @@ describe('CentralizedGuardrailsSection', () => {
     );
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('CentralizedGuardrailsSection compact density', () => {
+  it('makes the header the host header height (8 + 20 + 8 = 36px box)', () => {
+    const { container } = render(
+      <CentralizedGuardrailsSection guardrails={[guardrail()]} policyName="Acme policy" />
+    );
+    const header = container.querySelector('[data-slot="centralized-guardrails-section"] > div');
+    // Without a host: the old 8px. With the host: 4px, so 4 + 20 + 4 = 28px.
+    expectArbitrary(header?.className ?? '', 'py', 8, 4);
   });
 });

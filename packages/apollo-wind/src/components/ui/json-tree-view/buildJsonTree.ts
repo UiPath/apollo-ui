@@ -427,6 +427,21 @@ export function flattenJsonTree(
   return rows;
 }
 
+/**
+ * Whether `node` itself passes the query and the filter, as `flattenJsonTree` decides it, so
+ * it shows its whole subtree. Nothing below it is visited.
+ */
+export function nodeMatchesItself(
+  node: JsonTreeNode,
+  options: Omit<FlattenOptions, 'collapsed'> = {}
+): boolean {
+  const query = options.query?.trim().toLowerCase() ?? '';
+  return (
+    (!query || nodeSelfMatchesQuery(node, query, options.displayTexts)) &&
+    (!options.filterPredicate || options.filterPredicate(node))
+  );
+}
+
 /** Whether `test` passes for `node` or anything below it. Stops at the first pass. */
 function someInSubtree(node: JsonTreeNode, test: (node: JsonTreeNode) => boolean): boolean {
   const stack = [node];

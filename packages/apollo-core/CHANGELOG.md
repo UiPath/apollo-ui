@@ -1,3 +1,10 @@
+## [@uipath/apollo-core-v5.16.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-core@5.15.3...@uipath/apollo-core@5.16.0) (2026-12-10)
+
+### Features
+
+* **apollo-core:** add Studio Desktop colors, type sizes and density variables [MST-15066] ([360c464](https://github.com/UiPath/apollo-ui/commit/360c464ef500d445fbc16ce70cc56f935d432561))
+* **apollo-react,apollo-wind,apollo-core:** apply the density rule from the inventory [MST-15066] ([782fd0f](https://github.com/UiPath/apollo-ui/commit/782fd0f83e6e4f9aa7477f4c7186ef262ceb8a4c))
+
 ## [@uipath/apollo-core-v5.15.3](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-core@5.15.2...@uipath/apollo-core@5.15.3) (2026-11-18)
 
 ### Bug Fixes

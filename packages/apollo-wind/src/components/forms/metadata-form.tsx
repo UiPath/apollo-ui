@@ -608,7 +608,10 @@ const MultiStepForm = React.memo(function MultiStepForm({
       {/* Step indicator */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold">{step.title}</h2>
+          {/* Compact density: the host header 3 size. */}
+          <h2 className="text-2xl text-[length:min(1.5rem,var(--apollo-host-font-header-3-size,1.5rem))] leading-[min(2rem,var(--apollo-host-font-header-3-line-height,2rem))] font-semibold">
+            {step.title}
+          </h2>
           {step.description && <p className="text-muted-foreground mt-1">{step.description}</p>}
         </div>
         <div className="text-sm text-muted-foreground">
@@ -782,7 +785,7 @@ function TabbedStepForm({
                     role="img"
                     aria-label={`${errorCount} ${errorCount === 1 ? 'issue' : 'issues'}`}
                     title={`${errorCount} ${errorCount === 1 ? 'issue' : 'issues'}`}
-                    className="grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[10px] font-semibold leading-none text-error-background"
+                    className="grid h-4 min-w-4 place-items-center rounded-full bg-error px-1 text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] font-semibold leading-none text-error-background"
                   >
                     {errorCount}
                   </span>
@@ -885,10 +888,18 @@ const FormSection = React.memo(function FormSection({
   // absent. The chevron stays on the trailing edge (AccordionTrigger's own
   // `justify-between`) so it lands in the same place in every expandable
   // section, card or plain.
-  // Leading padding of a plain section's first line (header or bare fields).
-  const plainTopClassName = afterTabs ? 'pt-1.5' : 'pt-4';
+  // Compact density: each padding of a plain header loses half of what its box (the paddings and
+  // the 18px host line) must lose, so the header is the host header height.
+  const plainHeaderClassName = afterTabs
+    ? 'pt-[max(0px,calc(var(--spacing)*1.5_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))] pb-[max(0px,calc(var(--spacing)*4_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))]'
+    : 'pt-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))] pb-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))]';
+  // Leading padding of a plain section's first line (header or bare fields). Bare fields take the
+  // top padding of a header, so they start where a header would start.
+  const plainTopClassName = afterTabs
+    ? 'pt-[max(0px,calc(var(--spacing)*1.5_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))]'
+    : 'pt-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))]';
   const triggerClassName = isPlain
-    ? `${plainTopClassName} pb-4 text-sm font-semibold hover:no-underline`
+    ? `${plainHeaderClassName} text-sm font-semibold hover:no-underline`
     : 'text-sm font-medium';
 
   const fieldsGrid = (
@@ -968,8 +979,8 @@ const FormSection = React.memo(function FormSection({
         <span
           className={
             isPlain
-              ? `flex flex-1 items-center justify-start gap-2 pb-4 text-sm font-semibold ${plainTopClassName}`
-              : 'flex flex-1 items-center justify-between py-4 text-sm font-medium'
+              ? `flex flex-1 items-center justify-start gap-2 header-min ${plainHeaderClassName} text-sm font-semibold`
+              : 'flex flex-1 items-center justify-between py-[max(0px,calc(var(--spacing)*4_-_max(0px,56px_-_var(--apollo-header-height,56px))/2))] header-min text-sm font-medium'
           }
         >
           {section.title}

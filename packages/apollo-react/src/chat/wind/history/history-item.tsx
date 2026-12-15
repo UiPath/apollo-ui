@@ -75,7 +75,7 @@ export function HistoryItem({ item }: { item: AutopilotChatHistory }) {
       data-slot="wind-chat-history-item"
       data-active={isActive ? '' : undefined}
       data-renaming={isEditing ? '' : undefined}
-      className="group/item flex min-h-8 items-center gap-1 rounded-md border-l-4 border-transparent pr-1 hover:bg-background-hover data-active:border-selection-indicator data-active:bg-surface-selected"
+      className="group/item flex min-h-8 min-h-row-8 items-center gap-1 rounded-md border-l-4 border-transparent pr-1 hover:bg-background-hover data-active:border-selection-indicator data-active:bg-surface-selected"
     >
       {isEditing ? (
         <Input
@@ -103,7 +103,7 @@ export function HistoryItem({ item }: { item: AutopilotChatHistory }) {
         <button
           type="button"
           aria-current={isActive ? 'true' : undefined}
-          className="min-w-0 flex-1 cursor-pointer truncate rounded-sm px-2 py-1.5 text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-w-0 flex-1 cursor-pointer truncate rounded-sm px-2 py-1.5 py-row-1.5 text-left text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={open}
         >
           {item.name}

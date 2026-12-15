@@ -34,7 +34,7 @@ export interface JsonTypeBadgeProps {
   className?: string;
   /** Type name shown on hover, in place of the capitalized JSON type. */
   typeLabel?: string;
-  /** Tooltip content on hover, replacing the type name. */
+  /** Tooltip content on hover, replacing the type name. `null` shows no tooltip. */
   tooltip?: ReactNode;
   /** Marks the value as a reference: adds a corner tab with an arrow. */
   reference?: NodeBadgeReference;
@@ -70,9 +70,11 @@ export function JsonTypeBadge({
     return (
       <JsonTreeTooltip
         content={
-          <span className="break-all font-mono text-xs font-semibold leading-4">
-            {tooltip ?? label}
-          </span>
+          tooltip === null ? null : (
+            <span className="break-all font-mono text-xs font-semibold leading-4">
+              {tooltip ?? label}
+            </span>
+          )
         }
         placement="top"
         delay
@@ -90,7 +92,9 @@ export function JsonTypeBadge({
   return (
     <JsonTreeTooltip
       content={
-        tooltip ?? (
+        tooltip !== undefined ? (
+          tooltip
+        ) : (
           <span className="flex flex-col gap-0.5 leading-4">
             <span className="text-xs font-semibold">{title}</span>
             {reference.source && (

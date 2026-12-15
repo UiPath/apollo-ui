@@ -70,10 +70,10 @@ const PaginationPrevious = ({
     data-slot="pagination-previous"
     aria-label="Go to previous page"
     size="default"
-    className={cn('gap-1 pl-2.5', className)}
+    className={cn('gap-1 pl-2.5 pl-control-2.5', className)}
     {...props}
   >
-    <ChevronLeft className="h-4 w-4" />
+    <ChevronLeft className="size-4 size-list-icon-4" />
     <span>Previous</span>
   </PaginationLink>
 );
@@ -84,11 +84,11 @@ const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof Pag
     data-slot="pagination-next"
     aria-label="Go to next page"
     size="default"
-    className={cn('gap-1 pr-2.5', className)}
+    className={cn('gap-1 pr-2.5 pr-control-2.5', className)}
     {...props}
   >
     <span>Next</span>
-    <ChevronRight className="h-4 w-4" />
+    <ChevronRight className="size-4 size-list-icon-4" />
   </PaginationLink>
 );
 PaginationNext.displayName = 'PaginationNext';
@@ -97,10 +97,13 @@ const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<'span'
   <span
     data-slot="pagination-ellipsis"
     aria-hidden
-    className={cn('flex h-9 w-9 items-center justify-center future:h-10 future:w-10', className)}
+    className={cn(
+      'flex h-9 h-control-9 w-9 w-control-9 items-center justify-center future:h-10 future:h-control-10 future:w-10 future:w-control-10',
+      className
+    )}
     {...props}
   >
-    <MoreHorizontal className="h-4 w-4" />
+    <MoreHorizontal className="size-4 size-list-icon-4" />
     <span className="sr-only">More pages</span>
   </span>
 );

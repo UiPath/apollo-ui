@@ -12,6 +12,7 @@ enum ElementStatusValues {
   InProgress = 'InProgress',
   NotExecuted = 'NotExecuted',
   Paused = 'Paused',
+  Stopped = 'Stopped',
   Terminated = 'Terminated',
   Warning = 'Warning',
   EarlyExit = 'EarlyExit',
@@ -64,29 +65,7 @@ export interface StageHeaderChip {
 
 export interface StageNodeBaseProps {
   pendingReplaceTask?: boolean;
-  stageDetails: {
-    label: string;
-    defaultContent?: string;
-    icon?: React.ReactElement;
-    sla?: string;
-    slaBreached?: boolean;
-    escalation?: string;
-    escalationsTriggered?: boolean;
-    isException?: boolean;
-    isReadOnly?: boolean;
-    tasks: StageTaskItem[][];
-    selectedTaskId?: string;
-    headerChips?: StageHeaderChip[];
-    sectionStates?: {
-      tasks?: SectionState;
-      entryRules?: SectionState;
-      exitRules?: SectionState;
-      completionRules?: SectionState;
-    };
-    entryRules?: StageRule[];
-    exitRules?: StageRule[];
-    completionRules?: StageRule[];
-  };
+  stageDetails: StageNodeDetailsProps;
   taskOptions?: ListItem[];
   /**
    * Overrides the title of the replace-task toolbox, for consumers that open it to answer a
@@ -94,29 +73,7 @@ export interface StageNodeBaseProps {
    * places it, since the wording belongs to the consumer's catalogues. Defaults to "Replace task".
    */
   replaceTaskToolboxTitle?: string;
-  execution?: {
-    stageStatus: {
-      status?: StageStatus;
-      label?: string;
-      /** How long the stage has run, in milliseconds. Rendered as its 3 largest units. */
-      durationMs?: number;
-      /**
-       * Optional localised label rendered in front of the duration, e.g. `"Duration:"` giving
-       * `"Duration: 1h, 2m"`. Supply it already translated and carrying its own punctuation —
-       * Apollo only places it, since the wording belongs to the consumer's catalogues.
-       */
-      durationLabel?: string;
-      /**
-       * @deprecated Pass `durationMs` instead and let Apollo format it. A pre-formatted string
-       * is rendered verbatim, so it cannot be shortened to the largest units in a way that
-       * holds across locales.
-       */
-      duration?: string;
-      slaText?: string;
-      slaIcon?: StageSlaIcon;
-    };
-    taskStatus: Record<string, StageTaskExecution>;
-  };
+  execution?: StageNodeExecutionProps;
   menuItems?: NodeMenuItem[];
   onStageClick?: () => void;
   onStatusClick?: () => void;
@@ -163,6 +120,58 @@ export interface StageNodeBaseProps {
   handleAddButtonTitle?: string;
 }
 
+export interface StageNodeDetailsProps {
+  label: string;
+  defaultContent?: string;
+  icon?: React.ReactElement;
+  sla?: string;
+  slaBreached?: boolean;
+  escalation?: string;
+  escalationsTriggered?: boolean;
+  isException?: boolean;
+  isReadOnly?: boolean;
+  tasks: StageTaskItem[][];
+  selectedTaskId?: string;
+  headerChips?: StageHeaderChip[];
+  sectionStates?: {
+    tasks?: SectionState;
+    entryRules?: SectionState;
+    exitRules?: SectionState;
+    completionRules?: SectionState;
+  };
+  entryRules?: StageRule[];
+  exitRules?: StageRule[];
+  completionRules?: StageRule[];
+}
+
+export interface StageNodeExecutionProps {
+  stageStatus: StageNodeStageExecution;
+  taskStatus: StageNodeTaskExecutionsProps;
+}
+
+export type StageNodeTaskExecutionsProps = Record<string, StageTaskExecution>;
+
+export interface StageNodeStageExecution {
+  status?: StageStatus;
+  label?: string;
+  /** How long the stage has run, in milliseconds. Rendered as its 3 largest units. */
+  durationMs?: number;
+  /**
+   * Optional localised label rendered in front of the duration, e.g. `"Duration:"` giving
+   * `"Duration: 1h, 2m"`. Supply it already translated and carrying its own punctuation —
+   * Apollo only places it, since the wording belongs to the consumer's catalogues.
+   */
+  durationLabel?: string;
+  /**
+   * @deprecated Pass `durationMs` instead and let Apollo format it. A pre-formatted string
+   * is rendered verbatim, so it cannot be shortened to the largest units in a way that
+   * holds across locales.
+   */
+  duration?: string;
+  slaText?: string;
+  slaIcon?: StageSlaIcon;
+}
+
 export interface SectionState {
   isCollapsed: boolean;
   onCollapsedToggle: () => void;
@@ -182,6 +191,19 @@ export type StageNodeProps = StageNodeBaseProps &
 
 export interface StageTaskExecution {
   status?: StageTaskStatus;
+  /** Action shown in place of the status icon on task-card hover or button focus. */
+  statusAction?: {
+    label: string;
+    icon: React.ReactElement;
+    onClick: () => void;
+    /**
+     * Draws the action and the card's hover border in the destructive colour. An action that is
+     * not destructive turns this off. Defaults to `true`.
+     */
+    destructive?: boolean;
+  };
+  /** Concurrent runs with a localized count label. Counts above one take precedence over retries. */
+  activeRuns?: { count: number; label: string };
   message?: string;
   label?: string;
   /** How long the task has run, in milliseconds. Rendered as its 3 largest units. */
@@ -200,8 +222,8 @@ export interface StageTaskExecution {
    */
   retryDuration?: string;
   /**
-   * @deprecated No longer rendered. Execution now shows dedicated "runs" and "rework" icon-chips
-   * derived from `retryCount` and `retryDuration`; consumer-supplied badge text is ignored.
+   * @deprecated No longer rendered. Use `activeRuns` or `retryCount` for the runs chip,
+   * and `retryDuration` for the rework chip.
    */
   badge?: string;
   /**
@@ -209,9 +231,9 @@ export interface StageTaskExecution {
    */
   badgeStatus?: 'warning' | 'info' | 'error';
   /**
-   * Number of re-runs (retries) of this task — i.e. total runs minus one. When `> 0`, a "runs"
-   * icon-chip (↱) is shown displaying the total run count (`retryCount + 1`), with a localized
-   * "Ran N times" tooltip (or "Running again" when `status` is `'InProgress'`).
+   * Number of retries for this task. When no concurrent count is shown, a positive retry count
+   * shows the total (`retryCount + 1`) with a localized "Ran N times" tooltip
+   * (or "Running again" while the task is in progress).
    */
   retryCount?: number;
   /**

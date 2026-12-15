@@ -58,7 +58,13 @@ export function PickerEmptyState({
         {/* Otherwise a list that failed on first load is a dead end, with no
             rows to open. */}
         {onRetry && (
-          <Button variant="ghost" size="xs" type="button" className="h-7" onClick={onRetry}>
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            className="h-7 h-control-7"
+            onClick={onRetry}
+          >
             {retryLabel}
           </Button>
         )}

@@ -17,6 +17,11 @@ import type { CanvasBottomPanelProps } from './CanvasBottomPanel.types';
 
 export const CANVAS_BOTTOM_PANEL_COLLAPSED_HEIGHT = 48;
 
+// Compact density: with no `collapsedHeight` prop the tab bar follows the host header height.
+const DEFAULT_COLLAPSED_HEIGHT_CSS = `min(${CANVAS_BOTTOM_PANEL_COLLAPSED_HEIGHT}px, var(--apollo-header-height, ${CANVAS_BOTTOM_PANEL_COLLAPSED_HEIGHT}px))`;
+const TAB_CLASS =
+  'inline-flex h-[min(calc(var(--spacing)*7),var(--apollo-control-height,calc(var(--spacing)*7)))] shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-surface-overlay data-[state=active]:text-foreground';
+
 interface CanvasBottomPanelActionsContextValue {
   container: HTMLElement | null;
   active: boolean;
@@ -75,10 +80,11 @@ export const CanvasBottomPanel = memo(function CanvasBottomPanel({
   headerActions,
   overlay,
   variant = 'floating',
-  collapsedHeight = CANVAS_BOTTOM_PANEL_COLLAPSED_HEIGHT,
+  collapsedHeight: collapsedHeightProp,
   idPrefix,
   className,
 }: CanvasBottomPanelProps) {
+  const collapsedHeight = collapsedHeightProp ?? DEFAULT_COLLAPSED_HEIGHT_CSS;
   const generatedId = useId();
   const resolvedIdPrefix = idPrefix ?? `canvas-bottom-panel-${generatedId}`;
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -188,7 +194,7 @@ export const CanvasBottomPanel = memo(function CanvasBottomPanel({
                     }
                     tabIndex={isActive ? 0 : -1}
                     data-state={isSelected ? 'active' : 'inactive'}
-                    className="inline-flex h-7 shrink-0 cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-medium text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-surface-overlay data-[state=active]:text-foreground"
+                    className={TAB_CLASS}
                     onClick={() => activateTab(tab.id)}
                     onKeyDown={(event) => handleKeyDown(event, index)}
                   >

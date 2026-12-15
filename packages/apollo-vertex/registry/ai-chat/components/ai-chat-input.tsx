@@ -269,7 +269,7 @@ export function AiChatInput({
       )}
       <div className="relative">
         <div
-          className={`absolute pointer-events-none transition-opacity duration-500 -top-14 -left-12 -right-12 -bottom-16 ${
+          className={`absolute pointer-events-none transition-opacity duration-200 ease-(--ease-out-quint) -top-14 -left-12 -right-12 -bottom-16 ${
             hasMessages || focused ? "opacity-0" : "opacity-100"
           }`}
           aria-hidden="true"

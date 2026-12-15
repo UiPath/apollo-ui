@@ -8,21 +8,31 @@ import type {
   NodeVariablesSource,
 } from './NodeVariablesPanel.types';
 
+const { treeViewProps } = vi.hoisted(() => ({
+  treeViewProps: vi.fn<(props: import('@uipath/apollo-wind').JsonTreeViewProps) => void>(),
+}));
+
 // Pass-through spies, so the tests can see which sections the panel rebuilds
 // and what each section's tree is handed.
 vi.mock('@uipath/apollo-wind', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@uipath/apollo-wind')>();
+  const { createElement, forwardRef } = await import('react');
   return {
     ...actual,
     buildJsonTree: vi.fn(actual.buildJsonTree),
     collectContainerPaths: vi.fn(actual.collectContainerPaths),
-    JsonTreeView: vi.fn(actual.JsonTreeView),
+    JsonTreeView: forwardRef<
+      import('@uipath/apollo-wind').JsonTreeViewHandle,
+      import('@uipath/apollo-wind').JsonTreeViewProps
+    >((treeProps, ref) => {
+      treeViewProps(treeProps);
+      return createElement(actual.JsonTreeView, { ...treeProps, ref });
+    }),
   };
 });
 
 const buildJsonTree = vi.mocked(wind.buildJsonTree);
 const collectContainerPaths = vi.mocked(wind.collectContainerPaths);
-const JsonTreeView = vi.mocked(wind.JsonTreeView);
 
 const INPUTS: NodeVariablesSource[] = [{ id: 'manualTrigger1', label: 'Manual trigger' }];
 const NODES: NodeVariablesSource[] = [{ id: 'autonomousAgent1', label: 'Autonomous agent' }];
@@ -39,7 +49,7 @@ const props: NodeVariablesPanelProps = {
 
 /** The props the tree was last rendered with for the section whose first row is `firstKey`. */
 const lastTreeProps = (firstKey: string) =>
-  JsonTreeView.mock.calls.findLast(([treeProps]) => treeProps.nodes[0]?.key === firstKey)?.[0];
+  treeViewProps.mock.calls.findLast(([treeProps]) => treeProps.nodes[0]?.key === firstKey)?.[0];
 
 describe('NodeVariablesPanel recomputation', () => {
   it.each<[string, Partial<NodeVariablesPanelProps>, string]>([
@@ -78,7 +88,7 @@ describe('NodeVariablesPanel recomputation', () => {
     render(<NodeVariablesPanel {...props} />);
     // The spy sees the panel's reads, so its silence below means something.
     expect(collectContainerPaths).toHaveBeenCalled();
-    const variables = screen.getByRole('region', { name: 'Variables' });
+    const variables = screen.getByRole('group', { name: 'Variables' });
     await user.click(within(variables).getByRole('button', { name: 'Variables' }));
 
     collectContainerPaths.mockClear();

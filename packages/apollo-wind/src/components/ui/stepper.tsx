@@ -76,7 +76,8 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
                     }}
                     disabled={!isClickable}
                     className={cn(
-                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors',
+                      // Compact density: the step button has the toolbar button size, and its icon the toolbar icon size.
+                      'flex size-10 size-toolbar-10 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold transition-colors',
                       isCompleted && 'border-primary bg-primary text-primary-foreground',
                       isCurrent && 'border-primary bg-background text-primary',
                       !isCompleted &&
@@ -86,7 +87,11 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
                       !isClickable && 'cursor-not-allowed'
                     )}
                   >
-                    {isCompleted ? <Check className="h-5 w-5" /> : <span>{index + 1}</span>}
+                    {isCompleted ? (
+                      <Check className="size-5 size-toolbar-icon-5" />
+                    ) : (
+                      <span>{index + 1}</span>
+                    )}
                   </button>
                   <div
                     className={cn(
@@ -115,9 +120,10 @@ const Stepper = React.forwardRef<HTMLDivElement, StepperProps>(
               {index < steps.length - 1 && (
                 <div
                   className={cn(
+                    // The line starts at the middle of the step button, so it follows the button size.
                     orientation === 'horizontal'
-                      ? 'mt-5 flex h-[2px] flex-1 items-center'
-                      : 'ml-5 h-8 w-[2px]',
+                      ? 'mt-[calc(min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))/2)] flex h-[2px] flex-1 items-center'
+                      : 'ml-[calc(min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))/2)] h-8 w-[2px]',
                     'bg-muted'
                   )}
                 >

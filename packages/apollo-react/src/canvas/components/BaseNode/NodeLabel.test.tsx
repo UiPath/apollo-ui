@@ -1,6 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, type UserEvent, userEvent } from '../../utils/testing';
+import { fireEvent, render, screen, type UserEvent, userEvent } from '../../utils/testing';
 import { NodeLabel, type NodeLabelProps } from './NodeLabel';
 
 vi.mock('../CanvasTooltip', async () => {
@@ -344,6 +344,41 @@ describe('NodeLabel', () => {
         label: 'Test Node',
         subLabel: 'Updated Description',
       });
+    });
+
+    it('keeps every key it gets from reaching the canvas around it', async () => {
+      const onCanvasKeyDown = vi.fn();
+      render(
+        <div onKeyDown={onCanvasKeyDown}>
+          <NodeLabel {...defaultProps} />
+        </div>
+      );
+
+      await user.dblClick(screen.getByText('Test Node'));
+      const labelInput = screen.getByRole('textbox', { name: 'Edit node name' });
+      for (const key of ['ArrowLeft', 'ArrowDown', 'Backspace', 'a', 'Enter']) {
+        fireEvent.keyDown(labelInput, { key });
+      }
+
+      expect(onCanvasKeyDown).not.toHaveBeenCalled();
+    });
+
+    it('leaves Enter and Escape to an IME while it composes', async () => {
+      const onChange = vi.fn();
+      render(<NodeLabel {...defaultProps} onChange={onChange} />);
+
+      await user.dblClick(screen.getByText('Test Node'));
+      const labelInput = screen.getByRole('textbox', { name: 'Edit node name' });
+      fireEvent.change(labelInput, { target: { value: 'はい' } });
+      fireEvent.keyDown(labelInput, { key: 'Enter', isComposing: true });
+      // Safari's confirming Enter: no longer composing, but still keyCode 229.
+      fireEvent.keyDown(labelInput, { key: 'Enter', keyCode: 229 });
+      fireEvent.keyDown(labelInput, { key: 'Escape', isComposing: true });
+
+      expect(labelInput).toHaveValue('はい');
+      expect(onChange).not.toHaveBeenCalled();
+      fireEvent.keyDown(labelInput, { key: 'Enter' });
+      expect(onChange).toHaveBeenCalledWith({ label: 'はい', subLabel: 'Test Description' });
     });
 
     it('should exit edit mode after pressing Enter', async () => {

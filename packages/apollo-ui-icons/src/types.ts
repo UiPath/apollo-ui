@@ -352,6 +352,7 @@ export type IconName =
   | 'ComponentSetAsMainComponent'
   | 'ComponentTestAutomation'
   | 'CompressFile'
+  | 'ComputerVision'
   | 'Concur'
   | 'ConditionBuilder'
   | 'Configuration'
@@ -1724,6 +1725,7 @@ export const iconNames: readonly IconName[] = [
   'ComponentSetAsMainComponent',
   'ComponentTestAutomation',
   'CompressFile',
+  'ComputerVision',
   'Concur',
   'ConditionBuilder',
   'Configuration',

@@ -1,18 +1,22 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
+import { controlPaddingX, controlPaddingY } from '../densityVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
+// The box height comes from the paddings + the 16.625px input (20px for a select).
+// Old: 40px, small 32px. Compact: 24px for both. The text inset is the host control padding.
 export const MuiOutlinedInput = (palette: Palette): ComponentsOverrides['MuiOutlinedInput'] => ({
   inputSizeSmall: {
-    paddingLeft: token.Padding.PadXxxl,
-    paddingRight: token.Padding.PadXxxl,
-    paddingTop: '7.38px',
-    paddingBottom: '8px',
+    paddingLeft: controlPaddingX(token.Padding.PadXxxl),
+    paddingRight: controlPaddingX(token.Padding.PadXxxl),
+    paddingTop: controlPaddingY('7.38px', '32px'),
+    paddingBottom: controlPaddingY('8px', '32px'),
     '&.disabled': {
-      paddingLeft: token.Padding.PadXxxl,
-      paddingRight: token.Padding.PadXxxl,
-      paddingTop: '7.38px',
-      paddingBottom: '8px',
+      paddingLeft: controlPaddingX(token.Padding.PadXxxl),
+      paddingRight: controlPaddingX(token.Padding.PadXxxl),
+      paddingTop: controlPaddingY('7.38px', '32px'),
+      paddingBottom: controlPaddingY('8px', '32px'),
     },
   },
   root: {
@@ -34,51 +38,51 @@ export const MuiOutlinedInput = (palette: Palette): ComponentsOverrides['MuiOutl
     '& svg': { display: 'block' },
   },
   input: {
-    paddingLeft: token.Padding.PadXxxl,
-    paddingRight: token.Padding.PadXxxl,
-    paddingTop: '11.38px',
-    paddingBottom: '12px',
+    paddingLeft: controlPaddingX(token.Padding.PadXxxl),
+    paddingRight: controlPaddingX(token.Padding.PadXxxl),
+    paddingTop: controlPaddingY('11.38px', '40px'),
+    paddingBottom: controlPaddingY('12px', '40px'),
     height: '16.625px',
     color: palette.semantic.colorForeground,
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     '&::placeholder': {
       opacity: 1,
       color: palette.semantic.colorForegroundLight,
     },
     '&.disabled': {
-      paddingTop: '11.38px',
-      paddingBottom: '12px',
-      paddingLeft: token.Padding.PadXxxl,
-      paddingRight: token.Padding.PadXxxl,
+      paddingTop: controlPaddingY('11.38px', '40px'),
+      paddingBottom: controlPaddingY('12px', '40px'),
+      paddingLeft: controlPaddingX(token.Padding.PadXxxl),
+      paddingRight: controlPaddingX(token.Padding.PadXxxl),
     },
     '&&.MuiAutocomplete-input': {
-      paddingTop: '9.5px',
-      paddingBottom: '9.5px',
+      paddingTop: controlPaddingY('9.5px', '40px'),
+      paddingBottom: controlPaddingY('9.5px', '40px'),
       height: '16.625px',
     },
     '&&.MuiSelect-select': {
-      paddingTop: '10px',
-      paddingBottom: '10px',
-      paddingLeft: token.Padding.PadXxxl,
+      paddingTop: controlPaddingY('10px', '40px'),
+      paddingBottom: controlPaddingY('10px', '40px'),
+      paddingLeft: controlPaddingX(token.Padding.PadXxxl),
       minHeight: '20px',
     },
   },
   multiline: {
-    padding: '4px',
+    padding: `4px ${controlPaddingX('4px')}`,
     color: palette.semantic.colorForeground,
-    fontSize: token.FontFamily.FontMSize,
-    lineHeight: token.FontFamily.FontMLineHeight,
+    fontSize: fontVars.FontMSize,
+    lineHeight: fontVars.FontMLineHeight,
     backgroundColor: palette.semantic.colorBackground,
   },
   adornedStart: {
-    paddingLeft: token.Padding.PadL,
+    paddingLeft: controlPaddingX(token.Padding.PadL),
     color: palette.semantic.colorIconDefault,
   },
-  inputAdornedStart: { paddingLeft: token.Padding.PadL },
+  inputAdornedStart: { paddingLeft: controlPaddingX(token.Padding.PadL) },
   adornedEnd: {
     color: palette.semantic.colorIconDefault,
-    paddingRight: token.Padding.PadL,
+    paddingRight: controlPaddingX(token.Padding.PadL),
   },
-  inputAdornedEnd: { paddingRight: token.Padding.PadL },
+  inputAdornedEnd: { paddingRight: controlPaddingX(token.Padding.PadL) },
 });

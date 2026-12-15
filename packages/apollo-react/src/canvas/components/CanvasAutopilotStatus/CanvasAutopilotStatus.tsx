@@ -107,7 +107,7 @@ export const CanvasAutopilotStatus = memo(function CanvasAutopilotStatus({
       label={label}
       icon={statusIcon}
       className={cn(
-        'whitespace-nowrap font-medium text-foreground [&_[data-slot=thinking-indicator-icon]]:size-5',
+        'whitespace-nowrap font-medium text-foreground [&_[data-slot=thinking-indicator-icon]]:size-[min(calc(var(--spacing)*5),var(--apollo-toolbar-icon-size,calc(var(--spacing)*5)))]',
         // The label holds still while paused.
         paused &&
           '[&_[data-slot=thinking-indicator-label]>span]:animate-none [&_[data-slot=thinking-indicator-label]>span]:[--shimmer-text-fill:currentColor]',

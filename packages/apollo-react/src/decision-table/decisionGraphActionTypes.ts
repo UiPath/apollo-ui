@@ -1,6 +1,6 @@
 import type { DecisionGraphTarget } from './decisionGraphTypes';
 
-/** Where a decision sits: among the top-level decisions, or among one decision's required inputs, at an index of that list. */
+/** Where a decision sits: among the top-level decisions, or among the decisions one decision requires, at an index of that list. */
 export type DecisionGraphPlace =
   | { kind: 'top'; index: number }
   | { kind: 'under'; parentId: string; index: number };
@@ -76,7 +76,7 @@ export interface DecisionGraphActionLabels {
   addDecision: string;
   addDecisionBefore: string;
   addDecisionAfter: string;
-  addRequiredInput: string;
+  addRequiredDecision: string;
   chooseInputs: string;
   usedByMenu: string;
   /** e.g. "Stop using in Eligibility". */

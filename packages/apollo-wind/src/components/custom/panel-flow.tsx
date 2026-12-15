@@ -357,11 +357,11 @@ function ExpandedPanel({
         <span className="text-base font-bold leading-9 tracking-tight text-foreground">Flow</span>
         <button
           type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+          className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
           onClick={onClose}
           aria-label="Close panel"
         >
-          <PanelRightOpen className="h-5 w-5" />
+          <PanelRightOpen className="size-5 size-toolbar-icon-5" />
         </button>
       </div>
 

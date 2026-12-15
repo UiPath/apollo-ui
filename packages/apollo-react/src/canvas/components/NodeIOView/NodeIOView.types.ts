@@ -42,6 +42,8 @@ export interface NodeIOViewProps {
   basePath?: string;
   /** Hides all editing affordances. */
   readOnly?: boolean;
+  /** Marks fields the schema lists as `required`. Default true. */
+  showRequired?: boolean;
   /** Title in the panel's title bar. Omit to hide the bar. */
   title?: string;
   /** Optional icon rendered before the title. */
@@ -94,6 +96,12 @@ export interface NodeIOViewProps {
   activeFilterId?: string | null;
   /** Called with the filter id (null for none) when the user picks a filter. */
   onFilterChange?: (id: string | null) => void;
+  /**
+   * Shows the active filter's name beside the filter icon. By default it shows
+   * while the toolbar's controls have room for it, beside a closed search; true
+   * always shows it, false never does.
+   */
+  showFilterLabel?: boolean;
   /** Per-node visual annotations (labels, chips, badge overrides). None by default. */
   decorateNode?: (node: JsonTreeNode) => NodeDecoration | undefined;
   /** Custom type-badge icons per node. Return undefined to keep the default type icon. */

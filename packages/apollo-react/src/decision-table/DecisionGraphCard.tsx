@@ -126,7 +126,7 @@ export const NodeMenu = ({
     className={className}
     dataTestId={dataTestId}
   >
-    <Ellipsis aria-hidden className="size-4" />
+    <Ellipsis aria-hidden className="size-4 size-toolbar-icon-4" />
   </GridMenuButton>
 );
 
@@ -158,7 +158,7 @@ export const NameField = ({
         aria-label={label}
         aria-invalid={field.refusal !== null || undefined}
         aria-describedby={field.refusal === null ? undefined : refusalId}
-        className="h-8"
+        className="h-8 h-control-8"
         onFocus={(event) => {
           settledRef.current = false;
           if (field.draft === field.from) event.currentTarget.select();

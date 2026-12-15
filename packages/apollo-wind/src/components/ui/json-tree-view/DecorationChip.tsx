@@ -1,9 +1,9 @@
 import { cn } from '@/lib';
-import { JsonTreeTooltip } from './JsonTreeTooltip';
 import type { NodeDecoration, NodeDecorationTone } from './JsonTree.types';
+import { JsonTreeTooltip } from './JsonTreeTooltip';
 
 const CHIP_TONE_TEXT_CLASS: Record<NodeDecorationTone, string> = {
-  neutral: 'text-foreground-subtle',
+  neutral: 'text-foreground-muted',
   info: 'text-info',
   warning: 'text-warning',
   error: 'text-error',

@@ -112,7 +112,7 @@ describe('DecisionGraphText actions', () => {
       'Change logic to Literal expression',
       'Add decision before',
       'Add decision after',
-      'Add required input',
+      'Add required decision',
       'Choose inputs',
       'Move upAlt+Shift+↑',
       'Move downAlt+Shift+↓',
@@ -269,7 +269,7 @@ describe('DecisionGraphText actions', () => {
     it.each([
       ['Add decision before', { kind: 'under', parentId: 'eligibility', index: 1 }],
       ['Add decision after', { kind: 'under', parentId: 'eligibility', index: 2 }],
-      ['Add required input', { kind: 'under', parentId: 'net-income', index: 0 }],
+      ['Add required decision', { kind: 'under', parentId: 'net-income', index: 0 }],
     ] as const)('%s proposes its place', async (item, place) => {
       const onAdd = vi.fn();
       render(graph([{ kind: 'add', onAdd }]));

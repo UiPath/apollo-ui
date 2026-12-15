@@ -318,7 +318,7 @@ describe('host Material shield', () => {
     expect(shield).not.toContain('!important');
     expect(shield).not.toMatch(/\b\d+(\.\d+)?(px|rem|em)\b/);
     expect(shield).toMatch(/font-family: var\(--font-sans\)/);
-    expect(shield).toMatch(/font-size: var\(--text-lg\)/);
+    expect(shield).toMatch(/font-size: var\(--apollo-title-font-size, var\(--text-lg\)\)/);
     expect(shield).toMatch(/font-weight: var\(--font-weight-semibold\)/);
     expect(shield).toMatch(/letter-spacing: var\(--tracking-normal\)/);
   });

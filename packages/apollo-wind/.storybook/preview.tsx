@@ -2,7 +2,10 @@ import type { Preview } from '@storybook/react-vite';
 import React, { useEffect } from 'react';
 import '@uipath/apollo-core/fonts/font.css';
 import '../src/styles/tailwind.css';
+// The Studio Desktop contract (density and type size variables) for the Density toolbar item.
+import '@uipath/apollo-core/tokens/css/studio-desktop.css';
 import { LocaleProvider } from '../src/components/ui/locale-provider';
+import { applyDensity, DENSITY_GLOBAL_TYPE } from './density';
 import { SAMPLE_DATE_PICKER_STRINGS } from './sample-date-picker-strings';
 
 const isDev = import.meta.env.MODE !== 'production';
@@ -74,6 +77,7 @@ const preview: Preview = {
     theme: 'future-dark',
     reactScan: 'off',
     locale: 'en',
+    density: 'default',
   },
   parameters: {
     backgrounds: { disable: true },
@@ -156,6 +160,7 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    density: DENSITY_GLOBAL_TYPE,
     // The date and time pickers follow it through LocaleProvider.
     locale: {
       description: 'Locale for LocaleProvider',
@@ -186,6 +191,9 @@ const preview: Preview = {
       const reactScanEnabled = context.globals.reactScan === 'on';
       const theme: string = context.globals.theme ?? 'future-dark';
       const locale: string = context.globals.locale ?? 'en';
+
+      // Set during the render, so the story sees the host density in its first render.
+      if (typeof document !== 'undefined') applyDensity(context.globals.density);
 
       // Apollo-core themes use body.light / body.dark class selectors (from
       // @uipath/apollo-core/tokens/css/theme-variables.css). Future and Demo

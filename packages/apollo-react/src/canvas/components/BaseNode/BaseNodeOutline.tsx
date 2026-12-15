@@ -6,6 +6,8 @@ import type { SuggestionType } from '../../types';
 import type { ElementStatusValues } from '../../types/execution';
 import type { ValidationErrorSeverity } from '../../types/validation';
 
+// Close to a CSS dashed border at 1px.
+const OUTLINE_DASH = '4 3';
 /** Inset so the stroke sits inside the box rather than half-outside it. */
 const EDGE = 0.5;
 /**
@@ -51,13 +53,13 @@ export const pathFor = (shape: OutlineDrawnNodeShape, width: number, height: num
   ].join(' ');
 };
 
-/** The stroke counterpart of `getStatusBorder`, which paints nothing without a border. */
-export const getStatusStroke = (
-  status?: ElementStatusValues | ValidationErrorSeverity | SuggestionType
-): string => {
+type OutlineStatus = ElementStatusValues | ValidationErrorSeverity | SuggestionType;
+
+/** The stroke counterpart of `getStatusBorder`'s color, which paints nothing without a border. */
+export const getStatusStroke = (status?: OutlineStatus): string => {
   switch (status) {
     case 'InProgress':
-      return 'stroke-info animate-glow [--glow-color:var(--info)]';
+      return 'stroke-info';
     case 'Completed':
     case 'add':
       return 'stroke-success';
@@ -66,16 +68,44 @@ export const getStatusStroke = (
     case 'Warning':
     case 'WARNING':
     case 'update':
-      return 'stroke-warning animate-glow [--glow-color:var(--warning)]';
+      return 'stroke-warning';
     case 'Cancelled':
     case 'UserCancelled':
-      return 'stroke-icon-default animate-glow [--glow-color:var(--color-icon-default)]';
+      return 'stroke-icon-default';
     case 'Failed':
     case 'Terminated':
     case 'ERROR':
     case 'CRITICAL':
     case 'delete':
-      return 'stroke-error animate-glow [--glow-color:var(--error)]';
+      return 'stroke-error';
+    default:
+      return '';
+  }
+};
+
+/**
+ * The counterpart of `getStatusBorder`'s `animate-glow-ring`, for the statuses that pulse. That ring
+ * is a box-shadow, which an SVG path never paints, so this one rings the drawn path instead.
+ */
+export const getStatusGlow = (status?: OutlineStatus): string => {
+  switch (status) {
+    case 'InProgress':
+      return 'animate-glow-stroke [--glow-color:var(--info)]';
+    case 'ActionNeeded':
+    case 'Paused':
+    case 'Warning':
+    case 'WARNING':
+    case 'update':
+      return 'animate-glow-stroke [--glow-color:var(--warning)]';
+    case 'Cancelled':
+    case 'UserCancelled':
+      return 'animate-glow-stroke [--glow-color:var(--color-icon-default)]';
+    case 'Failed':
+    case 'Terminated':
+    case 'ERROR':
+    case 'CRITICAL':
+    case 'delete':
+      return 'animate-glow-stroke [--glow-color:var(--error)]';
     default:
       return '';
   }
@@ -100,14 +130,29 @@ const outlineShadow = (isDragging?: boolean, isHovered?: boolean, dense?: boolea
     : '[filter:var(--canvas-node-filter-rest)]';
 };
 
+/** Builds an outline in the node's own pixel space, as `pathFor` does for the built-in shapes. */
+export type NodeOutlinePath = (width: number, height: number) => string;
+
 interface BaseNodeOutlineProps {
-  shape: OutlineDrawnNodeShape;
+  shape?: OutlineDrawnNodeShape;
+  /** A host-drawn outline. Takes precedence over `shape`. */
+  path?: NodeOutlinePath;
   isSelected?: boolean;
   isHovered?: boolean;
   isDragging?: boolean;
   shadow?: boolean;
   shadowType?: NodeShadowType;
-  status?: ElementStatusValues | ValidationErrorSeverity | SuggestionType;
+  status?: OutlineStatus;
+  /** A custom fill, in place of the default surface color. */
+  fill?: string;
+  /** A stroke color that wins over the rest, hover, selection and status colors. */
+  stroke?: string;
+  /** `dashed` dashes the stroke, as `BaseContainer` does a border. */
+  borderStyle?: 'solid' | 'dashed';
+  /** `strong` draws a full-strength stroke at rest. Defaults to `default`. */
+  borderTone?: 'default' | 'strong';
+  /** Stroke width in px, in place of 1 at rest and 2 while selected. */
+  strokeWidth?: number;
 }
 
 /**
@@ -121,13 +166,20 @@ interface BaseNodeOutlineProps {
 export const BaseNodeOutline = memo(
   ({
     shape,
+    path,
     isSelected,
     isHovered,
     isDragging,
     shadow,
     shadowType,
     status,
+    fill,
+    stroke,
+    borderStyle,
+    borderTone = 'default',
+    strokeWidth,
   }: BaseNodeOutlineProps) => {
+    const strong = borderTone === 'strong';
     const ref = useRef<SVGSVGElement>(null);
     // Seeded with the wide-card default so the shape is drawn even before it is measured, and in
     // any environment without a ResizeObserver. Measurement refines it.
@@ -154,6 +206,12 @@ export const BaseNodeOutline = memo(
     }, []);
 
     const statusStroke = getStatusStroke(status);
+    const statusGlow = getStatusGlow(status);
+    const d = path
+      ? path(box.width, box.height)
+      : shape
+        ? pathFor(shape, box.width, box.height)
+        : '';
 
     return (
       <svg
@@ -164,23 +222,32 @@ export const BaseNodeOutline = memo(
           // `-z-10` matters: an absolutely positioned element paints above in-flow content
           // whatever the DOM order, so without it this opaque fill covers the node's icon and
           // label — and a label nobody can see is a label nobody can double-click to edit.
-          'pointer-events-none absolute inset-0 -z-10 h-full w-full transition-[filter] duration-150',
+          // `overflow-visible` lets a host's outline reach past the box, as BPMN's data store does.
+          'pointer-events-none absolute inset-0 -z-10 h-full w-full overflow-visible transition-[filter] duration-150',
           shadow && outlineShadow(isDragging, isHovered, shadowType === 'dense')
         )}
         viewBox={`0 0 ${box.width} ${box.height}`}
       >
+        {/* Before the outline, whose fill then covers the inner half of the ring. */}
+        {statusGlow && <path d={d} data-testid="base-node-outline-glow" className={statusGlow} />}
         <path
-          d={pathFor(shape, box.width, box.height)}
+          d={d}
           className={cn(
             'fill-surface-overlay transition-[stroke,stroke-width] duration-150',
             statusStroke ||
               (isSelected
                 ? 'stroke-foreground-accent-muted'
                 : isHovered
-                  ? 'stroke-border-hover'
-                  : 'stroke-border')
+                  ? strong
+                    ? 'stroke-foreground'
+                    : 'stroke-border-hover'
+                  : strong
+                    ? 'stroke-foreground-muted'
+                    : 'stroke-border')
           )}
-          strokeWidth={isSelected ? 2 : 1}
+          strokeWidth={strokeWidth ?? (isSelected ? 2 : 1)}
+          strokeDasharray={borderStyle === 'dashed' ? OUTLINE_DASH : undefined}
+          style={fill || stroke ? { fill, stroke } : undefined}
         />
       </svg>
     );

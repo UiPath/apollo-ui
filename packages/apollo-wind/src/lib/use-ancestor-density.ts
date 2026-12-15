@@ -40,3 +40,14 @@ export function useAncestorDensity(node: React.RefObject<HTMLElement | null>, en
   );
   return density;
 }
+
+/**
+ * True when the host page is compact (`<body data-density="compact">`, as Studio Desktop sets it).
+ * For a number that code needs and CSS cannot give, such as a virtual list's row height. Read it
+ * once: the host does not change density while the page is open.
+ */
+export function hostIsCompact(): boolean {
+  return (
+    typeof document !== 'undefined' && document.body?.getAttribute('data-density') === 'compact'
+  );
+}

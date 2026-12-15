@@ -61,14 +61,18 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {...validation.aria}
         disabled={props.disabled || group.disabled}
         className={cn(
-          // Base styles (all themes)
-          'flex w-full transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring read-only:cursor-default disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-error aria-invalid:focus-visible:ring-error',
+          // Base styles (all themes). `outline-none!`: the ring is the focus indicator, and webview hosts (VS Code,
+          // Studio Desktop) add an unlayered `input:focus` outline that a layered utility can't override.
+          'flex w-full transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground focus-visible:outline-none! focus-visible:ring-2 focus-visible:ring-ring read-only:cursor-default disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-error aria-invalid:focus-visible:ring-error',
           // Future fields share a primary focus ring; the invalid ring still wins
           'future:focus-visible:ring-primary future:aria-invalid:focus-visible:ring-error',
           // Size
           size === 'default' &&
-            'h-9 rounded-md px-3 py-1 text-base placeholder:text-muted-foreground md:text-sm',
-          size === 'xs' && 'h-6 rounded px-2 text-xs placeholder:text-muted-foreground',
+            // Compact density: the box is the control height and the padding gives back what the
+            // height loses, so the text line keeps its room (0px in Studio Desktop, 4px without a host).
+            'h-9 h-control-9 rounded-md px-3 px-control-3 py-[max(0px,calc(var(--spacing)*1_-_max(0px,36px_-_var(--apollo-control-height,36px))/2))] text-base text-control-base placeholder:text-muted-foreground md:text-sm',
+          size === 'xs' &&
+            'h-6 h-control-6 rounded px-2 px-control-2 text-xs placeholder:text-muted-foreground',
           // Variant
           variant === 'default' && 'border border-input bg-transparent',
           variant === 'ghost' && 'border-0 bg-surface-overlay',
@@ -76,7 +80,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           // Future theme overrides apply only to the default variant + default size
           variant === 'default' &&
             size === 'default' &&
-            'future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:py-2 future:text-sm future:placeholder:text-foreground-muted future:placeholder:font-normal future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
+            'future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:py-[max(0px,calc(var(--spacing)*2_-_max(0px,40px_-_var(--apollo-control-height,40px))/2))] future:text-sm future:placeholder:text-foreground-muted future:placeholder:font-normal future:focus-visible:ring-offset-2 future:focus-visible:ring-offset-background future:aria-invalid:ring-1 future:aria-invalid:ring-error/40',
           group.inGroup && IN_GROUP_CLASS,
           className
         )}
@@ -84,10 +88,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       />
     );
 
-    // Inside a group the input takes the row's free width, and the group renders the message.
+    // Inside a group the input takes the row's free width and the full height of the group's content
+    // box, so its text line has the room of the box. The group renders the message.
     return (
       <>
-        {group.inGroup ? <div className="min-w-0 flex-1">{input}</div> : input}
+        {group.inGroup ? <div className="min-w-0 flex-1 self-stretch">{input}</div> : input}
         {validation.ownMessage && <FormFieldError id={validationId}>{error}</FormFieldError>}
       </>
     );

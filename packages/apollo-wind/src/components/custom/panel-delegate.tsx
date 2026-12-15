@@ -285,26 +285,26 @@ export function DelegatePanel({
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+                    className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
                     aria-label="New conversation"
                   >
-                    <MessageCirclePlus className="h-5 w-5" />
+                    <MessageCirclePlus className="size-5 size-toolbar-icon-5" />
                   </button>
                   <button
                     type="button"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+                    className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
                     aria-label="Picture in picture"
                   >
-                    <PictureInPicture2 className="h-5 w-5" />
+                    <PictureInPicture2 className="size-5 size-toolbar-icon-5" />
                   </button>
                 </div>
                 <button
                   type="button"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+                  className="flex size-8 size-toolbar-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-hover hover:text-foreground"
                   onClick={() => setPanelOpen(false)}
                   aria-label="Collapse panel"
                 >
-                  <PanelRightOpen className="h-5 w-5" />
+                  <PanelRightOpen className="size-5 size-toolbar-icon-5" />
                 </button>
               </div>
             )}

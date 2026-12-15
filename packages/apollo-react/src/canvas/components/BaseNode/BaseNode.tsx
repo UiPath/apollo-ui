@@ -40,6 +40,8 @@ import { useConnectedHandles } from '../BaseCanvas/ConnectedHandlesContext';
 import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
 import { useSelectionState } from '../BaseCanvas/SelectionStateContext';
 import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
+import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
+import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
 import { InitialsBadge } from '../shared/InitialsBadge';
@@ -240,6 +242,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         visible: h.visible,
         showButton: h.showButton,
         labelVisibility: h.labelVisibility,
+        labelWrap: h.labelWrap,
         constraints: h.constraints,
       })),
       visible: group.visible,
@@ -500,8 +503,9 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   const toolbarSideHandleAffordances = useMemo(() => {
     let hasButton = false;
     let hasLabel = false;
+    let wrappedLabelClearance = 0;
     if (!toolbarPosition || !handleConfigurations?.length) {
-      return { hasButton, hasLabel };
+      return { hasButton, hasLabel, wrappedLabelClearance };
     }
     for (const config of handleConfigurations) {
       if (config.position !== toolbarPosition || config.visible === false) continue;
@@ -512,15 +516,37 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         if (handle.label) hasLabel = true;
       }
     }
-    return { hasButton, hasLabel };
-  }, [toolbarPosition, handleConfigurations]);
+    // A wrapped label grows away from the node, so it only pushes a toolbar above or below it.
+    // Its words are counted as the renderer shows them: ButtonHandles fill in label templates,
+    // smart handles render the groups as given.
+    if (toolbarPosition === Position.Top || toolbarPosition === Position.Bottom) {
+      const shown = useSmartHandles
+        ? handleConfigurations
+        : resolveHandles(handleConfigurations, { ...data, nodeId: id });
+      for (const config of shown) {
+        if (config.position !== toolbarPosition || config.visible === false) continue;
+        wrappedLabelClearance = Math.max(
+          wrappedLabelClearance,
+          getWrappedLabelClearance(config.handles)
+        );
+      }
+    }
+    return { hasButton, hasLabel, wrappedLabelClearance };
+  }, [toolbarPosition, handleConfigurations, useSmartHandles, data, id]);
 
   // Offset the toolbar to clear whichever handle affordance is actually rendered
   // at its side — not merely configured. A shown add button stacks button + label
   // and needs the larger offset; a label alone needs only a small one.
-  const offsetToolbar = useMemo<'button' | 'label' | false>(() => {
-    if (multipleNodesSelected) return false;
-    const { hasButton, hasLabel } = toolbarSideHandleAffordances;
+  const { offsetToolbar, clearsAddButton } = useMemo<{
+    offsetToolbar: 'button' | 'label' | number | false;
+    clearsAddButton: boolean;
+  }>(() => {
+    const clears = (offset: 'button' | 'label' | number | false, addButton = false) => ({
+      offsetToolbar: offset,
+      clearsAddButton: addButton,
+    });
+    if (multipleNodesSelected) return clears(false);
+    const { hasButton, hasLabel, wrappedLabelClearance } = toolbarSideHandleAffordances;
 
     // Mirror the gating that actually renders an add button (see `useButtonHandles`
     // / `smartHandleElements`), so the larger 'button' offset only applies when one
@@ -537,12 +563,19 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
       return showAddButton && (!!selected || isHovered);
     };
 
-    if (hasButton && isAddButtonShown()) return 'button';
+    // A wrapped label can stand taller than the add button, so the toolbar clears whichever reaches further.
+    if (hasButton && isAddButtonShown()) {
+      return clears(
+        wrappedLabelClearance > TOOLBAR_OFFSET.button ? wrappedLabelClearance : 'button',
+        true
+      );
+    }
     // Labels render whenever their handle is visible — on hover or selection, in
     // any mode (including readonly) — which is exactly when the toolbar is shown,
     // so a configured label always coincides with it.
-    if (hasLabel) return 'label';
-    return false;
+    if (wrappedLabelClearance > 0) return clears(wrappedLabelClearance);
+    if (hasLabel) return clears('label');
+    return clears(false);
   }, [
     toolbarSideHandleAffordances,
     canEdit,
@@ -614,6 +647,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             nodeWidth={containerWidth}
             nodeHeight={computedHeight}
             label={handle.label}
+            labelWrap={handle.labelWrap}
             showButton={shouldShowButton}
             selected={selected}
             showNotches={showNotches}
@@ -749,6 +783,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
           expanded={selected || isHovered}
           hidden={dragging || multipleNodesSelected}
           offsetToolbar={offsetToolbar}
+          clearsAddButton={clearsAddButton}
         />
       )}
       {handleElements}

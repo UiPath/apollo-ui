@@ -1,3 +1,54 @@
+## [@uipath/apollo-vertex-v4.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.1...@uipath/apollo-vertex@4.2.0) (2026-12-09)
+
+### Features
+
+* **apollo-vertex:** add notice content and per-message badges to MessageThread ([da4e89d](https://github.com/UiPath/apollo-ui/commit/da4e89db999981f1b784e1dadc468761dc155c25))
+
+## [@uipath/apollo-vertex-v4.1.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.0...@uipath/apollo-vertex@4.1.1) (2026-12-08)
+
+### Bug Fixes
+
+* **apollo-vertex:** let the keyboard reach the full sent date in MessageThread ([6fb6043](https://github.com/UiPath/apollo-ui/commit/6fb6043c33442c96b47fc581e2de6543ccb19871))
+
+## [@uipath/apollo-vertex-v4.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.0.0...@uipath/apollo-vertex@4.1.0) (2026-12-07)
+
+### Features
+
+* **apollo-vertex:** add a disabled tooltip, variant and telemetry name to actions ([a774239](https://github.com/UiPath/apollo-ui/commit/a774239117a074d1577b5ccb1ebfd1417acb1ac8))
+
+## [@uipath/apollo-vertex-v3.3.2](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.1...@uipath/apollo-vertex@3.3.2) (2026-12-07)
+
+### Bug Fixes
+
+* **apollo-vertex:** make the navigation menu grow from its trigger and settle faster ([2ab6b3a](https://github.com/UiPath/apollo-ui/commit/2ab6b3a5ce72f28870bbde42653e3ecb94c2232d))
+* **apollo-vertex:** make the shell sidebar motion quicker and calmer ([51c01a1](https://github.com/UiPath/apollo-ui/commit/51c01a1192a823cb96441ac3be9a40767490855a))
+* **apollo-vertex:** only animate the Button properties that change ([7302b3b](https://github.com/UiPath/apollo-ui/commit/7302b3ba2d6b40d06f461fff62a95477bfd590ea))
+* **apollo-vertex:** slide the offcanvas sidebar smoothly and stop the rail animating layout ([bd4efb2](https://github.com/UiPath/apollo-ui/commit/bd4efb2cd1c11975da91984ff13e8028d3d0b081))
+
+## [@uipath/apollo-vertex-v3.3.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.3.0...@uipath/apollo-vertex@3.3.1) (2026-12-07)
+
+### Bug Fixes
+
+* **apollo-vertex:** make the sheet open and close quicker and snappier ([5e86dee](https://github.com/UiPath/apollo-ui/commit/5e86dee17e106e6d3d31f6094262422eacb0bc30))
+
+## [@uipath/apollo-vertex-v3.3.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.2.0...@uipath/apollo-vertex@3.3.0) (2026-12-04)
+
+### Features
+
+* **apollo-vertex:** give Button press feedback ([1cb56bd](https://github.com/UiPath/apollo-ui/commit/1cb56bdab2a705fd533bbcd3a4b0c1c2db34a861))
+
+### Bug Fixes
+
+* **apollo-vertex:** animate only what changes, and keep overlays still under reduced motion ([780389b](https://github.com/UiPath/apollo-ui/commit/780389b8db03f9c02e86dd428a6f93186a89d616))
+* **apollo-vertex:** calm the AI chat thinking icon and respect reduced motion ([d114db8](https://github.com/UiPath/apollo-ui/commit/d114db84453c72475c708e5345a497f98c776b55))
+* **apollo-vertex:** make page headers snap to new sizes instead of tweening on resize ([38831d4](https://github.com/UiPath/apollo-ui/commit/38831d4bbb5ad15aadcd78d539ecc00c82ef73f8))
+
+## [@uipath/apollo-vertex-v3.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.1.0...@uipath/apollo-vertex@3.2.0) (2026-12-03)
+
+### Features
+
+* **apollo-vertex:** add line variant to Tabs ([e0d1423](https://github.com/UiPath/apollo-ui/commit/e0d14234bf09e673f0e643f99bd785588ff35ce7))
+
 ## [@uipath/apollo-vertex-v3.1.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@3.0.0...@uipath/apollo-vertex@3.1.0) (2026-12-01)
 
 ### Features

@@ -1,7 +1,7 @@
 import { css } from '@emotion/react';
 import styled from '@emotion/styled';
 import { Padding, Spacing } from '@uipath/apollo-core';
-import type { StageStatus } from './StageNode.types';
+import type { StageStatus, StageTaskStatus } from './StageNode.types';
 
 export const INDENTATION_WIDTH = 26;
 export const STAGE_CONTENT_PADDING_X = 14;
@@ -150,8 +150,11 @@ export const StageTaskWrapper = styled.div<{ isParallel?: boolean }>`
   }
 `;
 
+export const STAGE_TASK_CARD_CLASS =
+  'group/stage-task hover:has-data-[status-action=destructive]:border-[color-mix(in_srgb,var(--destructive)_35%,var(--canvas-border-de-emp))]!';
+
 export const StageItemPill = styled.div<{
-  status?: StageStatus;
+  status?: StageTaskStatus;
   selected?: boolean;
   isParallel?: boolean;
   isDragEnabled?: boolean;

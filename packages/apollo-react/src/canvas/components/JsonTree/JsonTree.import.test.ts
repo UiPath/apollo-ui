@@ -16,8 +16,13 @@ vi.mock('@uipath/apollo-wind', async (importOriginal) => {
 });
 
 describe('JsonTree canvas wrappers', () => {
-  it('import without reading the apollo-wind Json tree components', async () => {
-    const wrappers = await import('./JsonTree');
-    expect(wrappers.JsonTreeView).toBeTypeOf('function');
-  });
+  // A cold import of the whole module graph can pass the default 5s.
+  it(
+    'import without reading the apollo-wind Json tree components',
+    { timeout: 20_000 },
+    async () => {
+      const wrappers = await import('./JsonTree');
+      expect(wrappers.JsonTreeView).toHaveProperty('$$typeof');
+    }
+  );
 });

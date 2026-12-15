@@ -195,3 +195,14 @@ describe('ClassifierQuestionPicker', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('ClassifierQuestionPicker compact density', () => {
+  it('has the host row twins on the group and question rows', () => {
+    render(<Picker selectedQuestions={['pii_contact_information']} />);
+    const trigger = screen.getAllByRole('button', { name: /\d+\/\d+/ })[0];
+    expect(trigger).toHaveClass('min-h-8', 'min-h-row-8');
+    expand(trigger.textContent?.replace(/\s*\d+\/\d+$/, '') ?? '');
+    const row = screen.getAllByRole('checkbox')[1].parentElement;
+    expect(row).toHaveClass('py-1', 'py-row-1');
+  });
+});

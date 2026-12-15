@@ -723,11 +723,11 @@ export function DataTable<TData, TValue>({
 
   const bodyCellClasses = allowWrap
     ? compact
-      ? 'min-h-8 px-2 py-1'
-      : 'min-h-12 px-4 py-2'
+      ? 'min-h-8 min-h-row-8 px-2 px-row-2 py-1 py-row-1'
+      : 'min-h-12 min-h-row-12 px-4 px-row-4 py-2 py-row-2'
     : compact
-      ? 'h-8 truncate px-2 py-0'
-      : 'h-12 truncate px-4 py-0';
+      ? 'h-8 h-row-8 truncate px-2 px-row-2 py-0'
+      : 'h-12 h-row-12 truncate px-4 px-row-4 py-0';
 
   const skeletonRowCount = Math.min(Math.max(pagination.pageSize, 1), 5);
 
@@ -748,7 +748,8 @@ export function DataTable<TData, TValue>({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" className="ml-auto">
-                {columnToggleText} <ChevronDown className="ml-2 h-4 w-4" aria-hidden="true" />
+                {columnToggleText}{' '}
+                <ChevronDown className="ml-2 size-4 size-list-icon-4" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
@@ -807,7 +808,7 @@ export function DataTable<TData, TValue>({
                             : undefined
                       }
                       className={cn(
-                        compact ? 'relative h-8 px-2 py-0' : 'relative py-0',
+                        compact ? 'relative h-8 h-row-8 px-2 px-row-2 py-0' : 'relative py-0',
                         resizable && 'overflow-visible'
                       )}
                       style={{
@@ -963,7 +964,7 @@ export function DataTable<TData, TValue>({
                   }
                 >
                   <SelectTrigger
-                    className="h-8 w-auto min-w-[4.5rem] gap-2"
+                    className="h-8 h-control-8 w-auto min-w-[4.5rem] gap-2"
                     aria-label={strings.rowsPerPage}
                   >
                     <SelectValue />
@@ -1026,7 +1027,7 @@ export function DataTableColumnHeader<TData, TValue>({
     return (
       <span
         data-slot="data-table-column-header"
-        className="flex h-8 max-w-full items-center text-sm font-medium"
+        className="flex h-8 h-row-8 max-w-full items-center text-sm font-medium"
       >
         <span className="truncate min-w-0">{title}</span>
         {children}
@@ -1051,7 +1052,7 @@ export function DataTableColumnHeader<TData, TValue>({
       data-slot="data-table-column-header"
       variant="ghost"
       size="sm"
-      className="-ml-3 h-8 max-w-full data-[state=open]:bg-accent"
+      className="-ml-3 h-8 h-control-8 max-w-full data-[state=open]:bg-accent"
       onClick={handleClick}
       onMouseEnter={(e) => {
         const span = e.currentTarget.querySelector<HTMLSpanElement>('span');
@@ -1061,11 +1062,11 @@ export function DataTableColumnHeader<TData, TValue>({
       <span className="truncate min-w-0">{title}</span>
       {children}
       {sorted === 'asc' ? (
-        <ArrowUp className="ml-2 h-4 w-4" aria-hidden="true" />
+        <ArrowUp className="ml-2 size-4 size-list-icon-4" aria-hidden="true" />
       ) : sorted === 'desc' ? (
-        <ArrowDown className="ml-2 h-4 w-4" aria-hidden="true" />
+        <ArrowDown className="ml-2 size-4 size-list-icon-4" aria-hidden="true" />
       ) : (
-        <ArrowUpDown className="ml-2 h-4 w-4" aria-hidden="true" />
+        <ArrowUpDown className="ml-2 size-4 size-list-icon-4" aria-hidden="true" />
       )}
     </Button>
   );

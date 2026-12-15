@@ -1,12 +1,12 @@
 import type { ComponentsOverrides, ComponentsProps } from '@mui/material/styles';
-import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiFormHelperText = (palette: Palette) => ({
   styleOverrides: {
-    sizeSmall: { fontSize: token.FontFamily.FontXsSize },
+    sizeSmall: { fontSize: fontVars.FontXsSize },
     root: {
-      fontSize: token.FontFamily.FontSSize,
+      fontSize: fontVars.FontSSize,
       lineHeight: 1.5,
       color: palette.semantic.colorForegroundDeEmp,
       marginLeft: 0,

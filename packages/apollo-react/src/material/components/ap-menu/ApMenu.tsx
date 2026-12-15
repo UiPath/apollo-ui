@@ -3,6 +3,7 @@ import { Divider, ListItemText, Menu, MenuItem, type SxProps, type Theme } from 
 import * as token from '@uipath/apollo-core';
 import { FontVariantToken } from '@uipath/apollo-core';
 import React, { useCallback, useMemo, useState } from 'react';
+import { iconSize, rowHeight, rowPaddingX } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApMenuOrigin, ApMenuProps, IMenuItem } from './ApMenu.types';
 import { debugItems } from './constants';
@@ -145,7 +146,12 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                     : subItem.onClick
                 }
                 disabled={subItem.disabled}
-                sx={{ minHeight: subItem.subtitle ? '64px !important' : '32px !important' }}
+                sx={{
+                  // A two-line item is two host rows high at most.
+                  minHeight: subItem.subtitle
+                    ? `min(64px, calc(2 * var(--apollo-row-height, 32px))) !important`
+                    : `${rowHeight('32px')} !important`,
+                }}
               >
                 {subItem.startIcon}
                 <ListItemText
@@ -173,7 +179,7 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                   <ArrowRightIcon
                     sx={{
                       marginLeft: token.Padding.PadS,
-                      width: 16,
+                      width: iconSize('16px'),
                     }}
                   />
                 )}
@@ -204,9 +210,9 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                paddingLeft: token.Padding.PadXxxl,
-                paddingRight: token.Padding.PadL,
-                height: '32px',
+                paddingLeft: rowPaddingX(token.Padding.PadXxxl),
+                paddingRight: rowPaddingX(token.Padding.PadL),
+                height: rowHeight('32px'),
               }}
             >
               <ApTypography variant={FontVariantToken.fontSizeMBold}>{item.title}</ApTypography>
@@ -235,10 +241,10 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
               sx={{
                 display: 'flex',
                 alignItems: 'center',
-                paddingLeft: token.Padding.PadXxxl,
-                paddingRight: token.Padding.PadL,
-                minHeight: item.subtitle ? '64px !important' : '32px !important',
-                height: '32px',
+                paddingLeft: rowPaddingX(token.Padding.PadXxxl),
+                paddingRight: rowPaddingX(token.Padding.PadL),
+                minHeight: item.subtitle ? '64px !important' : `${rowHeight('32px')} !important`,
+                height: rowHeight('32px'),
                 ...(item.isSelected && {
                   backgroundColor: 'var(--color-background-selected) !important',
                   boxShadow: 'inset 4px 0px 0px var(--color-selection-indicator)',
@@ -290,7 +296,7 @@ export function ApMenu(props: Readonly<ApMenuProps>) {
                 <ArrowRightIcon
                   sx={{
                     marginLeft: token.Padding.PadS,
-                    width: 16,
+                    width: iconSize('16px'),
                   }}
                 />
               )}

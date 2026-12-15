@@ -33,7 +33,13 @@ export function FolderPickerFooter({
       <div className="flex min-w-0 items-center gap-1">{leading}</div>
       <div className="flex shrink-0 items-center gap-1">
         {onCancel && (
-          <Button variant="ghost" size="xs" type="button" className="h-7" onClick={onCancel}>
+          <Button
+            variant="ghost"
+            size="xs"
+            type="button"
+            className="h-7 h-control-7"
+            onClick={onCancel}
+          >
             {cancelLabel}
           </Button>
         )}
@@ -41,7 +47,7 @@ export function FolderPickerFooter({
           variant="default"
           size="xs"
           type="button"
-          className="h-7"
+          className="h-7 h-control-7"
           disabled={selectDisabled}
           onClick={onSelect}
         >

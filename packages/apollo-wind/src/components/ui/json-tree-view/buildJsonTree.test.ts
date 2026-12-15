@@ -8,6 +8,7 @@ import {
   getValueAtPath,
   hasVisibleRows,
   isArrayItemTemplateRoot,
+  nodeMatchesItself,
   removeValueAtPath,
   setValueAtPath,
 } from './buildJsonTree';
@@ -344,6 +345,37 @@ describe('hasVisibleRows', () => {
 // A subtree bigger than the engine's argument limit: spreading its rows into the
 // parent's `push` (`push(...rows)`) throws RangeError once a container holds more
 // descendants than a call can take arguments — a real run output reaches this.
+describe('nodeMatchesItself', () => {
+  const [responseBody] = buildJsonTree({
+    value: { responseBody: { id: 'inv-001', amount: 1500 } },
+  });
+
+  it('checks the node itself, not what is below it', () => {
+    expect(nodeMatchesItself(responseBody!, { query: 'response' })).toBe(true);
+    expect(nodeMatchesItself(responseBody!, { query: 'inv-001' })).toBe(false);
+    expect(nodeMatchesItself(responseBody!, {})).toBe(true);
+  });
+
+  it('hands the filter the node as it is, children included', () => {
+    const hasChildren = (node: JsonTreeNode) => !!node.children?.length;
+    expect(nodeMatchesItself(responseBody!, { filterPredicate: hasChildren })).toBe(true);
+    expect(nodeMatchesItself(responseBody!.children![0]!, { filterPredicate: hasChildren })).toBe(
+      false
+    );
+  });
+
+  it('needs the query and the filter both', () => {
+    const always = () => true;
+    const never = () => false;
+    expect(nodeMatchesItself(responseBody!, { query: 'RESPONSE ', filterPredicate: always })).toBe(
+      true
+    );
+    expect(nodeMatchesItself(responseBody!, { query: 'response', filterPredicate: never })).toBe(
+      false
+    );
+  });
+});
+
 describe('large trees', () => {
   const tree = buildJsonTree({
     value: {

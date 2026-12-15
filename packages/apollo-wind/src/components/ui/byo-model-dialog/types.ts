@@ -91,7 +91,7 @@ export interface ByoProviderModels {
 /**
  * A refusal, shown in the dialog until the user changes something.
  * `title` names what failed, `message` is the provider's own text,
- * `detail` the raw response behind "Show LLM response". When there is a
+ * `detail` the raw response behind "Show API response". When there is a
  * `detail`, the dialog shows it instead of `message`.
  */
 export interface ByoFailure {

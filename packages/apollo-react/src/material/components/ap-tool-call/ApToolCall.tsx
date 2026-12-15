@@ -19,9 +19,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ApToolCallProps, ITreeNode, TSpan } from './ApToolCall.types';
 import { ConversationalDisplayModeTypes } from './ApToolCall.types';
 import { ToolCallSection } from './components/ToolCallSection';
+import { fontVars } from '../../theme/fontVars';
 
 const Container = styled('div')({
-  fontSize: token.FontFamily.FontMSize,
+  fontSize: fontVars.FontMSize,
   padding: token.Spacing.SpacingS,
   color: 'var(--color-foreground-de-emp)',
   maxWidth: '100%',

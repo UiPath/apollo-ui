@@ -65,7 +65,8 @@ export const NumberField = memo(function NumberField({
         <input
           id={`field-${field.key}`}
           className={cn(
-            'nodrag flex-1 px-3 py-2 text-[13px] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors',
+            // Compact density: the box is the host control height, and the height is never more than it.
+            'nodrag flex-1 max-h-[var(--apollo-control-height,none)] px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[max(0px,calc(var(--spacing)*2_-_max(0px,36px_-_var(--apollo-control-height,36px))/2))] text-[length:min(13px,var(--apollo-host-font-m-size,13px))] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors',
             'focus:border-(--canvas-primary)',
             'disabled:opacity-50 disabled:cursor-not-allowed',
             '[appearance:textfield] [&::-webkit-inner-spin-button]:hidden [&::-webkit-outer-spin-button]:hidden',
@@ -81,17 +82,21 @@ export const NumberField = memo(function NumberField({
           step={field.step}
         />
         {field.suffix && (
-          <span className="shrink-0 text-[13px] text-(--canvas-foreground-de-emp) whitespace-nowrap">
+          <span className="shrink-0 text-[length:min(13px,var(--apollo-host-font-m-size,13px))] text-(--canvas-foreground-de-emp) whitespace-nowrap">
             {field.suffix}
           </span>
         )}
       </div>
       {field.helpText && (
-        <span className="text-[12px] text-(--canvas-foreground-de-emp) block">
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-foreground-de-emp) block">
           {field.helpText}
         </span>
       )}
-      {error && <span className="text-[12px] text-(--canvas-error-text) block">{error}</span>}
+      {error && (
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-error-text) block">
+          {error}
+        </span>
+      )}
     </div>
   );
 });

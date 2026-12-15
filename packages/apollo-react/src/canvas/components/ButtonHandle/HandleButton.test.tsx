@@ -310,3 +310,54 @@ describe('HandleButton mount & label visibility', () => {
     expect(screen.queryByText('Escalations')).toBeNull();
   });
 });
+
+describe('HandleButton kept mounted', () => {
+  it('keeps the compact size and shape of an expanding button', () => {
+    render(
+      <HandleButton
+        visible
+        keepButtonMounted
+        compact
+        position={Position.Right}
+        onAction={vi.fn()}
+        handleRef={{ current: null }}
+      />
+    );
+
+    const button = screen.getByRole('button', { name: 'Add node' });
+    expect(button).toHaveClass('h-5', 'w-5', 'rounded-md');
+  });
+});
+
+describe('HandleButton pressed', () => {
+  afterEach(cleanup);
+
+  it.each([
+    false,
+    true,
+  ])('fills and marks itself expanded while its menu is open, kept mounted: %s', (keepButtonMounted) => {
+    const { rerender } = render(
+      <HandleButton
+        visible
+        keepButtonMounted={keepButtonMounted}
+        position={Position.Right}
+        onAction={vi.fn()}
+      />
+    );
+    const button = () => screen.getByRole('button', { name: 'Add node' });
+    expect(button()).not.toHaveAttribute('aria-expanded');
+
+    rerender(
+      <HandleButton
+        visible
+        keepButtonMounted={keepButtonMounted}
+        position={Position.Right}
+        onAction={vi.fn()}
+        pressed
+      />
+    );
+
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
+    expect(button().className).toContain('bg-(--canvas-primary)!');
+  });
+});

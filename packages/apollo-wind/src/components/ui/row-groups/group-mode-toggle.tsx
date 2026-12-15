@@ -64,7 +64,7 @@ export function GroupModeToggle<T extends string>({
           key={mode.value}
           value={mode.value}
           className={cn(
-            'h-7 rounded-lg px-2.5',
+            'h-7 h-control-7 rounded-lg px-2.5',
             index > 0 && '-ml-px rounded-l-none',
             index < modes.length - 1 && 'rounded-r-none'
           )}

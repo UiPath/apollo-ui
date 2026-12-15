@@ -15,8 +15,11 @@ export interface ScopePreflightOptions {
   documentRoot?: string | false;
 }
 
-/** Inserts `:where(:scope)` into the subject of a selector, ahead of any pseudo-element. */
-export function scopeSelector(selector: string): string;
+/**
+ * Inserts `scope` into the subject of a selector, ahead of any pseudo-element. `scope` defaults to
+ * `:where(:scope)`, for use inside an `@scope` block.
+ */
+export function scopeSelector(selector: string, scope?: string): string;
 
 declare const scopePreflight: PluginCreator<ScopePreflightOptions> &
   ((options: ScopePreflightOptions) => Plugin);

@@ -527,6 +527,7 @@ export { default as AutomationOps } from './svg/product-logo/automation-ops.svg'
 export { default as AutomationStore } from './svg/product-logo/automation-store.svg';
 export { default as Chatbot } from './svg/product-logo/chatbot.svg';
 export { default as CommunicationsMining } from './svg/product-logo/communications-mining.svg';
+export { default as ComputerVision } from './svg/product-logo/computer-vision.svg';
 export { default as DataService } from './svg/product-logo/data-service.svg';
 export { default as DocumentUnderstanding } from './svg/product-logo/document-understanding.svg';
 export { default as Documentation } from './svg/product-logo/documentation.svg';

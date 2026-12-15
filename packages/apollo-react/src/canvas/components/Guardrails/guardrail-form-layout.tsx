@@ -92,10 +92,12 @@ export function GuardrailFormLayout({
   if (inline) {
     return (
       <div data-slot="guardrail-form-layout" className="flex flex-col h-full">
+        {/* Compact density: the padding loses half of what the 41px box (8 + the 24px compact
+            back button + 8 + 1px border) must lose, so the box is the host header height. */}
         {!hideHeader && (
           <div
             data-slot="guardrail-form-layout-header"
-            className="flex items-center gap-2 px-3 py-2 border-b shrink-0"
+            className="flex items-center gap-2 px-3 py-[max(0px,calc(var(--spacing)*2_-_max(0px,41px_-_var(--apollo-header-height,41px))/2))] border-b shrink-0"
           >
             <Button variant="ghost" size="2xs" icon aria-label={cancelLabel} onClick={onCancel}>
               <ArrowLeft />

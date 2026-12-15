@@ -1,5 +1,6 @@
 import type { ComponentsOverrides } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
+import { fontVars } from '../fontVars';
 import type { Palette } from '@uipath/apollo-core/tokens/jss/palette';
 
 export const MuiList = (palette: Palette): ComponentsOverrides['MuiList'] => ({
@@ -13,8 +14,8 @@ export const MuiList = (palette: Palette): ComponentsOverrides['MuiList'] => ({
       color: palette.semantic.colorForeground,
       fontStyle: 'normal',
       fontWeight: token.FontFamily.FontWeightSemibold,
-      fontSize: token.FontFamily.FontMSize,
-      lineHeight: token.FontFamily.FontMLineHeight,
+      fontSize: fontVars.FontMSize,
+      lineHeight: fontVars.FontMLineHeight,
     },
     '&:hover': {
       backgroundColor: `rgba(${palette.semantic.colorPrimary}, 0.1) !important`,

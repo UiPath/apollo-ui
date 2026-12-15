@@ -1,3 +1,9 @@
+## [@uipath/apollo-ui-icons-v1.5.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-ui-icons@1.4.0...@uipath/apollo-ui-icons@1.5.0) (2026-12-07)
+
+### Features
+
+* **apollo-ui-icons:** add the Computer Vision product glyph [CV-1482] ([ee57367](https://github.com/UiPath/apollo-ui/commit/ee57367d399514b3c0834a2be26b29dcbcca1014))
+
 ## [@uipath/apollo-ui-icons-v1.4.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-ui-icons@1.3.0...@uipath/apollo-ui-icons@1.4.0) (2026-12-01)
 
 ### Features

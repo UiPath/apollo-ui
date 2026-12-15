@@ -306,10 +306,18 @@ export function GuardrailList({
       emptyState
     );
 
+  // Compact density: the header padding loses half of what the 40px header box (8 + the 24px compact
+  // add button + 8) must lose, so the box is the host header height.
   return (
     <div data-slot="guardrail-list" className={cn(!unstyled && 'rounded-md border', className)}>
       {!hideHeader && (
-        <div className={cn('flex items-center justify-between', !unstyled && 'px-3 py-2')}>
+        <div
+          className={cn(
+            'flex items-center justify-between',
+            !unstyled &&
+              'px-3 py-[max(0px,calc(var(--spacing)*2_-_max(0px,40px_-_var(--apollo-header-height,40px))/2))]'
+          )}
+        >
           <div className="flex items-center gap-2">
             <Shield className="size-4 text-muted-foreground" aria-hidden="true" />
             <span className="text-sm font-medium">{labels.title}</span>

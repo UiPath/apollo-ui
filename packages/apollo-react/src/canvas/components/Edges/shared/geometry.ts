@@ -615,6 +615,11 @@ export function isSegmentInteractable(segment: Segment): boolean {
  * waypoint. Linearly interpolates within the segment containing the midpoint.
  */
 export function getPathArcMidpoint(points: Point[]): Point {
+  return getPathArcPoint(points, 0.5);
+}
+
+/** Point at `fraction` (0 to 1, clamped) of a polyline's arc length from its first point. */
+export function getPathArcPoint(points: Point[], fraction: number): Point {
   if (points.length === 0) return { x: 0, y: 0 };
   if (points.length === 1) return { x: points[0]!.x, y: points[0]!.y };
 
@@ -630,12 +635,12 @@ export function getPathArcMidpoint(points: Point[]): Point {
 
   if (total === 0) return { x: points[0]!.x, y: points[0]!.y };
 
-  const target = total / 2;
+  const target = total * Math.min(Math.max(fraction, 0), 1);
   let acc = 0;
   for (let i = 0; i < lengths.length; i++) {
     const segLen = lengths[i]!;
     if (acc + segLen >= target) {
-      const t = (target - acc) / segLen;
+      const t = segLen ? (target - acc) / segLen : 0;
       const start = points[i]!;
       const end = points[i + 1]!;
       return {

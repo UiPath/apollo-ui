@@ -61,52 +61,50 @@ export function useNodeDragRebalance(args: UseNodeDragRebalanceArgs): Waypoint[]
 
   const write = useEdgeWaypointWriter(edgeId, onChange);
 
-  // Pre-drag baseline: refreshed every non-dragging render, frozen during a
-  // drag so the remap always maps from the original positions (mapping from the
-  // continuously-updated stored waypoints would compound and drift).
+  // Pre-drag baseline: refreshed after every non-dragging commit, frozen during a drag so the
+  // remap always maps from the original positions (mapping from the continuously-updated stored
+  // waypoints would compound and drift). Refreshed in the layout effect, not in render, so a
+  // render React repeats or throws away cannot move it.
   const baselineRef = useRef<{ s: Point; t: Point; waypoints: Waypoint[] }>({
     s: { x: sourceX, y: sourceY },
     t: { x: targetX, y: targetY },
     waypoints,
   });
-  // Latest rebalanced result, captured so it can be persisted on drag end.
-  const lastRebalancedRef = useRef<Waypoint[] | null>(null);
+  // Whether this drag moved the bends, so its end persists them.
+  const rebalancedRef = useRef(false);
   const prevDraggingRef = useRef(false);
 
   const active = enabled && dragging && waypoints.length > 0;
+  const rebalance = () => {
+    const { s, t, waypoints: w0 } = baselineRef.current;
+    return rebalanceWaypoints(
+      w0,
+      { position: sourcePosition, from: s, to: { x: sourceX, y: sourceY } },
+      { position: targetPosition, from: t, to: { x: targetX, y: targetY } }
+    );
+  };
 
-  if (!dragging) {
+  const display = active ? rebalance() : waypoints;
+  if (active) rebalancedRef.current = true;
+
+  // Persist the final positions when the drag ends, in a layout effect so the write lands before
+  // paint and the line never flashes back to the stale positions. Rebalanced to where the ends
+  // are now, as a host may apply a last move in the update that ends the drag.
+  useLayoutEffect(() => {
+    const wasDragging = prevDraggingRef.current;
+    prevDraggingRef.current = dragging;
+    if (dragging) return;
+
+    if (wasDragging && rebalancedRef.current) {
+      rebalancedRef.current = false;
+      const final = rebalance();
+      if (enabled && !waypointsEqual(waypoints, final)) write(final);
+    }
     baselineRef.current = {
       s: { x: sourceX, y: sourceY },
       t: { x: targetX, y: targetY },
       waypoints,
     };
-  }
-
-  let display = waypoints;
-  if (active) {
-    const { s, t, waypoints: w0 } = baselineRef.current;
-    display = rebalanceWaypoints(
-      w0,
-      { position: sourcePosition, from: s, to: { x: sourceX, y: sourceY } },
-      { position: targetPosition, from: t, to: { x: targetX, y: targetY } }
-    );
-    lastRebalancedRef.current = display;
-  }
-
-  // Persist the final rebalanced positions when the drag ends, in a layout
-  // effect so the write lands before paint and the line never flashes back to
-  // the stale positions.
-  useLayoutEffect(() => {
-    const wasDragging = prevDraggingRef.current;
-    prevDraggingRef.current = dragging;
-    if (!wasDragging || dragging) return;
-
-    const final = lastRebalancedRef.current;
-    lastRebalancedRef.current = null;
-    if (enabled && final && !waypointsEqual(waypoints, final)) {
-      write(final);
-    }
   });
 
   return display;

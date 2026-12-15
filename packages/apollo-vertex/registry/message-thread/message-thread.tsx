@@ -1,29 +1,25 @@
 "use client";
 
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
-import { DateTime } from "luxon";
+import { Info, OctagonX, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { Action } from "@/lib/action";
-import {
-  type DateInput,
-  formatRelativeTime,
-  toDateTime,
-} from "@/lib/relative-time";
+import { type DateInput, toDateTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import { useVertexTranslation } from "@/lib/vertex-translation";
 import { ActionButtons } from "./message-thread-actions";
 import {
+  MessageBadge,
+  type MessageThreadBadgeStatus,
+  type MessageThreadMessageBadge,
+} from "./message-thread-badge";
+import {
   type ExpansionOptions,
   useMessageThreadExpansion,
 } from "./message-thread-expansion";
+import { SentAt, SentAtSpace } from "./message-thread-sent-at";
 
 type MessageThreadNoticeStatus = "info" | "warning" | "error";
 
@@ -32,7 +28,8 @@ interface MessageThreadNotice {
   /** A badge on the collapsed row, and the alert title when expanded. */
   label: string;
   description?: string;
-  /** Buttons under the description. The first one is the primary action. */
+  content?: ReactNode;
+  /** Buttons under the description. */
   actions?: readonly Action[];
 }
 
@@ -50,7 +47,8 @@ interface MessageThreadMessage {
   /** Plain text. Line breaks are kept, and the collapsed row shows it on one line. */
   body: string;
   notice?: MessageThreadNotice;
-  /** Buttons beside the header when expanded. The first one is the primary action. */
+  badges?: readonly MessageThreadMessageBadge[];
+  /** Buttons beside the header when expanded. */
   actions?: readonly Action[];
   /** Below the body when expanded, e.g. a reply form. */
   footer?: ReactNode;
@@ -59,7 +57,7 @@ interface MessageThreadMessage {
 const NOTICE_ICONS = {
   info: Info,
   warning: TriangleAlert,
-  error: CircleAlert,
+  error: OctagonX,
 } satisfies Record<MessageThreadNoticeStatus, unknown>;
 
 const NOTICE_ALERT_STATUS = {
@@ -93,31 +91,6 @@ function SenderAvatar({ message }: { message: MessageThreadMessage }) {
   );
 }
 
-function SentAt({ date }: { date: DateTime }) {
-  const { i18n } = useVertexTranslation();
-  const absolute = date
-    .setLocale(i18n.language)
-    .toLocaleString(DateTime.DATETIME_MED);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <time
-          dateTime={date.toISO() ?? ""}
-          // Relative text depends on the current time, so server and client can differ by a unit
-          suppressHydrationWarning
-          // Hover-only: the header toggle already takes keyboard focus
-          tabIndex={-1}
-          className="shrink-0 whitespace-nowrap text-xs text-muted-foreground"
-        >
-          {formatRelativeTime(date, { locale: i18n.language })}
-        </time>
-      </TooltipTrigger>
-      <TooltipContent>{absolute}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function NoticeBadge({ notice }: { notice: MessageThreadNotice }) {
   const Icon = NOTICE_ICONS[notice.status];
 
@@ -132,7 +105,9 @@ function NoticeBadge({ notice }: { notice: MessageThreadNotice }) {
 function NoticeAlert({ notice }: { notice: MessageThreadNotice }) {
   const Icon = NOTICE_ICONS[notice.status];
   const hasDescription =
-    notice.description != null || (notice.actions?.length ?? 0) > 0;
+    notice.description != null ||
+    notice.content != null ||
+    (notice.actions?.length ?? 0) > 0;
 
   return (
     <Alert status={NOTICE_ALERT_STATUS[notice.status]} visual="tinted">
@@ -141,6 +116,9 @@ function NoticeAlert({ notice }: { notice: MessageThreadNotice }) {
       {hasDescription && (
         <AlertDescription>
           {notice.description != null && <p>{notice.description}</p>}
+          {notice.content != null && (
+            <div className="mt-2">{notice.content}</div>
+          )}
           {notice.actions != null && notice.actions.length > 0 && (
             <ActionButtons
               actions={notice.actions}
@@ -163,6 +141,14 @@ function MessageHeaderContent({
 }) {
   const { t, i18n } = useVertexTranslation();
   const date = toDateTime(message.sentAt);
+  const badges = [
+    !expanded && message.notice != null && (
+      <NoticeBadge key="notice" notice={message.notice} />
+    ),
+    ...(message.badges ?? [])
+      .filter((badge) => !expanded || badge.collapsedOnly !== true)
+      .map((badge) => <MessageBadge key={badge.label} badge={badge} />),
+  ].filter(Boolean);
   const recipients =
     message.recipients != null && message.recipients.length > 0
       ? new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
@@ -175,19 +161,25 @@ function MessageHeaderContent({
       <SenderAvatar message={message} />
       <span className="flex min-w-0 flex-1 flex-col leading-5">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <span className="truncate font-semibold text-foreground">
-            {message.sender}
-          </span>
-          {message.senderEmail != null && (
-            <span className="truncate text-muted-foreground">
-              {`<${message.senderEmail}>`}
+          <span className="truncate text-muted-foreground">
+            <span className="font-semibold text-foreground">
+              {message.sender}
             </span>
-          )}
-          <span className="ml-auto flex shrink-0 items-center gap-2 self-center pl-4">
-            {!expanded && message.notice != null && (
-              <NoticeBadge notice={message.notice} />
+            {message.senderEmail != null && (
+              <span className="ml-1.5">{`<${message.senderEmail}>`}</span>
             )}
-            {date.isValid && <SentAt date={date} />}
+          </span>
+          <span className="ml-auto flex shrink-10000 items-start gap-2 self-start pl-4">
+            {badges.length > 0 && (
+              <span className="-my-px flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+                {badges}
+              </span>
+            )}
+            {date.isValid && (
+              <span className="flex h-5 shrink-0 items-center">
+                <SentAtSpace date={date} />
+              </span>
+            )}
           </span>
         </span>
         {message.subject != null && (
@@ -225,6 +217,7 @@ function MessageThreadItem({
   onToggle: (() => void) | null;
 }) {
   const header = <MessageHeaderContent message={message} expanded={expanded} />;
+  const date = toDateTime(message.sentAt);
 
   return (
     <article
@@ -233,22 +226,30 @@ function MessageThreadItem({
       className="border-t border-border py-1"
     >
       <div className="flex items-start gap-3">
-        {onToggle == null ? (
-          <div className={HEADER_CLASSES}>{header}</div>
-        ) : (
-          <button
-            type="button"
-            data-slot="message-thread-toggle"
-            aria-expanded={expanded}
-            onClick={onToggle}
-            className={cn(
-              HEADER_CLASSES,
-              "cursor-pointer outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50",
-            )}
-          >
-            {header}
-          </button>
-        )}
+        <div
+          className={cn(
+            "relative flex min-w-0 flex-1 rounded-lg",
+            onToggle != null && "hover:bg-muted/60",
+          )}
+        >
+          {onToggle == null ? (
+            <div className={HEADER_CLASSES}>{header}</div>
+          ) : (
+            <button
+              type="button"
+              data-slot="message-thread-toggle"
+              aria-expanded={expanded}
+              onClick={onToggle}
+              className={cn(
+                HEADER_CLASSES,
+                "cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              )}
+            >
+              {header}
+            </button>
+          )}
+          {date.isValid && <SentAt date={date} onClick={onToggle} />}
+        </div>
         {expanded && message.actions != null && message.actions.length > 0 && (
           <ActionButtons
             actions={message.actions}
@@ -317,8 +318,6 @@ function MessageThread({
   );
 }
 
-type MessageThreadBadgeStatus = "info" | "success" | "warning" | "error";
-
 interface MessageThreadHeaderProps
   extends Omit<ComponentProps<"header">, "title" | "children"> {
   title: string;
@@ -326,7 +325,7 @@ interface MessageThreadHeaderProps
   badge?: { label: string; status: MessageThreadBadgeStatus };
   /** Text on the line below the title, e.g. the message count. */
   meta?: string;
-  /** Buttons beside the title. The first one is the primary action. */
+  /** Buttons beside the title. */
   actions?: readonly Action[];
 }
 
@@ -351,7 +350,6 @@ function MessageThreadHeader({
         {actions != null && actions.length > 0 && (
           <ActionButtons
             actions={actions}
-            size="default"
             className="flex shrink-0 items-center gap-2"
           />
         )}
@@ -374,6 +372,7 @@ export { MessageThread, MessageThreadHeader };
 export type {
   MessageThreadHeaderProps,
   MessageThreadMessage,
+  MessageThreadMessageBadge,
   MessageThreadNotice,
   MessageThreadProps,
 };

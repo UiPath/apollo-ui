@@ -1,6 +1,6 @@
 import type React from 'react';
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import { BODY_ROW_HEIGHT_PX } from './constants';
+import { defaultBodyRowHeightPx } from './constants';
 import { isComposing } from './gridEvents';
 import { lastActionIn } from './PopoverFooter';
 import { isRendered } from './renderedTree';
@@ -17,7 +17,7 @@ const overlayStyle = ({ top, left }: EditorPlacement): EditorOverlayStyle => ({
   left,
   right: 'auto',
   bottom: 'auto',
-  '--grid-row-height': `${BODY_ROW_HEIGHT_PX}px`,
+  '--grid-row-height': `${defaultBodyRowHeightPx()}px`,
 });
 
 /** Whether a pointer event landed on the backdrop, which the browser reports on the dialog itself. */

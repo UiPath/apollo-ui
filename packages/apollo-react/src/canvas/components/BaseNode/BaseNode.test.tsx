@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -25,6 +25,7 @@ const {
   mockMultipleNodesSelected,
   mockIsConnecting,
   mockNodeToolbar,
+  mockSmartHandle,
   mockNodeLabel,
   mockReadOnlyNodeIds,
   mockResolvedToolbar,
@@ -51,6 +52,8 @@ const {
   mockIsConnecting: { current: false },
   // biome-ignore lint/suspicious/noExplicitAny: captures the toolbar props for assertions
   mockNodeToolbar: vi.fn() as any,
+  // biome-ignore lint/suspicious/noExplicitAny: captures the smart handle props for assertions
+  mockSmartHandle: vi.fn() as any,
   // biome-ignore lint/suspicious/noExplicitAny: captures the label props for assertions
   mockNodeLabel: vi.fn() as any,
   mockReadOnlyNodeIds: { current: new Set<string>() as ReadonlySet<string> },
@@ -118,7 +121,10 @@ vi.mock('../ButtonHandle/useButtonHandles', () => ({
   },
 }));
 vi.mock('../ButtonHandle/SmartHandle', () => ({
-  SmartHandle: () => null,
+  SmartHandle: (props: unknown) => {
+    mockSmartHandle(props);
+    return null;
+  },
   SmartHandleProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock('./BaseNodeConfigContext', () => ({
@@ -146,7 +152,9 @@ vi.mock('../../utils/icon-registry', () => ({
   getIcon: () => () => <div data-testid="node-icon">Icon</div>,
   CanvasIcon: ({ icon }: { icon: string }) => <span data-testid={`canvas-icon-${icon}`} />,
 }));
-vi.mock('../../utils/manifest-resolver', () => ({
+vi.mock('../../utils/manifest-resolver', async (importOriginal) => ({
+  resolveHandles: (await importOriginal<typeof import('../../utils/manifest-resolver')>())
+    .resolveHandles,
   resolveDisplay: (display: Record<string, unknown> | undefined) => ({
     label: 'Test Node',
     subLabel: 'Test SubLabel',
@@ -154,7 +162,6 @@ vi.mock('../../utils/manifest-resolver', () => ({
     icon: 'test-icon',
     ...display,
   }),
-  resolveHandles: () => [],
 }));
 
 vi.mock('./NodeLabel', () => ({
@@ -724,6 +731,117 @@ describe('BaseNode', () => {
       mockHandleConfigs.current = topHandles(buttonHandle);
       renderNode({ selected: true });
       expect(offset()).toBe(false);
+    });
+
+    it("keeps a manifest handle's labelWrap through to the handles", () => {
+      mockHandleConfigs.current = undefined;
+      mockManifest.current = {
+        ...DEFAULT_MANIFEST,
+        handleConfiguration: [
+          {
+            position: Position.Bottom,
+            handles: [
+              {
+                id: 'in',
+                type: 'target',
+                handleType: 'input',
+                label: 'Knowledge model',
+                labelWrap: true,
+              },
+            ],
+          },
+        ],
+      };
+      renderNode({ selected: true });
+
+      const opts = mockUseButtonHandles.mock.calls.at(-1)?.[0] as {
+        handleConfigurations: HandleGroupManifest[];
+      };
+      expect(opts.handleConfigurations[0]?.handles[0]?.labelWrap).toBe(true);
+    });
+
+    const wrappedTarget = (label: string): Handle => ({
+      id: label,
+      type: 'target',
+      handleType: 'input',
+      label,
+      labelWrap: true,
+    });
+
+    it('offsets by one line per word of the tallest wrapped label on the toolbar side', () => {
+      mockHandleConfigs.current = topHandles(wrappedTarget('Knowledge model'));
+      renderNode({ selected: true });
+      expect(offset()).toBe(40);
+
+      cleanup();
+      mockHandleConfigs.current = topHandles(
+        wrappedTarget('Knowledge model'),
+        wrappedTarget('One two three')
+      );
+      renderNode({ selected: true });
+      expect(offset()).toBe(56);
+    });
+
+    it('counts the words of a wrapped label template as it renders', () => {
+      mockHandleConfigs.current = topHandles(wrappedTarget('{inputs.portLabel}'));
+      renderNode({ selected: true, data: { inputs: { portLabel: 'One two three' } } });
+      expect(offset()).toBe(56);
+    });
+
+    it("keeps 'label' for a wrapped label beside a left toolbar", () => {
+      mockOverrideConfig.current = { toolbarConfig: { ...TOP_TOOLBAR, position: 'left' } };
+      mockHandleConfigs.current = [
+        { position: Position.Left, handles: [wrappedTarget('One two three')] },
+      ];
+      render(<BaseNode {...defaultProps} selected />);
+      expect(offset()).toBe('label');
+    });
+
+    it('clears the taller of an add button and a wrapped label on the same side', () => {
+      mockHandleConfigs.current = topHandles(buttonHandle, wrappedTarget('One two three four'));
+      renderNode({ selected: true });
+      expect(offset()).toBe(72);
+      // The add button still covers the gap, so the toolbar adds no hover bridge over it.
+      expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(true);
+
+      cleanup();
+      mockHandleConfigs.current = topHandles(buttonHandle, wrappedTarget('Knowledge model'));
+      renderNode({ selected: true });
+      expect(offset()).toBe('button');
+    });
+
+    it('leaves the hover bridge on for a wrapped label with no add button beside it', () => {
+      mockHandleConfigs.current = topHandles(wrappedTarget('Knowledge model'));
+      renderNode({ selected: true });
+      expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(false);
+    });
+
+    it('clears only a wrapped label while the add button is hidden', () => {
+      mockHandleConfigs.current = topHandles(buttonHandle, wrappedTarget('One two three'));
+      mockMode.current = 'readonly';
+      renderNode({ selected: true });
+      expect(offset()).toBe(56);
+      expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(false);
+
+      cleanup();
+      mockMode.current = 'design';
+      mockIsConnecting.current = true;
+      renderNode({ selected: true });
+      expect(offset()).toBe(56);
+      expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(false);
+    });
+
+    it('offsets for and passes through a wrapped label in smart handles mode', () => {
+      mockHandleConfigs.current = topHandles(wrappedTarget('One two three'));
+      renderNode({ selected: true, data: { useSmartHandles: true } });
+      expect(offset()).toBe(56);
+      expect(mockSmartHandle.mock.calls.at(-1)?.[0]?.labelWrap).toBe(true);
+    });
+
+    it("keeps 'label' for a one-word wrapped label, which stays on one line", () => {
+      mockHandleConfigs.current = topHandles(wrappedTarget('Model'));
+      renderNode({ selected: true });
+      expect(offset()).toBe('label');
     });
 
     it("offsets for 'label' when a labeled handle has no visible button", () => {

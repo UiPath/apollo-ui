@@ -135,7 +135,6 @@ function* handleToolCallDelta(
     type: EventType.TOOL_CALL_START,
     toolCallId: id,
     toolCallName: name,
-    toolName: name,
     parentMessageId,
     timestamp: Date.now(),
   };
@@ -213,29 +212,12 @@ async function* toStreamChunks(
     }
   }
 
-  // Close open tool calls and trigger client-side execution
+  // Close open tool calls. The client runs the unanswered calls of its
+  // client tools when the run finishes.
   for (const [, tc] of toolCalls) {
     yield {
       type: EventType.TOOL_CALL_END,
       toolCallId: tc.id,
-      toolCallName: tc.name,
-      toolName: tc.name,
-      timestamp: Date.now(),
-    };
-    let parsedInput: unknown = {};
-    try {
-      parsedInput = JSON.parse(tc.arguments);
-    } catch {
-      /* empty */
-    }
-    yield {
-      type: EventType.CUSTOM,
-      name: "tool-input-available",
-      value: {
-        toolCallId: tc.id,
-        toolName: tc.name,
-        input: parsedInput,
-      },
       timestamp: Date.now(),
     };
   }

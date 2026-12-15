@@ -288,7 +288,7 @@ describe('DecisionGraphText stories', () => {
       expect(await links()).not.toContain("Open income's decision");
     });
 
-    it('opens the menu from Tab, then adds a required input from it', async () => {
+    it('opens the menu from Tab, then adds a required decision from it', async () => {
       render(<Default />);
       focusOn('pricing');
       await userEvent.tab();
@@ -297,7 +297,7 @@ describe('DecisionGraphText stories', () => {
       expect(screen.getByTestId('graph-menu-pricing')).toHaveFocus();
       await userEvent.keyboard('{Enter}');
       await screen.findByRole('menu');
-      const item = await screen.findByRole('menuitem', { name: 'Add required input' });
+      const item = await screen.findByRole('menuitem', { name: 'Add required decision' });
       while (document.activeElement !== item) await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
       const nest = screen.getByTestId('graph-decision-new-1').parentElement?.parentElement;

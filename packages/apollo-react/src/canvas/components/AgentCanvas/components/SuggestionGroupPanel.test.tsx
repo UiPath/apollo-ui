@@ -64,4 +64,23 @@ describe('SuggestionGroupPanel', () => {
       )
     ).toBeInTheDocument();
   });
+
+  it('sizes the navigator icons with the host toolbar icon size and not with the Button default', () => {
+    renderWithProvider(
+      <SuggestionGroupPanel
+        suggestionGroup={suggestionGroup}
+        currentIndex={0}
+        onNavigateNext={vi.fn()}
+        onNavigatePrevious={vi.fn()}
+      />
+    );
+
+    for (const name of ['Previous suggestion', 'Next suggestion']) {
+      const classes = screen.getByRole('button', { name }).classList;
+      expect(classes).toContain(
+        '[&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]'
+      );
+      expect(classes).not.toContain('[&_svg]:size-4');
+    }
+  });
 });

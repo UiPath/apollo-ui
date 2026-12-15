@@ -62,6 +62,14 @@ export const BADGE_LABELS = {
     id: 'modelPicker.badge.cost.tooltip',
     message: 'Relative cost tier for this product',
   }),
+  uipathModel: msg({
+    id: 'modelPicker.badge.uipathModel.label',
+    message: 'By UiPath',
+  }),
+  uipathModelTooltip: msg({
+    id: 'modelPicker.badge.uipathModel.tooltip',
+    message: 'A model built and trained by UiPath',
+  }),
 } as const;
 
 /* ──────────────────────────────────────────────────────────────────────
@@ -172,7 +180,7 @@ export const DELETE_CONFIRM = {
   message: msg({
     id: 'modelPicker.deleteConfirm.message',
     message:
-      'This permanently deletes the "{name}" configuration for everyone in this tenant. This action cannot be undone.',
+      'This permanently deletes the "{name}" configuration for everyone in this tenant. The connection it uses is kept. This action cannot be undone.',
   }),
   cancel: msg({
     id: 'modelPicker.deleteConfirm.cancel',

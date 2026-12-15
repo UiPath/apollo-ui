@@ -1776,6 +1776,7 @@ export const createAgentFlowStore = (initialProps: AgentFlowProps) =>
           description: resourceNode.data.description,
           resources: nestedResources,
           activeResourceIds: [],
+          enableSubagents: currentState.props.enableSubagents,
         };
 
         const { nodes: nestedNodes, edges: nestedEdges } = computeNodesAndEdges(

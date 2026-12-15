@@ -3,6 +3,7 @@ import token from '@uipath/apollo-core';
 import { useChatState } from '@uipath/apollo-react/chat/headless/providers/chat-state-provider';
 import React from 'react';
 import { Text } from './text';
+import { fontVars } from '../../../../../theme/fontVars';
 
 export const Ul = React.memo(({ children }: { children?: React.ReactNode }) => {
   return (
@@ -50,7 +51,7 @@ export const Li = React.memo(({ children }: { children?: React.ReactNode }) => {
       sx={{
         '&::marker': {
           color: 'var(--color-foreground)',
-          fontSize: token.FontFamily.FontMSize,
+          fontSize: fontVars.FontMSize,
         },
       }}
     >

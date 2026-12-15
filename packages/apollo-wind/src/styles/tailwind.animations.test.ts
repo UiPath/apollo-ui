@@ -53,7 +53,7 @@ describe('animate-glow-ring', () => {
     expect(ring).toContain('position: absolute');
     expect(ring).toContain('inset: calc(-1 * var(--glow-border-width, 1px))');
     expect(ring).toContain('pointer-events: none');
-    expect(ring).toContain('box-shadow: 0 0 0 8px');
+    expect(ring).toContain('box-shadow: 0 0 0 var(--glow-spread, 8px)');
     expect(css.slice(css.indexOf('.animate-glow-ring {'))).toMatch(
       /opacity: 0;\s*animation: apollo-glow-ring 2s infinite;/
     );
@@ -72,5 +72,35 @@ describe('animate-glow-ring', () => {
     const body = css.slice(start, css.indexOf('}', start));
     expect(body).toContain('animation: none');
     expect(body).toContain('opacity: 1');
+    // No wider than a narrower ring the host set.
+    expect(body).toContain('min(5px, var(--glow-spread, 8px))');
+  });
+});
+
+describe('animate-glow-stroke', () => {
+  it("rings an SVG shape with the glow ring's colour, width and pulse", async () => {
+    const css = await build(['animate-glow-stroke']);
+    const start = css.indexOf('.animate-glow-stroke {');
+    expect(start).toBeGreaterThan(-1);
+    // Read to the animation, past the `@supports` block Tailwind wraps the color-mix in.
+    const ring = css.slice(start, css.indexOf('animation:', start));
+    expect(ring).toContain('fill: none');
+    expect(ring).toMatch(
+      /stroke: color-mix\(\s*in srgb,\s*var\(--glow-color, var\(--brand, currentColor\)\) var\(--glow-strength, 40%\)/
+    );
+    // Centred on the path, so twice the ring's width; the shape's own fill hides the inner half.
+    expect(ring).toContain('stroke-width: calc(2 * var(--glow-spread, 8px))');
+    expect(css.slice(start)).toMatch(/opacity: 0;\s*animation: apollo-glow-ring 2s infinite;/);
+  });
+
+  it('holds a static ring for reduced motion', async () => {
+    const css = await build(['animate-glow-stroke']);
+    const start = css.indexOf('.animate-glow-stroke', css.indexOf('prefers-reduced-motion'));
+    expect(start).toBeGreaterThan(-1);
+    const body = css.slice(start, css.indexOf('}', start));
+    expect(body).toContain('animation: none');
+    expect(body).toContain('opacity: 1');
+    // No wider than a narrower ring the host set, as `animate-glow-ring`.
+    expect(body).toContain('stroke-width: calc(2 * min(5px, var(--glow-spread, 8px)))');
   });
 });

@@ -69,6 +69,7 @@ export function NodeIOView({
   onValueChange,
   basePath,
   readOnly = false,
+  showRequired,
   title,
   titleIcon,
   titleBadge,
@@ -85,6 +86,7 @@ export function NodeIOView({
   filters,
   activeFilterId: controlledFilterId,
   onFilterChange,
+  showFilterLabel,
   decorateNode,
   deriveTypeIcon,
   deriveTypeLabel,
@@ -258,6 +260,7 @@ export function NodeIOView({
           // The resolved option's id, so an unknown id shows "All" as checked.
           activeFilterId={activeFilter?.id ?? null}
           onFilterChange={handleFilterChange}
+          showFilterLabel={showFilterLabel}
           allCollapsed={allCollapsed}
           onToggleAll={containerPaths.length > 0 ? toggleAll : undefined}
           leading={tabSwitcher}
@@ -282,6 +285,7 @@ export function NodeIOView({
               query={query}
               filterPredicate={activeFilter?.predicate}
               readOnly={readOnly || !onValueChange}
+              showRequired={showRequired}
               onEdit={handleEdit}
               rowWrapper={rowWrapper}
               decorateNode={decorateNode}

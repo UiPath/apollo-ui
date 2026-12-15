@@ -91,7 +91,7 @@ type OwnModes<Id extends string> = {
 const DEFAULT_MODES: ValueMode[] = ['literal', 'expression'];
 
 /** A menu row with a description under its label: a mode, or an action that has one. */
-const DESCRIBED_ITEM_CLASS = 'flex-col items-start gap-0.5 py-2';
+const DESCRIBED_ITEM_CLASS = 'flex-col items-start gap-0.5 py-2 py-row-2';
 
 /** The icon-and-label line of a described row, with the description under it. */
 function DescribedItemContent({

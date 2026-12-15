@@ -88,6 +88,15 @@ const hasResourceStatus = (
         return true;
       }
     }
+
+    if (
+      resource.type === 'subagent' &&
+      attributes.type === 'subAgentRun' &&
+      attributes.agentName === resource.name &&
+      spanStatus(span) === targetStatus
+    ) {
+      return true;
+    }
   }
   return false;
 };
@@ -200,9 +209,9 @@ const createResourceNode = (
     hasError: hasResourceError(resource, props.spans),
     hasSuccess: hasResourceSuccess(resource, props.spans),
     hasRunning: hasResourceRunning(resource, props.spans),
-    hasBreakpoint: resource.hasBreakpoint ?? false,
-    isCurrentBreakpoint: resource.isCurrentBreakpoint ?? false,
-    hasGuardrails: resource.hasGuardrails ?? false,
+    hasBreakpoint: resource.type !== 'subagent' && (resource.hasBreakpoint ?? false),
+    isCurrentBreakpoint: resource.type !== 'subagent' && (resource.isCurrentBreakpoint ?? false),
+    hasGuardrails: resource.type !== 'subagent' && (resource.hasGuardrails ?? false),
     isDisabled: resource.isDisabled ?? false,
     errors: resource.errors,
     errorAction: resource.errorAction,
@@ -277,6 +286,14 @@ const createResourceNode = (
         projectId: resource.projectId,
         parentNodeId,
       });
+    case 'subagent':
+      return createBaseNode({
+        ...baseData,
+        type: 'subagent',
+        model: resource.model,
+        mode: resource.mode,
+        parentNodeId,
+      });
     case 'escalation':
     default:
       return createBaseNode({
@@ -323,6 +340,9 @@ const calculateOptimalHandles = (
       break;
     case 'memorySpace':
       sourceHandle = ResourceNodeType.MemorySpace;
+      break;
+    case 'subagent':
+      sourceHandle = ResourceNodeType.Subagent;
       break;
     default:
       sourceHandle = resourceType;
@@ -380,6 +400,7 @@ export const computeNodesAndEdges = (
   const filteredResources = props.resources.filter((resource) => {
     if (resource.type === 'mcp' && props.enableMcpTools === false) return false;
     if (resource.type === 'a2a' && props.enableA2a !== true) return false;
+    if (resource.type === 'subagent' && props.enableSubagents !== true) return false;
     return true;
   });
 
@@ -486,6 +507,7 @@ export const computeSuggestionNodesAndEdges = (
     if (suggestion.type === 'add' && suggestion.resource) {
       // Create a placeholder node for the new resource
       const resource = suggestion.resource;
+      if (resource.type === 'subagent' && props.enableSubagents !== true) continue;
 
       // Check if this suggestion already has an order (preserve it)
       let order = existingOrderBySuggestionId.get(suggestion.id);

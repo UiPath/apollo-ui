@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
+import { expectArbitrary } from '../../../test/density';
 import { flushDndFrame, layoutRowsVertically } from './__fixtures__/dnd-geometry';
 import {
   BYO_GUARDRAIL,
@@ -322,5 +323,16 @@ describe('GuardrailList', () => {
     const { container } = renderList({ guardrails: [], disabled: true, onAdd: vi.fn() });
 
     expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe('GuardrailList compact density', () => {
+  it('makes the header the host header height (8 + 24 + 8 = 40px box)', () => {
+    const { container } = render(
+      <GuardrailList guardrails={[]} definitions={[]} onAdd={vi.fn()} />
+    );
+    const header = container.querySelector('[data-slot="guardrail-list"] > div');
+    // Without a host: the old 8px. With the host: 2px, so 2 + 24 + 2 = 28px.
+    expectArbitrary(header?.className ?? '', 'py', 8, 2);
   });
 });

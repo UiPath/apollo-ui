@@ -1,5 +1,5 @@
 import type { Mark } from './marks';
-import type { OpenCitation, SentenceCitation } from './sentenceTypes';
+import type { OpenCitation, SentenceCitation, SentenceSelection } from './sentenceTypes';
 
 /** A decision's logic as its heading shows it: a table's hit policy, worded by the host, and rule count, or nothing for any other logic. */
 export type DecisionGraphLogic =
@@ -40,6 +40,13 @@ export type DecisionGraphNode = DecisionGraphDecisionNode | DecisionGraphReferen
 export type DecisionGraphTarget =
   | { kind: 'decision'; decisionId: string }
   | { kind: 'rule'; decisionId: string; rowId: string };
+
+/** A host's request to bring a rule or cell of a decision into view and focus it; each new `seq` runs once, even for the rule already selected. */
+export interface DecisionGraphRevealRequest {
+  seq: number;
+  decisionId: string;
+  selection: SentenceSelection;
+}
 
 /** The open decisions when the host keeps them, and where a toggle sends the next set. */
 export interface DecisionGraphExpansion {

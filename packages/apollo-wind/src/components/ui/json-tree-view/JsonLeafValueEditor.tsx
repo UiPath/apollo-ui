@@ -83,7 +83,7 @@ export function JsonLeafValueEditor({
       aria-invalid={invalid || undefined}
       placeholder={isNumericEdit(editType) ? strings.enterNumber : strings.enterValue}
       className={cn(
-        'min-w-0 flex-1 rounded bg-transparent font-mono text-xs text-foreground outline-none ring-1',
+        'min-w-0 flex-1 rounded bg-transparent font-mono text-xs text-foreground outline-none! ring-1',
         invalid ? 'ring-error' : 'ring-brand',
         className
       )}

@@ -41,8 +41,8 @@ const MARKDOWN_PREVIEW_STYLES = `
 .prompt-editor-preview th { font-weight: 600; background-color: var(--color-muted); }
 .prompt-editor-preview strong { font-weight: 700; }
 .prompt-editor-preview em { font-style: italic; }
-.prompt-editor-preview .token-pill { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 4px; border-radius: 4px; font-size: 13px; line-height: 20px; vertical-align: middle; background: ${referenceColors.background}; color: ${referenceColors.text}; }
-.prompt-editor-preview .token-pill svg { display: block; flex-shrink: 0; color: ${referenceColors.icon}; width: 14px; height: 14px; }
+.prompt-editor-preview .token-pill { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 4px; border-radius: 4px; font-size: min(13px, var(--apollo-host-font-m-size, 13px)); line-height: min(20px, var(--apollo-host-font-m-line-height, 20px)); vertical-align: middle; background: ${referenceColors.background}; color: ${referenceColors.text}; }
+.prompt-editor-preview .token-pill svg { display: block; flex-shrink: 0; color: ${referenceColors.icon}; width: min(14px, var(--apollo-icon-size, 14px)); height: min(14px, var(--apollo-icon-size, 14px)); }
 `;
 
 /** Host override for a variable pill's preview rendering (icon markup and/or label). */
@@ -190,8 +190,11 @@ const tokensToMarkdownWithPills = (
   return md;
 };
 
-const LINE_HEIGHT = 20;
-const VERTICAL_PADDING = 8;
+const LINE_HEIGHT_CSS = 'var(--prompt-editor-line-height, 20px)';
+const PADDING_Y_CSS = 'var(--prompt-editor-padding-y, 8px)';
+const PADDING_X_CSS = 'var(--prompt-editor-padding-x, 12px)';
+const FONT_FAMILY_CSS = "var(--prompt-editor-font-family, 'Noto Sans', sans-serif)";
+const FONT_SIZE_CSS = 'var(--prompt-editor-font-size, 14px)';
 
 /**
  * Renders the prompt tokens as sanitized markdown for preview mode.
@@ -218,11 +221,11 @@ export const MarkdownPreview = ({ tokens, minRows = 4, previewToken }: MarkdownP
       <div
         className="prompt-editor-preview"
         style={{
-          padding: '8px 12px',
-          minHeight: `${minRows * LINE_HEIGHT + VERTICAL_PADDING * 2}px`,
-          fontFamily: "'Noto Sans', sans-serif",
-          fontSize: '14px',
-          lineHeight: '20px',
+          padding: `${PADDING_Y_CSS} ${PADDING_X_CSS}`,
+          minHeight: `calc(${minRows} * ${LINE_HEIGHT_CSS} + 2 * ${PADDING_Y_CSS})`,
+          fontFamily: FONT_FAMILY_CSS,
+          fontSize: FONT_SIZE_CSS,
+          lineHeight: LINE_HEIGHT_CSS,
         }}
         // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML is produced by marked then sanitized through DOMPurify with a strict allowlist (PURIFY_CONFIG) before this point.
         dangerouslySetInnerHTML={{ __html: html }}

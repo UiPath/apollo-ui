@@ -90,7 +90,7 @@ const TimeSegment = React.forwardRef<HTMLInputElement, TimeSegmentProps>(functio
       }}
       // Paste, deletion and virtual keyboards that send no key arrive as a change instead.
       onChange={(e) => enter(e.target.value.replace(/\D/g, '').slice(-2))}
-      className="w-[2.5ch] rounded-sm bg-transparent text-center tabular-nums caret-transparent outline-none placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground disabled:cursor-not-allowed"
+      className="w-[2.5ch] rounded-sm bg-transparent text-center tabular-nums caret-transparent outline-none! placeholder:text-muted-foreground focus:bg-accent focus:text-accent-foreground disabled:cursor-not-allowed"
     />
   );
 });
@@ -150,10 +150,10 @@ export function TimeField({
       onValueChange={(next) => next && setPm(next === 'pm')}
       disabled={disabled}
     >
-      <ToggleGroupItem value="am" className="future:h-10">
+      <ToggleGroupItem value="am" className="future:h-10 future:h-control-10">
         {format(new Date(2000, 0, 1, 9), 'a', { locale })}
       </ToggleGroupItem>
-      <ToggleGroupItem value="pm" className="future:h-10">
+      <ToggleGroupItem value="pm" className="future:h-10 future:h-control-10">
         {format(new Date(2000, 0, 1, 21), 'a', { locale })}
       </ToggleGroupItem>
     </ToggleGroup>
@@ -168,8 +168,8 @@ export function TimeField({
       {periodFirst && period}
       <div
         className={cn(
-          'flex h-9 flex-1 items-center gap-0.5 rounded-md border border-input bg-transparent px-3 text-base transition-colors focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 md:text-sm',
-          'future:h-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:text-sm future:focus-within:ring-primary future:focus-within:ring-offset-2 future:focus-within:ring-offset-background'
+          'flex h-9 h-control-9 flex-1 items-center gap-0.5 rounded-md border border-input bg-transparent px-3 px-control-3 text-base text-control-base transition-colors focus-within:ring-2 focus-within:ring-ring has-disabled:cursor-not-allowed has-disabled:opacity-50 md:text-sm',
+          'future:h-10 future:h-control-10 future:rounded-xl future:border-0 future:bg-surface-overlay future:text-sm future:focus-within:ring-primary future:focus-within:ring-offset-2 future:focus-within:ring-offset-background'
         )}
       >
         {use12Hour ? (

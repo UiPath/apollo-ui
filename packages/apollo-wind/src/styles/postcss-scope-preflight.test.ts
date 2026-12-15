@@ -27,73 +27,66 @@ const PREFLIGHT = `
 const run = (css: string, options: Parameters<typeof scopePreflight>[0] = { roots: ROOTS }) =>
   postcss([scopePreflight(options)]).process(css, { from: undefined }).css;
 
-const scopeBlocks = (css: string) => {
-  const root = postcss.parse(css);
-  const blocks: postcss.AtRule[] = [];
-  root.walkAtRules('scope', (r) => blocks.push(r));
-  return blocks;
-};
+const IN_ROOTS = ':where(my-canvas, [data-my-portal])';
 
 describe('scopePreflight', () => {
-  it('wraps the Preflight run and the bare `*` reset in @scope blocks with the given roots', () => {
+  it('gives every rule a copy for the roots and one descendant copy per root', () => {
     const out = run(PREFLIGHT);
-    const blocks = scopeBlocks(out);
-    expect(blocks.map((b) => b.params)).toEqual([
-      '(my-canvas, [data-my-portal])',
-      '(my-canvas, [data-my-portal])',
-    ]);
-    // Preflight (minus the html rule) is one block; `body` splits it from the `*` reset.
-    const selectors = (b: postcss.AtRule) => {
-      const out: string[] = [];
-      b.walkRules((r) => out.push(r.selector));
-      return out;
-    };
-    expect(selectors(blocks[0])).toHaveLength(5);
-    expect(selectors(blocks[1])).toEqual(['*:where(:scope), *']);
-  });
-
-  it('gives every rule a `:where(:scope)` copy for the root and keeps the bare selector for descendants', () => {
-    const out = run(PREFLIGHT);
-    expect(out).toContain('hr:where(:scope), hr {');
+    expect(out).toContain(`hr${IN_ROOTS}, :where(my-canvas) hr, :where([data-my-portal]) hr {`);
     expect(out).toContain(
-      'button:where(:scope), input:where([type="button"]):where(:scope), button, input:where([type="button"]) {'
+      `button${IN_ROOTS}, input:where([type="button"])${IN_ROOTS}, :where(my-canvas) button, :where(my-canvas) input:where([type="button"]), :where([data-my-portal]) button, :where([data-my-portal]) input:where([type="button"]) {`
     );
     expect(out).toContain(
-      '[hidden]:where(:not([hidden="until-found"])):where(:scope), [hidden]:where(:not([hidden="until-found"])) {'
+      `[hidden]:where(:not([hidden="until-found"]))${IN_ROOTS}, :where(my-canvas) [hidden]:where(:not([hidden="until-found"])), :where([data-my-portal]) [hidden]:where(:not([hidden="until-found"])) {`
     );
   });
 
-  it('puts the scope ahead of pseudo-elements, including the single-colon forms Tailwind prints', () => {
+  it('scopes the bare `*` reset that follows the Preflight run', () => {
     const out = run(PREFLIGHT);
     expect(out).toContain(
-      '*:where(:scope), :where(:scope):after, :where(:scope):before, :where(:scope)::backdrop, :where(:scope)::file-selector-button, *, :after, :before, ::backdrop, ::file-selector-button {'
+      `*${IN_ROOTS}, :where(my-canvas) *, :where([data-my-portal]) * { border-color: var(--color-border-de-emp); }`
     );
-    expect(scopeSelector('input::-webkit-inner-spin-button')).toBe(
-      'input:where(:scope)::-webkit-inner-spin-button'
-    );
-    expect(scopeSelector('a:first-letter')).toBe('a:where(:scope):first-letter');
-    expect(scopeSelector(':-moz-focusring')).toBe(':-moz-focusring:where(:scope)');
   });
 
-  it('nests at-rules inside the Preflight run in the block and scopes their rules', () => {
+  it('puts the roots ahead of pseudo-elements, including the single-colon forms Tailwind prints', () => {
     const out = run(PREFLIGHT);
-    const block = scopeBlocks(out)[0];
-    const supports = block.nodes.find(
-      (n) => n.type === 'atrule' && n.name === 'supports'
-    ) as postcss.AtRule;
-    expect(supports).toBeDefined();
-    expect((supports.first as postcss.Rule).selector).toBe(
-      ':where(:scope)::placeholder, ::placeholder'
+    expect(out).toContain(
+      `*${IN_ROOTS}, ${IN_ROOTS}:after, ${IN_ROOTS}:before, ${IN_ROOTS}::backdrop, ${IN_ROOTS}::file-selector-button, :where(my-canvas) *, :where(my-canvas) :after,`
+    );
+    expect(scopeSelector('input::-webkit-inner-spin-button', ':where(x)')).toBe(
+      'input:where(x)::-webkit-inner-spin-button'
+    );
+    expect(scopeSelector('a:first-letter', ':where(x)')).toBe('a:where(x):first-letter');
+    expect(scopeSelector(':-moz-focusring', ':where(x)')).toBe(':-moz-focusring:where(x)');
+  });
+
+  it('scopes the subject of a selector that has combinators, and keeps the root above the whole chain', () => {
+    expect(scopeSelector(':where(select:is([multiple], [size])) optgroup option', IN_ROOTS)).toBe(
+      `:where(select:is([multiple], [size])) optgroup option${IN_ROOTS}`
+    );
+    expect(scopeSelector('hr')).toBe('hr:where(:scope)');
+    const out = run(
+      PREFLIGHT.replace(
+        'hr { height: 0; }',
+        ':where(select:is([multiple], [size])) optgroup { font-weight: bolder; }'
+      )
+    );
+    expect(out).toContain(
+      `:where(select:is([multiple], [size])) optgroup${IN_ROOTS}, :where(my-canvas) :where(select:is([multiple], [size])) optgroup, :where([data-my-portal]) :where(select:is([multiple], [size])) optgroup {`
     );
   });
 
-  it('keeps `html, :host` outside the block, on the outermost root only', () => {
+  it('scopes the rules of at-rules inside the Preflight run', () => {
+    const out = run(PREFLIGHT);
+    expect(out).toContain(
+      `@supports (not (-webkit-appearance: -apple-pay-button)) { ${IN_ROOTS}::placeholder, :where(my-canvas) ::placeholder, :where([data-my-portal]) ::placeholder {`
+    );
+  });
+
+  it('puts `html, :host` on the outermost root only', () => {
     const out = run(PREFLIGHT);
     expect(out).toContain(
       ':where(my-canvas, [data-my-portal]):where(:not(my-canvas *, [data-my-portal] *)) { line-height: 1.5; font-family: var(--font-sans); font-feature-settings: normal; tab-size: 4; }'
-    );
-    expect(out.indexOf(':where(my-canvas, [data-my-portal]):where(:not(')).toBeLessThan(
-      out.indexOf('@scope')
     );
   });
 
@@ -113,16 +106,28 @@ describe('scopePreflight', () => {
     expect(dropped).not.toContain('font-family');
   });
 
-  it('leaves everything else alone and never emits `:is()`', () => {
+  it('leaves everything else alone and emits neither `@scope` nor `:is()`', () => {
     const out = run(PREFLIGHT);
     expect(out).toContain('@layer theme { :root, :host { --font-sans: ui-sans-serif; } }');
     expect(out).toContain('body { background: red; }');
     expect(out).toContain('@layer utilities { .flex { display: flex; } }');
+    // WebKit resolves `@scope` for every element and rule, which is the cost this shape avoids.
+    expect(out).not.toContain('@scope');
     expect(out).not.toContain(':is(');
-    // No `R *` descendant lists inside the blocks: that is the walk `@scope` replaces.
-    for (const block of scopeBlocks(out)) {
-      block.walkRules((r) => expect(r.selector).not.toMatch(/[^\s,]\s+\*\s*(?:[,)]|$)/));
-    }
+  });
+
+  it('keeps each descendant copy to one root, so the ancestor filter can reject it', () => {
+    postcss.parse(run(PREFLIGHT)).walkRules((rule) => {
+      const layer = rule.parent as postcss.AtRule;
+      if (layer.type !== 'atrule' || layer.params !== 'base') return;
+      if (rule.selector === 'body' || rule.selector.includes('):where(:not(my-canvas *')) return;
+      for (const selector of rule.selectors) {
+        // Either the root copy, or exactly one root as the ancestor compound.
+        expect(selector).toMatch(
+          /^\S*:where\(my-canvas, \[data-my-portal\]\)\S*$|^:where\((my-canvas|\[data-my-portal\])\) \S/
+        );
+      }
+    });
   });
 
   it('requires at least one root', () => {
@@ -157,38 +162,34 @@ describe('scopePreflight on Tailwind output', { timeout: 60_000 }, () => {
     return root;
   };
 
-  it('confines every Preflight rule and the bare `*` reset to one @scope block, and leaves `body` alone', async () => {
+  it('confines every Preflight rule and the bare `*` reset to the roots, and leaves `body` alone', async () => {
     const root = await build();
-    const blocks: postcss.AtRule[] = [];
     const unscoped: string[] = [];
     let scopedRules = 0;
     root.walkAtRules('layer', (layer) => {
       if (layer.params !== 'base') return;
-      layer.walkAtRules('scope', (block) => {
-        blocks.push(block);
-        block.walkRules(() => scopedRules++);
-      });
       layer.walkRules((rule) => {
-        let inScope = false;
-        for (let p = rule.parent; p && p.type !== 'root'; p = p.parent) {
-          if (p.type === 'atrule' && (p as postcss.AtRule).name === 'scope') inScope = true;
-        }
-        if (!inScope) unscoped.push(rule.selector);
+        const confined = rule.selectors.every(
+          (s) =>
+            /:where\(my-canvas, \[data-my-portal\]\)[^\s>+~]*$/.test(s) ||
+            /^:where\((my-canvas|\[data-my-portal\])\) \S/.test(s)
+        );
+        if (confined && !rule.selector.includes('):where(:not(my-canvas *')) scopedRules++;
+        else unscoped.push(rule.selector);
       });
     });
-    expect(blocks.map((b) => b.params)).toEqual(['(my-canvas, [data-my-portal])']);
     expect(scopedRules).toBeGreaterThan(40);
     // Only the document-root rule (moved onto the outermost root) and the consumer's own `body`.
-    expect(unscoped).toEqual([
-      ':where(my-canvas, [data-my-portal]):where(:not(my-canvas *, [data-my-portal] *))',
-      'body',
-    ]);
+    expect(unscoped).toHaveLength(2);
+    expect(unscoped[0]).toMatch(/^:where\(my-canvas,\s*\[data-my-portal\]\):where\(:not\(/);
+    expect(unscoped[1]).toBe('body');
     const css = root.toString();
+    expect(css).not.toContain('@scope');
     expect(css).toMatch(
-      /\[hidden\]:where\(:not\(\[hidden=until-found\]\)\):where\(:scope\),\s*\[hidden\]/
+      /\[hidden\]:where\(:not\(\[hidden=until-found\]\)\):where\(my-canvas,\s*\[data-my-portal\]\),\s*:where\(my-canvas\) \[hidden\]/
     );
-    expect(css).toMatch(/\*:where\(:scope\),\s*\*\s*\{\s*border-color:\s*red/);
-    // The minifier would turn `:before:where(:scope)` into `:where()`; the scope must come first.
+    expect(css).toMatch(/:where\(\[data-my-portal\]\) \*\s*\{\s*border-color:\s*red/);
+    // The minifier would turn `:before:where(…)` into `:where()`; the roots must come first.
     expect(css).not.toMatch(/:(before|after):where\(/);
     expect(css).not.toContain(':where()');
   });

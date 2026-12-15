@@ -355,7 +355,7 @@ describe('MultiSelect inline validation', () => {
       const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveAttribute('data-slot', 'input-group-control');
       expect(trigger).toHaveClass('border-0', 'bg-transparent', 'p-0');
-      expect(trigger).not.toHaveClass('h-10');
+      expect(trigger).not.toHaveClass('h-10 h-control-10');
       expect(trigger).not.toHaveClass('future:bg-surface-overlay');
     });
 
@@ -381,7 +381,11 @@ describe('MultiSelect inline validation', () => {
       const trigger = screen.getByRole('combobox');
       expect(trigger).toHaveClass('items-start');
       const caret = trigger.querySelector('svg.lucide-chevrons-up-down')?.parentElement;
-      expect(caret).toHaveClass('self-start', 'h-6.5', 'future:h-6');
+      expect(caret).toHaveClass(
+        'self-start',
+        'h-[min(calc(var(--spacing)*6.5),var(--apollo-control-height,calc(var(--spacing)*6.5)))]',
+        'future:h-6'
+      );
     });
 
     it("takes the group row's free width", () => {
@@ -400,7 +404,7 @@ describe('MultiSelect inline validation', () => {
       render(<MultiSelect options={mockOptions} selected={[]} onChange={vi.fn()} />);
       const trigger = screen.getByRole('combobox');
       expect(trigger).not.toHaveAttribute('data-slot', 'input-group-control');
-      expect(trigger).toHaveClass('h-10', 'border');
+      expect(trigger).toHaveClass('h-10 h-control-10', 'border');
     });
   });
 
@@ -535,7 +539,7 @@ describe('MultiSelect collapse', () => {
       />
     );
     const trigger = screen.getByRole('combobox');
-    expect(trigger).toHaveClass('h-10');
+    expect(trigger).toHaveClass('h-10 h-control-10');
     expect(trigger).not.toHaveClass('h-auto');
   });
 

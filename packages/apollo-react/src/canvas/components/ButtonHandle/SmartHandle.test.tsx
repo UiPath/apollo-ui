@@ -377,6 +377,14 @@ describe('SmartHandle', () => {
     });
   });
 
+  describe('labelWrap', () => {
+    it('breaks the label at its spaces', () => {
+      render(<SmartHandle type="target" id="in" label="Knowledge model" labelWrap />);
+      expect(screen.getByText('Knowledge')).toHaveClass('block');
+      expect(screen.getByText('model')).toHaveClass('block');
+    });
+  });
+
   describe('SmartHandleProvider context', () => {
     it('renders children without errors', () => {
       render(

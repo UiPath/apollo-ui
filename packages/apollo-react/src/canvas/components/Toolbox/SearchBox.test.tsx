@@ -53,3 +53,45 @@ describe('SearchBox pending indicator', () => {
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();
   });
 });
+
+describe('SearchBox scope', () => {
+  const scope = {
+    label: 'Salesforce',
+    path: 'Connectors › Salesforce',
+    backLabel: 'Back to Connectors',
+    onBack: vi.fn(),
+  };
+
+  it('replaces the search icon with a back button and the category chip', () => {
+    render(<SearchBox {...baseProps} value="" scope={scope} />);
+
+    screen.getByRole('button', { name: 'Back to Connectors' }).click();
+
+    expect(scope.onBack).toHaveBeenCalled();
+    expect(screen.getByTestId('toolbox-search-scope')).toHaveTextContent('Salesforce');
+  });
+
+  it('shows the pending spinner inside the back button while scoped', () => {
+    render(<SearchBox {...baseProps} pending scope={scope} />);
+
+    const back = screen.getByRole('button', { name: 'Back to Connectors' });
+    expect(back).toContainElement(screen.getByTestId('toolbox-search-pending'));
+    expect(screen.getByRole('button', { name: 'Clear search' })).not.toContainElement(
+      screen.getByTestId('toolbox-search-pending')
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Searching');
+  });
+
+  it('keeps focus on the back button when the search ends', () => {
+    const { rerender } = render(<SearchBox {...baseProps} pending scope={scope} />);
+    const back = screen.getByRole('button', { name: 'Back to Connectors' });
+    back.focus();
+
+    rerender(<SearchBox {...baseProps} pending={false} scope={scope} />);
+
+    expect(screen.getByRole('button', { name: 'Back to Connectors' })).toBe(back);
+    expect(back).toHaveFocus();
+    expect(screen.queryByTestId('toolbox-search-pending')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+});

@@ -56,7 +56,15 @@
       },
       "style": {
         "noNonNullAssertion": "off",
-        "useLiteralEnumMembers": "off"
+        "useLiteralEnumMembers": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@mui/icons-material": "Import the icon module (e.g. @mui/icons-material/Close); the root barrel makes consumer bundlers resolve and parse every icon"
+            }
+          }
+        }
       },
       "suspicious": {
         "noExplicitAny": "warn",
@@ -99,7 +107,8 @@
                   "@uipath/apollo-react/material/components": "Use wind components instead of material in canvas",
                   "@uipath/apollo-react/material/theme": "Use wind components instead of material in canvas",
                   "@mui/material": "Use wind components instead of MUI in canvas",
-                  "@mui/material/styles": "Use wind components instead of MUI in canvas"
+                  "@mui/material/styles": "Use wind components instead of MUI in canvas",
+                  "@mui/icons-material": "Import the icon module (e.g. @mui/icons-material/Close); the root barrel makes consumer bundlers resolve and parse every icon"
                 }
               }
             }
@@ -118,7 +127,8 @@
                 "paths": {
                   "@uipath/apollo-react/material": "Import the component module (e.g. @uipath/apollo-react/material/components/ap-icon); the barrel re-exports ApChat and creates an import cycle",
                   "@uipath/apollo-react/material/components": "Import the component module (e.g. @uipath/apollo-react/material/components/ap-icon); the barrel re-exports ApChat and creates an import cycle",
-                  "@uipath/apollo-react/chat": "Import the module (e.g. @uipath/apollo-react/chat/service); the barrel registers renderers and loads Material lazily"
+                  "@uipath/apollo-react/chat": "Import the module (e.g. @uipath/apollo-react/chat/service); the barrel registers renderers and loads Material lazily",
+                  "@mui/icons-material": "Import the icon module (e.g. @mui/icons-material/Close); the root barrel makes consumer bundlers resolve and parse every icon"
                 }
               }
             }

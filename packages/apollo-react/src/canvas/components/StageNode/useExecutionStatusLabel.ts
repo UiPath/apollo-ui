@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useSafeLingui } from '../../../i18n';
-import type { StageStatus, StageTaskStatus } from './StageNode.types';
+import type { StageTaskStatus } from './StageNode.types';
 
 /**
  * Returns a function that maps a stage/task execution status to its localized,
@@ -13,7 +13,7 @@ export function useExecutionStatusLabel() {
   const { _ } = useSafeLingui();
 
   return useCallback(
-    (status: StageStatus | StageTaskStatus | undefined): string => {
+    (status: StageTaskStatus | undefined): string => {
       switch (status) {
         case 'InProgress':
           return _({ id: 'stage-node.status.in-progress', message: 'In progress' });
@@ -26,6 +26,8 @@ export function useExecutionStatusLabel() {
         case 'Cancelled':
         case 'UserCancelled':
           return _({ id: 'stage-node.status.cancelled', message: 'Cancelled' });
+        case 'Stopped':
+          return _({ id: 'stage-node.status.stopped', message: 'Stopped' });
         case 'Terminated':
           return _({ id: 'stage-node.status.terminated', message: 'Terminated' });
         case 'NotExecuted':

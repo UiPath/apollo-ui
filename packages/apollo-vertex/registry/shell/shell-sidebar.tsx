@@ -27,11 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useVertexTranslation } from "@/lib/vertex-translation";
 import type { CompanyLogo, ShellNavItem } from "./shell";
-import {
-  fastFadeTransition,
-  iconHoverScale,
-  textFadeVariants,
-} from "./shell-animations";
+import { fastFadeTransition, textFadeVariants } from "./shell-animations";
 import { Company } from "./shell-company";
 import { MinimalCompany } from "./shell-minimal-company";
 import { MinimalNavItem } from "./shell-minimal-nav-item";
@@ -80,7 +76,7 @@ export const ShellSidebar = ({
     );
 
     return (
-      <header className="relative flex items-center justify-between px-4 sm:px-6 lg:px-8 py-6 transition-[padding] duration-300 ease-in-out">
+      <header className="relative flex items-center justify-between px-4 sm:px-6 lg:px-8 py-6">
         <MinimalCompany
           companyName={companyName}
           productName={productName}
@@ -263,14 +259,9 @@ function SidebarNav({
                             )}
                           >
                             <Link to={row.href}>
-                              <motion.span
-                                className="inline-flex items-center justify-center shrink-0"
-                                {...(isCollapsed
-                                  ? { whileHover: iconHoverScale }
-                                  : {})}
-                              >
+                              <span className="inline-flex items-center justify-center shrink-0">
                                 <Icon className="size-4 shrink-0" />
-                              </motion.span>
+                              </span>
                               <AnimatePresence initial={false}>
                                 {!isCollapsed && (
                                   <motion.span
@@ -349,14 +340,9 @@ function SidebarNav({
                       className={navButtonClass}
                     >
                       <Link to={row.href}>
-                        <motion.span
-                          className="inline-flex items-center justify-center shrink-0"
-                          {...(isCollapsed
-                            ? { whileHover: iconHoverScale }
-                            : {})}
-                        >
+                        <span className="inline-flex items-center justify-center shrink-0">
                           <Icon className="size-4 shrink-0" />
-                        </motion.span>
+                        </span>
                         <AnimatePresence initial={false}>
                           {!isCollapsed && (
                             <motion.span

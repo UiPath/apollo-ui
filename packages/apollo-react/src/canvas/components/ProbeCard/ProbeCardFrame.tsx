@@ -308,14 +308,15 @@ function ProbeCardFrameComponent({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* Header */}
+      {/* Header. Compact density: the padding loses half of what the 41px box (8 + the 24px
+          close button + 8 + 1px border) must lose, so the box is the host header height. */}
       <div
         onMouseDown={(e) => {
           // A control in the header (the close button, a host's `headerActions`) is pressed, not dragged by.
           if (isInteractiveTarget(e.target instanceof Element ? e.target : null)) return;
           handleHeaderMouseDown(e);
         }}
-        className="flex items-center gap-2 px-3 py-2 border-b border-border-subtle bg-surface-overlay/30 cursor-move select-none shrink-0"
+        className="flex items-center gap-2 px-3 py-[max(0px,calc(var(--spacing)*2_-_max(0px,41px_-_var(--apollo-header-height,41px))/2))] border-b border-border-subtle bg-surface-overlay/30 cursor-move select-none shrink-0"
       >
         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
           {title ?? text.label}

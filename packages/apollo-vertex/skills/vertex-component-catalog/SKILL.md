@@ -123,7 +123,7 @@ Import every name below from `@uipath/apollo-vertex`. Follow the
 ## Layout and navigation
 
 - **Card**: Exports: `Card`, `CardAction`, `CardContent`, `CardDescription`, `CardFooter`, `CardHeader`, `CardTitle`, `cardVariants`, `GLASS_CLASSES`.
-- **Tabs**: A set of layered sections of content—known as tab panels—that are displayed one at a time. Exports: `Tabs`, `TabsContent`, `TabsList`, `TabsTrigger`.
+- **Tabs**: A set of layered sections of content—known as tab panels—that are displayed one at a time. Exports: `Tabs`, `TabsContent`, `TabsList`, `tabsListVariants`, `TabsTrigger`.
 - **Breadcrumb**: Displays the path to the current resource using a hierarchy of links. Exports: `Breadcrumb`, `BreadcrumbEllipsis`, `BreadcrumbItem`, `BreadcrumbLink`, `BreadcrumbList`, `BreadcrumbPage`, `BreadcrumbSeparator`.
 - **Sidebar**: A composable, themeable and customizable sidebar component. Exports: `Sidebar`, `SidebarContent`, `SidebarFooter`, `SidebarGroup`, `SidebarGroupAction`, `SidebarGroupContent`, `SidebarGroupLabel`, `SidebarHeader`, `SidebarInput`, `SidebarInset`, `SidebarMenu`, `SidebarMenuAction`, `SidebarMenuBadge`, `SidebarMenuButton`, `sidebarMenuButtonVariants`, `SidebarMenuItem`, `SidebarMenuSkeleton`, `SidebarMenuSub`, `SidebarMenuSubButton`, `SidebarMenuSubItem`, `SidebarProvider`, `SidebarRail`, `SidebarSeparator`, `SidebarTrigger`, `useSidebar`.
 - **Accordion**: A vertically stacked set of interactive headings that each reveal a section of content. Exports: `Accordion`, `AccordionContent`, `AccordionItem`, `AccordionTrigger`.

@@ -72,7 +72,7 @@ export function HistoryPanel({
           <section key={group.key} aria-labelledby={`${idPrefix}-${group.key}`}>
             <h2
               id={`${idPrefix}-${group.key}`}
-              className="px-3 pt-3 pb-1 text-xs font-semibold text-foreground"
+              className="px-3 px-row-3 pt-[calc(var(--spacing)*3_-_var(--apollo-control-trim,0px))] pb-1 text-xs font-semibold text-foreground"
             >
               {group.title}
             </h2>

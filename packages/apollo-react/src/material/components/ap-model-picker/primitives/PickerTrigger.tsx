@@ -5,6 +5,8 @@ import Typography from '@mui/material/Typography';
 import { Colors } from '@uipath/apollo-core';
 import type React from 'react';
 import { useSafeLingui } from '../../../../i18n';
+import { controlHeight, controlPaddingX, iconSize, trimmed } from '../../../theme/densityVars';
+import { fontVars } from '../../../theme/fontVars';
 
 import type { DiscoveryModel } from '../types';
 import { type DeriveModelTagsContext, deriveModelTags } from '../utils';
@@ -112,9 +114,9 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
         focusRipple
         sx={{
           width: '100%',
-          minHeight: 44,
-          px: 1.5,
-          py: 1,
+          minHeight: controlHeight('44px'),
+          px: controlPaddingX('12px'),
+          py: trimmed('8px', 2),
           display: 'flex',
           alignItems: 'center',
           gap: 1.25,
@@ -160,7 +162,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
                 variant="body1"
                 sx={{
                   fontWeight: 600,
-                  fontSize: 14,
+                  fontSize: fontVars.FontMSize,
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -177,7 +179,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
               variant="body1"
               sx={{
                 fontWeight: 600,
-                fontSize: 14,
+                fontSize: fontVars.FontMSize,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -198,7 +200,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
               variant="body1"
               sx={{
                 color: `var(--color-foreground-disable, ${Colors.ColorGray500})`,
-                fontSize: 14,
+                fontSize: fontVars.FontMSize,
               }}
             >
               {placeholder}
@@ -220,7 +222,7 @@ export const PickerTrigger: React.FC<PickerTriggerProps> = ({
             transform: open ? 'rotate(180deg)' : 'rotate(0)',
             flexShrink: 0,
             // 18px per the design handoff's field spec.
-            fontSize: 18,
+            fontSize: iconSize('18px'),
           }}
         />
       </ButtonBase>

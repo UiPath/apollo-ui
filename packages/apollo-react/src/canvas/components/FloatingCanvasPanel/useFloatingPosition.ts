@@ -1,6 +1,7 @@
 import {
   autoUpdate,
   flip,
+  hide,
   offset,
   type Placement,
   shift,
@@ -8,7 +9,7 @@ import {
   useFloating,
   useMergeRefs,
 } from '@floating-ui/react';
-import { useInternalNode } from '@uipath/apollo-react/canvas/xyflow/react';
+import { useInternalNode, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
 import { type CSSProperties, type RefCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export type AnchorRect = { x: number; y: number; width: number; height: number };
@@ -53,6 +54,9 @@ export function useFloatingPosition({
   // drag/measure frame, so a closed-but-mounted panel would otherwise re-render
   // at frame rate whenever its anchor node moves.
   const internalNode = useInternalNode(open && nodeId ? nodeId : '');
+  // Watch pan and zoom only while open. `autoUpdate` stops tracking the anchor once it is panned
+  // off screen, so the panel would come back stuck at the canvas edge.
+  const viewportTransform = useStore((state) => (open ? state.transform : null));
   const [availableHeight, setAvailableHeight] = useState<number | null>(null);
 
   const computedAnchor = useMemo<AnchorRect | null>(() => {
@@ -70,7 +74,7 @@ export function useFloatingPosition({
     return { x: position.x, y: position.y, width, height };
   }, [anchorRect, internalNode]);
 
-  const { refs, floatingStyles, update } = useFloating({
+  const { refs, floatingStyles, middlewareData, update } = useFloating({
     placement,
     open: !!open && !!computedAnchor,
     middleware: [
@@ -84,9 +88,19 @@ export function useFloatingPosition({
           setAvailableHeight((prev) => (prev === next ? prev : next));
         },
       }),
+      hide(),
     ],
     whileElementsMounted: autoUpdate,
   });
+
+  const isReferenceHidden = !!middlewareData.hide?.referenceHidden;
+  // Fade the panel out and let clicks through while its anchor is panned out of view, instead of
+  // pinning it to the edge. Opacity keeps focus inside, where `visibility: hidden` would drop it.
+  const panelStyles = useMemo<CSSProperties>(
+    () =>
+      isReferenceHidden ? { ...floatingStyles, opacity: 0, pointerEvents: 'none' } : floatingStyles,
+    [floatingStyles, isReferenceHidden]
+  );
 
   const mergedReferenceRef = useMergeRefs([refs.setReference, referenceRef]);
 
@@ -107,12 +121,13 @@ export function useFloatingPosition({
     computedAnchor?.y,
     computedAnchor?.width,
     computedAnchor?.height,
+    viewportTransform,
     update,
   ]);
 
   return {
     computedAnchor,
-    floatingStyles,
+    floatingStyles: panelStyles,
     availableHeight,
     refs,
     mergedReferenceRef,

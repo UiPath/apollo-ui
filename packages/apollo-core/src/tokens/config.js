@@ -1,4 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
+
+// `studio-desktop-*` tokens are partial overrides for Studio Desktop.
+// Only `studio-desktop.css` emits them. The other theme outputs match `-dark` and
+// `-light` by suffix, so they must not see these tokens.
+const isStudioDesktopToken = (token) => token.path.some((part) => part.startsWith('studio-desktop-'));
+const classicColorToken = (token) => token.attributes.category === 'color' && !isStudioDesktopToken(token);
+
 module.exports = {
   source: ['src/tokens/**/*.json'],
   format: require('./formats'),
@@ -17,11 +24,7 @@ module.exports = {
         {
           destination: 'base-host.scss',
           format: 'scss/base-host',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -29,11 +32,7 @@ module.exports = {
         {
           destination: 'theme-variables.scss',
           format: 'scss/theme-variables',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -41,11 +40,7 @@ module.exports = {
         {
           destination: 'theme.scss',
           format: 'scss/theme',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -53,11 +48,7 @@ module.exports = {
         {
           destination: '_scoped-theme-variables.scss',
           format: 'scss/scoped-theme-variables',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -83,13 +74,17 @@ module.exports = {
           },
         },
         {
+          destination: 'studio-desktop.css',
+          format: 'css/studio-desktop',
+          filter: isStudioDesktopToken,
+          options: {
+            showFileHeader: false,
+          },
+        },
+        {
           destination: 'theme-variables.css',
           format: 'css/theme-variables',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -116,11 +111,7 @@ module.exports = {
         {
           destination: 'Colors.ts',
           format: 'javascript/es6',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },
@@ -239,11 +230,7 @@ module.exports = {
         {
           destination: 'palette.ts',
           format: 'palette',
-          filter: {
-            attributes: {
-              category: 'color',
-            },
-          },
+          filter: classicColorToken,
           options: {
             showFileHeader: false,
           },

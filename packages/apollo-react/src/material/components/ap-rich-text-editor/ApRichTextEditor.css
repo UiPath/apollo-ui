@@ -439,8 +439,9 @@
   cursor: pointer;
   vertical-align: middle;
   color: var(--color-icon-default);
-  height: 28px;
-  width: 28px;
+  /* A host profile can make the button smaller. It never grows. */
+  height: min(28px, var(--apollo-toolbar-button-size, 28px));
+  width: min(28px, var(--apollo-toolbar-button-size, 28px));
   padding: 0px;
 }
 

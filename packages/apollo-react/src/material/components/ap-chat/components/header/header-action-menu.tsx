@@ -9,12 +9,13 @@ import type { AutopilotChatCustomHeaderAction } from '@uipath/apollo-react/chat/
 import { ApIcon } from '@uipath/apollo-react/material/components/ap-icon';
 import { ApTypography } from '@uipath/apollo-react/material/components/ap-typography';
 import React from 'react';
+import { rowPaddingX, rowPaddingY } from '../../../../theme/densityVars';
 import { AutopilotChatTooltip } from '../common/tooltip';
 
 const StyledMenuItem = styled(MenuItem)(() => ({
   display: 'flex',
   alignItems: 'center',
-  padding: `${token.Spacing.SpacingXs} ${token.Spacing.SpacingS}`,
+  padding: `${rowPaddingY(token.Spacing.SpacingXs)} ${rowPaddingX(token.Spacing.SpacingS)}`,
   gap: token.Spacing.SpacingMicro,
   cursor: 'pointer',
   fontSize: FontVariantToken.fontSizeS,

@@ -1,5 +1,6 @@
 import Typography from '@mui/material/Typography';
 import { FontVariantToken, Typography as TypographyTokens } from '@uipath/apollo-core';
+import { typographyVars } from '../../theme/fontVars';
 import { forwardRef } from 'react';
 
 import type { ApTypographyProps } from './ApTypography.types';
@@ -64,8 +65,8 @@ export const ApTypography = forwardRef<HTMLElement, ApTypographyProps>(
         style={{
           ...(typographyToken && {
             fontFamily: typographyToken.fontFamily,
-            fontSize: typographyToken.fontSize,
-            lineHeight: typographyToken.lineHeight,
+            // CSS variables, so that a host profile can change the sizes.
+            ...typographyVars(variantKey, typographyToken.fontSize, typographyToken.lineHeight),
             fontWeight: typographyToken.fontWeight,
             ...(typographyToken.letterSpacing && {
               letterSpacing: typographyToken.letterSpacing,

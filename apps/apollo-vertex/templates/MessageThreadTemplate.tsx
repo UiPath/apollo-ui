@@ -151,6 +151,8 @@ function MessageThreadTemplateContent() {
                   label: "Mark solved",
                   icon: CircleCheck,
                   onClick: () => setSolved(true),
+                  disabled: !addressConfirmed,
+                  disabledTooltip: "Confirm the address change first.",
                 },
           ]}
         />

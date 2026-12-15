@@ -480,7 +480,13 @@ export const TimelinePlayer: React.FC<{
       }}
     >
       <Row align="center" gap={Spacing.SpacingXs}>
-        <Button variant="ghost" size="icon" className="h-10 w-10" onClick={handlePlayPause}>
+        <Button
+          variant="ghost"
+          size="icon"
+          // The Button gives each SVG 16px. In compact density the icon follows the host toolbar icon size.
+          className="size-[min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))] [&_svg]:size-[min(calc(var(--spacing)*4),var(--apollo-toolbar-icon-size,calc(var(--spacing)*4)))]"
+          onClick={handlePlayPause}
+        >
           {playing ? (
             <Icons.TimelinePauseIcon w={24} h={24} color="var(--canvas-icon-default)" />
           ) : (
@@ -496,7 +502,12 @@ export const TimelinePlayer: React.FC<{
 
         <div style={{ flex: 1 }} />
 
-        <Button variant="ghost" size="icon" className="h-10 w-10" onClick={handleSpeedChange}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-[min(calc(var(--spacing)*10),var(--apollo-toolbar-button-size,calc(var(--spacing)*10)))]"
+          onClick={handleSpeedChange}
+        >
           <span className="text-xs font-bold">{speedLevel}x</span>
         </Button>
       </Row>

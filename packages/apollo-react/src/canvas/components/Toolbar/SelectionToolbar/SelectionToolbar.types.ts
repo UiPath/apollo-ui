@@ -1,12 +1,16 @@
 export interface SelectionToolbarAction {
-  /** Unique action identifier; also the overflow item's `data-testid` suffix. */
+  /** Unique action identifier; also the overflow item's `data-testid` suffix without a `testId`. */
   id: string;
+  /** The button's or overflow item's `data-testid`. */
+  testId?: string;
   /** An icon identifier resolved via the canvas icon registry, or a rendered React node. */
   icon: React.ReactNode;
   /** The button's accessible name and tooltip, or the overflow item's text. */
   label: string;
   /** Shown but not runnable, so the toolbar keeps its width. */
   disabled?: boolean;
+  /** For an action that opens a panel or menu: whether it is open, as `aria-expanded`. */
+  isExpanded?: boolean;
   onAction: (nodeIds: string[]) => void;
 }
 

@@ -2,7 +2,9 @@ import {
   type JsonContainerEditorProps,
   type JsonLeafValueEditorProps,
   type JsonMultilineLeafEditorProps,
+  type JsonTreeToolbarHandle,
   type JsonTreeToolbarProps,
+  type JsonTreeViewHandle,
   type JsonTreeViewProps,
   type JsonTreeViewProviderProps,
   type JsonTreeViewStrings,
@@ -15,7 +17,7 @@ import {
   JsonTreeViewProvider as WindJsonTreeViewProvider,
   JsonTypeBadge as WindJsonTypeBadge,
 } from '@uipath/apollo-wind';
-import { createContext, type ReactNode, useContext, useMemo } from 'react';
+import { createContext, forwardRef, type ReactNode, useContext, useMemo } from 'react';
 import { useSafeLingui } from '../../../i18n';
 
 /**
@@ -212,21 +214,25 @@ function CanvasStrings({ children }: { children: ReactNode }) {
  * apollo-wind's `JsonTreeView` with canvas translations. A `strings` prop still
  * overrides individual strings.
  */
-export function JsonTreeView(props: JsonTreeViewProps) {
-  return (
-    <CanvasStrings>
-      <WindJsonTreeView {...props} />
-    </CanvasStrings>
-  );
-}
+export const JsonTreeView = forwardRef<JsonTreeViewHandle, JsonTreeViewProps>(
+  function JsonTreeView(props, ref) {
+    return (
+      <CanvasStrings>
+        <WindJsonTreeView {...props} ref={ref} />
+      </CanvasStrings>
+    );
+  }
+);
 
-export function JsonTreeToolbar(props: JsonTreeToolbarProps) {
-  return (
-    <CanvasStrings>
-      <WindJsonTreeToolbar {...props} />
-    </CanvasStrings>
-  );
-}
+export const JsonTreeToolbar = forwardRef<JsonTreeToolbarHandle, JsonTreeToolbarProps>(
+  function JsonTreeToolbar(props, ref) {
+    return (
+      <CanvasStrings>
+        <WindJsonTreeToolbar {...props} ref={ref} />
+      </CanvasStrings>
+    );
+  }
+);
 
 export function JsonContainerEditor(props: JsonContainerEditorProps) {
   return (

@@ -9,6 +9,7 @@ export type {
   NodeVariablesPanelHandle,
   NodeVariablesPanelProps,
   NodeVariablesPanelStrings,
+  NodeVariablesRevealOptions,
   NodeVariablesRow,
   NodeVariablesRowWrapper,
   NodeVariablesRowWrapperProps,

@@ -6,12 +6,16 @@ import { useTreeItemModel, useTreeItemUtils } from '@mui/x-tree-view/hooks';
 import token, { FontVariantToken } from '@uipath/apollo-core';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
+import { iconSize, rowHeight } from '../../theme/densityVars';
 import { ApTypography } from '../ap-typography';
 import type { ApTreeItemProps, ApTreeViewItem, ApTreeViewProps } from './ApTreeView.types';
 import { deepFind, recursivelyExpand } from './utils';
 
 const ICON_SIZE = parseInt(token.Spacing.SpacingM, 10);
 const CHEVRON_ICON_SIZE = ICON_SIZE;
+// The size of the icon boxes and glyphs. The indent is a whole number of icon boxes, so it uses
+// this size too (see `--ap-tree-level-padding`).
+const ICON_CSS_SIZE = iconSize(`${ICON_SIZE}px`);
 const ICON_GAP = parseInt(token.Spacing.SpacingS, 10);
 
 interface StyledTreeItemProps {
@@ -26,7 +30,7 @@ const StyledTreeItem = styled(TreeItem, {
     position: 'relative',
     color: 'var(--color-foreground)',
     borderRadius: 0,
-    height: token.Spacing.SpacingXl,
+    height: rowHeight(token.Spacing.SpacingXl),
     '&.Mui-selected': {
       backgroundColor: 'var(--color-background-selected)',
       '&::before': {
@@ -48,10 +52,10 @@ const StyledTreeItem = styled(TreeItem, {
 
     '.MuiTreeItem-iconContainer': {
       display: disableExpandCollapse ? 'none' : 'flex',
-      width: `${ICON_SIZE}px`,
-      height: `${ICON_SIZE}px`,
+      width: ICON_CSS_SIZE,
+      height: ICON_CSS_SIZE,
       '& > svg': {
-        fontSize: `${ICON_SIZE}px !important`,
+        fontSize: `${ICON_CSS_SIZE} !important`,
       },
     },
   },
@@ -183,8 +187,8 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
               sx={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                width: `${ICON_SIZE}px`,
-                height: `${ICON_SIZE}px`,
+                width: ICON_CSS_SIZE,
+                height: ICON_CSS_SIZE,
                 color: iconColor || 'inherit',
               }}
             >
@@ -224,7 +228,7 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
           {showSelectedChevron && isItemSelected && (
             <ChevronRightIcon
               sx={{
-                fontSize: ICON_SIZE,
+                fontSize: ICON_CSS_SIZE,
                 color: 'var(--color-foreground-de-emp)',
               }}
             />
@@ -242,7 +246,8 @@ export const ApTreeItem: React.FC<ApTreeItemProps> = ({
         data-is-focusable={!disabled}
         style={
           {
-            '--ap-tree-level-padding': `${levelPadding}px`,
+            // `levelPadding` is a whole number of icon boxes, so the indent follows the box size.
+            '--ap-tree-level-padding': `calc(${levelPadding / ICON_SIZE} * ${ICON_CSS_SIZE})`,
           } as React.CSSProperties
         }
         onKeyDown={handleKeyDown}

@@ -39,6 +39,7 @@ import type {
   DecisionGraphDecisionNode,
   DecisionGraphExpansion,
   DecisionGraphNode,
+  DecisionGraphRevealRequest,
   DecisionGraphTarget,
 } from './decisionGraphTypes';
 import { isComposing, isRedoKey, isUndoKey } from './gridEvents';
@@ -46,6 +47,7 @@ import { policyHeaderOf } from './hitPolicyMenu';
 import { revealIn } from './revealIn';
 import { markSeverity } from './sentenceMarks';
 import { SENTENCE_MIN_RULE_HEIGHT_PX } from './sentenceRuleHeights';
+import { cellOf } from './sentenceTargets';
 import { useDecisionGraphActions } from './useDecisionGraphActions';
 import { useDecisionGraphLabels } from './useDecisionGraphStrings';
 import { useDecisionTextLabels } from './useDecisionTextStrings';
@@ -84,16 +86,22 @@ export interface DecisionGraphTextProps<Refusal, Logic, Op, Policy, Total, Type,
   onOpenDecision?: (decisionId: string) => void;
   /** A table's rules as its body words them, which the minimap lists and searches by outputs and conditions; read only while it is open, and without it the minimap lists decisions alone. */
   rules?: DecisionGraphMinimapSlotProps['rules'];
+  /** Opens the decision, scrolls its rule or cell into view, flashes and focuses it; runs once per new `seq`, including the one given at mount. Selection stays with the host's body mode, so pass the selected rule or cell to have it kept mounted. */
+  reveal?: DecisionGraphRevealRequest;
   /** Container testid; derived ids: `-scroller`, `-empty`, `-decision-{id}`, `-toggle-{id}`, `-hit-policy-{id}`, `-rule-count-{id}`, `-mark-{id}`, `-body-{id}`, `-reference-{id}`, `-reference-link-{id}`, `-menu-{id}`, `-reference-menu-{id}`, `-name-{id}-input`, `-add-decision`, `-delete-dialog`, `-links-dialog`, `-note-dialog`, `-live`, `-minimap` (and its `-trigger`, `-content`, `-search`, `-list`, `-row-decision-{id}`, `-row-rule-{id}-{rowId}`, `-row-reference-{id}`, `-no-match`). */
   dataTestId: string;
 }
 
 const NO_EXPANDED: ReadonlySet<string> = new Set();
 
-/** Brought into view and told to the host, or opened and flashed where it stands. */
-type RevealMode = { kind: 'navigate'; focus: boolean; flash: boolean } | { kind: 'inPlace' };
+/** Brought into view and told to the host, brought into view at the host's request, or opened and flashed where it stands. */
+type RevealMode =
+  | { kind: 'navigate'; focus: boolean; flash: boolean }
+  | { kind: 'request' }
+  | { kind: 'inPlace' };
 
-type PendingReveal = DecisionGraphTarget & { mode: RevealMode };
+/** A target, and for a rule the cell to show and focus in place of the whole rule. */
+type PendingReveal = DecisionGraphTarget & { mode: RevealMode; columnId?: string };
 
 const markTargetOf = ({ id, mark }: DecisionGraphDecisionNode): DecisionGraphTarget =>
   mark?.kind === 'rule'
@@ -110,9 +118,12 @@ const citationOf = (
     : null;
 };
 
-const focuses = (mode: RevealMode): boolean => mode.kind === 'navigate' && mode.focus;
+const scrolls = (mode: RevealMode): boolean => mode.kind !== 'inPlace';
 
-const flashes = (mode: RevealMode): boolean => mode.kind === 'inPlace' || mode.flash;
+const focuses = (mode: RevealMode): boolean =>
+  mode.kind === 'request' || (mode.kind === 'navigate' && mode.focus);
+
+const flashes = (mode: RevealMode): boolean => mode.kind !== 'navigate' || mode.flash;
 
 const prefersReducedMotion = (): boolean =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -191,6 +202,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   onFold,
   onOpenDecision,
   rules,
+  reveal: revealRequest,
   dataTestId,
 }: DecisionGraphTextProps<
   Refusal,
@@ -249,6 +261,19 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       );
     }
   };
+  const revealedSeqRef = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!revealRequest || revealRequest.seq === revealedSeqRef.current) return;
+    revealedSeqRef.current = revealRequest.seq;
+    const { decisionId, selection } = revealRequest;
+    reveal({
+      kind: 'rule',
+      decisionId,
+      rowId: selection.rowId,
+      columnId: selection.kind === 'cell' ? selection.columnId : undefined,
+      mode: { kind: 'request' },
+    });
+  });
   const bodyContext: DecisionGraphBodyContext = {
     revealDecision: (decisionId, byKey) => {
       if (!drawn.has(decisionId)) {
@@ -416,7 +441,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       if (!scroller || !card) return false;
       if (pending.kind === 'decision') {
         const heading = card.querySelector<HTMLElement>('[data-graph-toggle]');
-        if (pending.mode.kind === 'navigate') {
+        if (scrolls(pending.mode)) {
           revealIn(scroller, { vertical: card, horizontal: heading ?? card, block: 'start' });
         }
         if (focuses(pending.mode)) heading?.focus({ preventScroll: true });
@@ -427,12 +452,14 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         `li[data-row-id="${CSS.escape(pending.rowId)}"]`
       );
       if (!rule) return false;
-      if (pending.mode.kind === 'navigate') {
-        revealIn(scroller, { vertical: rule, horizontal: rule, block: 'center' });
+      const cell = pending.columnId === undefined ? undefined : cellOf(rule, pending.columnId);
+      if (scrolls(pending.mode)) {
+        revealIn(scroller, { vertical: rule, horizontal: cell ?? rule, block: 'center' });
       }
       if (focuses(pending.mode)) {
-        if (!rule.hasAttribute('tabindex')) rule.tabIndex = -1;
-        rule.focus({ preventScroll: true });
+        const stop = cell ?? rule;
+        if (!stop.hasAttribute('tabindex')) stop.tabIndex = -1;
+        stop.focus({ preventScroll: true });
       }
       if (flashes(pending.mode)) flash(rule);
       return true;

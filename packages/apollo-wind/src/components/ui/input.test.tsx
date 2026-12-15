@@ -6,6 +6,13 @@ import { Input } from './input';
 import { Label } from './label';
 
 describe('Input', () => {
+  // Webview hosts (VS Code, Studio Desktop) add an unlayered `input:focus` outline, which beats a layered
+  // utility unless it is `!important`, so the field would show the host's outline inside its own ring.
+  it('removes the focus outline with an important utility', () => {
+    render(<Input />);
+    expect(screen.getByRole('textbox')).toHaveClass('focus-visible:outline-none!');
+  });
+
   it('renders input field', () => {
     render(<Input placeholder="Enter text" />);
     expect(screen.getByPlaceholderText(/enter text/i)).toBeInTheDocument();

@@ -4,6 +4,7 @@ import { styled } from '@mui/material/styles';
 import token from '@uipath/apollo-core';
 import React from 'react';
 
+import { controlHeight, controlPaddingX } from '../../theme/densityVars';
 import type { ApChipProps } from './ApChip.types';
 
 const StyledChip = styled(Chip, {
@@ -15,10 +16,10 @@ const StyledChip = styled(Chip, {
   color: 'var(--color-foreground)',
   fontWeight: token.FontFamily.FontWeightDefault,
   gap: token.Spacing.SpacingXs,
-  height: token.Spacing.SpacingXl,
+  height: controlHeight(token.Spacing.SpacingXl),
   outline: 'none',
-  paddingLeft: token.Spacing.SpacingS,
-  paddingRight: token.Spacing.SpacingS,
+  paddingLeft: controlPaddingX(token.Spacing.SpacingS),
+  paddingRight: controlPaddingX(token.Spacing.SpacingS),
   cursor: 'default',
 
   '.MuiChip-label': {

@@ -9,8 +9,10 @@ interface TextFieldProps {
   error?: string;
 }
 
+// Compact density: the padding loses half of what the 36px box must lose, so a one-line control is
+// the host control height. The text inset is the host control padding.
 const inputBase =
-  'w-full px-3 py-2 text-[13px] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors placeholder:text-(--canvas-foreground-de-emp) focus:border-(--canvas-primary) disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full px-[min(calc(var(--spacing)*3),var(--apollo-control-padding-x,calc(var(--spacing)*3)))] py-[max(0px,calc(var(--spacing)*2_-_max(0px,36px_-_var(--apollo-control-height,36px))/2))] text-[length:min(13px,var(--apollo-host-font-m-size,13px))] font-mono border border-(--canvas-border) rounded bg-(--canvas-background) text-(--canvas-foreground) outline-none transition-colors placeholder:text-(--canvas-foreground-de-emp) focus:border-(--canvas-primary) disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const TextField = memo(function TextField({
   field,
@@ -76,7 +78,11 @@ export const TextField = memo(function TextField({
         <div className="flex items-center gap-2">
           <input
             id={inputId}
-            className={cn('nodrag flex-1', inputBase, error && 'border-(--canvas-error)')}
+            className={cn(
+              'nodrag flex-1 max-h-[var(--apollo-control-height,none)]',
+              inputBase,
+              error && 'border-(--canvas-error)'
+            )}
             type="text"
             value={localValue}
             onChange={handleChange}
@@ -84,18 +90,22 @@ export const TextField = memo(function TextField({
             disabled={field.disabled}
           />
           {field.suffix && (
-            <span className="shrink-0 text-[13px] text-(--canvas-foreground-de-emp) whitespace-nowrap">
+            <span className="shrink-0 text-[length:min(13px,var(--apollo-host-font-m-size,13px))] text-(--canvas-foreground-de-emp) whitespace-nowrap">
               {field.suffix}
             </span>
           )}
         </div>
       )}
       {field.helpText && (
-        <span className="text-[12px] text-(--canvas-foreground-de-emp) block">
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-foreground-de-emp) block">
           {field.helpText}
         </span>
       )}
-      {error && <span className="text-[12px] text-(--canvas-error-text) block">{error}</span>}
+      {error && (
+        <span className="text-[length:var(--font-s-size,12px)] text-(--canvas-error-text) block">
+          {error}
+        </span>
+      )}
     </div>
   );
 });

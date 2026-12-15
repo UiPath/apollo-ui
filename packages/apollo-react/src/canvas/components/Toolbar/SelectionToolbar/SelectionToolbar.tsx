@@ -11,10 +11,11 @@ import { CanvasIcon } from '../../../utils/icon-registry';
 import { CanvasTooltip } from '../../CanvasTooltip';
 import { type ExtendedToolbarAction, ToolbarButton, ToolbarIconButton } from '../shared';
 import {
+  TOOLBAR_COMPACT_CLASS,
   TOOLBAR_CONTAINER_CLASS,
-  TOOLBAR_CONTAINER_DIRECTION_CLASS,
   TOOLBAR_MENU_CLASS,
   TOOLBAR_MENU_ITEM_CLASS,
+  TOOLBAR_MENU_ITEM_COMPACT_CLASS,
   TOOLBAR_SEPARATOR_CLASS,
   TOOLBAR_SEPARATOR_VERTICAL_CLASS,
 } from '../shared/toolbarStyles';
@@ -25,7 +26,9 @@ import type { SelectionToolbarProps } from './SelectionToolbar.types';
 
 // `nodrag nopan` on the whole bar: it is portalled into React Flow's renderer, so a press on its
 // padding or separator would otherwise pan the canvas.
-const CONTAINER_CLASS = `${TOOLBAR_CONTAINER_CLASS} ${TOOLBAR_CONTAINER_DIRECTION_CLASS.top} nodrag nopan`;
+// `flex-row` without the 40px minimum of `TOOLBAR_CONTAINER_DIRECTION_CLASS.top`: the compact class
+// gives the minimum height, and a plain join cannot remove a class.
+const CONTAINER_CLASS = `${TOOLBAR_CONTAINER_CLASS} flex-row ${TOOLBAR_COMPACT_CLASS} nodrag nopan`;
 const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL_CLASS}`;
 
 // apollo-wind's menu restyled to the toolbar menu. Radix places it, and marks the highlighted item by
@@ -34,7 +37,7 @@ const SEPARATOR_CLASS = `${TOOLBAR_SEPARATOR_CLASS} ${TOOLBAR_SEPARATOR_VERTICAL
 // stand.
 const MENU_CONTENT_CLASS = `${TOOLBAR_MENU_CLASS} future:rounded-md`;
 const MENU_ITEM_CLASS =
-  `${TOOLBAR_MENU_ITEM_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 ` +
+  `${TOOLBAR_MENU_ITEM_CLASS} ${TOOLBAR_MENU_ITEM_COMPACT_CLASS} focus:text-(--canvas-foreground) [&_svg]:size-4 [&_svg]:size-list-icon-4 ` +
   'focus:bg-(--canvas-background-hover) future:focus:bg-(--canvas-background-overlay) ' +
   'data-[disabled]:opacity-40';
 
@@ -69,6 +72,8 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
           icon: action.icon,
           label: action.label,
           disabled: action.disabled,
+          isExpanded: action.isExpanded,
+          testId: action.testId,
           onClick: run,
           onAction: run,
         };
@@ -91,7 +96,7 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
           {buttons.length > 0 && <div aria-hidden="true" className={SEPARATOR_CLASS} />}
           {/* Not modal, as `CanvasDropdownMenu`: a modal menu blocks canvas clicks and wheel zoom. */}
           <DropdownMenu modal={false}>
-            <CanvasTooltip content={overflowLabel} placement="top">
+            <CanvasTooltip content={overflowLabel} placement="top" disableSkipDelay>
               <DropdownMenuTrigger asChild>
                 <ToolbarIconButton
                   data-testid="selection-toolbar-overflow"
@@ -114,8 +119,9 @@ export const SelectionToolbarContent = memo(function SelectionToolbarContent({
               {overflowActions.map((action) => (
                 <DropdownMenuItem
                   key={action.id}
-                  data-testid={`selection-toolbar-${action.id}`}
+                  data-testid={action.testId ?? `selection-toolbar-${action.id}`}
                   disabled={action.disabled}
+                  aria-expanded={action.isExpanded}
                   className={MENU_ITEM_CLASS}
                   onSelect={() => action.onAction(nodeIds)}
                 >

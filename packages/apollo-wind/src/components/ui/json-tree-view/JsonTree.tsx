@@ -1,8 +1,12 @@
 import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
 import {
   type ComponentPropsWithRef,
+  type ForwardedRef,
+  forwardRef,
+  type ReactNode,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -10,7 +14,8 @@ import {
 import { cn } from '@/lib';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { useIsomorphicLayoutEffect } from '@/lib/use-isomorphic-layout-effect';
-import { flattenJsonTree } from './buildJsonTree';
+import { useStableCallback } from '@/lib/use-stable-callback';
+import { type FlatJsonTreeRow, flattenJsonTree } from './buildJsonTree';
 import type {
   CanCopyPath,
   CopyEvent,
@@ -34,7 +39,29 @@ import {
 } from './JsonTreeRow';
 import { JsonTreeTooltipProvider } from './JsonTreeTooltip';
 import { JsonTreeViewProvider, type JsonTreeViewStrings, useJsonTreeViewStrings } from './strings';
-import { useTreeGrid } from './treeGrid';
+import { type JsonTreeNavigateEdge, useTreeGrid } from './treeGrid';
+
+export type { JsonTreeNavigateEdge } from './treeGrid';
+
+/** Moves focus in a tree from outside it, through `JsonTreeView`'s `ref`. */
+export interface JsonTreeViewHandle {
+  /** Focuses the first row. */
+  focusFirst: () => void;
+  /** Focuses the last row. */
+  focusLast: () => void;
+  /**
+   * Makes the row at `path` the tree's Tab stop and focuses it, or with
+   * `{ focus: false }` only makes it the Tab stop. Returns false when no
+   * visible row has that path.
+   */
+  focusPath: (path: string, options?: { focus?: boolean }) => boolean;
+  /**
+   * Like `focusPath`, then scrolls the row into view, mounting it first in a
+   * virtualized tree, and briefly highlights it. Doesn't focus it unless
+   * `{ focus: true }`.
+   */
+  revealPath: (path: string, options?: { focus?: boolean }) => boolean;
+}
 
 export interface JsonTreeViewProps {
   /** Tree built with `buildJsonTree`. */
@@ -51,6 +78,8 @@ export interface JsonTreeViewProps {
   filterPredicate?: (node: JsonTreeNode) => boolean;
   /** Hides all editing affordances. */
   readOnly?: boolean;
+  /** Marks fields the schema lists as `required`. Default true. */
+  showRequired?: boolean;
   /** Called with the node and its new value after an inline edit. Undefined removes the value. */
   onEdit?: (node: JsonTreeNode, value: JsonValue | undefined) => void;
   /**
@@ -94,8 +123,7 @@ export interface JsonTreeViewProps {
    * for values with thousands of fields. Rows are measured, so wrapped values
    * and inline editors keep their height. The tree scrolls inside its own box,
    * capped at the viewport height, unless `scrollElement` names the scroller.
-   * Also keeps arrow-key navigation quick in large trees, since each focus move
-   * re-renders the mounted rows. Off by default.
+   * Off by default.
    */
   virtualized?: boolean;
   /**
@@ -114,6 +142,17 @@ export interface JsonTreeViewProps {
   strings?: Partial<JsonTreeViewStrings>;
   /** Extra classes for every tooltip panel (e.g. a z-index above a host's overlays). */
   tooltipContentClassName?: string;
+  /**
+   * False keeps every row out of the Tab order, for a host whose own roving Tab
+   * stop (e.g. across several trees) is elsewhere. Default true.
+   */
+  tabbable?: boolean;
+  /**
+   * Called when Up on the first row, Down on the last, or Left on a top-level
+   * row with nothing to collapse would leave the tree, so a host can move focus
+   * to what sits around it. Omit to keep focus in the tree.
+   */
+  onNavigateOut?: (edge: JsonTreeNavigateEdge) => void;
   /** Accessible name of the tree grid. Defaults to the `treeLabel` string. */
   'aria-label'?: string;
   /** Id of a visible heading naming the tree grid; takes precedence over `aria-label`. */
@@ -125,6 +164,8 @@ type FlatRows = ReturnType<typeof flattenJsonTree>;
 type GridProps = ComponentPropsWithRef<'div'>;
 
 const VIRTUAL_OVERSCAN = 10;
+/** The `collapsed` default, shared so the row context doesn't change on every render. */
+const NONE_COLLAPSED: Record<string, boolean> = {};
 
 /** Where the tree's top sits in the scroll element's content, so row offsets stay relative to the tree. */
 function scrollMarginOf(element: HTMLElement, scrollElement: HTMLElement): number {
@@ -149,6 +190,7 @@ function VirtualRows({
   scrollElement,
   pinnedPaths,
   gridProps,
+  renderRow,
 }: {
   rows: FlatRows;
   indexByPath: Map<string, number>;
@@ -165,6 +207,7 @@ function VirtualRows({
   pinnedPaths: readonly string[];
   /** Makes the sized row box the tree grid itself. */
   gridProps: GridProps;
+  renderRow: (row: FlatJsonTreeRow, index: number) => ReactNode;
 }) {
   const [scrollMargin, setScrollMargin] = useState(0);
   const getItemKey = useCallback((index: number) => rows[index]?.node.path ?? index, [rows]);
@@ -202,8 +245,8 @@ function VirtualRows({
 
   // An open editor holds its draft in local state and commits on blur, but React dispatches no
   // focusout for a focused node that is removed, so unmounting the row being edited would throw
-  // away what was typed. The row holding the Tab stop stays too, or scrolling it away would
-  // leave the tree with nothing to Tab into. Keep those rows mounted wherever the window is.
+  // away what was typed. The rows holding the Tab stop and focus stay too, or scrolling them away
+  // would leave nothing to Tab into and drop focus. Keep those rows mounted wherever the window is.
   const pinnedItems: VirtualItem[] = [];
   for (const path of pinnedPaths) {
     const index = indexByPath.get(path);
@@ -212,10 +255,11 @@ function VirtualRows({
     const measurement = virtualizer.measurementsCache[index];
     if (measurement) pinnedItems.push(measurement);
   }
+  // In row order, as is the window. Order matters: out of sequence, rows would tab and read out
+  // of order, and would move in the DOM once the window reached them.
+  pinnedItems.sort((a, b) => a.index - b.index);
 
-  // A pinned row lies outside the window, so it slots in before or after it and no sort is
-  // needed. Order matters: appended last, it would tab and read out of sequence, and would move
-  // in the DOM once the window reached it.
+  // Pinned rows lie outside the window, so each slots in before or after it.
   const rendered =
     pinnedItems.length === 0
       ? items
@@ -238,7 +282,7 @@ function VirtualRows({
             className="absolute top-0 left-0 w-full"
             style={{ transform: `translateY(${item.start - virtualizer.options.scrollMargin}px)` }}
           >
-            <JsonTreeRow row={row} index={item.index} />
+            {renderRow(row, item.index)}
           </div>
         );
       })}
@@ -264,22 +308,26 @@ const DefaultRowWrapper: JsonTreeRowWrapper = ({ className, style, children }) =
  * path, and the row actions copy the value or wrap long scalars
  * into a full-width block with a multiline editor.
  */
-export function JsonTreeView({ strings, tooltipContentClassName, ...props }: JsonTreeViewProps) {
+export const JsonTreeView = forwardRef(function JsonTreeView(
+  { strings, tooltipContentClassName, ...props }: JsonTreeViewProps,
+  ref: ForwardedRef<JsonTreeViewHandle>
+) {
   return (
     <JsonTreeViewProvider strings={strings} tooltipContentClassName={tooltipContentClassName}>
-      <JsonTreeViewContent {...props} />
+      <JsonTreeViewContent {...props} handleRef={ref} />
     </JsonTreeViewProvider>
   );
-}
+});
 
 /** The tree body; reads its strings from the provider `JsonTreeView` sets up. */
 function JsonTreeViewContent({
   nodes,
-  collapsed = {},
+  collapsed = NONE_COLLAPSED,
   onToggleCollapsed,
   query,
   filterPredicate,
   readOnly = false,
+  showRequired = true,
   onEdit,
   rowWrapper,
   decorateNode,
@@ -295,10 +343,15 @@ function JsonTreeViewContent({
   virtualized = false,
   scrollElement,
   emptyMessage,
+  tabbable,
+  onNavigateOut,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   className,
-}: Omit<JsonTreeViewProps, 'strings' | 'tooltipContentClassName'>) {
+  handleRef,
+}: Omit<JsonTreeViewProps, 'strings' | 'tooltipContentClassName'> & {
+  handleRef: ForwardedRef<JsonTreeViewHandle>;
+}) {
   const strings = useJsonTreeViewStrings();
   // State, not a ref — see `VirtualRows`' `container` prop.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
@@ -330,16 +383,23 @@ function JsonTreeViewContent({
     });
   };
 
-  const copyPath = (node: JsonTreeNode) =>
-    copy(node, 'path', pathForCopy?.(node.path, node.segments) ?? node.path);
-  const copyValue = (node: JsonTreeNode) => copy(node, 'value', valueAsText(node));
+  // Stable, as are the editor setters below: rows are memoized, and a handler changing every
+  // render would re-render all of them.
+  const copyPath = useStableCallback((node: JsonTreeNode) =>
+    copy(node, 'path', pathForCopy?.(node.path, node.segments) ?? node.path)
+  );
+  const copyValue = useStableCallback((node: JsonTreeNode) =>
+    copy(node, 'value', valueAsText(node))
+  );
 
-  const toggleWrapped = (node: JsonTreeNode) => {
+  const toggleWrapped = useStableCallback((node: JsonTreeNode) => {
     setWrappedPaths((prev) => ({ ...prev, [node.path]: !prev[node.path] }));
     if (editingPath === node.path) setEditingPath(null);
-  };
+  });
 
-  const commitEdit = (node: JsonTreeNode, value: JsonValue | undefined) => onEdit?.(node, value);
+  const commitEdit = useStableCallback((node: JsonTreeNode, value: JsonValue | undefined) =>
+    onEdit?.(node, value)
+  );
 
   // Editability is row-invariant (props only), so resolve it once.
   const canEdit = !readOnly && !!onEdit;
@@ -362,22 +422,44 @@ function JsonTreeViewContent({
     [rows]
   );
 
-  const { activePath, gridHandlers, trackEditor } = useTreeGrid({
+  const {
+    activePath,
+    tabStopPath,
+    focusedPath,
+    gridHandlers,
+    trackEditor,
+    focusRow,
+    activatePath,
+    revealPath,
+    registerRow,
+  } = useTreeGrid({
     rows,
     indexByPath,
     collapsed,
     toggle: onToggleCollapsed,
+    tabbable,
+    onNavigateOut,
   });
+  const setTrackedEditingPath = useStableCallback(trackEditor('leaf', setEditingPath));
+  const setTrackedJsonEditingPath = useStableCallback(trackEditor('json', setJsonEditingPath));
+  useImperativeHandle(handleRef, () => ({
+    focusFirst: () => focusRow(0, undefined),
+    focusLast: () => focusRow(rows.length - 1, undefined),
+    focusPath: (path, options) => activatePath(path, options?.focus ?? true),
+    revealPath: (path, options) => revealPath(path, options?.focus ?? false),
+  }));
 
-  // Unmounting a row mid-edit loses the draft, and unmounting the active row loses the
-  // tree's Tab stop, so a virtualized tree keeps these mounted.
+  // Unmounting a row mid-edit loses the draft, unmounting the active row loses the tree's Tab
+  // stop, and unmounting the focused row drops focus, so a virtualized tree keeps these mounted.
   const pinnedPaths = useMemo(
     () => [
       ...new Set(
-        [editingPath, jsonEditingPath, activePath].filter((path): path is string => path !== null)
+        [editingPath, jsonEditingPath, activePath, focusedPath].filter(
+          (path): path is string => path !== null
+        )
       ),
     ],
-    [editingPath, jsonEditingPath, activePath]
+    [editingPath, jsonEditingPath, activePath, focusedPath]
   );
 
   const gridProps: GridProps = {
@@ -396,35 +478,75 @@ function JsonTreeViewContent({
     ? strings.emptySearch
     : (emptyMessage ?? strings.emptyDefault);
 
-  // Every row shares this state and these handlers; holding it once here keeps
-  // each JsonTreeRow to just its own row and index.
-  const rowContext: JsonTreeRowContextValue = {
-    collapsed,
-    onToggleCollapsed,
-    readOnly,
-    decorateNode,
-    deriveTypeIcon,
-    deriveTypeLabel,
-    renderValue,
-    nodeActions,
-    maxInlineActions,
-    renderCodeEditor,
-    pathForCopy,
-    canCopyPath,
-    canEdit,
-    RowWrapper,
-    templateItemLabel,
-    editingPath,
-    jsonEditingPath,
-    wrappedPaths,
-    copied,
-    activePath,
-    setEditingPath: trackEditor('leaf', setEditingPath),
-    setJsonEditingPath: trackEditor('json', setJsonEditingPath),
-    copyPath,
-    copyValue,
-    toggleWrapped,
-    commitEdit,
+  // Every row shares this config and these handlers. Memoized on props and stable handlers
+  // only, so focus, edit, and copy state changes reach just the rows they concern.
+  const rowContext = useMemo<JsonTreeRowContextValue>(
+    () => ({
+      collapsed,
+      onToggleCollapsed,
+      readOnly,
+      showRequired,
+      decorateNode,
+      deriveTypeIcon,
+      deriveTypeLabel,
+      renderValue,
+      nodeActions,
+      maxInlineActions,
+      renderCodeEditor,
+      pathForCopy,
+      canCopyPath,
+      canEdit,
+      RowWrapper,
+      templateItemLabel,
+      registerRow,
+      setEditingPath: setTrackedEditingPath,
+      setJsonEditingPath: setTrackedJsonEditingPath,
+      copyPath,
+      copyValue,
+      toggleWrapped,
+      commitEdit,
+    }),
+    [
+      collapsed,
+      onToggleCollapsed,
+      readOnly,
+      showRequired,
+      decorateNode,
+      deriveTypeIcon,
+      deriveTypeLabel,
+      renderValue,
+      nodeActions,
+      maxInlineActions,
+      renderCodeEditor,
+      pathForCopy,
+      canCopyPath,
+      canEdit,
+      RowWrapper,
+      templateItemLabel,
+      registerRow,
+      setTrackedEditingPath,
+      setTrackedJsonEditingPath,
+      copyPath,
+      copyValue,
+      toggleWrapped,
+      commitEdit,
+    ]
+  );
+
+  const renderRow = (row: FlatJsonTreeRow, index: number) => {
+    const { path } = row.node;
+    return (
+      <JsonTreeRow
+        key={path}
+        row={row}
+        index={index}
+        isTabStop={tabStopPath === path}
+        editing={editingPath === path}
+        jsonEditing={jsonEditingPath === path}
+        wrapped={!!wrappedPaths[path]}
+        copied={copied?.path === path ? copied.kind : undefined}
+      />
+    );
   };
 
   return (
@@ -465,16 +587,13 @@ function JsonTreeViewContent({
                 scrollElement={scrollElement}
                 pinnedPaths={pinnedPaths}
                 gridProps={gridProps}
+                renderRow={renderRow}
               />
             ) : (
-              <div {...gridProps}>
-                {rows.map((row, index) => (
-                  <JsonTreeRow key={row.node.path} row={row} index={index} />
-                ))}
-              </div>
+              <div {...gridProps}>{rows.map(renderRow)}</div>
             ))}
           {rows.length === 0 && (
-            <span className="p-4 text-center text-xs text-foreground-subtle">
+            <span className="p-4 text-center text-xs text-foreground-muted">
               {resolvedEmptyMessage}
             </span>
           )}
