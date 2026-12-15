@@ -333,7 +333,17 @@ export const ErrorHandler: Story = {
 function GroupStory() {
   const initialNodes = useMemo<Node[]>(
     () => [
-      createContainer('group', GROUP_TYPE, { x: 96, y: 160 }, { width: 640, height: 352 }),
+      createContainer(
+        'group',
+        GROUP_TYPE,
+        { x: 96, y: 160 },
+        { width: 640, height: 352 },
+        {
+          display: {
+            subLabel: 'Checks the request body\nRejects unknown fields\nLogs every rejection',
+          },
+        }
+      ),
       createChild('group-child', 'Validate input', { x: 256, y: 128 }, 'group'),
     ],
     []
@@ -343,7 +353,7 @@ function GroupStory() {
     <ContainerCanvasStory
       initialNodes={initialNodes}
       title="Group"
-      description="A container with no badge and a solid body frame."
+      description="A container with no badge and a solid body frame. Its description keeps its line breaks and shows at most two lines."
     />
   );
 }

@@ -143,8 +143,11 @@ export function Header({
         className={cn(EDIT_INPUT_CLASS, 'text-xs leading-4 text-foreground-muted')}
       />
     ) : subtitle && !loading ? (
+      // Line breaks show as in BaseNode's description. Two lines at most: child placement
+      // assumes a fixed header (`getContainerSafeArea` in utils/container.ts), and a third
+      // line would bring the header close to the children placed at the top of the body.
       <span
-        className="truncate text-xs leading-4 text-foreground-muted"
+        className="line-clamp-2 overflow-hidden whitespace-pre-line wrap-break-word text-xs leading-4 text-foreground-muted"
         onDoubleClick={
           editable && subtitleEditable ? handleDoubleClick(subLabelInputRef) : undefined
         }
