@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.102.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.102.0...@uipath/apollo-wind@2.102.1) (2026-12-15)
+
+### Bug Fixes
+
+* **apollo-wind:** require dompurify 3.5.0 for GHSA-hrxw-jjj6-2g2j ([89aad04](https://github.com/UiPath/apollo-ui/commit/89aad04b27f0722f8113b2a4444ba3b06598af24))
+
 ## [@uipath/apollo-wind-v2.102.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.101.0...@uipath/apollo-wind@2.102.0) (2026-12-15)
 
 ### Features
