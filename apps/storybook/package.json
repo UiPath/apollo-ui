@@ -8,6 +8,7 @@
     "storybook": "storybook dev -p 6007",
     "storybook:build": "storybook build && node scripts/build-search-index.mjs",
     "storybook:search-index": "node scripts/build-search-index.mjs",
+    "test": "vitest run",
     "clean": "rm -rf storybook-static",
     "format": "biome format --write .",
     "format:check": "biome format ."
@@ -49,6 +50,7 @@
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
     "vite": "^7.3.8",
-    "vite-plugin-svgr": "^4.5.0"
+    "vite-plugin-svgr": "^4.5.0",
+    "vitest": "^4.1.12"
   }
 }

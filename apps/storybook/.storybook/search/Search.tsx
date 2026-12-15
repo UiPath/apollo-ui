@@ -536,8 +536,9 @@ function SearchHost({ api, theme }: { api: API; theme: StorybookTheme }) {
       if (event.isComposing) return;
       const field = event.target;
       if (event.metaKey || event.ctrlKey || event.altKey) {
-        // Pasting or cutting would change the field behind Storybook's back.
-        if (['v', 'x'].includes(event.key.toLowerCase())) {
+        // Cutting would change the field behind Storybook's back. Paste is left
+        // to the paste event below, which can read the clipboard text.
+        if (event.key.toLowerCase() === 'x') {
           event.preventDefault();
           event.stopImmediatePropagation();
           show(field.value, field);
@@ -550,6 +551,16 @@ function SearchHost({ api, theme }: { api: API; theme: StorybookTheme }) {
       else if (event.key === 'Enter' || event.key === 'ArrowDown') show(field.value, field);
     };
 
+    // Pasting into the field searches for the clipboard text. Cancelling the
+    // paste also stops the edit, so Storybook's filter never sees it.
+    const onFieldPaste = (event: ClipboardEvent) => {
+      if (!isSidebarField(event.target)) return;
+      const field = event.target;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      show(`${field.value}${event.clipboardData?.getData('text/plain') ?? ''}`, field);
+    };
+
     // Text can also arrive without key events (dictation, IME commit, autofill).
     // Cancel the edit before Storybook's filter sees it and search for the text.
     const onFieldBeforeInput = (event: Event) => {
@@ -557,7 +568,10 @@ function SearchHost({ api, theme }: { api: API; theme: StorybookTheme }) {
       const field = event.target;
       event.preventDefault();
       event.stopImmediatePropagation();
-      const data = event instanceof InputEvent ? (event.data ?? '') : '';
+      const data =
+        event instanceof InputEvent
+          ? (event.data ?? event.dataTransfer?.getData('text/plain') ?? '')
+          : '';
       show(`${field.value}${data}`, field);
     };
 
@@ -576,6 +590,7 @@ function SearchHost({ api, theme }: { api: API; theme: StorybookTheme }) {
     document.addEventListener('focusin', onFocusIn, { capture: true });
     document.addEventListener('keydown', onFieldKeyDown, { capture: true });
     document.addEventListener('beforeinput', onFieldBeforeInput, { capture: true });
+    document.addEventListener('paste', onFieldPaste, { capture: true });
     document.addEventListener('pointerdown', onPointerDown, { capture: true });
     document.addEventListener('mousedown', swallow, { capture: true });
     document.addEventListener('click', swallow, { capture: true });
@@ -590,6 +605,7 @@ function SearchHost({ api, theme }: { api: API; theme: StorybookTheme }) {
       document.removeEventListener('focusin', onFocusIn, { capture: true });
       document.removeEventListener('keydown', onFieldKeyDown, { capture: true });
       document.removeEventListener('beforeinput', onFieldBeforeInput, { capture: true });
+      document.removeEventListener('paste', onFieldPaste, { capture: true });
       document.removeEventListener('pointerdown', onPointerDown, { capture: true });
       document.removeEventListener('mousedown', swallow, { capture: true });
       document.removeEventListener('click', swallow, { capture: true });

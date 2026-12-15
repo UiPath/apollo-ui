@@ -394,6 +394,7 @@ async function renderEntry(context, entry) {
     const tabSections = await extractTabPanels(page, rootSelector);
     return { sections: [...content.sections, ...tabSections], props: content.props };
   } catch (error) {
+    renderFailures++;
     console.warn(`[search-index] ${entry.id}: ${error.message.split('\n')[0]}`);
     return { sections: [], props: [] };
   } finally {
@@ -408,6 +409,7 @@ const rendered = new Map();
 let cursor = 0;
 let done = 0;
 let missingRoot = 0;
+let renderFailures = 0;
 
 async function worker() {
   while (cursor < toRender.length) {
@@ -424,11 +426,14 @@ await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
 await browser.close();
 server.close();
 
-if (missingRoot > toRender.length / 2) {
+// Mostly empty pages mean the index is broken, not a few slow pages: fail the
+// build instead of publishing it. A missing browser still exits 0 (see above).
+if (missingRoot + renderFailures > toRender.length / 2) {
   console.error(
-    `[search-index] ${missingRoot} of ${toRender.length} pages had no #storybook-docs or ` +
-      '#storybook-root container. Storybook probably changed its preview markup: update ' +
-      'the selectors here and in .storybook/search/preview.ts.'
+    `[search-index] ${renderFailures} of ${toRender.length} pages failed to render and ` +
+      `${missingRoot} had no #storybook-docs or #storybook-root container. Check the page ` +
+      'errors above. If the containers are missing, Storybook probably changed its preview ' +
+      'markup: update the selectors here and in .storybook/search/preview.ts.'
   );
   process.exit(1);
 }

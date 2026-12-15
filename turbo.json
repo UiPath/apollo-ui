@@ -5,7 +5,12 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["APOLLO_CODED_APP", "APOLLO_CODED_APP_PATH", "UIP_GO_PLATFORM_AUTH_*", "UIP_GO_AICHAT_*"],
+      "env": [
+        "APOLLO_CODED_APP",
+        "APOLLO_CODED_APP_PATH",
+        "UIP_GO_PLATFORM_AUTH_*",
+        "UIP_GO_AICHAT_*"
+      ],
       "inputs": ["$TURBO_DEFAULT$", "!src/**/*.test.*", "!src/**/*.spec.*"],
       "outputs": ["dist/**", ".next/**", "build/**", "storybook-static/**"]
     },
@@ -61,7 +66,7 @@
     },
     "storybook:build": {
       "dependsOn": ["^build"],
-      "env": ["APOLLO_CODED_APP", "APOLLO_CODED_APP_PATH"],
+      "env": ["APOLLO_CODED_APP", "APOLLO_CODED_APP_PATH", "SEARCH_INDEX_BROWSER_CHANNEL"],
       "outputs": ["storybook-static/**"]
     },
     "clean": {

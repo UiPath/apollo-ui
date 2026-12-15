@@ -1,7 +1,7 @@
 import MiniSearch, { type Query, type SearchResult } from 'minisearch';
 
 /** Shape of `search-index.json`, written by `scripts/build-search-index.mjs`. */
-interface IndexPage {
+export interface IndexPage {
   id: string;
   type: 'docs' | 'story';
   title: string;
@@ -9,7 +9,7 @@ interface IndexPage {
   props?: string;
 }
 
-interface IndexSection {
+export interface IndexSection {
   /** Index into `pages`. */
   p: number;
   /** Heading text. Empty for text that comes before the first heading. */
@@ -137,6 +137,8 @@ export interface LoadedIndex {
 }
 
 const DOC_PAGE_NAMES = new Set(['Docs', 'Documentation', 'Overview']);
+/** A stalled request falls back (full text) or fails (titles), so search never hangs. */
+const INDEX_FETCH_TIMEOUT_MS = 10_000;
 const MAX_GROUPS = 20;
 const MAX_HITS_PER_GROUP = 4;
 
@@ -241,7 +243,8 @@ function orderByLibrary(groups: SearchGroup[]) {
     .flat();
 }
 
-function createSearch(pages: IndexPage[], sections: IndexSection[]): LoadedIndex['search'] {
+/** Builds the query function over an index. Exported for tests. */
+export function createSearch(pages: IndexPage[], sections: IndexSection[]): LoadedIndex['search'] {
   const docsEntryByTitle = new Map<string, IndexPage>();
   for (const page of pages) {
     if (page.type === 'docs') docsEntryByTitle.set(page.title, page);
@@ -396,7 +399,9 @@ function createSearch(pages: IndexPage[], sections: IndexSection[]): LoadedIndex
 /** Prefers the full-text index and falls back to Storybook's own `index.json`. */
 export async function loadSearchIndex(): Promise<LoadedIndex> {
   try {
-    const response = await fetch('./search-index.json');
+    const response = await fetch('./search-index.json', {
+      signal: AbortSignal.timeout(INDEX_FETCH_TIMEOUT_MS),
+    });
     if (response.ok) {
       const data = (await response.json()) as SearchIndexFile;
       if (data.v === 1) {
@@ -415,7 +420,9 @@ export async function loadSearchIndex(): Promise<LoadedIndex> {
   // Storybook's own manifest of every story and docs page (titles, names, ids).
   // `storybook build` writes it next to index.html and `storybook dev` serves it,
   // so this works in dev, where the full-text index doesn't exist yet.
-  const response = await fetch('./index.json');
+  const response = await fetch('./index.json', {
+    signal: AbortSignal.timeout(INDEX_FETCH_TIMEOUT_MS),
+  });
   const data = (await response.json()) as StorybookIndexFile;
   const pages: IndexPage[] = Object.values(data.entries)
     .filter((entry) => entry.type === 'docs' || entry.type === 'story')
