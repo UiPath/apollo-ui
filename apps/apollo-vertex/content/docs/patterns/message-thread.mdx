@@ -51,7 +51,7 @@ import { MessageThreadTemplate } from '../../../templates/MessageThreadTemplate'
 - **Notices**: a message can carry an info, warning or error notice. It shows as a badge on the collapsed row and as an alert, with optional content and actions, above the body. The badge and the alert show the same status icon.
 - **Badges**: a message can carry badges beside the date, such as "Done". A badge can show on the collapsed row only, for something the expanded message shows itself.
 - **Thread header**: `MessageThreadHeader` shows the title, a status badge, a meta line and actions such as "Mark solved".
-- **One kind of action**: notices, messages and the thread header take the same actions: a label, a click handler, an optional icon, a reason for a disabled action and a telemetry name. The first action is the primary button, unless the actions set their own `variant`.
+- **One kind of action**: notices, messages and the thread header take the same actions: a label, a click handler, an optional icon, a reason for a disabled action and a telemetry name. The first button is the primary button, unless the actions set their own `variant`. Messages and the thread header also take a kebab menu for less frequent actions.
 
 ## Installation
 
@@ -206,6 +206,33 @@ actions={[
 ]}
 ```
 
+### Kebab menu
+
+Put less frequent actions in a kebab menu. Add an action with `kind: "kebab"` and its `items`. It renders as an icon-only button that opens a menu, in the place you pass it:
+
+```tsx
+actions={[
+  { label: "Mark solved", icon: CircleCheck, onClick: markSolved },
+  {
+    kind: "kebab",
+    items: [
+      { label: "Reply", icon: Reply, onClick: reply },
+      {
+        label: "Assign to me",
+        icon: UserCheck,
+        onClick: assignToMe,
+        disabled: !canAssign,
+        disabledTooltip: "Only buyers can take a thread.",
+      },
+    ],
+  },
+]}
+```
+
+The menu button is named "More options". Give the kebab a `label` for another name. A disabled item shows its `disabledTooltip` under its label, because a disabled menu item gets no keyboard focus. The first button stays the primary button, also when the kebab comes first.
+
+`MessageThreadHeader` and messages accept a kebab. Notices take buttons only, so that the fix a notice asks for stays visible.
+
 ### Disabled actions
 
 Give a disabled action a `disabledTooltip` to tell the user why they can't use it. The reason shows in a tooltip on hover and on keyboard focus:
@@ -304,7 +331,7 @@ Also accepts the props of the `ol` element it renders, including `className`.
 | `body` | `string` | The message as plain text. Line breaks are kept |
 | `notice` | `MessageThreadNotice` | An info, warning or error notice |
 | `badges` | `MessageThreadMessageBadge[]` | Badges beside the date, such as "Done" |
-| `actions` | `Action[]` | Buttons beside the header when expanded. See [`Action`](#action) |
+| `actions` | `HeaderAction[]` | Buttons and kebab menus beside the header when expanded. See [`HeaderAction`](#headeraction) |
 | `footer` | `ReactNode` | Below the body when expanded, e.g. a reply form |
 
 ### MessageThreadNotice
@@ -328,7 +355,7 @@ Also accepts the props of the `ol` element it renders, including `className`.
 
 ### Action
 
-The shared action type of Apollo Vertex, exported from the package root. Notices, messages and `MessageThreadHeader` show their actions as buttons, in order. An action without a `variant` is the primary button when it is first, and an outline button otherwise.
+The shared action type of Apollo Vertex, exported from the package root. Notices, messages and `MessageThreadHeader` show their actions as buttons, in order. An action without a `variant` is the primary button when it is the first button, and an outline button otherwise.
 
 | Field | Type | Description |
 | --- | --- | --- |
@@ -337,8 +364,24 @@ The shared action type of Apollo Vertex, exported from the package root. Notices
 | `disabled` | `boolean` | Disables the button |
 | `disabledTooltip` | `string` | Why the action is disabled. Shown in a tooltip while `disabled` is true |
 | `icon` | `ComponentType<{ className?: string }>` | An icon before the label, e.g. one from `lucide-react` |
+| `kind` | `"button"` | Optional. Tells a button from a kebab in a `HeaderAction` |
 | `variant` | `"default" \| "outline"` | `"default"` for the primary button, `"outline"` for the others. Overrides the position rule |
 | `telemetryName` | `TelemetryName` | A static telemetry name, rendered as `data-vs-track` on the button. Never put runtime data in it. Only the registered names when the app augments `Register` |
+
+### HeaderAction
+
+`Action | KebabAction`. `MessageThreadHeader` and messages take it. Check `action.kind === "kebab"` to tell the two apart.
+
+### KebabAction
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `kind` | `"kebab"` | Marks the action as a kebab menu |
+| `label` | `string` | The accessible name of the menu button. Defaults to "More options" |
+| `items` | `KebabActionItem[]` | The menu items, in order |
+| `telemetryName` | `TelemetryName` | A static telemetry name, rendered as `data-vs-track` on the menu button |
+
+A `KebabActionItem` has the fields of an [`Action`](#action) without `kind` and `variant`. Its `telemetryName` renders on the menu item, and its `disabledTooltip` shows under its label while `disabled` is true.
 
 ### MessageThreadHeader
 
@@ -349,4 +392,4 @@ Also accepts the props of the `header` element it renders.
 | `title` | `string` | The thread's title, rendered as an `h2` |
 | `badge` | `{ label: string; status: "info" \| "success" \| "warning" \| "error" }` | A status badge below the title |
 | `meta` | `string` | Text below the title, e.g. the message count |
-| `actions` | `Action[]` | Buttons beside the title. See [`Action`](#action) |
+| `actions` | `HeaderAction[]` | Buttons and kebab menus beside the title. See [`HeaderAction`](#headeraction) |
