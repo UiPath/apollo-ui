@@ -433,7 +433,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
         testIdPrefix={isLoop ? 'loop' : 'container'}
         visible={resizeControlsVisible}
       />
-      {resizeControlsMounted ? (
+      {/* Off during a line drag, so the corners don't block a drop on the container. */}
+      {resizeControlsMounted && !isConnecting ? (
         <ResizeControls
           minimums={resizeMinimums}
           onResize={handleResize}
