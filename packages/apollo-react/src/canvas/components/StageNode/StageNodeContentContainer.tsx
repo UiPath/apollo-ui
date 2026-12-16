@@ -7,6 +7,7 @@ import type {
   StageTaskItem,
   TaskStateReference,
 } from './StageNode.types';
+import { StageNodeAlertBadge } from './StageNodeAlertBadge';
 import { StageNodeContent } from './stage-content/StageNodeContent';
 import { StageNodeHeader } from './stage-header/StageNodeHeader';
 
@@ -83,6 +84,11 @@ const StageNodeContentContainerInner = ({
 
   return (
     <StageContainer selected={isSelected} status={status} width={width} style={taskWidthStyle}>
+      <StageNodeAlertBadge
+        id={id}
+        slaAlert={execution?.stageStatus?.slaAlert}
+        actionRequired={execution?.stageStatus?.actionRequired}
+      />
       <StageNodeHeader
         id={id}
         stageLabel={stageDetails.label}

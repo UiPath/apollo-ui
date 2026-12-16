@@ -120,7 +120,7 @@ function createPerformanceStageNodes(stageCount: number): Node[] {
         },
         execution: {
           stageStatus: {
-            duration: `SLA: ${30 + (index % 5) * 15}m`,
+            slaText: `SLA: ${30 + (index % 5) * 15}m`,
           },
         },
       },

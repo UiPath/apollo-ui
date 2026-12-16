@@ -1,7 +1,10 @@
 import { memo } from 'react';
+import { useSafeLingui } from '../../../../../i18n';
 import { CanvasIcon } from '../../../../utils/icon-registry';
+import { formatDurationMs } from '../../formatDuration';
 import { StageHeaderChips } from '../../StageHeaderChips';
-import type { StageHeaderChip, StageSlaIcon } from '../../StageNode.types';
+import type { StageHeaderChip, StageSlaIcon, StageStatus } from '../../StageNode.types';
+import { StageNodeHeaderDuration } from '../header-duration/StageNodeHeaderDuration';
 
 const SLA_ICON_CONFIG: Record<StageSlaIcon, { icon: string; iconColor: string }> = {
   warning: {
@@ -19,6 +22,10 @@ interface StageNodeHeaderChipsSectionInnerProps {
   headerChips?: StageHeaderChip[];
   slaText?: string;
   slaIcon?: StageSlaIcon;
+  durationMs?: number;
+  durationLabel?: string;
+  duration?: string;
+  status?: StageStatus;
 }
 
 const StageNodeHeaderChipsSectionInner = ({
@@ -26,17 +33,39 @@ const StageNodeHeaderChipsSectionInner = ({
   headerChips,
   slaText,
   slaIcon,
+  durationMs,
+  durationLabel,
+  duration,
+  status,
 }: StageNodeHeaderChipsSectionInnerProps) => {
+  const { locale } = useSafeLingui();
   const slaIndicator = slaIcon ? SLA_ICON_CONFIG[slaIcon] : undefined;
   const hasChips = !!headerChips && headerChips.length > 0;
 
-  if (!slaText && !hasChips) {
+  // `durationMs` wins when it has something to show: only the number can be shortened to its
+  // largest units. A legacy pre-formatted string is rendered as the consumer supplied it.
+  const formattedDuration =
+    (durationMs != null ? formatDurationMs(durationMs, locale) : '') || duration;
+  // Once a stage has run, its SLA health moves to the alert badge, so the SLA text only fills
+  // this slot while there is no duration to show.
+  const showSla = !formattedDuration && !!slaText;
+
+  if (!formattedDuration && !showSla && !hasChips) {
     return null;
   }
 
   return (
     <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 gap-y-2">
-      {slaText && (
+      {formattedDuration && (
+        <StageNodeHeaderDuration
+          id={id}
+          formattedDuration={formattedDuration}
+          durationMs={durationMs}
+          durationLabel={durationLabel}
+          status={status}
+        />
+      )}
+      {showSla && (
         <span
           className="inline-flex items-center gap-1 text-xs text-foreground-muted"
           data-testid={`stage-sla-${id}`}

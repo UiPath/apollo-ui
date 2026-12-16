@@ -51,8 +51,8 @@ const STATUS_BADGE_CONFIG: Partial<
         hoverClassName: 'hover:bg-surface-overlay',
       },
       success: {
-        className: 'border-transparent bg-success-icon text-foreground-inverse',
-        hoverClassName: 'hover:bg-success-icon/80',
+        className: 'border-transparent bg-success-background text-success',
+        hoverClassName: 'hover:bg-success-background/80',
       },
     },
     testId: 'ends-case',
