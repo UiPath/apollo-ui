@@ -1,16 +1,16 @@
 import type { GuardrailScope } from './builder-types';
 import type {
   CentralizedGuardrail,
-  CentralizedGuardrailActionType,
   CentralizedGuardrailDefinition,
   CentralizedGuardrailParameter,
   CentralizedGuardrailParameterDefinition,
   CentralizedGuardrailParameterRow,
+  GuardrailDetailsActionType,
   GuardrailDetailsGuardrail,
 } from './centralized-types';
 import type { GuardrailCopyTable, GuardrailValidatorCopy } from './definitions-copy';
 import type { CentralizedGuardrailsLabels } from './i18n';
-import { formatGuardrailFormMessage } from './i18n';
+import { CENTRALIZED_GUARDRAILS_EN_LABELS, formatGuardrailFormMessage } from './i18n';
 import type { GuardrailDetectionScope } from './types';
 import { GUARDRAIL_DETECTION_SCOPE_PARAMETER_ID } from './utils';
 
@@ -427,7 +427,7 @@ export function formatCentralizedScope(
 
 /** Localized action label. */
 export function formatCentralizedAction(
-  action: CentralizedGuardrailActionType,
+  action: GuardrailDetailsActionType,
   labels: CentralizedGuardrailsLabels
 ): string {
   switch (action) {
@@ -439,6 +439,8 @@ export function formatCentralizedAction(
       return labels.actionFilter;
     case 'log':
       return labels.actionLog;
+    case 'mask':
+      return labels.actionMask ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionMask;
     default:
       return action;
   }

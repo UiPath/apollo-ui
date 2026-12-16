@@ -64,6 +64,7 @@ const REUSED_IDS = [
   'guardrails.builder.action-escalate-label',
   'guardrails.builder.action-filter-label',
   'guardrails.builder.action-log-label',
+  'guardrails.builder.action-mask-label',
   'guardrails.list.provider',
   'guardrails.list.byo',
   'guardrails.list.status-unavailable',
