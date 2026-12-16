@@ -66,11 +66,12 @@ describe('flattenHas', () => {
 
 describe('the shared PostCSS config', () => {
   it('runs the plugin after Tailwind and autoprefixer', async () => {
-    const { css } = await postcss([
-      apolloWindConfig.plugins.at(-1) as postcss.AcceptedPlugin,
-    ]).process('.x:has(:is(.a .b)) { color: red }', {
-      from: undefined,
-    });
+    const { css } = await postcss([apolloWindConfig.plugins[2] as postcss.AcceptedPlugin]).process(
+      '.x:has(:is(.a .b)) { color: red }',
+      {
+        from: undefined,
+      }
+    );
     expect(css).toBe('.x:has(.a .b) { color: red }');
   });
 });
