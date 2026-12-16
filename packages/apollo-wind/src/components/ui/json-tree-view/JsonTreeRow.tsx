@@ -42,11 +42,12 @@ import { ScalarValueCell, valueColorClass } from './ScalarValueCell';
 import { useJsonTreeViewStrings } from './strings';
 import { isParentRow, type TreeGridCell } from './treeGrid';
 
-// min-h keeps the row height constant between view and edit: the row actions
-// occupy layout (at opacity-0) in the view state but are unmounted while
-// editing, which would otherwise let the row collapse to the badge height.
+// min-h keeps the row height constant between view and edit: in-flow row actions
+// occupy layout in the view state but are unmounted while editing, which would
+// otherwise let the row collapse to the badge height.
+// `relative` anchors the row actions overlay.
 const ROW_CLASS =
-  'group flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 py-row-1 pr-1 transition hover:bg-surface-overlay';
+  'group relative flex min-h-7 min-h-row-7 cursor-default items-center gap-2 py-1 py-row-1 pr-1';
 /** `min-h-7 min-h-row-7` above (1.75rem) in px at the default root size, or the 24px row of a compact
  *  host: the virtualizer's estimate until each row is measured, so a different root size costs
  *  accuracy but not correctness. */
@@ -61,19 +62,34 @@ const VALUE_CELL_CLASS = 'flex min-w-8 flex-1 items-center';
 // and shrinks only when the row is full.
 const NAME_CELL_CLASS = 'flex min-w-0 items-center gap-2';
 
-// Inset so the ring stays inside the tree's clipped scroll box.
+// An outline, not a box-shadow ring: it paints over the element's in-flow children, so a
+// child's background can't cover it. The negative offset keeps it inside the tree's clipped
+// scroll box.
 const FOCUS_RING_CLASS =
-  'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+  'outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring';
+
+// The row's ring sits on a layer above its content instead: positioned children (the actions
+// overlay) paint after an outline, so they would cover it.
+const ROW_FOCUS_RING_CLASS =
+  'relative outline-none focus-visible:after:pointer-events-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:z-10 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring';
 
 // `group/row` reveals the row actions and hover-only sublabels while focus is
-// anywhere in the row, the row element itself included.
-const ROW_ELEMENT_CLASS = `group/row ${FOCUS_RING_CLASS}`;
+// anywhere in the row, the row element itself included. Focus takes the hover
+// background too, so a keyboard-focused row reads like a hovered one.
+const ROW_ELEMENT_CLASS = `group/row transition-colors hover:bg-surface-overlay focus-within:bg-surface-overlay ${ROW_FOCUS_RING_CLASS}`;
 
 // Rows have no right padding of their own: the trailing icon buttons carry
 // enough internal padding to keep their glyphs off the edge.
 function rowIndent(depth: number, extra = 0) {
   return { paddingLeft: `${8 + depth * 16 + extra}px` };
 }
+
+// The hover actions float over the end of the row instead of reserving its width; the
+// background (the row's own hover one) hides the value text under them. Rows with
+// always-visible actions keep them in flow. At rest the invisible overlay lets clicks through
+// to the value beneath it.
+const ACTIONS_OVERLAY_CLASS =
+  'pointer-events-none absolute inset-y-0 right-0 px-1 group-hover/row:pointer-events-auto group-focus-within/row:pointer-events-auto has-[[data-state=open]]:pointer-events-auto group-hover/row:bg-surface-overlay group-focus-within/row:bg-surface-overlay has-[[data-state=open]]:bg-surface-overlay';
 
 // Chevron slot (10) + gap (8) + badge (18) + gap (8): aligns nested blocks
 // with the key text of their row.
@@ -335,6 +351,8 @@ export const JsonTreeRow = memo(function JsonTreeRow({
   // On the row element, it also gets a screen reader's activate (TalkBack double-tap).
   const rowClickable = isContainer && !!onToggleCollapsed;
   const handleRowClick = (event: MouseEvent) => {
+    // React bubbles events through portals: a click in a row action's menu isn't a row click.
+    if (!event.currentTarget.contains(event.target as Node)) return;
     if (
       (event.target as HTMLElement).closest(
         'button, a, input, textarea, select, [contenteditable="true"], [data-cell="detail"]'
@@ -353,6 +371,16 @@ export const JsonTreeRow = memo(function JsonTreeRow({
     !decoration?.hideValue &&
     (customCell != null || !((readOnly && node.value === undefined) || isTemplate));
   const besideValue = isContainer ? customCell != null : showsValue;
+  // Meta and inline persistent or active actions show without hover, so they keep their width in
+  // the row. Past `maxInlineActions` every action is in the hover-only overflow menu.
+  const reservesActions =
+    decoration?.meta != null ||
+    (actions.length <= maxInlineActions &&
+      actions.some((action) => action.persistent || action.active));
+  const showsActions = isContainer || !editing;
+  // Only hover-only actions float: an empty overlay would still take the hover background (and
+  // clicks) over the value's end.
+  const floatsActions = !reservesActions && showsActions && actions.length > 0;
   const editingDetail = (wrapped && editing && canEdit) || (isContainer && jsonEditing);
 
   return (
@@ -457,9 +485,13 @@ export const JsonTreeRow = memo(function JsonTreeRow({
           >
             {showsCount && !decoration?.hideCount && (
               <span className="shrink-0 whitespace-nowrap font-mono italic text-[length:min(10px,var(--apollo-host-font-xs-size,10px))] text-foreground-muted">
-                {node.type === 'array'
-                  ? strings.itemCount(childCount)
-                  : strings.keyCount(childCount)}
+                {/* Only the number shows; the label stays for assistive tech. */}
+                <span className="sr-only">
+                  {node.type === 'array'
+                    ? strings.itemCount(childCount)
+                    : strings.keyCount(childCount)}
+                </span>
+                <span aria-hidden>{childCount}</span>
               </span>
             )}
             {customCell != null && <span className={VALUE_CELL_CLASS}>{customCell}</span>}
@@ -500,8 +532,14 @@ export const JsonTreeRow = memo(function JsonTreeRow({
             )}
           </GridCell>
         )}
-        <GridCell cell="actions" className="ml-auto flex shrink-0 items-center gap-2">
-          {(isContainer || !editing) && (
+        <GridCell
+          cell="actions"
+          className={cn(
+            'flex shrink-0 items-center gap-2',
+            floatsActions ? ACTIONS_OVERLAY_CLASS : 'ml-auto'
+          )}
+        >
+          {showsActions && (
             <RowActions
               node={node}
               actions={actions}

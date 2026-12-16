@@ -365,9 +365,92 @@ describe('JsonTreeView row decorations and actions', () => {
     expect(screen.getByRole('button', { name: 'Add' })).not.toHaveClass('opacity-100');
     // Also revealed while the row, or anything in it, holds focus.
     expect(screen.getByRole('button', { name: 'Add' })).toHaveClass(
-      'group-hover:opacity-100',
+      'group-hover/row:opacity-100',
       'group-focus-within/row:opacity-100'
     );
+  });
+
+  it('floats hover-only actions over the row, keeping visible ones in the row', () => {
+    render(
+      <JsonTreeView
+        nodes={nodes}
+        readOnly
+        nodeActions={(node) => [
+          {
+            id: 'act',
+            icon: <span />,
+            label: `Act on ${node.path}`,
+            persistent: node.path === 'node1',
+            onSelect: () => {},
+          },
+        ]}
+      />
+    );
+    const actionsCell = (name: string) =>
+      screen.getByRole('button', { name }).closest('[data-cell="actions"]');
+
+    // Hover-only: overlays the value instead of taking width from it, letting clicks through at rest.
+    expect(actionsCell('Act on node1.output')).toHaveClass('absolute', 'pointer-events-none');
+    // Always visible: keeps its width, so it never covers the value at rest.
+    expect(actionsCell('Act on node1')).not.toHaveClass('absolute');
+  });
+
+  it('keeps empty actions cells out of the overlay', () => {
+    const { container } = render(<JsonTreeView nodes={nodes} readOnly nodeActions={() => []} />);
+    const cells = container.querySelectorAll('[data-cell="actions"]');
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell).not.toHaveClass('absolute');
+  });
+
+  it('keeps the actions cell out of the overlay during a leaf edit', async () => {
+    const user = userEvent.setup();
+    render(<JsonTreeView nodes={nodes} onEdit={vi.fn()} />);
+    const edit = screen.getByRole('button', { name: 'Edit value of output' });
+    const row = edit.closest('[role="row"]')!;
+    await user.click(edit);
+    expect(row.querySelector('[data-cell="actions"]')).not.toHaveClass('absolute');
+  });
+
+  it('floats persistent actions too once they move into the overflow menu', () => {
+    render(
+      <JsonTreeView
+        nodes={nodes}
+        readOnly
+        maxInlineActions={0}
+        nodeActions={() => [
+          { id: 'act', icon: <span />, label: 'Act', persistent: true, onSelect: () => {} },
+        ]}
+      />
+    );
+    const cells = screen
+      .getAllByRole('button', { name: 'More actions' })
+      .map((button) => button.closest('[data-cell="actions"]'));
+    expect(cells.length).toBeGreaterThan(0);
+    for (const cell of cells) expect(cell).toHaveClass('absolute');
+  });
+
+  it("doesn't toggle a row when an item in its actions menu is clicked", async () => {
+    const user = userEvent.setup();
+    const onToggleCollapsed = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <JsonTreeView
+        nodes={nodes}
+        readOnly
+        onToggleCollapsed={onToggleCollapsed}
+        maxInlineActions={0}
+        nodeActions={(node) =>
+          node.path === 'node1' ? [{ id: 'act', icon: <span />, label: 'Act', onSelect }] : []
+        }
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    // The menu is portaled, but React still bubbles its clicks to the row.
+    await user.click(await screen.findByRole('menuitem', { name: 'Act' }));
+
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onToggleCollapsed).not.toHaveBeenCalled();
   });
 
   it('orders the trailing cluster as start actions, meta, then end actions', () => {

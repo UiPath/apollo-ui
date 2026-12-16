@@ -15,7 +15,7 @@ import { useJsonTreeViewStrings } from './strings';
 // Revealed on hover and while focus is anywhere in the row, the row element
 // itself included, so a keyboard user sees the actions Tab and the arrows reach.
 const ACTION_BUTTON_CLASS =
-  'shrink-0 rounded text-foreground-muted opacity-0 hover:text-foreground hover:bg-surface-raised group-hover:opacity-100 group-focus-within/row:opacity-100';
+  'shrink-0 rounded text-foreground-muted opacity-0 hover:text-foreground hover:bg-surface-raised group-hover/row:opacity-100 group-focus-within/row:opacity-100';
 
 const ACTION_TONE_CLASS: Record<NodeDecorationTone, string> = {
   neutral: '',
@@ -98,7 +98,9 @@ export function RowActions({ node, actions, maxInline, meta }: RowActionsProps) 
               </Button>
             </DropdownMenuTrigger>
           </JsonTreeTooltip>
-          <DropdownMenuContent side="left" align="start" sideOffset={-12} className="min-w-40">
+          {/* Clear of the trigger: it opens on pointerdown, so an item under the pointer would
+              take the pointerup and select itself. */}
+          <DropdownMenuContent side="bottom" align="end" className="min-w-40">
             {overflow.map((action) => (
               <DropdownMenuItem
                 key={action.id}
