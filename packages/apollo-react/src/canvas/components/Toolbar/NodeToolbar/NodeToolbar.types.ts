@@ -18,7 +18,8 @@ export interface NodeToolbarProps {
   hidden?: boolean;
   /**
    * Push the toolbar further from the node to clear a colliding handle affordance.
-   * `'button'` clears a source add button (larger offset); `'label'` clears a
+   * `'button'` clears an add button (larger offset): a source's, or a target's with
+   * `incomingAddButton`. `'label'` clears a
    * label-only handle (smaller offset). Omit/`false` for no offset.
    * `'button-only'` clears an add button whose handle has no label.
    * A number is an explicit offset in px, for hosts whose handle affordances have other sizes. A
@@ -27,9 +28,10 @@ export interface NodeToolbarProps {
    */
   offsetToolbar?: boolean | 'button' | 'button-only' | 'label' | number;
   /**
-   * A source add button shows on this side. Its own hover bridge spans the first 60px out from the
-   * node, so the toolbar bridges only the gap beyond that, never over the "+". Implied by
-   * `'button'` and `'button-only'`; set it with a numeric offset that also clears one.
+   * An add button shows on this side: a source's, or a target's with `incomingAddButton`. Its own
+   * hover bridge spans the first 60px out from the node, so the toolbar bridges only the gap beyond
+   * that, never over the "+". Implied by `'button'` and `'button-only'`; set it with a numeric
+   * offset that also clears one.
    */
   clearsAddButton?: boolean;
   /** Scales the toolbar about the middle of its node-facing edge, so it grows away from the node. */

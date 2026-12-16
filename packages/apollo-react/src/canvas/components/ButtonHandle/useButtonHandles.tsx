@@ -39,7 +39,7 @@ export const useButtonHandles = ({
   nodeWidth?: number;
   nodeHeight?: number;
   portalActions?: boolean;
-  /** Native tooltip for the source handles' add buttons. */
+  /** Native tooltip for the handles' add buttons (sources, and targets with `incomingAddButton`). */
   addButtonTitle?: string;
 
   /**

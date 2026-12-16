@@ -20,9 +20,15 @@ import type { FooterVariant, NodeAdornments } from './BaseNode.types';
 export interface BaseNodeOverrideConfig {
   // Callbacks (Runtime Behavior)
   onHandleAction?: (event: HandleActionEvent) => void;
-  /** Fired when the cursor enters a source handle's inline add button. */
+  /**
+   * Fired when the cursor enters a handle's inline add button: a source's, or a target's with
+   * `incomingAddButton`.
+   */
   onHandleMouseEnter?: (event: HandleMouseEvent) => void;
-  /** Fired when the cursor leaves a source handle's inline add button. */
+  /**
+   * Fired when the cursor leaves a handle's inline add button: a source's, or a target's with
+   * `incomingAddButton`.
+   */
   onHandleMouseLeave?: (event: HandleMouseEvent) => void;
   onActionNeeded?: (nodeId: string) => void;
   shouldShowAddButtonFn?: (opts: { showAddButton: boolean; selected: boolean }) => boolean;

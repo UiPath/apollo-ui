@@ -40,7 +40,7 @@ import { useConnectedHandles } from '../BaseCanvas/ConnectedHandlesContext';
 import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
 import { useSelectionState } from '../BaseCanvas/SelectionStateContext';
 import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
-import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
+import { drawsAddButton, getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
 import { InitialsBadge } from '../shared/InitialsBadge';
@@ -241,6 +241,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         label: h.label,
         visible: h.visible,
         showButton: h.showButton,
+        incomingAddButton: h.incomingAddButton,
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
         notch: h.notch,
@@ -431,24 +432,64 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     multipleNodesSelected,
   });
 
+  // A selected node lifts its label for an incoming "+" its ButtonHandles draw. Not on hover: the
+  // lift would move the label out from under the pointer, as with a source "+".
+  const incomingAddButtonShown =
+    !!selected &&
+    !data?.useSmartHandles &&
+    (shouldShowAddButtonFn
+      ? shouldShowAddButtonFn({ showAddButton, selected: true })
+      : showAddButton);
+
   const hasVisibleBottomHandles = useMemo(() => {
     if (
       !handleConfigurations ||
       !Array.isArray(handleConfigurations) ||
-      !selected ||
       displayShape === 'circle'
     ) {
       return false;
     }
-    return handleConfigurations.some(
-      (config) =>
-        config.position === Position.Bottom &&
-        config.handles.length > 0 &&
-        config.visible !== false &&
-        (config.handles.some((h) => h.type === 'source') ||
-          config.handles.some((h) => h.showButton))
+    const bottomGroups = handleConfigurations.filter(
+      (config) => config.position === Position.Bottom && config.handles.length > 0
     );
-  }, [handleConfigurations, selected, displayShape]);
+    // A selected node clears its bottom sources and buttons, as it always has. A target with an
+    // incoming "+" is left to the check below, which knows when that "+" is really drawn.
+    if (
+      selected &&
+      bottomGroups.some(
+        (config) =>
+          config.visible !== false &&
+          config.handles.some(
+            (h) =>
+              h.type === 'source' || (h.showButton && !(h.type === 'target' && h.incomingAddButton))
+          )
+      )
+    ) {
+      return true;
+    }
+    // ButtonHandles draws the "+" only on a handle that is showing, as useButtonHandles decides it:
+    // a connected one, or one in a visible group that is shown now or always. So a custom
+    // `shouldShowAddButtonFn` alone does not lift the label.
+    return (
+      incomingAddButtonShown &&
+      bottomGroups.some((config) =>
+        config.handles.some(
+          (h) =>
+            h.type === 'target' &&
+            drawsAddButton(h) &&
+            (connectedHandleIds.has(h.id) ||
+              (config.visible !== false && (shouldShowHandles || h.handleVisibility === 'always')))
+        )
+      )
+    );
+  }, [
+    handleConfigurations,
+    selected,
+    displayShape,
+    incomingAddButtonShown,
+    shouldShowHandles,
+    connectedHandleIds,
+  ]);
 
   const handleMouseEnter = useCallback(() => setIsHovered(true), []);
   const handleMouseLeave = useCallback(() => setIsHovered(false), []);
@@ -499,7 +540,8 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   const toolbarPosition = toolbarConfig?.position ?? (toolbarConfig ? Position.Top : undefined);
 
   // Handle affordances *configured* at the toolbar's side that it would overlap.
-  // `button` = a source add button; `label` = a handle label (any handle type).
+  // `button` = an add button (a source's, or a target's with `incomingAddButton`); `label` = a
+  // handle label (any handle type).
   // Whether each is actually rendered is gated by `offsetToolbar` below, since
   // buttons and labels appear under different conditions.
   const toolbarSideHandleAffordances = useMemo(() => {
@@ -515,6 +557,10 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         if (handle.visible === false) continue;
         const showButton = useSmartHandles ? handle.showButton : handle.showButton !== false;
         if (handle.type === 'source' && showButton) hasButton = true;
+        // A target handle's "+" is drawn by ButtonHandles only, never by smart handles.
+        if (handle.type === 'target' && !useSmartHandles && drawsAddButton(handle)) {
+          hasButton = true;
+        }
         if (handle.label) hasLabel = true;
       }
     }
@@ -529,7 +575,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         if (config.position !== toolbarPosition || config.visible === false) continue;
         wrappedLabelClearance = Math.max(
           wrappedLabelClearance,
-          getWrappedLabelClearance(config.handles)
+          getWrappedLabelClearance(config.handles, { smartHandles: useSmartHandles })
         );
       }
     }

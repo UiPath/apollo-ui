@@ -136,6 +136,16 @@ export const handleManifestSchema = z.object({
   /** Whether to show action button */
   showButton: z.boolean().optional(),
 
+  /**
+   * Show the add button on a `target` handle, which otherwise never has one. Clicking it fires
+   * the same handle action as a source handle's "+", with `type: 'target'`, for a host that adds
+   * a node feeding this one: the new node is the edge's source and this handle its target.
+   * Applies to `ButtonHandles`, not smart handles. Ignored on a `source` handle. The label then
+   * sits under the "+" on one line, as on a source handle, so `labelWrap` no longer applies.
+   * `showButton: false` turns it off, and the label is drawn as a plain target label again.
+   */
+  incomingAddButton: z.boolean().optional(),
+
   /** When this handle's label is shown. Defaults to `always`. */
   labelVisibility: handleLabelVisibilitySchema.optional(),
 

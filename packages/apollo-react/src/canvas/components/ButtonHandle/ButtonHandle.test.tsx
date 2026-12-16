@@ -57,6 +57,14 @@ describe('getWrappedLabelClearance', () => {
     expect(getWrappedLabelClearance([target('Knowledge model', { visible: false })])).toBe(0);
     expect(getWrappedLabelClearance([target('Knowledge model', { type: 'source' })])).toBe(0);
   });
+
+  it('ignores a target with incomingAddButton, whose label sits under the "+", except under smart handles', () => {
+    const withButton = target('Knowledge model', { incomingAddButton: true });
+    expect(getWrappedLabelClearance([withButton])).toBe(0);
+    expect(getWrappedLabelClearance([withButton], { smartHandles: true })).toBe(40);
+    // Turned off, the label is a plain target label again and wraps.
+    expect(getWrappedLabelClearance([{ ...withButton, showButton: false }])).toBe(40);
+  });
 });
 
 describe('ButtonHandles', () => {
@@ -401,6 +409,117 @@ describe('ButtonHandles', () => {
       const { container } = renderGroup(false);
 
       expect(bridge(container)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('add button on a target handle (incomingAddButton)', () => {
+    const renderTarget = (handle: Partial<ButtonHandleConfig> = {}) =>
+      render(
+        <ButtonHandles
+          handles={[
+            { id: 'in', type: 'target', handleType: 'input', onAction: vi.fn(), ...handle },
+          ]}
+          nodeId="n"
+          position={Position.Bottom}
+          selected
+        />
+      );
+    const bridge = (container: HTMLElement) =>
+      container.querySelector('.pointer-events-auto.cursor-default');
+
+    it('draws no "+" on a target handle by default, even with showButton', () => {
+      const { container } = renderTarget({ showButton: true });
+
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(bridge(container)).not.toBeInTheDocument();
+    });
+
+    it('draws the "+" and its hover bridge when the target handle opts in', () => {
+      const { container } = renderTarget({ incomingAddButton: true });
+
+      expect(screen.getByRole('button', { name: 'Add incoming node' })).toBeInTheDocument();
+      expect(bridge(container)).toBeInTheDocument();
+    });
+
+    it('names a labelled incoming "+" after the handle it adds into', () => {
+      renderTarget({ incomingAddButton: true, label: 'Requirements' });
+
+      expect(
+        screen.getByRole('button', { name: 'Add node into Requirements handle' })
+      ).toBeInTheDocument();
+    });
+
+    it('still hides it for showButton false, and draws the label as a plain target label', () => {
+      const { container } = renderTarget({
+        incomingAddButton: true,
+        showButton: false,
+        label: 'Knowledge model',
+        labelWrap: true,
+      });
+
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(bridge(container)).not.toBeInTheDocument();
+      // One line per word, as a target label without a "+".
+      expect(container.querySelectorAll('span.block')).toHaveLength(2);
+    });
+
+    it('shows it on hover or selection, as a source "+" does', () => {
+      const handles: ButtonHandleConfig[] = [
+        {
+          id: 'in',
+          type: 'target',
+          handleType: 'input',
+          onAction: vi.fn(),
+          incomingAddButton: true,
+        },
+      ];
+      const { rerender } = render(
+        <ButtonHandles handles={handles} nodeId="n" position={Position.Bottom} />
+      );
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+      rerender(<ButtonHandles handles={handles} nodeId="n" position={Position.Bottom} hovered />);
+      expect(screen.getByRole('button', { name: 'Add incoming node' })).toBeInTheDocument();
+    });
+
+    it('reports a target-handle action to the callback and the canvas event bus', async () => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      const busSpy = vi.fn();
+      const unsubscribe = canvasEventBus.on('handle:action', busSpy);
+      renderTarget({ incomingAddButton: true, onAction });
+
+      await user.click(screen.getByRole('button'));
+      unsubscribe();
+
+      const expected = {
+        handleId: 'in',
+        nodeId: 'n',
+        type: 'target',
+        handleType: 'input',
+        position: Position.Bottom,
+      };
+      expect(onAction).toHaveBeenCalledWith(expect.objectContaining(expected));
+      expect(busSpy).toHaveBeenCalledWith(expect.objectContaining(expected));
+    });
+
+    it("leaves a source handle's action marked as a source", async () => {
+      const user = userEvent.setup();
+      const onAction = vi.fn();
+      render(
+        <ButtonHandles
+          handles={[
+            { id: 'out', type: 'source', handleType: 'output', showButton: true, onAction },
+          ]}
+          nodeId="n"
+          position={Position.Top}
+          selected
+        />
+      );
+
+      await user.click(screen.getByRole('button'));
+
+      expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ type: 'source' }));
     });
   });
 
@@ -793,6 +912,18 @@ describe('ButtonHandle opt-in interaction options', () => {
       />
     );
   const notch = () => screen.getByTestId('handle').querySelector('.border-2');
+
+  it("keeps an explicit addButtonAriaLabel over the incoming '+' default name", () => {
+    renderHandle({
+      type: 'target',
+      handleType: 'input',
+      position: Position.Bottom,
+      incomingAddButton: true,
+      addButtonAriaLabel: 'Add a requirement',
+    });
+
+    expect(screen.getByRole('button', { name: 'Add a requirement' })).toBeInTheDocument();
+  });
 
   it('keeps the whole handle grabbable and the button full size by default', () => {
     renderHandle();
