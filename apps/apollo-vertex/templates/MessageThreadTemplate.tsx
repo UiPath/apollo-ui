@@ -1,6 +1,12 @@
 "use client";
 
-import { CircleCheck, RotateCcw } from "lucide-react";
+import {
+  ArrowUpRight,
+  CircleCheck,
+  RotateCcw,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -90,6 +96,8 @@ function MessageThreadTemplateContent() {
   const [messages, setMessages] = useState(MESSAGES);
   const [solved, setSolved] = useState(false);
   const [addressConfirmed, setAddressConfirmed] = useState(false);
+  const [assigned, setAssigned] = useState(false);
+  const [escalated, setEscalated] = useState(false);
 
   const send = (body: string) => {
     setMessages((prev) => [
@@ -139,7 +147,7 @@ function MessageThreadTemplateContent() {
               ? { label: "Solved", status: "success" }
               : { label: "Open", status: "info" }
           }
-          meta={`Started ${formatRelativeTime(MESSAGES[0].sentAt, { locale: i18n.language })} · ${messages.length} messages`}
+          meta={`Started ${formatRelativeTime(MESSAGES[0].sentAt, { locale: i18n.language })} · ${messages.length} messages${assigned ? " · Assigned to you" : ""}${escalated ? " · Escalated" : ""}`}
           actions={[
             solved
               ? {
@@ -154,6 +162,31 @@ function MessageThreadTemplateContent() {
                   disabled: !addressConfirmed,
                   disabledTooltip: "Confirm the address change first.",
                 },
+            {
+              kind: "kebab",
+              items: [
+                assigned
+                  ? {
+                      label: "Unassign",
+                      icon: UserX,
+                      onClick: () => setAssigned(false),
+                    }
+                  : {
+                      label: "Assign to me",
+                      icon: UserCheck,
+                      onClick: () => setAssigned(true),
+                    },
+                {
+                  label: "Escalate",
+                  icon: ArrowUpRight,
+                  onClick: () => setEscalated(true),
+                  disabled: !assigned || escalated,
+                  disabledTooltip: escalated
+                    ? "The request is escalated."
+                    : "Assign the request to yourself first.",
+                },
+              ],
+            },
           ]}
         />
         <MessageThread messages={shown} />
