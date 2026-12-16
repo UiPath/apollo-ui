@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.84.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.4...@uipath/apollo-react@7.84.0) (2026-12-16)
+
+### Features
+
+* **apollo-react:** keep node labels inside fit to screen [MST-18299] ([72cf2fa](https://github.com/UiPath/apollo-ui/commit/72cf2fa1ce6cfbe814c6c2f49b7047225cad6975))
+
 ## [@uipath/apollo-react-v7.83.4](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.3...@uipath/apollo-react@7.83.4) (2026-12-15)
 
 ### Bug Fixes
