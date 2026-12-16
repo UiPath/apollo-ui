@@ -80,6 +80,10 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
     getState: vi.fn(() => ({
       domNode: document.createElement('div'),
       nodeInternals: new Map(),
+      // Read by the label-aware fit and its label recording.
+      nodeLookup: new Map(),
+      width: 0,
+      height: 0,
     })),
   })),
   useNodesState: () => [[], vi.fn()],

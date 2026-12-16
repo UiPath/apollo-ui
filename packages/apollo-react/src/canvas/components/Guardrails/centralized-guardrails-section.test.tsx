@@ -236,6 +236,34 @@ describe('CentralizedGuardrailsSection', () => {
     expect(onSelect).toHaveBeenCalledWith(one);
   });
 
+  it('renders and reports each of several judges enforced at the same stage', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const onSelect = vi.fn();
+    const judge = (rule: string) =>
+      guardrail({
+        validator: 'llm_as_judge',
+        parameters: [{ id: 'guardrailText', parameterType: 'text', value: rule }],
+      });
+    const judges = [judge('No competitor mentions'), judge('No medical advice')];
+    const { container } = render(
+      <CentralizedGuardrailsSection
+        guardrails={judges}
+        policyName="Acme policy"
+        onSelect={onSelect}
+      />
+    );
+
+    expect(summaries(container)).toHaveLength(2);
+    await userEvent.click(screen.getAllByRole('button', { name: /View details for/ })[1]!);
+
+    expect(onSelect).toHaveBeenCalledWith(judges[1]);
+    const keyWarnings = consoleError.mock.calls.filter((args) =>
+      args.some((arg) => String(arg).includes('same key'))
+    );
+    consoleError.mockRestore();
+    expect(keyWarnings).toEqual([]);
+  });
+
   it('keeps the whole row in the accessible name, not just the "view details" phrase', () => {
     render(
       <CentralizedGuardrailsSection
