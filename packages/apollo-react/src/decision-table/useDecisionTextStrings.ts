@@ -177,6 +177,19 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
           message: '"{quote}" · {place}',
           values: { quote, place },
         }),
+      undoChanges: _({ id: 'decision-text.undo_changes', message: 'Undo changes' }),
+      undoChangesOf: (name) =>
+        _({
+          id: 'decision-text.undo_changes_of',
+          message: 'Undo changes to {name}',
+          values: { name },
+        }),
+      changesUndone: (name) =>
+        _({
+          id: 'decision-text.changes_undone',
+          message: 'Changes to {name} undone',
+          values: { name },
+        }),
       changeStatus: (change) => changes[change],
       movedFrom: (number) =>
         _({

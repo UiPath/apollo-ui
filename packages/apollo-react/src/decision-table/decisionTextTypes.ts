@@ -15,9 +15,20 @@ import type { TextAnnouncementLabels } from './useTextAnnouncements';
 import type { ValuePopoverLabels, ValuePopoverProps } from './ValuePopover';
 import type { ValueCommit, ValueFieldData } from './valueTypes';
 
+/** The strings of the "Undo changes" button and of its announcement. */
+export interface UndoChangesLabels {
+  /** The button's text, e.g. "Undo changes". */
+  undoChanges: string;
+  /** The button's accessible name, e.g. "Undo changes to Risk". */
+  undoChangesOf: (name: string) => string;
+  /** What the view announces once the host undid them, e.g. "Changes to Risk undone". */
+  changesUndone: (name: string) => string;
+}
+
 /** The view's own strings, built in from the `decision-table` catalog. */
 export interface DecisionTextLabels
   extends RuleCardLabels,
+    UndoChangesLabels,
     BandLabels,
     BandOverflowLabels,
     BandAddLabels,
