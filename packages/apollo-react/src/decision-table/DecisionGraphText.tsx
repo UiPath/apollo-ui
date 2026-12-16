@@ -80,7 +80,7 @@ export interface DecisionGraphTextProps<Refusal, Logic, Op, Policy, Total, Type,
   citations?: DecisionGraphCitations;
   /** The view folded this decision, unmounting its body: close what the host had open in it, such as its editor. */
   onFold?: (decisionId: string) => void;
-  /** The open decisions as the host keeps them; without it the view keeps them, all folded at first. */
+  /** The open decisions as the host keeps them; without it the view keeps them, all folded at first except a lone decision, which starts open. */
   expansion?: DecisionGraphExpansion;
   /** Opens a decision on its own, from a double-click on its heading or Alt+Enter on its toggle; a reference opens the decision it repeats. */
   onOpenDecision?: (decisionId: string) => void;
@@ -215,10 +215,27 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
 >): React.ReactElement => {
   const labels = useDecisionGraphLabels();
   const { selected } = mode;
+  // Opening a card makes it active and folding clears it; a new host selection wins.
+  const [activeCard, setActiveCard] = useState(selected);
+  const [activeFrom, setActiveFrom] = useState(selected);
+  if (activeFrom !== selected) {
+    setActiveFrom(selected);
+    setActiveCard(selected);
+  }
   const textLabels = useDecisionTextLabels();
   const { announce, region } = useTextAnnouncements(textLabels, dataTestId);
   const idPrefix = useId();
-  const [ownExpanded, setOwnExpanded] = useState(NO_EXPANDED);
+  const [only, ...others] = decisionsOf(nodes);
+  const lone = only && others.length === 0 ? only.id : null;
+  const [ownExpanded, setOwnExpanded] = useState(
+    (): ReadonlySet<string> => (lone === null ? NO_EXPANDED : new Set([lone]))
+  );
+  // A decision that becomes the only one opens once, as on mount; one the user folds stays folded.
+  const [openedLone, setOpenedLone] = useState(lone);
+  if (lone !== null && lone !== openedLone) {
+    setOpenedLone(lone);
+    setOwnExpanded((was) => new Set([...was, lone]));
+  }
   const expanded = expansion?.expanded ?? ownExpanded;
   const users = useMemo(() => usersOf(nodes), [nodes]);
   const drawn = useMemo(() => new Set(decisionsOf(nodes).map(({ id }) => id)), [nodes]);
@@ -247,10 +264,12 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     const folds = next.delete(decisionId);
     if (!folds) next.add(decisionId);
     setExpanded(next);
+    setActiveCard((current) => (folds ? (current === decisionId ? null : current) : decisionId));
     if (folds) onFold?.(decisionId);
   };
   const reveal = (target: PendingReveal) => {
     if (!expanded.has(target.decisionId)) setExpanded(new Set([...expanded, target.decisionId]));
+    setActiveCard(target.decisionId);
     setPending(target);
     setRevealed(target.decisionId);
     if (target.mode.kind === 'navigate' && mode.kind !== 'read') {
@@ -519,7 +538,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
           node={shown}
           depth={depth}
           open={open}
-          active={selected === node.id}
+          active={activeCard === node.id}
           usedBy={(users.get(node.id) ?? []).map((user) => user.label)}
           bodyId={`${idPrefix}-${encodeURIComponent(node.id)}`}
           body={open && scroller ? bodyOf(node.id, scroller, built) : null}
