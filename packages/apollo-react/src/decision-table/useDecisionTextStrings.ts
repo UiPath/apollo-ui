@@ -25,7 +25,8 @@ export const useDecisionTextLabels = (): DecisionTextLabels => {
       delete: _({ id: 'decision-text.change_delete', message: 'Removed' }),
     } satisfies Record<DiffChange, string>;
     return {
-      emptyRules: _({ id: 'decision-text.empty_rules', message: 'No rules yet' }),
+      emptyRules: _({ id: 'decision-text.empty_rules', message: 'No rules yet.' }),
+      addFirstRule: _({ id: 'decision-text.add_first_rule', message: 'Add the first rule' }),
       policyName: (policy) =>
         _({
           id: 'decision-text.hit_policy_name',
@@ -243,6 +244,11 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
       moveRuleUp: _({ id: 'decision-text.move_rule_up', message: 'Move up' }),
       moveRuleDown: _({ id: 'decision-text.move_rule_down', message: 'Move down' }),
       addInput: _({ id: 'decision-text.add_input', message: 'Add input column' }),
+      addConditionOn: _({ id: 'decision-text.add_condition_on', message: 'Add a condition on' }),
+      everyInputRead: _({
+        id: 'decision-text.every_input_read',
+        message: 'Every input is already read',
+      }),
       newCondition: (column, position) =>
         _({
           id: 'decision-text.new_condition',

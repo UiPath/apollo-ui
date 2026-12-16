@@ -9,6 +9,7 @@ import {
   MARKED,
   NOT_A_TABLE,
   SHARED_DEPENDENCY,
+  SINGLE_DECISION,
   tableOf,
 } from './__fixtures__/decisionGraph.fixtures';
 import { tableColumns, wordedRules } from './__fixtures__/editableSentences.fixtures';
@@ -263,7 +264,7 @@ describe('DecisionGraphText', () => {
 
   it("rounds an open body to its card's bottom without clipping the rule numbers beside its cards", () => {
     render(graph({ expansion: held(new Set(['risk'])) }));
-    expect(body('risk')).toHaveClass('rounded-b-[9px]');
+    expect(body('risk')).toHaveClass('rounded-b-[13px]');
     expect(body('risk')).not.toHaveClass('overflow-clip');
     expect(body('risk')?.querySelector('[class*="--sentence-gutter:0px"]')).not.toBeNull();
     expect(body('risk')?.querySelector('[class*="sentence-number-digits,1"]')).toBeNull();
@@ -1001,27 +1002,60 @@ describe('DecisionGraphText heading order', () => {
     expect(toggle.getAttribute('aria-expanded')).not.toBe(before);
   });
 
-  it('outlines a card in the primary colour on hover, and keeps a problem card in its tone', () => {
+  it('outlines the active card in the primary colour, darkens a card on hover, and keeps a problem card in its tone', () => {
     const { unmount } = render(<SelectingHost nodes={SHARED_DEPENDENCY.nodes} />);
     const cards = [...document.querySelectorAll('[data-graph-card]')];
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect(card).toHaveClass(
-        'hover:border-primary',
-        'focus-within:border-primary',
+        'data-[active]:border-primary',
+        'hover:border-[color-mix(in_oklab,var(--color-foreground)_18%,var(--color-border-de-emp))]',
         'transition-[border-color]',
         'duration-200'
       );
+      expect(card).not.toHaveClass('hover:border-primary', 'focus-within:border-primary');
     }
     unmount();
     render(<SelectingHost />);
     const marked = screen.getByTestId('graph-mark-risk').closest('[data-graph-card]');
     expect(marked?.className).toMatch(/hover:border-\[var\(--color-(error|warning)-icon\)\]/);
     expect(marked).not.toHaveClass('hover:border-primary');
-    expect(marked?.className).toMatch(
-      /focus-within:border-\[var\(--color-(error|warning)-icon\)\]/
-    );
-    expect(marked).not.toHaveClass('focus-within:border-primary');
+  });
+
+  it('opens a decision that becomes the only one after a load, and keeps it folded once folded', async () => {
+    const { rerender } = render(graph({ nodes: [] }));
+    rerender(graph({ nodes: SINGLE_DECISION.nodes }));
+    const toggle = screen.getByTestId('graph-toggle-risk');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    rerender(graph({ nodes: [...SINGLE_DECISION.nodes] }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('makes the card it opens active, and clears that when the card folds', async () => {
+    render(graph());
+    const card = (id: string) => screen.getByTestId(`graph-decision-${id}`);
+    await userEvent.click(toggle('risk'));
+    expect(card('risk')).toHaveAttribute('data-active');
+    await userEvent.click(toggle('risk'));
+    expect(card('risk')).not.toHaveAttribute('data-active');
+  });
+
+  it('makes the card a reference opens active, in place of the card active before', async () => {
+    render(graph());
+    const card = (id: string) => screen.getByTestId(`graph-decision-${id}`);
+    await userEvent.click(toggle('pricing'));
+    expect(card('pricing')).toHaveAttribute('data-active');
+    await userEvent.click(screen.getByTestId('graph-reference-link-pricing-risk'));
+    expect(card('risk')).toHaveAttribute('data-active');
+    expect(card('pricing')).not.toHaveAttribute('data-active');
+  });
+
+  it('moves the active card to a new host selection', () => {
+    const view = render(graph({ mode: { kind: 'read', selected: null } }));
+    view.rerender(graph({ mode: { kind: 'read', selected: 'risk' } }));
+    expect(screen.getByTestId('graph-decision-risk')).toHaveAttribute('data-active');
   });
 
   it('turns one arrow with a transition as its card opens', () => {
