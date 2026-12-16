@@ -38,10 +38,7 @@ export {
   getGuardrailSelectorErrorFields,
   initGuardrailBuilderFormData,
 } from './builder-utils';
-export type {
-  CentralizedGuardrailDetailsProps,
-  GuardrailDetailsExtraField,
-} from './centralized-guardrail-details';
+export type { CentralizedGuardrailDetailsProps } from './centralized-guardrail-details';
 export { CentralizedGuardrailDetails } from './centralized-guardrail-details';
 export type {
   CentralizedDetectionDefinition,
@@ -71,6 +68,7 @@ export type {
   CentralizedGuardrailParameter,
   CentralizedGuardrailParameterDefinition,
   CentralizedGuardrailParameterRow,
+  GuardrailDetailsGuardrail,
 } from './centralized-types';
 export type { ClassifierCustomQuestionsEditorProps } from './classifier-custom-questions-editor';
 export { ClassifierCustomQuestionsEditor } from './classifier-custom-questions-editor';
@@ -101,6 +99,8 @@ export type { GuardrailStatusChipProps } from './components/guardrail-status-chi
 export { GuardrailStatusChip } from './components/guardrail-status-chip';
 export type { MixedScopesBannerProps } from './components/mixed-scopes-banner';
 export { MixedScopesBanner } from './components/mixed-scopes-banner';
+export type { SubagentGuardrailOriginChipProps } from './components/subagent-guardrail-origin-chip';
+export { SubagentGuardrailOriginChip } from './components/subagent-guardrail-origin-chip';
 export type {
   CustomGuardrailAction,
   CustomGuardrailBuilderErrors,
@@ -149,6 +149,8 @@ export type {
 } from './definitions-wire';
 export type { GuardrailBuilderProps } from './guardrail-builder';
 export { GuardrailBuilder } from './guardrail-builder';
+export type { GuardrailDetailsField, GuardrailDetailsProps } from './guardrail-details';
+export { GuardrailDetails } from './guardrail-details';
 export type { GuardrailFilterFieldSelectorProps } from './guardrail-filter-field-selector';
 export { GuardrailFilterFieldSelector } from './guardrail-filter-field-selector';
 export type { GuardrailFormLayoutProps } from './guardrail-form-layout';
@@ -192,6 +194,7 @@ export type {
   GuardrailScopeSelectorLabelKey,
   GuardrailScopeSelectorLabels,
   GuardrailValidatorFormLabels,
+  SubagentGuardrailDetailsLabels,
 } from './i18n';
 export {
   CENTRALIZED_GUARDRAILS_EN_LABELS,
@@ -232,6 +235,9 @@ export {
   resolveGuardrailRemoveDialogLabels,
   resolveGuardrailRulesLabels,
   resolveGuardrailScopeSelectorLabels,
+  resolveSubagentGuardrailDetailsLabels,
+  SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS,
+  SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES,
   useCentralizedGuardrailsLabels,
   useCustomGuardrailBuilderLabels,
   useGuardrailActionLabels,
@@ -245,6 +251,7 @@ export {
   useGuardrailRemoveDialogLabels,
   useGuardrailRulesLabels,
   useGuardrailScopeSelectorLabels,
+  useSubagentGuardrailDetailsLabels,
 } from './i18n';
 export type {
   GuardrailListAdministration,
@@ -295,6 +302,11 @@ export {
   getGuardrailRulesErrorFields,
   guardrailOperatorTakesValue,
 } from './rules-utils';
+export type {
+  SubagentGuardrailDetailsProps,
+  SubagentGuardrailLocation,
+} from './subagent-guardrail-details';
+export { SubagentGuardrailDetails } from './subagent-guardrail-details';
 export type {
   GuardrailDetectionScope,
   GuardrailParameterDefinition,

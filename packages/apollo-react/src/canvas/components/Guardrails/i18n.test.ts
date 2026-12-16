@@ -43,6 +43,9 @@ import {
   resolveGuardrailRemoveDialogLabels,
   resolveGuardrailRulesLabels,
   resolveGuardrailScopeSelectorLabels,
+  resolveSubagentGuardrailDetailsLabels,
+  SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS,
+  SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES,
 } from './i18n';
 
 /**
@@ -318,6 +321,31 @@ describe('resolveCentralizedGuardrailsLabels', () => {
   });
 });
 
+describe('resolveSubagentGuardrailDetailsLabels', () => {
+  it('returns the English defaults when there is nothing to merge', () => {
+    expect(resolveSubagentGuardrailDetailsLabels()).toEqual(SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS);
+  });
+
+  it('lets an override win over the catalog, and never blanks a default', () => {
+    const labels = resolveSubagentGuardrailDetailsLabels(
+      { originTool: 'Werkzeug-Guardrail', originAgent: undefined },
+      { originTool: 'Tool rule' }
+    );
+
+    expect(labels.originTool).toBe('Tool rule');
+    expect(labels.originAgent).toBe('Main agent');
+  });
+
+  it('keeps the English templates in the `{{token}}` convention the component formats', () => {
+    expect(SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS.noticeTool).toContain('{{toolName}}');
+    expect(SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS.whyApplies).toContain('{{subagentName}}');
+    expect(SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS.reasonTool).toContain('{{tools}}');
+    expect(SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES['guardrails.subagent.reason-tool']).toContain(
+      '{tools}'
+    );
+  });
+});
+
 describe('resolveGuardrailScopeSelectorLabels', () => {
   it('returns the English defaults when there is nothing to merge', () => {
     expect(resolveGuardrailScopeSelectorLabels()).toEqual(GUARDRAIL_SCOPE_SELECTOR_EN_LABELS);
@@ -574,6 +602,19 @@ describe('the shared canvas catalog', () => {
   it('carries no centralized message the source no longer declares', () => {
     expect(
       findCatalogOrphans(CENTRALIZED_GUARDRAILS_EN_MESSAGES, 'guardrails.centralized.')
+    ).toEqual([]);
+  });
+
+  it('carries every subagent details message with the same English', () => {
+    expect(findCatalogDrift(SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES)).toEqual({
+      missing: [],
+      drifted: [],
+    });
+  });
+
+  it('carries no subagent details message the source no longer declares', () => {
+    expect(
+      findCatalogOrphans(SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES, 'guardrails.subagent.')
     ).toEqual([]);
   });
 
