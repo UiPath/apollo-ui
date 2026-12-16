@@ -1,4 +1,5 @@
 export * from './accordion';
+export * from './ai-summary';
 export * from './alert';
 export * from './alert-dialog';
 export * from './aspect-ratio';
