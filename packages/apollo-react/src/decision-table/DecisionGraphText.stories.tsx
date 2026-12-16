@@ -25,10 +25,12 @@ import {
 } from './__fixtures__/graphActionsHost';
 import { COLUMN_TYPES, HIT_POLICIES } from './__fixtures__/sentences.fixtures';
 import {
+  changedRulesOf,
   type HostMode,
   type StoryGraphBody,
   type StoryTable,
   storyHeadingOf,
+  storyTableChanged,
   storyTableOf,
   storyTableProps,
 } from './__fixtures__/storyTableHost';
@@ -100,6 +102,7 @@ const headedNodes = (
 
 const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => {
   const { state: tables, set: setTables, onUndo, onRedo } = useStoryHistory(() => tablesOf(graph));
+  const baseline = useMemo(() => tablesOf(graph), [graph]);
   const [selected, setSelected] = useState<GraphSelection | null>(null);
   const [editing, setEditing] = useState<{ decisionId: string; value: SentenceValueId } | null>(
     null
@@ -168,6 +171,8 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
       };
     }
     const shown = selected?.decisionId === decisionId ? selected.selection : null;
+    const original = baseline[decisionId];
+    const changedRules = original ? changedRulesOf(original.table, state.table) : undefined;
     const onSelect = (selection: SentenceSelection | null) =>
       setSelected(selection ? { decisionId, selection } : null);
     const { columns, hitPolicy, edit, onPolicyChange, onAddRule } = storyTableProps({
@@ -185,6 +190,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
         ariaLabel: `Rules of ${decisionId}`,
         dataTestId: `text-${decisionId}`,
         numbered: true,
+        changedRules,
         mode:
           mode === 'read'
             ? { kind: 'read', selected: shown }
@@ -197,6 +203,10 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
                   onAddRule,
                   onUndo,
                   onRedo,
+                  onUndoChanges:
+                    original && storyTableChanged(original, state)
+                      ? () => setTables((current) => ({ ...current, [decisionId]: original }))
+                      : undefined,
                   edit: {
                     ...edit,
                     editing: editing?.decisionId === decisionId ? editing.value : null,

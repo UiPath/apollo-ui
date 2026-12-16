@@ -24,6 +24,8 @@ export interface RuleListProps {
   marks: TableMarks['rows'];
   /** The host's hints by row id; a diff shows none. */
   hints: ReadonlyMap<string, SentenceRuleHint>;
+  /** The row ids of the rules the host calls changed; a diff shows none. */
+  changedRules: ReadonlySet<string>;
   selectedRow: number | null;
   /** The selected row's cell, or null for its rule. */
   selectedColumnId: string | null;
@@ -62,6 +64,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
       numbered,
       marks,
       hints,
+      changedRules,
       selectedRow,
       selectedColumnId,
       selectable,
@@ -130,6 +133,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
                 numbered={numbered}
                 mark={marks.get(rule.rowId)}
                 hint={mode.kind === 'diff' ? undefined : hints.get(rule.rowId)}
+                changed={mode.kind !== 'diff' && changedRules.has(rule.rowId)}
                 selectedColumnId={
                   segment.from + offset === selectedRow ? selectedColumnId : undefined
                 }

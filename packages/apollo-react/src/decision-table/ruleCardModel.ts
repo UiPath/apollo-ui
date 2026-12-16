@@ -149,6 +149,8 @@ export interface RuleCardBase {
   idPrefix: string;
   /** The host's hint on the rule, shown under its sentence. */
   hint: SentenceRuleHint | undefined;
+  /** The host calls the rule changed; a diff shows its own signs instead. */
+  changed?: boolean;
   labels: RuleCardLabels;
 }
 
@@ -186,6 +188,7 @@ export const ruleCardModel = ({
   decisionLinks,
   idPrefix,
   hint,
+  changed: ruleChanged = false,
   labels,
   ...mode
 }: RuleCardModelParams): RuleCardModel => {
@@ -196,6 +199,7 @@ export const ruleCardModel = ({
   const changed = (token: SentenceToken) => diff?.tokens.has(token) === true;
   const changeStatus = [
     diff?.change && labels.changeStatus(diff.change),
+    !diff && ruleChanged && labels.changeStatus('update'),
     diff?.change === 'update' && diff.movedFrom !== undefined && labels.movedFrom(diff.movedFrom),
   ]
     .filter(Boolean)

@@ -1,5 +1,5 @@
 import { cn } from '@uipath/apollo-wind';
-import { ArrowUpDown, GripVertical } from 'lucide-react';
+import { ArrowUpDown, GripVertical, Pencil } from 'lucide-react';
 import type React from 'react';
 import { memo } from 'react';
 import { CitationLines } from './CitationButton';
@@ -28,6 +28,8 @@ import {
   MOVED_ICON_CLASS,
   ROW_BODY_CLASS,
   ROW_CHANGE_CLASS,
+  ROW_CHANGED_BADGE_CLASS,
+  ROW_CHANGED_ICON_CLASS,
   ROW_NUMBER_CHANGE_CLASS,
   ROW_NUMBER_CLASS,
   ROW_NUMBER_TEXT_CLASS,
@@ -101,6 +103,7 @@ export const RuleCard = memo<RuleCardProps>(
     dataTestId,
     labels,
     hint,
+    changed = false,
     ...mode
   }) => {
     const diff = mode.kind === 'diff' ? mode.diff : undefined;
@@ -115,6 +118,7 @@ export const RuleCard = memo<RuleCardProps>(
       decisionLinks,
       idPrefix,
       hint,
+      changed,
       labels,
       ...mode,
     });
@@ -189,6 +193,15 @@ export const RuleCard = memo<RuleCardProps>(
                 card.number
               )}
               {card.changeStatus && <span className="sr-only">{card.changeStatus}</span>}
+              {changed && !diff && (
+                <span
+                  className={ROW_CHANGED_BADGE_CLASS}
+                  title={labels.changeStatus('update')}
+                  data-changed-badge
+                >
+                  <Pencil aria-hidden className={ROW_CHANGED_ICON_CLASS} />
+                </span>
+              )}
               {edit?.draggable && (
                 <GripVertical
                   aria-hidden

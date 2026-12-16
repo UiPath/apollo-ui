@@ -18,6 +18,7 @@ import {
   STRUCK_VALUE_CLASS,
 } from './sentenceStyles';
 import type { OpenCitation, SentenceCitation } from './sentenceTypes';
+import { type UndoChanges, UndoChangesButton } from './UndoChangesButton';
 
 /** A hit policy as the header shows it: its words, and its label for its title. */
 export interface PolicyShown {
@@ -42,6 +43,8 @@ export interface DecisionTextHeaderProps {
   mark: Mark | undefined;
   /** Where the decision was read from, or null. */
   citations: { citations: readonly SentenceCitation[]; onOpen: OpenCitation } | null;
+  /** The button that undoes the decision's changes, or null when the host has none to undo. */
+  undoChanges: UndoChanges | null;
   labels: MarkBadgeProps['labels'] &
     Pick<DiffLabels, 'previousValue' | 'currentValue'> &
     CitationLabels;
@@ -111,7 +114,22 @@ export const HitPolicyChip: React.FC<HitPolicyChipProps> = ({
 
 /** The sticky line above the rules: its name and mark, the rule count, then the policy and the hint that describes it. */
 export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderProps>(
-  ({ name, title, hint, mark, citations, ruleCount, actions, labels, sticky, dataTestId }, ref) => {
+  (
+    {
+      name,
+      title,
+      hint,
+      mark,
+      citations,
+      undoChanges,
+      ruleCount,
+      actions,
+      labels,
+      sticky,
+      dataTestId,
+    },
+    ref
+  ) => {
     const badgeId = useId();
     const hintId = useId();
     const marks: LineMarks | null = isLineMark(mark) ? [mark] : null;
@@ -136,6 +154,9 @@ export const DecisionTextHeader = forwardRef<HTMLDivElement, DecisionTextHeaderP
           />
         )}
         {marks && <MarkBadge id={badgeId} marks={marks} labels={labels} focus={{ kind: 'none' }} />}
+        {undoChanges && (
+          <UndoChangesButton undoChanges={undoChanges} dataTestId={`${dataTestId}-undo-changes`} />
+        )}
         <span className={RULE_COUNT_CLASS} data-testid={`${dataTestId}-rule-count`}>
           {ruleCount}
         </span>

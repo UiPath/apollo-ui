@@ -46,6 +46,8 @@ const VIEW_CALLS: Calls<DecisionTextLabels> = {
   citationPage: [[3]],
   citationSourcePage: [['UM policy', 6]],
   citationQuote: [['Prior authorization applies', 'Page 3']],
+  undoChangesOf: [['Risk']],
+  changesUndone: [['Risk']],
   changeStatus: [['add'], ['update'], ['delete']],
   movedFrom: [[2]],
   unchangedRules: [[1], [12]],

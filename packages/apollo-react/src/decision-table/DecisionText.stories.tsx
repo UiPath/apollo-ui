@@ -28,8 +28,10 @@ import {
   inlineSentenceRules,
 } from './__fixtures__/sentences.fixtures';
 import {
+  changedRulesOf,
   type HostMode,
   NUMERIC_INPUTS,
+  storyTableChanged,
   storyTableOf,
   storyTableProps,
 } from './__fixtures__/storyTableHost';
@@ -143,6 +145,7 @@ const TableHost = ({
         .map((rule) => rule.rowId)
     );
   }, [initialTable, table.rules]);
+  const changedRowIds = useMemo(() => changedRulesOf(initialTable, table), [initialTable, table]);
   const knownRowIds = useRef<ReadonlySet<string>>(new Set(table.rules.map((rule) => rule.rowId)));
   useEffect(() => {
     const added = table.rules.find((rule) => !knownRowIds.current.has(rule.rowId));
@@ -192,6 +195,7 @@ const TableHost = ({
         numbered
         marks={marks}
         ruleHints={ruleHints}
+        changedRules={changedRowIds}
         headerMark={headerMark}
         onCellHover={setHovered}
         mode={
@@ -228,6 +232,9 @@ const TableHost = ({
                     })),
                   onUndo,
                   onRedo,
+                  onUndoChanges: storyTableChanged(storyTableOf(initialTable), host)
+                    ? () => setHost(() => storyTableOf(initialTable))
+                    : undefined,
                 }
               : { kind: 'select', selected, onSelect: setSelected }
         }
