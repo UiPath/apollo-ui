@@ -15,7 +15,17 @@ export {
 } from './DecisionGraphText';
 export { DecisionTable, type DecisionTableProps, type HeaderCellContext } from './DecisionTable';
 export { DecisionText, type DecisionTextMode, type DecisionTextProps } from './DecisionText';
-export type { DecisionTextDecisionActions } from './useDecisionTextHeaderActions';
+export { DocumentCitationsViewer } from './DocumentCitationsViewer';
+export type {
+  Citation,
+  CitationAnchor,
+  CitationDocument,
+  CitationDocumentFormat,
+  CitationRegion,
+  CitationSource,
+  DocumentCitationsViewerProps,
+  DocumentCitationsViewerTheme,
+} from './DocumentCitationsViewer.types';
 export { DragIndicator, type DragIndicatorProps } from './DragIndicator';
 export type {
   DecisionGraphAction,
@@ -47,6 +57,7 @@ export type {
   DiffValueChange,
 } from './decisionTextDiff';
 export type { DecisionTextEdit } from './decisionTextTypes';
+export { DU_DOCUMENT_VIEWER_ELEMENT } from './duDocumentViewerElement';
 export { EdgeInsertButton, type EdgeInsertButtonProps } from './EdgeInsertButton';
 export { GridCell, type GridCellProps, renderRestingCellContent } from './GridCell';
 export {
@@ -151,6 +162,7 @@ export type {
   SentenceValueToken,
 } from './sentenceTypes';
 export type { DecisionTextContainerProps } from './useContainerHandlers';
+export type { DecisionTextDecisionActions } from './useDecisionTextHeaderActions';
 export { usePressDrag } from './useDragReorder';
 export { useDragSelection } from './useDragSelection';
 export {

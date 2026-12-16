@@ -91,6 +91,11 @@ const config: StorybookConfig = {
   },
   staticDirs: [
     '../../../packages/apollo-wind/public',
+    // The DU viewer reads `du-assets/` next to the file it runs from: in a build, the chunks in `/assets`.
+    {
+      from: '../../../packages/apollo-react/node_modules/@uipath/du-document-viewer-wc/du-assets',
+      to: '/assets/du-assets',
+    },
     {
       from: '../../../packages/apollo-ui-icons/src/svg/third-party',
       to: '/brand',
@@ -220,7 +225,12 @@ const config: StorybookConfig = {
       ...config,
       optimizeDeps: {
         ...config.optimizeDeps,
-        exclude: [...(config.optimizeDeps?.exclude ?? []), 'monaco-editor'],
+        // A pre-bundled DU viewer runs from `.vite/deps`, away from the `du-assets/` it reads beside itself.
+        exclude: [
+          ...(config.optimizeDeps?.exclude ?? []),
+          'monaco-editor',
+          '@uipath/du-document-viewer-wc',
+        ],
       },
       // biome-ignore lint/suspicious/noExplicitAny: plugins array typed as unknown[] after flat/filter; cast required
       plugins: [
