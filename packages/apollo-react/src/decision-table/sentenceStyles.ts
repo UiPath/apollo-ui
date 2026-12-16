@@ -72,7 +72,11 @@ export const BAND_COLUMN_ITEM_CLASS = 'flex min-w-0 max-w-full shrink-0';
 
 export const BAND_COLUMN_NAME_CLASS = 'min-w-0 truncate';
 
-export const EMPTY_STATE_CLASS = 'rounded-lg border border-dashed border-border bg-background p-8';
+export const EMPTY_RULES_CLASS =
+  'm-0 px-[var(--sentence-gutter,0.875rem)] py-1 text-sm leading-[var(--sentence-line,1.5rem)] text-foreground-de-emp';
+
+export const ADD_FIRST_RULE_CLASS =
+  'cursor-pointer rounded-sm border-0 bg-transparent p-0 font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary';
 
 /** The line between rows: every row keeps the border's height, the last one too, as the estimate counts it for each rule; the line is drawn from after the number square to before the selection fill's corner. */
 const ROW_SEPARATOR_CLASS = cn(
@@ -80,7 +84,11 @@ const ROW_SEPARATOR_CLASS = cn(
   'after:pointer-events-none after:absolute after:start-[calc(var(--spacing)*4_+_var(--sentence-number-slot,1.5rem))] data-[number-slot=none]:after:start-2 after:end-1.5 after:bottom-[calc(-1*var(--sentence-row-border))] after:h-[var(--sentence-row-border)] after:bg-border-de-emp last:after:hidden'
 );
 
-export const RULE_CARD_CLASS = cn('group/row focus-visible:outline-none', ROW_SEPARATOR_CLASS);
+export const RULE_CARD_CLASS = cn(
+  'group/row focus-visible:outline-none data-[dragging=true]:opacity-45',
+  ROW_SEPARATOR_CLASS,
+  'has-[[data-row-selected=true]]:after:hidden has-[+li_[data-row-selected=true]]:after:hidden'
+);
 
 /** A selected stop's ring: an inset outline, so it never moves a line and forced colors keep it. */
 const STOP_RING_CLASS = '-outline-offset-2 outline-primary';
@@ -203,12 +211,12 @@ export const MATCHED_LINE_CLASS =
 
 /** A column's name in a sentence: an input's and an output's look the same. */
 const NAME_TOKEN_CLASS =
-  'font-semibold text-foreground group-data-[dim=true]/row:text-foreground-de-emp';
+  'font-medium text-foreground group-data-[dim=true]/row:text-foreground-de-emp';
 
 export const TOKEN_KIND_CLASS = {
   input: NAME_TOKEN_CLASS,
   output: NAME_TOKEN_CLASS,
-  value: 'rounded font-semibold text-foreground',
+  value: 'rounded font-medium text-foreground',
 } as const;
 
 export const EDITABLE_VALUE_CLASS =

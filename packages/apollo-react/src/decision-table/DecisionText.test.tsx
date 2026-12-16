@@ -1592,8 +1592,8 @@ describe('DecisionText', () => {
       renderView({ rules: [], onAddRule: onAddRow });
       const empty = screen.getByTestId('nl-empty');
       expect(empty).toHaveTextContent('No rules yet');
-      expect(screen.getAllByRole('button', { name: 'Add rule' })).toHaveLength(1);
-      fireEvent.click(within(empty).getByRole('button', { name: 'Add rule' }));
+      expect(screen.getAllByRole('button', { name: 'Add the first rule' })).toHaveLength(1);
+      fireEvent.click(within(empty).getByRole('button', { name: 'Add the first rule' }));
       expect(onAddRow).toHaveBeenCalledTimes(1);
       expect(screen.getByTestId('nl-header')).toBeInTheDocument();
       expect(screen.getByTestId('nl-bands')).toBeInTheDocument();
@@ -1643,7 +1643,7 @@ describe('DecisionText', () => {
       };
       render(<FirstRuleHost />);
       const empty = within(screen.getByTestId('nl-empty')).getByRole('button', {
-        name: 'Add rule',
+        name: 'Add the first rule',
       });
       act(() => empty.focus());
       fireEvent.click(empty);
@@ -1708,7 +1708,7 @@ describe('DecisionText', () => {
       const onAdd = vi.fn();
       const props = { onAddRule: onAdd, selected: null, onSelect: vi.fn() };
       const { rerender } = render(view({ ...props, rules: [] }));
-      fireEvent.click(screen.getByRole('button', { name: 'Add rule' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add the first rule' }));
       expect(onAdd).toHaveBeenCalledTimes(1);
       act(() => outside.focus());
       rerender(view({ ...props, rules: manySentenceRules(1) }));
@@ -1724,7 +1724,7 @@ describe('DecisionText', () => {
         onSelect: vi.fn(),
       };
       const { rerender } = render(view({ ...props, rules: [] }));
-      const add = screen.getByRole('button', { name: 'Add rule' });
+      const add = screen.getByRole('button', { name: 'Add the first rule' });
       act(() => add.focus());
       fireEvent.click(add);
       await settleLater();
@@ -1756,7 +1756,9 @@ describe('DecisionText', () => {
         });
       };
       render(<AddingHost />);
-      const add = screen.getByRole('button', { name: 'Add rule' });
+      const add = screen.getByRole('button', {
+        name: initialCount === 0 ? 'Add the first rule' : 'Add rule',
+      });
       act(() => add.focus());
       fireEvent.click(add);
       await settleLater();
@@ -2151,14 +2153,14 @@ describe('DecisionText', () => {
   });
 
   describe('band lists', () => {
-    it('draws input and output names as bold dark text with no underline', () => {
+    it('draws input and output names as medium dark text with no underline', () => {
       const names = () => [
         ...document.querySelectorAll('[data-kind="input"], [data-kind="output"]'),
       ];
       const expectQuiet = () => {
         expect(names().length).toBeGreaterThan(0);
         for (const name of names()) {
-          expect(name).toHaveClass('font-semibold', 'text-foreground');
+          expect(name).toHaveClass('font-medium', 'text-foreground');
           expect(name.className).not.toContain('decoration-wavy');
         }
       };
@@ -6526,12 +6528,49 @@ describe('DecisionText', () => {
       expect(screen.queryByTestId('nl-value-editor')).toBeNull();
     });
 
-    it('opens no menu from + while there is no input to add and no Add input', () => {
+    it('says every input is read from + in one disabled item while there is no input to add and no Add input', () => {
       renderMenus({ inputIds: ['age'] });
-      const add = addButton('r3');
-      fireEvent.click(add);
+      fireEvent.click(addButton('r3'));
+      const menu = screen.getByRole('menu');
+      const items = within(menu).getAllByRole('menuitem');
+      expect(items.map((item) => item.textContent)).toEqual(['Every input is already read']);
+      expect(items[0]).toHaveAttribute('aria-disabled', 'true');
+      expect(menu.textContent?.match(/Every input is already read/g)).toHaveLength(1);
+    });
+
+    it('heads the menu with "Every input is already read" over Add input once every input is read', () => {
+      renderMenus({ inputIds: ['age'], onAddInput: vi.fn() });
+      fireEvent.click(addButton('r3'));
+      expect(menuItems()).toEqual(['Add input column']);
+      expect(screen.getByRole('menu')).toHaveTextContent('Every input is already read');
+    });
+
+    it('says nothing of the inputs read when the host gives Add input but no inputs', () => {
+      renderMenus({ onAddInput: vi.fn() });
+      fireEvent.click(addButton('r3'));
+      const menu = screen.getByRole('menu');
+      expect(menuItems()).toEqual(['Add input column']);
+      expect(menu).not.toHaveTextContent('Every input is already read');
+      expect(menu).not.toHaveTextContent('Add a condition on');
+    });
+
+    it('opens no add-condition menu when the host gives neither inputs nor Add input', () => {
+      renderMenus({});
+      fireEvent.click(addButton('r3'));
       expect(screen.queryByRole('menu')).toBeNull();
-      expect(add).not.toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('opens no add-condition menu when the host lists only inputs no band shows', () => {
+      renderMenus({ inputIds: ['gone'] });
+      fireEvent.click(addButton('r3'));
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('heads the add-condition menu with "Add a condition on"', () => {
+      renderMenus({ inputIds: ['income', 'age'], onAddInput: vi.fn() });
+      fireEvent.click(addButton('r3'));
+      expect(screen.getByRole('menu')).toHaveTextContent('Add a condition on');
+      expect(screen.getByRole('menu')).not.toHaveTextContent('Every input is already read');
     });
 
     it('marks only the button whose menu is open as expanded', () => {
