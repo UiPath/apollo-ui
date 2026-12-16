@@ -5,7 +5,7 @@ import type { GridContextMenuProps, GridContextMenuState, GridMenuEntry } from '
 import { focusStays } from './gridEvents';
 import type { OpenRuleMenu } from './RuleList';
 import { renderedParentOf, scrollRootsOf } from './renderedTree';
-import { conditionEntriesOf, ruleEntriesOf } from './ruleMenuEntries';
+import { conditionEntriesOf, ruleEntriesOf, unusedInputsOf } from './ruleMenuEntries';
 import { clickedAction, type RuleAction } from './sentenceTargets';
 import type { SentenceBand, SentenceRule } from './sentenceTypes';
 
@@ -36,7 +36,8 @@ type FocusReturn = Pick<RuleMenuState, 'trigger' | 'openedOnRowId' | 'rowId'> & 
   deleted: boolean;
 };
 
-export interface RuleMenus extends Pick<GridContextMenuProps, 'label' | 'entries' | 'onClose'> {
+export interface RuleMenus
+  extends Pick<GridContextMenuProps, 'label' | 'entries' | 'heading' | 'onClose'> {
   state: RuleMenuState | null;
   /** Opens the menu of a clicked card button, and returns whether it did. */
   onClick: (event: React.MouseEvent<HTMLElement>) => boolean;
@@ -160,7 +161,8 @@ export const useRuleMenus = ({
 
   const openFor = (action: RuleAction | null): boolean => {
     if (!edit || (action?.action !== 'conditions' && action?.action !== 'rule')) return false;
-    if (entriesOf(action.action, action.rowId).length === 0) return false;
+    if (action.action === 'rule' && entriesOf(action.action, action.rowId).length === 0)
+      return false;
     setState({
       menu: action.action,
       rowId: action.rowId,
@@ -174,9 +176,17 @@ export const useRuleMenus = ({
   const onClick = (event: React.MouseEvent<HTMLElement>): boolean =>
     openFor(clickedAction(event.target));
 
+  const heading = (): string | undefined => {
+    if (!edit || open?.menu !== 'conditions') return undefined;
+    const rule = rules.find((candidate) => candidate.rowId === open.rowId);
+    if (rule && unusedInputsOf(edit, rule, bands).length > 0) return edit.labels.addConditionOn;
+    return edit.inputIds?.length ? edit.labels.everyInputRead : undefined;
+  };
+
   return {
     state: open,
     label: menuLabel(edit, open, position),
+    heading: heading(),
     entries,
     onClose,
     onClick,

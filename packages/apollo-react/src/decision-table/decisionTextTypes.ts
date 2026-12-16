@@ -24,6 +24,8 @@ export interface DecisionTextLabels
     HitPolicyLabels,
     TextAnnouncementLabels {
   emptyRules: string;
+  /** The empty view's add action, e.g. "Add the first rule". */
+  addFirstRule: string;
   /** A read view's hint that Enter reaches its rules' citations. */
   pressEnterForSources: string;
   addRule: string;

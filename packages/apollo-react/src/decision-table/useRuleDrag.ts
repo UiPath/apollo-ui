@@ -89,6 +89,7 @@ export const useRuleDrag = (rowIds: readonly string[], onMoveRule: MoveRule | un
         preview.style.width = `${cardRect.width}px`;
         preview.replaceChildren(copyOf(card));
       }
+      card.dataset.dragging = 'true';
       // The copy keeps the point it was grabbed by under the pointer.
       const grabbed = { x: event.clientX - cardRect.left, y: event.clientY - cardRect.top };
       const retarget = ({ x, y }: PointerPoint) => {
@@ -126,6 +127,7 @@ export const useRuleDrag = (rowIds: readonly string[], onMoveRule: MoveRule | un
           if (to !== state.from) moveRef.current?.(state.from, to);
         },
         onEnd: () => {
+          delete card.dataset.dragging;
           preview?.replaceChildren();
           preview?.style.removeProperty('transform');
           dragRef.current = null;

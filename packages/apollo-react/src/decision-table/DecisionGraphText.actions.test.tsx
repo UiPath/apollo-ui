@@ -125,9 +125,16 @@ describe('DecisionGraphText actions', () => {
       'Move downAlt+Shift+↓',
       'Move under RiskAlt+Shift+→',
       'Make top-levelAlt+Shift+←',
-      'Used by…',
+      'Used by…Eligibility',
       'Stop using in Eligibility',
       'Delete decisionDelete',
+    ]);
+  });
+
+  it('says nothing uses a top-level decision under Used by', async () => {
+    render(graph([{ kind: 'chooseUsers', onChooseUsers: vi.fn() }]));
+    expect(itemNames(await openMenu('graph-menu-eligibility'))).toEqual([
+      'Used by…Nothing uses it yet',
     ]);
   });
 
@@ -477,13 +484,13 @@ describe('DecisionGraphText actions', () => {
       const onChooseUsers = vi.fn(() => 'loop');
       render(graph([{ kind: 'chooseUsers', onChooseUsers }]));
       await openMenu('graph-menu-risk');
-      await pick('Used by…');
+      await pick(/^Used by…/);
       expect(screen.getByTestId('graph-links-dialog-option-eligibility')).toBeChecked();
       expect(screen.getByTestId('graph-links-dialog-option-pricing')).toBeChecked();
       await userEvent.click(screen.getByTestId('graph-links-dialog-save'));
       expect(onChooseUsers).not.toHaveBeenCalled();
       await openMenu('graph-menu-risk');
-      await pick('Used by…');
+      await pick(/^Used by…/);
       await userEvent.click(screen.getByTestId('graph-links-dialog-option-net-income'));
       await userEvent.click(screen.getByTestId('graph-links-dialog-save'));
       expect(onChooseUsers).toHaveBeenCalledWith('risk', ['eligibility', 'pricing', 'net-income']);

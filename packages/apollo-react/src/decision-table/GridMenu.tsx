@@ -3,6 +3,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -26,6 +27,8 @@ export interface GridMenuItem {
   destructive?: boolean;
   /** Why the item is unavailable. Shown under the label, and only while `disabled`. */
   disabledReason?: string;
+  /** A muted line under the label while the item is enabled, e.g. the names a decision is used by. */
+  description?: string;
   /** Display-only hint (e.g. "F2", "Ctrl+C") — the menu never registers the binding itself. */
   shortcut?: string;
   /**
@@ -85,6 +88,11 @@ const useGridMenuItems = (entries: GridMenuEntry[], open: boolean, dataTestId: s
               </span>
               {entry.shortcut && <DropdownMenuShortcut>{entry.shortcut}</DropdownMenuShortcut>}
             </span>
+            {!entry.disabled && entry.description && (
+              <span className="text-[11px] leading-4 text-foreground-de-emp">
+                {entry.description}
+              </span>
+            )}
             {entry.disabled && entry.disabledReason && (
               <span
                 className="text-[11px] leading-4 text-foreground-de-emp"
@@ -132,6 +140,8 @@ export interface GridContextMenuProps {
   /** Open state is the grid's — one menu at a time, keyed by whatever target it resolved. */
   state: GridContextMenuState | null;
   entries: () => GridMenuEntry[];
+  /** A muted line above the entries, e.g. "Add a condition on". */
+  heading?: string;
   onClose: () => void;
   /** Classes for the menu panel. It portals out of the grid, so it does not inherit the grid's styling (fonts, for one). */
   className?: string;
@@ -150,6 +160,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   dataTestId,
   state,
   entries,
+  heading,
   onClose,
   className,
 }) => {
@@ -185,6 +196,11 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
         // Ctrl+Z as the cell selection's wherever they come from.
         onKeyDown={(event) => event.stopPropagation()}
       >
+        {heading && (
+          <DropdownMenuLabel className="px-2 py-1.5 text-xs font-normal text-foreground-de-emp">
+            {heading}
+          </DropdownMenuLabel>
+        )}
         {items}
       </DropdownMenuContent>
     </DropdownMenu>
