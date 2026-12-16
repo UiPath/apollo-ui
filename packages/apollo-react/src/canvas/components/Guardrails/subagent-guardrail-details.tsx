@@ -26,7 +26,11 @@ export interface SubagentGuardrailDetailsProps<
   subagentName: string;
   /** Where the guardrail is set: the main agent, or one of its tools. */
   source: SubagentGuardrailLocation;
-  /** Whether it runs in the subagent: a Tool-scope guardrail does only if the subagent can call one of its tools. */
+  /**
+   * Whether it runs in the subagent. An LLM-scope guardrail always does; a Tool-scope one only
+   * if the subagent can call one of its tools; an Agent-scope one never, as it runs on the main
+   * agent only.
+   */
   applies: boolean;
   /**
    * The tools that decide it: those the subagent can call when it applies, those it cannot
@@ -88,7 +92,12 @@ export function SubagentGuardrailDetails<
           ? [formatGuardrailFormMessage(subagentLabels.reasonTool, { tools })]
           : []),
       ]
-    : [formatGuardrailFormMessage(subagentLabels.reasonToolNotApplied, { tools })];
+    : [
+        ...(toolNames.length > 0
+          ? [formatGuardrailFormMessage(subagentLabels.reasonToolNotApplied, { tools })]
+          : []),
+        ...(guardrail.scopes.includes('Agent') ? [subagentLabels.reasonAgent] : []),
+      ];
 
   const editAction =
     editTarget && onEdit ? (
@@ -112,16 +121,20 @@ export function SubagentGuardrailDetails<
       originChip={
         <SubagentGuardrailOriginChip origin={source.kind} labels={subagentLabelOverrides} />
       }
-      fields={[
-        {
-          id: 'why',
-          label: formatGuardrailFormMessage(
-            applies ? subagentLabels.whyApplies : subagentLabels.whyNotApplies,
-            { subagentName }
-          ),
-          content: reasons.join('; '),
-        },
-      ]}
+      fields={
+        reasons.length > 0
+          ? [
+              {
+                id: 'why',
+                label: formatGuardrailFormMessage(
+                  applies ? subagentLabels.whyApplies : subagentLabels.whyNotApplies,
+                  { subagentName }
+                ),
+                content: reasons.join('; '),
+              },
+            ]
+          : undefined
+      }
       formatScope={(scope) =>
         scope === 'Tool' && toolNames.length > 0
           ? `${labels.scopeTool} · ${tools}`

@@ -1802,6 +1802,7 @@ export interface SubagentGuardrailDetailsLabels {
   reasonLlm: string;
   reasonTool: string;
   reasonToolNotApplied: string;
+  reasonAgent: string;
 }
 
 function buildSubagentGuardrailDetailsLabels(
@@ -1850,7 +1851,7 @@ function buildSubagentGuardrailDetailsLabels(
     }),
     reasonLlm: _({
       id: 'guardrails.subagent.reason-llm',
-      message: "LLM scope, so it checks every model call, the subagent's included",
+      message: "LLM scope, so it checks every model call, including the subagent's",
     }),
     reasonTool: _({
       id: 'guardrails.subagent.reason-tool',
@@ -1862,6 +1863,10 @@ function buildSubagentGuardrailDetailsLabels(
       message:
         'Tool scope. Tools not enabled for this subagent: {tools}. Enable one in Tools to apply this guardrail.',
       values: TEMPLATE_TOKENS,
+    }),
+    reasonAgent: _({
+      id: 'guardrails.subagent.reason-agent',
+      message: 'Agent scope, which runs on the main agent only',
     }),
   };
 }

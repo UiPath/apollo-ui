@@ -36,7 +36,7 @@ describe('SubagentGuardrailDetails', () => {
     );
     expect(valueFor('Guardrail type')).toContain('Main agent');
     expect(valueFor('Why it applies to reviewer')).toBe(
-      "LLM scope, so it checks every model call, the subagent's included"
+      "LLM scope, so it checks every model call, including the subagent's"
     );
     expect(screen.queryByText('UiPath managed')).not.toBeInTheDocument();
     expect(screen.queryByText('AI Trust Layer policy')).not.toBeInTheDocument();
@@ -82,6 +82,34 @@ describe('SubagentGuardrailDetails', () => {
     );
   });
 
+  it('explains that an Agent-scope guardrail runs on the main agent only', () => {
+    render(
+      <SubagentGuardrailDetails
+        guardrail={{ ...llmGuardrail, scopes: ['Agent'] }}
+        subagentName="reviewer"
+        source={{ kind: 'agent' }}
+        applies={false}
+      />
+    );
+
+    expect(valueFor("Why it doesn't apply to reviewer")).toBe(
+      'Agent scope, which runs on the main agent only'
+    );
+  });
+
+  it('gives no reasons field when nothing explains why it applies', () => {
+    render(
+      <SubagentGuardrailDetails
+        guardrail={{ ...llmGuardrail, scopes: ['Agent'] }}
+        subagentName="reviewer"
+        source={{ kind: 'agent' }}
+        applies
+      />
+    );
+
+    expect(screen.queryByText('Why it applies to reviewer')).not.toBeInTheDocument();
+  });
+
   it('joins the reasons when both scopes make it apply', () => {
     render(
       <SubagentGuardrailDetails
@@ -94,7 +122,7 @@ describe('SubagentGuardrailDetails', () => {
     );
 
     expect(valueFor('Why it applies to reviewer')).toBe(
-      "LLM scope, so it checks every model call, the subagent's included; Tool scope. Tools enabled for this subagent: Create File"
+      "LLM scope, so it checks every model call, including the subagent's; Tool scope. Tools enabled for this subagent: Create File"
     );
   });
 
