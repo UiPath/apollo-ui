@@ -160,6 +160,16 @@ export {
   AccordionItem,
   AccordionTrigger,
 } from './components/ui/accordion';
+export type {
+  AiSummaryAction,
+  AiSummaryFact,
+  AiSummaryItem,
+  AiSummaryProps,
+  AiSummarySeverity,
+  AiSummaryStatus,
+  AiSummaryStrings,
+} from './components/ui/ai-summary';
+export { AiSummary, DEFAULT_AI_SUMMARY_STRINGS } from './components/ui/ai-summary';
 export { Alert, AlertDescription, AlertTitle } from './components/ui/alert';
 export {
   AlertDialog,

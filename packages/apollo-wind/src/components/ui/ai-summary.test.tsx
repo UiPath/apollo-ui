@@ -1,0 +1,136 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './ai-summary';
+
+const ITEMS: AiSummaryItem[] = [
+  {
+    id: 'a',
+    severity: 'warning',
+    title: 'Exception request open',
+    steps: ['Open the task.', 'Approve it.'],
+  },
+  { id: 'b', severity: 'error', title: 'SLA breached' },
+];
+
+const dismissAll = () => {
+  for (const item of ITEMS) {
+    fireEvent.click(screen.getByRole('button', { name: S.dismiss(item.title) }));
+  }
+};
+
+describe('AiSummary', () => {
+  it('shows a busy skeleton and no content while generating', () => {
+    render(<AiSummary status="generating" headline="Hidden headline" />);
+
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByText(S.generating)).toBeInTheDocument();
+    expect(screen.queryByText('Hidden headline')).not.toBeInTheDocument();
+  });
+
+  it('announces the severity before each item title', () => {
+    render(<AiSummary status="ready" items={ITEMS} />);
+
+    expect(
+      screen.getByRole('heading', { name: `${S.severity.warning}: Exception request open` })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: `${S.severity.error}: SLA breached` })
+    ).toBeInTheDocument();
+  });
+
+  it('restores the dismissed items on Check again and reports it', () => {
+    const onCheckAgain = vi.fn();
+    render(
+      <AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} onCheckAgain={onCheckAgain} />
+    );
+
+    dismissAll();
+    expect(screen.getByText(S.allDismissed)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: S.checkAgain }));
+
+    expect(onCheckAgain).toHaveBeenCalledOnce();
+    expect(screen.getByRole('heading', { name: /SLA breached/ })).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
+  });
+
+  it('offers no Check again when the host owns dismissals and gives no handler', () => {
+    render(<AiSummary status="ready" items={ITEMS} dismissedIds={['a', 'b']} />);
+
+    expect(screen.getByText(S.allDismissed)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: S.checkAgain })).not.toBeInTheDocument();
+  });
+
+  it('hides dismiss buttons when no onDismiss is given', () => {
+    render(<AiSummary status="ready" items={ITEMS} />);
+
+    expect(screen.queryByRole('button', { name: /^Dismiss/ })).not.toBeInTheDocument();
+  });
+
+  it('folds to the badge and reports the change', () => {
+    const onCollapsedChange = vi.fn();
+    render(<AiSummary status="ready" headline="Headline" onCollapsedChange={onCollapsedChange} />);
+
+    fireEvent.click(screen.getByRole('button', { name: S.collapse }));
+
+    expect(onCollapsedChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByText('Headline')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: S.title })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  // The control that had focus unmounts, so without a handoff focus would fall to the page.
+  it('keeps keyboard focus on the toggle as it collapses and expands', () => {
+    render(<AiSummary status="ready" headline="Headline" />);
+
+    fireEvent.click(screen.getByRole('button', { name: S.collapse }));
+    const badge = screen.getByRole('button', { name: S.title });
+    expect(document.activeElement).toBe(badge);
+
+    fireEvent.click(badge);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: S.collapse }));
+  });
+
+  it('moves focus to the attention heading when an item is dismissed', () => {
+    render(<AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: S.dismiss('Exception request open') }));
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
+  });
+
+  it('renders a ready summary with nothing in it as empty', () => {
+    render(<AiSummary status="ready" />);
+
+    expect(screen.getByText(S.empty)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'empty');
+  });
+
+  it('keeps a ready summary whose only content is its headline', () => {
+    render(<AiSummary status="ready" headline="Headline" />);
+
+    expect(screen.getByText('Headline')).toBeInTheDocument();
+    expect(screen.queryByText(S.empty)).not.toBeInTheDocument();
+  });
+
+  it('uses the strings a host passes over the English defaults', () => {
+    render(<AiSummary status="ready" defaultCollapsed strings={{ title: 'Résumé IA' }} />);
+
+    expect(screen.getByRole('button', { name: 'Résumé IA' })).toBeInTheDocument();
+  });
+
+  it('labels the icon buttons with a tooltip on focus', async () => {
+    render(
+      <AiSummary
+        status="ready"
+        onClose={() => undefined}
+        onRegenerate={() => undefined}
+        strings={{ closeTip: 'Hide summary, turn it back on in Display' }}
+      />
+    );
+
+    fireEvent.focus(screen.getByRole('button', { name: S.close }));
+
+    expect(
+      await screen.findByRole('tooltip', { name: 'Hide summary, turn it back on in Display' })
+    ).toBeInTheDocument();
+  });
+});
