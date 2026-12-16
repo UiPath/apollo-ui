@@ -1,14 +1,32 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import type { ButtonHandleConfig, HandleMouseEvent } from './ButtonHandle';
 import { ButtonHandle, ButtonHandles } from './ButtonHandle';
 import { getHandleHitRegionClipPath, getWrappedLabelClearance } from './ButtonHandleLayoutUtils';
 
+// The connection being dragged, as xyflow's store would hold it; read through `useConnection`.
+type MockConnection =
+  | { inProgress: false }
+  | { inProgress: true; fromNode: { id: string }; fromHandle: { type: 'source' | 'target' } };
+const mockConnection = vi.hoisted(() => ({
+  current: { inProgress: false } as MockConnection,
+}));
+// What `useStore` reads: the nodes and whether the canvas lets nodes connect.
+type MockStore = { nodeLookup: Map<string, { connectable?: boolean }>; nodesConnectable: boolean };
+const mockStore = vi.hoisted(() => ({
+  current: { nodeLookup: new Map(), nodesConnectable: true } as MockStore,
+}));
+
 // Mock @xyflow/react Handle component
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
+  useConnection: (selector: (connection: MockConnection) => unknown) =>
+    selector(mockConnection.current),
+  useStore: (selector: (state: MockStore) => unknown) => selector(mockStore.current),
+  useStoreApi: () => ({ getState: () => ({ nodeLookup: new Map() }) }),
+  useUpdateNodeInternals: () => () => {},
   Handle: ({ children, isConnectable, isConnectableStart, isConnectableEnd, ...props }: any) => {
     // Filter out styled-component props that shouldn't be passed to DOM elements
     const domProps = Object.keys(props).reduce((acc: any, key) => {
@@ -1121,5 +1139,158 @@ describe('ButtonHandle host options', () => {
 
     expect(handle()).toHaveClass('host-class');
     expect(handle()).toHaveAttribute('data-role', 'loop');
+  });
+});
+
+describe('connectAnywhere', () => {
+  const dragFrom = (nodeId: string, type: 'source' | 'target') => {
+    mockConnection.current = { inProgress: true, fromNode: { id: nodeId }, fromHandle: { type } };
+  };
+  const dropZone = () => document.querySelector('[data-node-drop-zone]');
+  const renderTarget = (props: Partial<React.ComponentProps<typeof ButtonHandle>> = {}) =>
+    render(
+      <div className="relative">
+        <ButtonHandle
+          id="in"
+          nodeId="decision"
+          type="target"
+          handleType="input"
+          position={Position.Bottom}
+          connectAnywhere
+          {...props}
+        />
+      </div>
+    );
+
+  afterEach(() => {
+    mockConnection.current = { inProgress: false };
+    mockStore.current = { nodeLookup: new Map(), nodesConnectable: true };
+  });
+
+  it('draws no notch on the handle, which stays in place for edges to attach to', () => {
+    renderTarget({ selected: true });
+    expect(screen.getByTestId('handle')).toHaveAttribute('id', 'in');
+    expect(screen.getByTestId('handle').querySelector('.border-2')).toHaveClass(
+      'border-transparent'
+    );
+  });
+
+  it('draws no notch on a handle drawn inside the node', () => {
+    const notches = (connectAnywhere: boolean) => {
+      const { container, unmount } = render(
+        <ButtonHandles
+          nodeId="decision"
+          position={Position.Top}
+          connectionPosition={Position.Bottom}
+          selected
+          handles={[{ id: 'out', type: 'source', handleType: 'output', connectAnywhere }]}
+        />
+      );
+      const classes = [...container.querySelectorAll('.border-2')].map((notch) => notch.className);
+      unmount();
+      return classes;
+    };
+    expect(notches(false).some((c) => !c.includes('border-transparent'))).toBe(true);
+    expect(notches(true).every((c) => c.includes('border-transparent'))).toBe(true);
+  });
+
+  it('keeps the notch of a handle without it', () => {
+    renderTarget({ connectAnywhere: false, selected: true });
+    expect(screen.getByTestId('handle').querySelector('.border-2')).not.toHaveClass(
+      'border-transparent'
+    );
+  });
+
+  it('covers the node with a drop target xyflow reads as this handle while a source is dragged from another node', () => {
+    dragFrom('source-node', 'source');
+    renderTarget();
+
+    const zone = dropZone();
+    expect(zone).toHaveClass('react-flow__handle', 'target', 'connectable', 'connectableend');
+    expect(zone).toHaveClass('absolute!', 'inset-0!');
+    expect(zone).toHaveAttribute('data-nodeid', 'decision');
+    expect(zone).toHaveAttribute('data-handleid', 'in');
+    // After the real handle, so a lookup by id finds the real one first.
+    expect(screen.getByTestId('handle').compareDocumentPosition(zone as Node)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('has no drop target outside a drag, during a drag from this node or from a handle of its own type', () => {
+    const { unmount } = renderTarget();
+    expect(dropZone()).toBeNull();
+    unmount();
+
+    dragFrom('decision', 'source');
+    const second = renderTarget();
+    expect(dropZone()).toBeNull();
+    second.unmount();
+
+    dragFrom('other', 'target');
+    renderTarget();
+    expect(dropZone()).toBeNull();
+  });
+
+  it('takes lines dragged from a target on a source handle, as the source', () => {
+    dragFrom('decision-2', 'target');
+    renderTarget({ id: 'out', type: 'source', handleType: 'output', position: Position.Top });
+    expect(dropZone()).toHaveClass('source');
+    expect(dropZone()).toHaveAttribute('data-handleid', 'out');
+  });
+
+  it('has no drop target for a handle that cannot end a connection', () => {
+    dragFrom('source-node', 'source');
+    const { unmount } = renderTarget({ handleProps: { isConnectableEnd: false } });
+    expect(dropZone()).toBeNull();
+    unmount();
+
+    renderTarget({ handleProps: { isConnectable: false } });
+    expect(dropZone()).toBeNull();
+  });
+
+  it('has no drop target for a hidden handle', () => {
+    dragFrom('source-node', 'source');
+    renderTarget({ visible: false });
+    expect(dropZone()).toBeNull();
+  });
+
+  it('has no drop target on a node that is not connectable, by its own setting or the canvas', () => {
+    dragFrom('source-node', 'source');
+    mockStore.current = {
+      nodeLookup: new Map([['decision', { connectable: false }]]),
+      nodesConnectable: true,
+    };
+    const first = renderTarget();
+    expect(dropZone()).toBeNull();
+    first.unmount();
+
+    mockStore.current = { nodeLookup: new Map([['decision', {}]]), nodesConnectable: false };
+    const second = renderTarget();
+    expect(dropZone()).toBeNull();
+    second.unmount();
+
+    // As in xyflow, the node's own setting wins over the canvas.
+    mockStore.current = {
+      nodeLookup: new Map([['decision', { connectable: true }]]),
+      nodesConnectable: false,
+    };
+    renderTarget();
+    expect(dropZone()).not.toBeNull();
+  });
+
+  it('passes through ButtonHandles', () => {
+    dragFrom('source-node', 'source');
+    render(
+      <ButtonHandles
+        nodeId="decision"
+        position={Position.Bottom}
+        handles={[
+          { id: 'in', type: 'target', handleType: 'input', connectAnywhere: true },
+          { id: 'other', type: 'target', handleType: 'input' },
+        ]}
+      />
+    );
+    expect(document.querySelectorAll('[data-node-drop-zone]')).toHaveLength(1);
+    expect(dropZone()).toHaveAttribute('data-handleid', 'in');
   });
 });

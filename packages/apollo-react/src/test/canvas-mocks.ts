@@ -70,9 +70,9 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
     setCenter: vi.fn(),
     updateNodeData: vi.fn(),
   }),
-  useConnection: () => ({
-    inProgress: false,
-  }),
+  // No connection in progress; a selector, as useConnection takes one, sees that state.
+  useConnection: (selector?: (connection: { inProgress: false }) => unknown) =>
+    selector ? selector({ inProgress: false }) : { inProgress: false },
   useUpdateNodeInternals: () => vi.fn((_nodeId: string) => {}),
   useNodes: vi.fn(() => []),
   useOnSelectionChange: vi.fn(),

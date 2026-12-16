@@ -19,6 +19,7 @@ import { pixelToPercent } from './ButtonHandleStyleUtils';
 import { HandleButton, HandleHoverBridge } from './HandleButton';
 import { HandleLabel, WrappedLabelLines } from './HandleLabel';
 import { HandleNotch, type HandleType } from './HandleNotch';
+import { NodeDropZone } from './NodeDropZone';
 import { useButtonHandleSizeAndPosition } from './useButtonHandleSizeAndPosition';
 
 export interface HandleActionEvent {
@@ -65,6 +66,8 @@ type ButtonHandleProps = {
   /** Break a label drawn beside the handle at its spaces; see `HandleLabel`. */
   labelWrap?: boolean;
   showButton?: boolean;
+  /** A drop anywhere on the node connects to this handle; see `handleManifestSchema`. */
+  connectAnywhere?: boolean;
   isLocked?: boolean;
   selected?: boolean;
   /** Fills the notch as hover does, for a handle a connection is about to end on. */
@@ -164,6 +167,7 @@ const ButtonHandleBase = ({
   labelVisibility,
   labelWrap = false,
   showButton = true,
+  connectAnywhere = false,
   isLocked = false,
   selected = false,
   highlighted = false,
@@ -375,7 +379,7 @@ const ButtonHandleBase = ({
           isVertical={isVertical}
           selected={selected}
           hovered={isHovered || highlighted}
-          showNotch={showNotches}
+          showNotch={showNotches && !connectAnywhere}
           label={label}
           labelIcon={labelIcon}
           labelBackgroundColor={labelBackgroundColor}
@@ -440,7 +444,9 @@ const ButtonHandleBase = ({
   // The button stands in for the notch. Also hidden while the handle is, or the notch would fade
   // out visibly as the handle appears.
   const notchShown =
-    showNotches && !(buttonIsHandle && showActionButton && (showButton || !visible));
+    showNotches &&
+    !connectAnywhere &&
+    !(buttonIsHandle && showActionButton && (showButton || !visible));
   const notch = (
     <HandleNotch
       handleType={handleType}
@@ -597,7 +603,24 @@ const ButtonHandleBase = ({
   );
 };
 
-export const ButtonHandle = memo(ButtonHandleBase);
+// The zone comes after the handle, so if xyflow measures it mid-drag, lookups by id still find
+// the real handle first.
+const ButtonHandleWithDropZone = (props: ButtonHandleProps) => {
+  const { connectAnywhere, handleProps, nodeId, id, type, visible = true } = props;
+  const dropsAnywhere =
+    connectAnywhere &&
+    visible &&
+    handleProps?.isConnectable !== false &&
+    handleProps?.isConnectableEnd !== false;
+  return (
+    <>
+      <ButtonHandleBase {...props} />
+      {dropsAnywhere && <NodeDropZone nodeId={nodeId} handleId={id} type={type} />}
+    </>
+  );
+};
+
+export const ButtonHandle = memo(ButtonHandleWithDropZone);
 
 function InwardHandleContent({
   handleType,
@@ -671,6 +694,8 @@ export interface ButtonHandleConfig {
   label?: string;
   labelIcon?: React.ReactNode;
   showButton?: boolean;
+  /** A drop anywhere on the node connects to this handle; see `handleManifestSchema`. */
+  connectAnywhere?: boolean;
   labelBackgroundColor?: string;
   /** When the handle's label is shown. Defaults to `always`. */
   labelVisibility?: HandleLabelVisibility;
@@ -786,6 +811,7 @@ const ButtonHandlesBase = ({
             visible={handleVisible}
             labelVisible={labelVisible}
             showButton={finalSelected && handleVisible && handle.showButton}
+            connectAnywhere={handle.connectAnywhere}
             isLocked={isLocked || handle.showButton === false}
             onAction={handle.onAction}
             onMouseEnter={handle.onMouseEnter}
