@@ -1,3 +1,15 @@
+## [@uipath/apollo-react-v7.85.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.84.0...@uipath/apollo-react@7.85.0) (2026-12-16)
+
+### Features
+
+* **apollo-react:** add read-only details rows to GuardrailList ([01bdf95](https://github.com/UiPath/apollo-ui/commit/01bdf95e6dd77475c0e307bdcfa4022f5717610a))
+* **apollo-react:** split the details into GuardrailDetails and two wrappers ([2752c7d](https://github.com/UiPath/apollo-ui/commit/2752c7d87e7419a2ff62cc73a74d2cc0a7067ba4))
+
+### Bug Fixes
+
+* **apollo-react:** accept the mask action in GuardrailDetails ([a4f19f7](https://github.com/UiPath/apollo-ui/commit/a4f19f7d9e15099f3f80921533b95e51c1eb0bc6))
+* **apollo-react:** explain Agent scope in subagent guardrail details ([e2a6467](https://github.com/UiPath/apollo-ui/commit/e2a64672b2ff63373244b6cfe4c15358ed0234ff))
+
 ## [@uipath/apollo-react-v7.84.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.83.4...@uipath/apollo-react@7.84.0) (2026-12-16)
 
 ### Features
