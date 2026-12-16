@@ -37,6 +37,22 @@ export interface CentralizedGuardrail {
   parameters?: CentralizedGuardrailParameter[] | null;
 }
 
+/**
+ * What `GuardrailDetails` reads of a guardrail, whoever enforces it. `CentralizedGuardrail`
+ * satisfies it; `executionStage` is optional because only a policy always records one.
+ */
+export type GuardrailDetailsGuardrail = Pick<
+  CentralizedGuardrail,
+  | 'validator'
+  | 'name'
+  | 'isByo'
+  | 'scopes'
+  | 'action'
+  | 'entities'
+  | 'entityThresholds'
+  | 'parameters'
+> & { executionStage?: string };
+
 /** The parameter definition fields this component reads, so any host's shape satisfies it. */
 export interface CentralizedGuardrailParameterDefinition {
   id: string;

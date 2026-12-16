@@ -374,6 +374,8 @@ const TEMPLATE_TOKENS = {
   docsLink: '{{docsLink}}',
   formats: '{{formats}}',
   category: '{{category}}',
+  subagentName: '{{subagentName}}',
+  tools: '{{tools}}',
 };
 
 /** Localized chrome strings of the validator form; per-string `overrides` always win. */
@@ -1775,6 +1777,127 @@ export function useCentralizedGuardrailsLabels(
   const { _ } = useSafeLingui();
   return useMemo(
     () => resolveCentralizedGuardrailsLabels(buildCentralizedGuardrailsLabels(_), overrides),
+    [_, overrides]
+  );
+}
+
+/** Strings of `SubagentGuardrailDetails` and its origin chip. */
+export interface SubagentGuardrailDetailsLabels {
+  /** Origin chip of a guardrail set on one of the agent's tools. */
+  originTool: string;
+  /** Origin chip of a guardrail set on the main agent. */
+  originAgent: string;
+  /** Notices; `{{toolName}}` is the tool the guardrail is set on. */
+  noticeTool: string;
+  noticeToolNotApplied: string;
+  noticeAgent: string;
+  noticeAgentNotApplied: string;
+  /** Link to the guardrail's editor; `{{toolName}}` is the tool it opens on. */
+  editOnTool: string;
+  editOnAgent: string;
+  /** Label of the reasons field; `{{subagentName}}` is the subagent's name. */
+  whyApplies: string;
+  whyNotApplies: string;
+  /** Reasons; `{{tools}}` lists the tools that decide it. */
+  reasonLlm: string;
+  reasonTool: string;
+  reasonToolNotApplied: string;
+}
+
+function buildSubagentGuardrailDetailsLabels(
+  _: CentralizedTranslate
+): SubagentGuardrailDetailsLabels {
+  return {
+    originTool: _({ id: 'guardrails.subagent.origin-tool', message: 'Tool guardrail' }),
+    originAgent: _({ id: 'guardrails.subagent.origin-agent', message: 'Main agent' }),
+    noticeTool: _({
+      id: 'guardrails.subagent.notice-tool',
+      message:
+        'This guardrail is set on {toolName} and applies to this subagent. You cannot edit it here.',
+      values: TEMPLATE_TOKENS,
+    }),
+    noticeToolNotApplied: _({
+      id: 'guardrails.subagent.notice-tool-not-applied',
+      message:
+        "This guardrail is set on {toolName} but doesn't apply to this subagent. You cannot edit it here.",
+      values: TEMPLATE_TOKENS,
+    }),
+    noticeAgent: _({
+      id: 'guardrails.subagent.notice-agent',
+      message:
+        'This guardrail is configured on the main agent and applies to this subagent. You cannot edit it here.',
+    }),
+    noticeAgentNotApplied: _({
+      id: 'guardrails.subagent.notice-agent-not-applied',
+      message:
+        "This guardrail is configured on the main agent but doesn't apply to this subagent. You cannot edit it here.",
+    }),
+    editOnTool: _({
+      id: 'guardrails.subagent.edit-on-tool',
+      message: 'Edit on {toolName}',
+      values: TEMPLATE_TOKENS,
+    }),
+    editOnAgent: _({ id: 'guardrails.subagent.edit-on-agent', message: 'Edit on the agent' }),
+    whyApplies: _({
+      id: 'guardrails.subagent.why-applies',
+      message: 'Why it applies to {subagentName}',
+      values: TEMPLATE_TOKENS,
+    }),
+    whyNotApplies: _({
+      id: 'guardrails.subagent.why-not-applies',
+      message: "Why it doesn't apply to {subagentName}",
+      values: TEMPLATE_TOKENS,
+    }),
+    reasonLlm: _({
+      id: 'guardrails.subagent.reason-llm',
+      message: "LLM scope, so it checks every model call, the subagent's included",
+    }),
+    reasonTool: _({
+      id: 'guardrails.subagent.reason-tool',
+      message: 'Tool scope. Tools enabled for this subagent: {tools}',
+      values: TEMPLATE_TOKENS,
+    }),
+    reasonToolNotApplied: _({
+      id: 'guardrails.subagent.reason-tool-not-applied',
+      message:
+        'Tool scope. Tools not enabled for this subagent: {tools}. Enable one in Tools to apply this guardrail.',
+      values: TEMPLATE_TOKENS,
+    }),
+  };
+}
+
+/** The English subagent strings, resolved without a lingui provider. */
+export const SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS: SubagentGuardrailDetailsLabels =
+  buildSubagentGuardrailDetailsLabels(englishCentralizedTranslate);
+
+/** The same strings as message id to ICU source message, compared against `locales/en.json`. */
+export const SUBAGENT_GUARDRAIL_DETAILS_EN_MESSAGES: Readonly<Record<string, string>> =
+  Object.freeze(
+    (() => {
+      const messages: Record<string, string> = {};
+      buildSubagentGuardrailDetailsLabels((descriptor) => {
+        messages[descriptor.id] = descriptor.message;
+        return descriptor.message;
+      });
+      return messages;
+    })()
+  );
+
+/** Merge English defaults, a loaded catalog, and per-string overrides (undefined skipped). */
+export function resolveSubagentGuardrailDetailsLabels(
+  catalog?: Partial<SubagentGuardrailDetailsLabels>,
+  overrides?: Partial<SubagentGuardrailDetailsLabels>
+): SubagentGuardrailDetailsLabels {
+  return mergeLabels(SUBAGENT_GUARDRAIL_DETAILS_EN_LABELS, catalog, overrides);
+}
+
+/** Localized strings of `SubagentGuardrailDetails`; per-string `overrides` always win. */
+export function useSubagentGuardrailDetailsLabels(
+  overrides?: Partial<SubagentGuardrailDetailsLabels>
+): SubagentGuardrailDetailsLabels {
+  const { _ } = useSafeLingui();
+  return useMemo(
+    () => resolveSubagentGuardrailDetailsLabels(buildSubagentGuardrailDetailsLabels(_), overrides),
     [_, overrides]
   );
 }

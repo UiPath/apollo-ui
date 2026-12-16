@@ -6,6 +6,7 @@ import type {
   CentralizedGuardrailParameter,
   CentralizedGuardrailParameterDefinition,
   CentralizedGuardrailParameterRow,
+  GuardrailDetailsGuardrail,
 } from './centralized-types';
 import type { GuardrailCopyTable, GuardrailValidatorCopy } from './definitions-copy';
 import type { CentralizedGuardrailsLabels } from './i18n';
@@ -211,7 +212,7 @@ function describeUndeclaredParameter(
  * the detection scope), in the order they arrive.
  */
 function liftBuiltInConfiguration(
-  guardrail: CentralizedGuardrail,
+  guardrail: GuardrailDetailsGuardrail,
   definition: CentralizedGuardrailDefinition | undefined,
   labels: CentralizedParameterFallbackLabels
 ): {
@@ -257,7 +258,7 @@ function liftBuiltInConfiguration(
  * `copy` labels a built-in's parameters its definition does not declare; BYO never reads it.
  */
 export function resolveCentralizedGuardrailParameters(
-  guardrail: CentralizedGuardrail,
+  guardrail: GuardrailDetailsGuardrail,
   {
     definition,
     labels,

@@ -685,23 +685,28 @@ orchestration. The `Details in a dialog` and `Details in a panel overlay` storie
   today, is also worse than text: it cannot be focused, so its content is not selectable, not
   copyable and skipped by a screen reader.
 
-#### For a guardrail no policy enforces
+#### `GuardrailDetails` and its wrappers
 
-The same details render a guardrail an agent configures, such as one shown read-only where it
-also runs (the `Details for an agent guardrail` story). Every option is off by default, so
-centralized guardrails render as before:
+`CentralizedGuardrailDetails` is a thin wrapper over `GuardrailDetails`, the same content for a
+guardrail whoever enforces it. The base adds no notice, chip or policy of its own; each wrapper
+fills them in for its case (the `Guardrail Details` stories):
 
-| prop | default | for |
-| --- | --- | --- |
-| `policyName` | required before, now optional | Left out, the policy field is not shown. |
-| `notice` | `managedMessage` | The notice text, e.g. where the guardrail is set and that it cannot be edited here. |
-| `noticeAction` | none | A control at the end of the notice, e.g. a link to the editor that owns it. |
-| `originChip` | BYO / UiPath managed | Replaces the origin chip after the type; `null` shows none. |
-| `typeName` / `description` | resolved from the definitions | For a guardrail with no definition to resolve, such as a custom rule. |
-| `extraFields` | none | Labelled fields right after the type, e.g. why the guardrail applies here. |
+| component | notice | chip | fields after the type |
+| --- | --- | --- | --- |
+| `GuardrailDetails` | `notice` / `noticeAction`, none by default | `originChip`, none by default | `fields` |
+| `CentralizedGuardrailDetails` | the AI Trust Layer `managedMessage` | BYO / UiPath managed | the policy (`policyName`) |
+| `SubagentGuardrailDetails` | where it is set and whether it applies, plus an edit link | Tool guardrail / Main agent (`SubagentGuardrailOriginChip`) | why it applies to the subagent, or why not |
 
-The execution stage is not shown when `guardrail.executionStage` is empty: a policy always sets
-it, and a guardrail configured elsewhere may not record one.
+`GuardrailDetails` takes a `GuardrailDetailsGuardrail`, which `CentralizedGuardrail` satisfies:
+the fields the details read, with `executionStage` optional because only a policy always
+records one. The stage is not shown without one. `typeName` and `description` override the
+resolved names, for a guardrail with no definition such as a custom rule.
+
+`SubagentGuardrailDetails` takes where the guardrail is set (`source`), whether it runs in the
+subagent (`applies`), the tools that decide it (`toolNames`) and where its editor opens
+(`editTarget`, `onEdit`). Its strings are `SubagentGuardrailDetailsLabels`, resolved by
+`useSubagentGuardrailDetailsLabels`; the shared field names stay in
+`CentralizedGuardrailsLabels`.
 
 Both components resolve a built-in validator's name and description from the canonical copy
 table (see *Definitions layer*), never from the definitions array: a policy can enforce a
