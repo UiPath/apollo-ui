@@ -462,7 +462,6 @@ const EXECUTION_NODES = [
     details: {
       isReadOnly: true,
       sla: '3d',
-      slaBreached: true,
       tasks: [
         [task('e3', 'Assess damage', TaskItemTypeValues.Agent)],
         [task('e4', 'Approve payout', TaskItemTypeValues.User)],
@@ -481,8 +480,7 @@ const EXECUTION_NODES = [
       stageStatus: {
         status: 'InProgress',
         durationMs: 4 * 24 * 60 * 60 * 1000,
-        slaText: 'SLA breached',
-        slaIcon: 'error',
+        slaAlert: 'breached',
       },
       taskStatus: {
         e3: { status: 'Completed', durationMs: 20 * 60 * 1000 },
@@ -550,7 +548,7 @@ const STAGE_STATUS_EXAMPLES: StageStatusExample[] = [
   {
     status: 'Warning',
     label: 'Warning',
-    stageStatus: { slaText: 'SLA at risk', slaIcon: 'warning' },
+    stageStatus: { slaAlert: 'atRisk' },
     details: { sla: '1d', escalation: '4h', escalationsTriggered: true },
   },
   { status: 'Paused', label: 'Paused at a breakpoint', taskStatus: { breakpoint: true } },

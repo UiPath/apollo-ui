@@ -7,7 +7,12 @@ import { render, screen, waitFor } from '../../utils/testing';
 import { ReadOnlyNodesProvider } from '../BaseCanvas/ReadOnlyNodesContext';
 import type { ListItem } from '../Toolbox';
 import { StageNode } from './StageNode';
-import type { StageNodeProps, StageTaskItem, StageTaskStatus } from './StageNode.types';
+import type {
+  StageNodeProps,
+  StageSlaAlert,
+  StageTaskItem,
+  StageTaskStatus,
+} from './StageNode.types';
 import { StageHeaderChipType } from './StageNode.types';
 
 // Mock DndContext and related components
@@ -1031,6 +1036,7 @@ describe('StageNode - SLA Indicator', () => {
     });
 
     expect(screen.getByTestId('stage-duration-stage-1')).toHaveTextContent('Duration: 2h, 4m');
+    expect(screen.getByText('Duration:')).toHaveClass('sr-only');
   });
 
   it('renders the duration bare when no label is supplied', () => {
@@ -1039,6 +1045,14 @@ describe('StageNode - SLA Indicator', () => {
     });
 
     expect(screen.getByTestId('stage-duration-stage-1')).toHaveTextContent('2h, 4m');
+  });
+
+  it('falls back to the legacy duration string when durationMs has nothing to show', () => {
+    renderStageNode({
+      execution: { stageStatus: { durationMs: 0, duration: '1h 30m' }, taskStatus: {} },
+    });
+
+    expect(screen.getByTestId('stage-duration-stage-1')).toHaveTextContent('1h 30m');
   });
 
   it('renders a legacy pre-formatted stage duration verbatim', () => {
@@ -1094,11 +1108,11 @@ describe('StageNode - SLA Indicator', () => {
     expect(indicator.querySelector('svg')).not.toBeNull();
   });
 
-  it('renders both duration and slaText as independent lines when both are provided', () => {
+  it('shows the duration in place of the SLA text once the stage has one', () => {
     renderStageNode({
       execution: {
         stageStatus: {
-          duration: 'Duration: 1h 30m',
+          durationMs: 2 * HOUR,
           slaText: 'SLA: 1 day remaining',
           slaIcon: 'warning',
         },
@@ -1106,10 +1120,118 @@ describe('StageNode - SLA Indicator', () => {
       },
     });
 
-    expect(screen.getByText('Duration: 1h 30m')).toBeInTheDocument();
-    const indicator = getSlaIndicator();
-    expect(indicator).toHaveTextContent('SLA: 1 day remaining');
-    expect(indicator).toHaveAttribute('data-sla-icon', 'warning');
+    expect(screen.getByTestId('stage-duration-stage-1')).toHaveTextContent('2h');
+    expect(screen.queryByTestId('stage-sla-stage-1')).not.toBeInTheDocument();
+  });
+
+  it('keeps the duration on the same line as the header chips', () => {
+    renderStageNode({
+      stageDetails: {
+        ...defaultProps.stageDetails,
+        headerChips: [{ type: StageHeaderChipType.Optional }],
+      },
+      execution: { stageStatus: { durationMs: 2 * HOUR }, taskStatus: {} },
+    });
+
+    const chips = screen.getByTestId(/^stage-header-chips-/);
+    expect(chips.parentElement).toContainElement(screen.getByTestId('stage-duration-stage-1'));
+  });
+
+  it.each([
+    ['InProgress', 'var(--color-primary)'],
+    ['Completed', 'var(--color-foreground-de-emp)'],
+  ] as const)('colours the clock for a %s stage', (status, colour) => {
+    renderStageNode({
+      execution: { stageStatus: { status, durationMs: 2 * HOUR }, taskStatus: {} },
+    });
+
+    expect(screen.getByTestId('stage-duration-stage-1').querySelector('svg')).toHaveAttribute(
+      'stroke',
+      colour
+    );
+  });
+
+  it('draws a clock in front of the duration', () => {
+    renderStageNode({
+      execution: { stageStatus: { durationMs: 2 * HOUR }, taskStatus: {} },
+    });
+
+    expect(screen.getByTestId('stage-duration-stage-1').querySelector('svg')).toHaveClass(
+      'lucide-clock'
+    );
+  });
+});
+
+describe('StageNode - Alert Badge', () => {
+  const renderWithStageStatus = (
+    stageStatus: NonNullable<StageNodeProps['execution']>['stageStatus']
+  ) => renderStageNode({ execution: { stageStatus, taskStatus: {} } });
+
+  it('renders no badge when the SLA is fine and nobody needs to act', () => {
+    renderWithStageStatus({ status: 'InProgress', durationMs: HOUR });
+
+    expect(screen.queryByTestId('stage-alert-stage-1')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ slaAlert: 'atRisk' }, 'SLA at risk', 'bg-warning-background'],
+    [{ slaAlert: 'breached' }, 'SLA breached', 'bg-error-background'],
+    [{ actionRequired: true }, 'Action required', 'bg-warning-background'],
+    [
+      { slaAlert: 'atRisk', actionRequired: true },
+      'SLA at risk · Action required',
+      'bg-warning-background',
+    ],
+    [
+      { slaAlert: 'breached', actionRequired: true },
+      'SLA breached · Action required',
+      'bg-error-background',
+    ],
+  ] as const)('renders %o as "%s"', (alert, label, colorClass) => {
+    renderWithStageStatus({ status: 'InProgress', ...alert });
+
+    const badge = screen.getByTestId('stage-alert-stage-1');
+    expect(badge).toHaveTextContent(label);
+    expect(badge).toHaveClass(colorClass);
+  });
+
+  it('ignores an SLA value it does not know', () => {
+    renderWithStageStatus({
+      status: 'InProgress',
+      slaAlert: 'overdue' as unknown as StageSlaAlert,
+    });
+
+    expect(screen.queryByTestId('stage-alert-stage-1')).not.toBeInTheDocument();
+  });
+
+  it('keeps the breached badge on a stage that finished late', () => {
+    renderWithStageStatus({ status: 'Completed', slaAlert: 'breached' });
+
+    expect(screen.getByTestId('stage-alert-stage-1')).toHaveTextContent('SLA breached');
+  });
+
+  it('sits on the card edge, above the header, rather than inside it', () => {
+    renderWithStageStatus({ status: 'InProgress', slaAlert: 'atRisk' });
+
+    const badge = screen.getByTestId('stage-alert-stage-1');
+    expect(badge.parentElement).toBe(screen.getByTestId('stage-header-stage-1').parentElement);
+    expect(badge).toHaveClass(
+      'absolute',
+      'top-0',
+      'left-1/2',
+      '-translate-x-1/2',
+      '-translate-y-1/2',
+      'z-10',
+      'max-w-[calc(100%-5rem)]'
+    );
+  });
+
+  it('truncates a long label but keeps the full text in its tooltip', () => {
+    renderWithStageStatus({ status: 'InProgress', slaAlert: 'breached', actionRequired: true });
+
+    const badge = screen.getByTestId('stage-alert-stage-1');
+    expect(badge).toHaveAttribute('title', 'SLA breached · Action required');
+    expect(screen.getByText('SLA breached · Action required')).toHaveClass('truncate');
   });
 });
 
@@ -1127,6 +1249,45 @@ describe('StageNode - Status Icon', () => {
     renderStageNode({ execution: { stageStatus: {}, taskStatus: {} } });
 
     expect(screen.queryByTestId('stage-status-stage-1')).not.toBeInTheDocument();
+  });
+
+  it('draws a stopped stage with a warning triangle and says what happened', () => {
+    renderStageNode({ execution: { stageStatus: { status: 'Terminated' }, taskStatus: {} } });
+
+    const status = screen.getByTestId('stage-status-stage-1');
+    expect(status.querySelector('svg')).toHaveClass('lucide-triangle-alert');
+    expect(status).toHaveAccessibleName(
+      'Stopped while in progress. The case stopped before this stage could complete.'
+    );
+  });
+
+  it('draws a stopped task with a warning triangle and says what happened', () => {
+    renderStageNode({
+      stageDetails: {
+        label: 'Test Stage',
+        isReadOnly: true,
+        tasks: [[{ id: 'adhoc-1', label: 'Adhoc Task', isAdhoc: true }]],
+      },
+      execution: {
+        stageStatus: { status: 'Terminated' },
+        taskStatus: { 'adhoc-1': { status: 'Terminated' } },
+      },
+    });
+
+    const status = screen.getByTestId('stage-task-status-adhoc-1');
+    expect(status.querySelector('svg')).toHaveClass('lucide-triangle-alert');
+    expect(status).toHaveAccessibleName(
+      'Stopped while running. The case stopped before this task could finish.'
+    );
+  });
+
+  it('prefers the consumer label for a stopped stage', () => {
+    const label = 'Stopped while in progress. The case ended before this stage could complete.';
+    renderStageNode({
+      execution: { stageStatus: { status: 'Terminated', label }, taskStatus: {} },
+    });
+
+    expect(screen.getByTestId('stage-status-stage-1')).toHaveAccessibleName(label);
   });
 
   it('invokes onStatusClick without propagating to onStageClick', async () => {
@@ -1345,7 +1506,7 @@ describe('StageNode - Status Badges', () => {
       ])
     );
     const badge = endsCaseBadge();
-    expect(badge).toHaveClass('bg-success-icon');
+    expect(badge).toHaveClass('bg-success-background', 'text-success');
     expect(badge).not.toHaveClass('bg-error-icon');
     expect(badge).toHaveTextContent('Completed case');
   });
@@ -1353,7 +1514,7 @@ describe('StageNode - Status Badges', () => {
   it('keeps the default styling for a success variant on a badge that has no success style', () => {
     renderStageNode(withChips([{ type: StageHeaderChipType.Optional, variant: 'success' }]));
     expect(optionalBadge()).toHaveClass('bg-background-secondary');
-    expect(optionalBadge()).not.toHaveClass('bg-success-icon');
+    expect(optionalBadge()).not.toHaveClass('bg-success-background');
   });
 
   it('keeps the default styling for an outline variant on a badge that has no outline style', () => {

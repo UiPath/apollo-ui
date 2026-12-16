@@ -23,6 +23,8 @@ export type StageTaskStatus = `${ElementStatusValues}`;
 
 export type StageSlaIcon = 'warning' | 'error';
 
+export type StageSlaAlert = 'atRisk' | 'breached';
+
 /** The click, or the keypress, that opened a task. */
 export type StageTaskActivationEvent = React.MouseEvent | React.KeyboardEvent;
 
@@ -125,6 +127,7 @@ export interface StageNodeDetailsProps {
   defaultContent?: string;
   icon?: React.ReactElement;
   sla?: string;
+  /** @deprecated Not rendered. Pass `execution.stageStatus.slaAlert` instead. */
   slaBreached?: boolean;
   escalation?: string;
   escalationsTriggered?: boolean;
@@ -154,12 +157,11 @@ export type StageNodeTaskExecutionsProps = Record<string, StageTaskExecution>;
 export interface StageNodeStageExecution {
   status?: StageStatus;
   label?: string;
-  /** How long the stage has run, in milliseconds. Rendered as its 3 largest units. */
+  /** How long the stage has run, in milliseconds. Rendered as its 3 largest units next to a clock. */
   durationMs?: number;
   /**
-   * Optional localised label rendered in front of the duration, e.g. `"Duration:"` giving
-   * `"Duration: 1h, 2m"`. Supply it already translated and carrying its own punctuation —
-   * Apollo only places it, since the wording belongs to the consumer's catalogues.
+   * Optional localised label for the duration, e.g. `"Duration:"`. Screen readers read it in front
+   * of the value; the header shows a clock icon in its place. Supply it already translated.
    */
   durationLabel?: string;
   /**
@@ -168,8 +170,16 @@ export interface StageNodeStageExecution {
    * holds across locales.
    */
   duration?: string;
+  /**
+   * Shown, with `slaIcon`, in the duration's place while the stage has none, e.g. a not-started
+   * stage's SLA budget.
+   */
   slaText?: string;
   slaIcon?: StageSlaIcon;
+  /** SLA health shown in a badge on the card's top edge. Keep `'breached'` on a stage that finished late. */
+  slaAlert?: StageSlaAlert;
+  /** A person has the next move in this stage. Shown in the top-edge badge, after any SLA state. */
+  actionRequired?: boolean;
 }
 
 export interface SectionState {

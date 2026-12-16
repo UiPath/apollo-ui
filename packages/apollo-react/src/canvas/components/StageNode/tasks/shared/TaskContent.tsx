@@ -6,12 +6,12 @@ import { CirclePlay, Redo2, RotateCcw } from 'lucide-react';
 import { memo, useCallback, useId, useMemo, useState } from 'react';
 import { useSafeLingui } from '../../../../../i18n';
 import { CanvasTooltip } from '../../../CanvasTooltip';
-import { ExecutionStatusIcon } from '../../../ExecutionStatusIcon';
 import {
   formatDurationMs,
   formatExactDurationMs,
   hasHiddenDurationParts,
 } from '../../formatDuration';
+import { StageExecutionStatusIcon } from '../../StageExecutionStatusIcon';
 import { StageItemIcon } from '../../StageNode.styles';
 import type { StageTaskExecution, StageTaskItem } from '../../StageNode.types';
 import { useExecutionStatusLabel } from '../../useExecutionStatusLabel';
@@ -141,7 +141,9 @@ export const TaskContent = memo(
       message: 'Reworked (+{duration})',
       values: { duration: taskExecution?.retryDuration ?? '' },
     });
-    const taskStatusFallbackName = hasExecutionStatus ? getStatusName(taskExecution?.status) : '';
+    const taskStatusFallbackName = hasExecutionStatus
+      ? getStatusName(taskExecution?.status, 'task')
+      : '';
     const taskStatusTooltip = taskExecution?.message || taskStatusFallbackName;
     const statusAction = taskExecution?.statusAction;
     const statusActionTone = statusAction?.destructive === false ? 'default' : 'destructive';
@@ -322,7 +324,7 @@ export const TaskContent = memo(
                       aria-hidden
                       className="group-hover/stage-task:hidden group-focus-visible/status-action:hidden motion-reduce:[&_svg]:animate-none"
                     >
-                      <ExecutionStatusIcon status={taskExecution.status} />
+                      <StageExecutionStatusIcon status={taskExecution.status} />
                     </span>
                     <span
                       aria-hidden
@@ -332,7 +334,7 @@ export const TaskContent = memo(
                     </span>
                   </>
                 ) : (
-                  <ExecutionStatusIcon status={taskExecution.status} />
+                  <StageExecutionStatusIcon status={taskExecution.status} />
                 )}
               </Button>
             </CanvasTooltip>

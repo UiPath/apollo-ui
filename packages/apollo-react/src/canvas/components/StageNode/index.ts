@@ -7,6 +7,7 @@ export type {
   StageHeaderChip,
   StageNodeCanvasProps,
   StageNodeProps,
+  StageSlaAlert,
   StageStatus,
   StageTaskActivationEvent,
   StageTaskContextMenuArgs,

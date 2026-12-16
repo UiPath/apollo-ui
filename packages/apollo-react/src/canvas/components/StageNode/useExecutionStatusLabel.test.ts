@@ -14,7 +14,12 @@ describe('useExecutionStatusLabel', () => {
     expect(getLabel('Cancelled')).toBe('Cancelled');
     expect(getLabel('UserCancelled')).toBe('Cancelled');
     expect(getLabel('Stopped')).toBe('Stopped');
-    expect(getLabel('Terminated')).toBe('Terminated');
+    expect(getLabel('Terminated')).toBe(
+      'Stopped while running. The case stopped before this task could finish.'
+    );
+    expect(getLabel('Terminated', 'stage')).toBe(
+      'Stopped while in progress. The case stopped before this stage could complete.'
+    );
     expect(getLabel('NotExecuted')).toBe('Not started');
     expect(getLabel('Warning')).toBe('Warning');
     expect(getLabel('EarlyExit')).toBe('Early exit');

@@ -4,8 +4,8 @@ import { Button } from '@uipath/apollo-wind';
 import { memo } from 'react';
 import { CanvasIcon } from '../../../../utils/icon-registry';
 import { CanvasTooltip } from '../../../CanvasTooltip';
-import { ExecutionStatusIcon } from '../../../ExecutionStatusIcon';
 import { getExecutionStatusColor } from '../../../ExecutionStatusIcon/ExecutionStatusIcon';
+import { StageExecutionStatusIcon } from '../../StageExecutionStatusIcon';
 import type { StageNodeBaseProps, StageStatus } from '../../StageNode.types';
 import { StageTitleInput } from '../../StageTitleInput';
 import { useExecutionStatusLabel } from '../../useExecutionStatusLabel';
@@ -46,7 +46,7 @@ const StageNodeHeaderTopRowInner = ({
   const isAddTaskDisabled = (loadingTaskIds?.size ?? 0) > 0;
 
   const icon = stageIcon;
-  const statusFallbackName = status ? getStatusName(status) : '';
+  const statusFallbackName = status ? getStatusName(status, 'stage') : '';
   const statusTooltip = statusLabel || statusFallbackName;
 
   return (
@@ -85,7 +85,7 @@ const StageNodeHeaderTopRowInner = ({
                   color={getExecutionStatusColor('NotExecuted')}
                 />
               ) : (
-                <ExecutionStatusIcon status={status} size={20} />
+                <StageExecutionStatusIcon status={status} size={20} />
               )}
             </Button>
           </CanvasTooltip>

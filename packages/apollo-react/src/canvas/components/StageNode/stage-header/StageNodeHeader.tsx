@@ -7,7 +7,6 @@ import type {
   StageStatus,
 } from '../StageNode.types';
 import { StageNodeHeaderChipsSection } from './header-chips/StageNodeHeaderChipsSection';
-import { StageNodeHeaderDuration } from './header-duration/StageNodeHeaderDuration';
 import { StageNodeHeaderTopRow } from './header-top/StageNodeHeaderTopRow';
 
 interface StageNodeHeaderInnerProps {
@@ -64,12 +63,10 @@ const StageNodeHeaderInner = ({
         headerChips={headerChips}
         slaText={stageStatus?.slaText}
         slaIcon={stageStatus?.slaIcon}
-      />
-      <StageNodeHeaderDuration
-        id={id}
         durationMs={stageStatus?.durationMs}
         durationLabel={stageStatus?.durationLabel}
         duration={stageStatus?.duration}
+        status={status}
       />
     </StageHeader>
   );

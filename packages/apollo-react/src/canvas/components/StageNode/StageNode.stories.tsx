@@ -35,8 +35,10 @@ import { StageHeaderChips } from './StageHeaderChips';
 import { StageNode } from './StageNode';
 import { StageNodeWrapper } from './StageNode.stories.utils';
 import {
+  type StageHeaderChip,
   StageHeaderChipType,
   type StageNodeProps,
+  type StageNodeStageExecution,
   type StageTaskExecution,
   type StageTaskItem,
 } from './StageNode.types';
@@ -45,6 +47,10 @@ import {
 // Kept in sync with the product's stage width so these stories render stages at
 // their real production size.
 const DEFAULT_STAGE_WIDTH = 336;
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 const DefaultCanvasDecorator = ({
   initialNodes,
@@ -220,7 +226,6 @@ export const Default: Story = {
             label: 'Processing with a really really really long label that might wrap',
             tasks: sampleTasks,
             sla: '1h',
-            slaBreached: false,
             escalation: '1h',
             escalationsTriggered: false,
           },
@@ -405,7 +410,6 @@ export const ExecutionStatus: Story = {
         data: {
           stageDetails: {
             sla: '1h',
-            slaBreached: false,
             escalation: '1h',
             escalationsTriggered: false,
             label: 'Application',
@@ -449,7 +453,6 @@ export const ExecutionStatus: Story = {
         data: {
           stageDetails: {
             sla: '1h',
-            slaBreached: true,
             escalation: '1h',
             escalationsTriggered: true,
             label: 'Processing',
@@ -935,7 +938,8 @@ export const ExecutionModeWithSla: Story = {
             stageStatus: {
               status: 'InProgress',
               label: 'In progress',
-              duration: 'Duration: 2h 15m',
+              durationMs: 2 * HOUR_MS + 15 * MINUTE_MS,
+              durationLabel: 'Duration:',
             },
             taskStatus: {},
           },
@@ -974,7 +978,7 @@ export const ExecutionModeWithSla: Story = {
         width: DEFAULT_STAGE_WIDTH,
         data: {
           stageDetails: {
-            label: 'Runtime + SLA (both)',
+            label: 'Runtime + SLA alert',
             isReadOnly: true,
             tasks: [
               [{ id: '1', label: 'Prepare closing docs', icon: <DocumentIcon /> }],
@@ -986,14 +990,181 @@ export const ExecutionModeWithSla: Story = {
             stageStatus: {
               status: 'InProgress',
               label: 'In progress',
-              duration: 'Duration: 2h 15m',
-              slaText: 'SLA: 1 day remaining',
-              slaIcon: 'warning',
+              durationMs: 2 * HOUR_MS + 15 * MINUTE_MS,
+              durationLabel: 'Duration:',
+              slaAlert: 'atRisk',
             },
             taskStatus: {},
           },
         },
       },
+    ],
+  },
+};
+
+const runtimeStage = (
+  id: string,
+  position: { x: number; y: number },
+  label: string,
+  stageStatus: StageNodeStageExecution,
+  tasks: { label: string; execution?: StageTaskExecution }[],
+  headerChips?: StageHeaderChip[]
+) => ({
+  id,
+  type: 'stage',
+  position,
+  width: DEFAULT_STAGE_WIDTH,
+  data: {
+    stageDetails: {
+      label,
+      isReadOnly: true,
+      headerChips,
+      tasks: tasks.map((task, index) => [
+        { id: `${id}-${index}`, label: task.label, icon: <DocumentIcon /> },
+      ]),
+    },
+    execution: {
+      stageStatus: { durationLabel: 'Duration:', ...stageStatus },
+      taskStatus: Object.fromEntries(
+        tasks.flatMap((task, index) => (task.execution ? [[`${id}-${index}`, task.execution]] : []))
+      ),
+    },
+  },
+});
+
+const endsCaseChip: StageHeaderChip = {
+  type: StageHeaderChipType.EndsCase,
+  variant: 'outline',
+  label: 'Ends case',
+  tooltip: 'Entering this stage ends the case',
+};
+
+export const RuntimeHeadersAndBadging: Story = {
+  name: 'Runtime headers and badging',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          "A running case. The second header line shows how long a stage has run, or its SLA budget before it starts. SLA health and work waiting on a person show in the badge on the card's top edge.",
+      },
+    },
+    nodes: [
+      runtimeStage(
+        'rb-not-started',
+        { x: 48, y: 96 },
+        'Not started',
+        { status: 'NotExecuted', slaText: 'SLA: 5 days' },
+        [{ label: 'Collect documents' }, { label: 'Notify underwriter' }],
+        [endsCaseChip]
+      ),
+      runtimeStage(
+        'rb-on-track',
+        { x: 400, y: 96 },
+        'On track',
+        { status: 'InProgress', durationMs: 6 * HOUR_MS + 20 * MINUTE_MS },
+        [
+          {
+            label: 'Pull credit report',
+            execution: { status: 'Completed', durationMs: 4 * HOUR_MS + 15 * MINUTE_MS },
+          },
+          { label: 'Review application', execution: { status: 'InProgress' } },
+        ]
+      ),
+      runtimeStage(
+        'rb-at-risk',
+        { x: 752, y: 96 },
+        'SLA at risk',
+        { status: 'InProgress', durationMs: 4 * DAY_MS + 2 * HOUR_MS, slaAlert: 'atRisk' },
+        [
+          {
+            label: 'Pull credit report',
+            execution: { status: 'Completed', durationMs: 20 * HOUR_MS },
+          },
+          { label: 'Score risk', execution: { status: 'InProgress' } },
+        ],
+        [{ type: StageHeaderChipType.Optional }, endsCaseChip]
+      ),
+      runtimeStage(
+        'rb-breached-action',
+        { x: 1104, y: 96 },
+        'SLA breached, waiting on a person',
+        {
+          status: 'InProgress',
+          durationMs: DAY_MS + 5 * HOUR_MS + 10 * MINUTE_MS,
+          slaAlert: 'breached',
+          actionRequired: true,
+        },
+        [
+          {
+            label: 'Pull credit report',
+            execution: { status: 'Completed', durationMs: 6 * HOUR_MS + 30 * MINUTE_MS },
+          },
+          { label: 'Review application', execution: { status: 'InProgress', retryCount: 1 } },
+        ]
+      ),
+      runtimeStage(
+        'rb-action',
+        { x: 48, y: 440 },
+        'Waiting on a person',
+        { status: 'InProgress', durationMs: 10 * HOUR_MS, actionRequired: true },
+        [
+          {
+            label: 'Pull credit report',
+            execution: { status: 'Completed', durationMs: 2 * HOUR_MS },
+          },
+          { label: 'Approve exception', execution: { status: 'InProgress' } },
+        ]
+      ),
+      runtimeStage(
+        'rb-ended-late',
+        { x: 400, y: 440 },
+        'Ended the case, late',
+        {
+          status: 'Completed',
+          durationMs: 2 * DAY_MS + 5 * HOUR_MS + 19 * MINUTE_MS,
+          slaAlert: 'breached',
+        },
+        [
+          {
+            label: 'Underwriting decision',
+            execution: { status: 'Completed', durationMs: DAY_MS + 7 * HOUR_MS },
+          },
+          {
+            label: 'Send decision letter',
+            execution: { status: 'Completed', durationMs: 22 * HOUR_MS },
+          },
+        ],
+        [{ type: StageHeaderChipType.EndsCase, variant: 'success', label: 'Ended case' }]
+      ),
+      runtimeStage(
+        'rb-stopped',
+        { x: 752, y: 440 },
+        'Stopped',
+        { status: 'Terminated', durationMs: 3 * HOUR_MS + 12 * MINUTE_MS },
+        [
+          { label: 'Pull credit report', execution: { status: 'Completed', durationMs: HOUR_MS } },
+          {
+            label: 'Review application',
+            execution: { status: 'Terminated', durationMs: 2 * HOUR_MS + 12 * MINUTE_MS },
+          },
+        ]
+      ),
+      runtimeStage(
+        'rb-faulted',
+        { x: 1104, y: 440 },
+        'Faulted',
+        { status: 'Failed', durationMs: 22 * MINUTE_MS },
+        [
+          {
+            label: 'Verify identity',
+            execution: { status: 'Completed', durationMs: 13 * MINUTE_MS },
+          },
+          {
+            label: 'Validate documents',
+            execution: { status: 'Failed', durationMs: 9 * MINUTE_MS, retryCount: 2 },
+          },
+        ]
+      ),
     ],
   },
 };
