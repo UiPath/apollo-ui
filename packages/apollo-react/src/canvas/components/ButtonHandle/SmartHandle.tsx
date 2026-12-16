@@ -671,6 +671,7 @@ export function SmartHandle({
       const actionEvent: HandleActionEvent = {
         handleId: id ?? '',
         nodeId,
+        type,
         handleType,
         position: computedPosition,
         originalEvent: event,
@@ -683,11 +684,12 @@ export function SmartHandle({
       canvasEventBus.emit('handle:action', {
         handleId: id ?? '',
         nodeId,
+        type,
         handleType,
         position: computedPosition,
       });
     },
-    [id, nodeId, handleType, computedPosition, onAction]
+    [id, nodeId, type, handleType, computedPosition, onAction]
   );
 
   return (

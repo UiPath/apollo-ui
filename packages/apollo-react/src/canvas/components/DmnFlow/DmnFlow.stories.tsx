@@ -1,8 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { Edge } from '@uipath/apollo-react/canvas/xyflow/react';
+import type { Edge, Position } from '@uipath/apollo-react/canvas/xyflow/react';
+import { useReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
+import { useCanvasEvent } from '../../hooks';
+import type { NodeManifest } from '../../schema/node-definition';
 import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
+import type { CanvasHandleActionEvent } from '../../utils/CanvasEventBus';
+import { showPreviewGraph } from '../../utils/createPreviewGraph';
+import { AddNodeManager } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
 import {
   DMN_ICON,
@@ -121,4 +127,118 @@ export const Default: Story = {
     ),
   ],
   render: () => <DmnFlowStory />,
+};
+
+// ============================================================================
+// Add above and below
+// ============================================================================
+
+/** The one target handle each card that can be fed draws in this story, in place of one per kind. */
+const REQUIREMENT_IN = 'requirement-in';
+
+/**
+ * Every card gets a "+" on its top (source) handle, and a card that can be fed gets one target
+ * handle on its bottom, with its own "+" (`incomingAddButton`). Input data is fed by nothing, so it
+ * keeps only the top one.
+ */
+const addAboveAndBelowManifest = {
+  ...dmnFlowManifest,
+  nodes: dmnFlowManifest.nodes.map(
+    (manifest): NodeManifest => ({
+      ...manifest,
+      handleConfiguration: manifest.handleConfiguration.map((group) =>
+        group.position === 'top'
+          ? { ...group, handles: group.handles.map((handle) => ({ ...handle, showButton: true })) }
+          : {
+              ...group,
+              handles: [
+                {
+                  id: REQUIREMENT_IN,
+                  type: 'target' as const,
+                  handleType: 'input' as const,
+                  incomingAddButton: true,
+                },
+              ],
+            }
+      ),
+    })
+  ),
+};
+
+const ADD_NODES: typeof NODES = [
+  { id: 'approval', type: 'dmn:decision', label: 'Loan approval', x: 240, y: 64 },
+  { id: 'score', type: 'dmn:inputData', label: 'Credit score', x: 0, y: 304, width: 240 },
+  {
+    id: 'bands',
+    type: 'dmn:businessKnowledgeModel',
+    label: 'Risk bands',
+    x: 560,
+    y: 304,
+    width: 224,
+  },
+];
+
+const ADD_EDGES: Edge[] = ['score', 'bands'].map((source) => ({
+  id: `${source}-approval`,
+  source,
+  target: 'approval',
+  sourceHandle: DMN_REQUIREMENT_SOURCE_HANDLE,
+  targetHandle: REQUIREMENT_IN,
+}));
+
+/**
+ * Opens the add flow from either "+". The bottom one is a target handle's, so the event carries
+ * `type: 'target'`: the preview lands below and its edge runs from the new node into this one.
+ */
+const AddFromHandles = () => {
+  const reactFlowInstance = useReactFlow();
+  useCanvasEvent('handle:action', (event: CanvasHandleActionEvent) => {
+    showPreviewGraph({
+      source: { nodeId: event.nodeId, handleId: event.handleId },
+      reactFlowInstance,
+      sourceHandleType: event.type ?? 'source',
+      handlePosition: event.position as Position,
+    });
+  });
+  return <AddNodeManager />;
+};
+
+const AddAboveAndBelowStory = () => {
+  const initialNodes = useMemo(
+    () =>
+      ADD_NODES.map((node) => ({
+        ...createNode({
+          id: node.id,
+          type: node.type,
+          position: { x: ORIGIN.x + node.x, y: ORIGIN.y + node.y },
+          data: { nodeType: node.type, version: '1.0.0', display: { label: node.label } },
+        }),
+        ...(node.width ? { width: node.width } : {}),
+      })),
+    []
+  );
+
+  const { canvasProps } = useCanvasStory({ initialNodes, initialEdges: ADD_EDGES });
+
+  return (
+    <BaseCanvas {...canvasProps} mode="design">
+      <AddFromHandles />
+    </BaseCanvas>
+  );
+};
+
+/**
+ * Hover or select a card: the "+" above adds an element that uses this one, the "+" below adds
+ * one this card needs. Both open the Add node panel. The "+" below sits on the card's target
+ * handle, opted in with `incomingAddButton`, and adds the new element as the line's source.
+ */
+export const AddAboveAndBelow: Story = {
+  decorators: [
+    (Story) => (
+      <NodeRegistryProvider manifest={addAboveAndBelowManifest}>
+        <Story />
+      </NodeRegistryProvider>
+    ),
+  ],
+  render: () => <AddAboveAndBelowStory />,
 };
