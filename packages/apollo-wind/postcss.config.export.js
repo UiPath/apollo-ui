@@ -147,6 +147,43 @@ const flattenHasPlugin = () => ({
 flattenHasPlugin.postcss = true;
 flattenHasPlugin.flattenHas = flattenHas;
 
+/**
+ * PostCSS plugin: keep Tailwind's `@property` fallback out of a current Safari.
+ *
+ * For a browser without `@property`, Tailwind prints
+ * `@layer properties { @supports (old Safari) or (old Firefox) { *, ::before, ::after { --tw-…: initial } } }`.
+ * Before Tailwind 4.3.4 the old Safari test is `(-webkit-hyphens: none) and (not (margin-trim: inline))`.
+ * Safari 27.3 removed `margin-trim: inline`, so the test is true there and every element and
+ * pseudo-element gets about 90 custom properties. Other browsers fail the `-webkit-hyphens` test.
+ *
+ * The plugin adds `and (not (color: rgb(from red r g b)))` to the old Safari test, the check Tailwind
+ * uses for old Firefox. Each Safari with relative colors also has `@property`. Tailwind 4.3.4 tests
+ * `margin-trim: block` instead. Then the plugin finds nothing to change: remove it.
+ */
+const OLD_SAFARI_TEST = /\(not \(margin-trim:\s*inline\)\)(?!\s*and \(not \(color:\s*rgb\(from)/;
+
+/** @param {string} params */
+const tightenPropertyFallbackTest = (params) =>
+  params.includes('-webkit-hyphens')
+    ? params.replace(OLD_SAFARI_TEST, '$& and (not (color:rgb(from red r g b)))')
+    : params;
+
+/** @returns {import('postcss').Plugin} */
+const propertyFallbackTestPlugin = () => ({
+  postcssPlugin: 'property-fallback-test',
+  OnceExit(root) {
+    root.walkAtRules('supports', (rule) => {
+      const { parent } = rule;
+      if (parent?.type !== 'atrule' || parent.name !== 'layer' || parent.params !== 'properties')
+        return;
+      const params = tightenPropertyFallbackTest(rule.params);
+      if (params !== rule.params) rule.params = params;
+    });
+  },
+});
+propertyFallbackTestPlugin.postcss = true;
+propertyFallbackTestPlugin.tightenPropertyFallbackTest = tightenPropertyFallbackTest;
+
 export default {
-  plugins: [tailwindcssPlugin, autoprefixer, flattenHasPlugin],
+  plugins: [tailwindcssPlugin, autoprefixer, flattenHasPlugin, propertyFallbackTestPlugin],
 };
