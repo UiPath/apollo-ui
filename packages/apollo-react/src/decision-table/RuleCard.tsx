@@ -71,6 +71,8 @@ export type RuleCardMode =
       openMenu: RuleMenuKind | undefined;
       /** The line of the condition the open editor adds, if any. */
       pendingColumnId: string | undefined;
+      /** The line of the condition whose editor is drawn in its sentence, if any. */
+      enteredColumnId?: string;
       /** Renames the rule from its name field; without it the name is read-only. */
       onRenameRule: RenameRule | undefined;
       /** Whether its number pill holds a drag handle. */
@@ -109,6 +111,7 @@ export const RuleCard = memo<RuleCardProps>(
     const diff = mode.kind === 'diff' ? mode.diff : undefined;
     const edit = mode.kind === 'edit' ? mode : undefined;
     const pendingColumnId = edit?.pendingColumnId;
+    const enteredColumnId = edit?.enteredColumnId;
     const card = ruleCardModel({
       rule,
       position,
@@ -132,6 +135,7 @@ export const RuleCard = memo<RuleCardProps>(
       badColumnIds: card.badColumnIds,
       removalOf: (columnId: string) =>
         !rowSelected || columnId === pendingColumnId ? null : card.removalOf(columnId),
+      enteredColumnId,
       labels,
     };
     const removedLines = diff?.removedLines ?? [];

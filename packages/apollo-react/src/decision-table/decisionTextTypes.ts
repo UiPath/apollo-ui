@@ -1,6 +1,7 @@
 import type { BandAddLabels, BandOverflowLabels } from './BandList';
 import type { BandLabels } from './bandColumns';
 import type { ColumnEdit, ColumnPopoverLabels } from './ColumnPopover';
+import type { ConditionEditorLabels } from './conditionMenus';
 import type { DiffLabels } from './decisionTextDiff';
 import type { CellCommitMove } from './gridTypes';
 import type { HitPolicyLabels } from './hitPolicyMenu';
@@ -47,7 +48,8 @@ export interface DecisionTextEditLabels
   extends RuleCardEditLabels,
     ValuePopoverLabels,
     ColumnPopoverLabels,
-    RuleMenuLabels {
+    RuleMenuLabels,
+    ConditionEditorLabels {
   /** The editor of a condition the rule does not have yet, e.g. "New income condition, rule 3". */
   newCondition: (column: string, position: number) => string;
   /** The value of a condition the rule does not have yet, while its editor is open, e.g. "Set a value". */
@@ -64,6 +66,12 @@ export interface DecisionTextEdit<Op, Type, Refusal> extends RuleMenuActions {
     value: SentenceValueId,
     commit: ValueCommit<Op>,
     move: CellCommitMove
+  ) => Refusal | void;
+  /** Replaces the rule's condition on `from` with one on `to` in one host step; a refusal keeps the editor open with its message. Without it the input name menu offers only Remove this condition. */
+  onChangeInput?: (
+    from: SentenceCellId,
+    to: SentenceCellId,
+    commit: ValueCommit<Op>
   ) => Refusal | void;
   /** Also called when a hidden or detached view stops rendering an open editor; a view hidden with visibility or opacity keeps its modal editor open. */
   onCancel?: () => void;

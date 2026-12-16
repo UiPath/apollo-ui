@@ -21,7 +21,7 @@ import type { useCellHover } from './useCellHover';
 import type { RuleMenus } from './useRuleMenus';
 import type { RuleWindow } from './useRuleWindow';
 import { isIgnoredKey, type SentenceNavigation } from './useSentenceNavigation';
-import type { ValueEditing } from './useValueEditing';
+import { inConditionEditor, type ValueEditing } from './useValueEditing';
 
 /** What of its card a click keeps focused: the citation it hit, or the line of the same citation once the rule's selection swaps its icon for lines, unless its host moved focus out of the view, else the card's own stop. */
 const clickedCitationOf = (
@@ -195,7 +195,9 @@ export const useContainerHandlers = ({
   const [focusInside, setFocusInside] = useState(false);
   useEffect(() => {
     const view = container();
-    if (focusWithinRef.current && view && hasLostFocus(view)) view.focus();
+    // An entered condition focuses its own control once it mounts, so the view leaves focus to it.
+    const entering = view?.querySelector('[data-condition-editor]') != null;
+    if (focusWithinRef.current && view && hasLostFocus(view) && !entering) view.focus();
   });
   useEffect(() => () => stopPressRef.current?.(), []);
   const forwardTabRef = useRef(false);
@@ -274,7 +276,13 @@ export const useContainerHandlers = ({
     openDecision(event, stopDecisionOf(event.target), true);
   const stepHistory = (event: React.KeyboardEvent<HTMLElement>): boolean => {
     const { target } = event;
-    if (!history || event.defaultPrevented || isComposing(event) || isFromTextField(target)) {
+    if (
+      !history ||
+      event.defaultPrevented ||
+      isComposing(event) ||
+      isFromTextField(target) ||
+      inConditionEditor(target)
+    ) {
       return false;
     }
     const dialog = target instanceof Element ? target.closest('dialog') : null;

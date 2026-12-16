@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { type ConditionGroup, conditionGroupsOf } from './conditionGroups';
 import { EMPTY_VALUE_DASH } from './constants';
 import type { DiffLabels, StruckValue, TokenDiff } from './decisionTextDiff';
+import { EnteredCondition } from './EnteredCondition';
 import { LineLead, type LineLeadLabels } from './LineLead';
 import type { RowMark } from './marks';
 import { RemoveConditionButton, type RemoveConditionButtonProps } from './RemoveConditionButton';
@@ -63,6 +64,8 @@ export interface LineTextProps {
   /** The columns whose values their rule's problem is about. */
   badColumnIds?: ReadonlySet<string>;
   removalOf?: (columnId: string) => RemoveConditionButtonProps | null;
+  /** The condition whose editor is drawn in the line in place of its words. */
+  enteredColumnId?: string;
   labels: LineTextLabels;
 }
 
@@ -102,6 +105,7 @@ export const LineText: React.FC<LineTextProps> = ({
   diffOf,
   badColumnIds,
   removalOf,
+  enteredColumnId,
   labels,
 }) => {
   const { shown, clamped } = boundedParts(
@@ -150,6 +154,7 @@ export const LineText: React.FC<LineTextProps> = ({
       token(part, key)
     );
   const condition = (group: ConditionGroup, key: number) => {
+    if (group.columnId === enteredColumnId) return <EnteredCondition key={key} />;
     const removal = removalOf?.(group.columnId);
     const matched = verdicts ? cells?.[group.columnId]?.matched : undefined;
     return (

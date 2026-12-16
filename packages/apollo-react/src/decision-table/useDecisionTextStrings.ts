@@ -257,7 +257,6 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
           message: 'e.g. {example}',
           values: { example },
         }),
-      operator: _({ id: 'decision-text.operator', message: 'Operator' }),
       notAllowed: _({ id: 'decision-text.not_allowed', message: 'Not one of the allowed values' }),
       editExpression: _({ id: 'decision-text.edit_expression', message: 'Edit expression' }),
       clear: _({ id: 'decision-text.clear', message: 'Clear' }),
@@ -293,6 +292,17 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
         id: 'decision-text.allowed_values_hint',
         message: 'Separate values with commas, and write each one as the example shows.',
       }),
+      changeInputTo: _({ id: 'decision-text.change_input_to', message: 'Change to' }),
+      removeThisCondition: _({
+        id: 'decision-text.remove_this_condition',
+        message: 'Remove this condition',
+      }),
+      conditionInput: (name) =>
+        _({ id: 'decision-text.condition_input', message: '{name}, input', values: { name } }),
+      operatorIs: (label) =>
+        _({ id: 'decision-text.operator_is', message: 'Operator: {label}', values: { label } }),
+      conditionValue: _({ id: 'decision-text.condition_value', message: 'Value' }),
+      rangeAnd: _({ id: 'decision-text.range_and', message: 'and' }),
       moreProperties: _({ id: 'decision-text.more_properties', message: 'More properties' }),
     }),
     [_, ruleNameLabel]

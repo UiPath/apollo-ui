@@ -13,6 +13,7 @@ import {
   REMOVED_COLUMN_DIFF,
 } from './__fixtures__/diffSentences.fixtures';
 import {
+  DEFAULT_STORY_TABLE,
   EDITABLE_TABLE,
   type EditableTable,
   tableWithNewInput,
@@ -377,7 +378,7 @@ const renderExpressionEditor = (props: ExpressionEditorProps) => (
   <ShadowExpressionEditor {...props} />
 );
 
-const TABLES = { rules: EDITABLE_TABLE, empty: EMPTY_TABLE } as const;
+const TABLES = { rules: DEFAULT_STORY_TABLE, empty: EMPTY_TABLE } as const;
 
 const MODE_CAPTIONS: Record<HostMode, string> = {
   read: 'Read: the rules only, nothing selects or edits.',
