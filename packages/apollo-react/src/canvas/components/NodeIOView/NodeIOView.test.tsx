@@ -62,7 +62,8 @@ describe('NodeIOView', () => {
       name: 'Copy path for responseBody',
     });
     // The count fills the cell right after the key's, not pushed to the far edge.
-    expect(key.closest('[role="gridcell"]')?.nextElementSibling?.textContent).toBe('Keys: 1');
+    const countCell = key.closest('[role="gridcell"]')?.nextElementSibling as HTMLElement;
+    expect(within(countCell).getByText('Keys: 1')).toBeInTheDocument();
   });
 
   it('hides a container count when decoration.hideCount is set', () => {
