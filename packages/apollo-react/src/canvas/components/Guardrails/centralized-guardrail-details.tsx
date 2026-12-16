@@ -35,6 +35,7 @@ export function CentralizedGuardrailDetails<
 >({
   guardrail,
   policyName,
+  formatAction,
   labels: labelOverrides,
   ...rest
 }: CentralizedGuardrailDetailsProps<TDefinition>) {
@@ -45,6 +46,7 @@ export function CentralizedGuardrailDetails<
       slot="centralized-guardrail-details"
       guardrail={guardrail}
       labels={labels}
+      formatAction={formatAction && (() => formatAction(guardrail.action))}
       notice={labels.managedMessage}
       originChip={<CentralizedGuardrailOriginChip isByo={guardrail.isByo} labels={labels} />}
       fields={[{ id: 'policy', label: labels.policyField, content: policyName }]}

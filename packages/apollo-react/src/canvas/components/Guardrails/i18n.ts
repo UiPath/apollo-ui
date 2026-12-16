@@ -1583,6 +1583,8 @@ export interface CentralizedGuardrailsLabels {
   actionEscalate: string;
   actionFilter: string;
   actionLog: string;
+  /** Optional: tables written before the details took a builder guardrail lack it. */
+  actionMask?: string;
   // Execution stages
   stagePre: string;
   stagePost: string;
@@ -1690,6 +1692,7 @@ function buildCentralizedGuardrailsLabels(
     actionEscalate: _({ id: 'guardrails.builder.action-escalate-label', message: 'Escalate' }),
     actionFilter: _({ id: 'guardrails.builder.action-filter-label', message: 'Filter' }),
     actionLog: _({ id: 'guardrails.builder.action-log-label', message: 'Log' }),
+    actionMask: _({ id: 'guardrails.builder.action-mask-label', message: 'Mask' }),
     stagePre: _({ id: 'guardrails.centralized.stage-pre', message: 'Pre-execution' }),
     stagePost: _({ id: 'guardrails.centralized.stage-post', message: 'Post-execution' }),
     stageBoth: _({ id: 'guardrails.centralized.stage-both', message: 'Pre & post-execution' }),

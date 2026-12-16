@@ -1,8 +1,8 @@
 import { Button } from '@uipath/apollo-wind';
 import { formatCentralizedAction, formatCentralizedScope } from './centralized-guardrail-utils';
 import type {
-  CentralizedGuardrailActionType,
   CentralizedGuardrailDefinition,
+  GuardrailDetailsActionType,
   GuardrailDetailsGuardrail,
 } from './centralized-types';
 import { SubagentGuardrailOriginChip } from './components/subagent-guardrail-origin-chip';
@@ -45,7 +45,7 @@ export interface SubagentGuardrailDetailsProps<
   /** Overrides the description resolved from the definitions. */
   description?: string;
   /** Replace the localized action name. */
-  formatAction?: (action: CentralizedGuardrailActionType) => string;
+  formatAction?: (action: GuardrailDetailsActionType) => string;
   labels?: Partial<CentralizedGuardrailsLabels>;
   subagentLabels?: Partial<SubagentGuardrailDetailsLabels>;
   className?: string;

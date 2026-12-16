@@ -68,6 +68,7 @@ export type {
   CentralizedGuardrailParameter,
   CentralizedGuardrailParameterDefinition,
   CentralizedGuardrailParameterRow,
+  GuardrailDetailsActionType,
   GuardrailDetailsGuardrail,
 } from './centralized-types';
 export type { ClassifierCustomQuestionsEditorProps } from './classifier-custom-questions-editor';

@@ -135,13 +135,14 @@ const SINGLE_SOURCE: Array<keyof CentralizedGuardrailsLabels> = [
 ];
 
 /**
- * Neither product's centralized section has these: `GuardrailList`'s status chips, and the form's
- * Preview template.
+ * Neither product's centralized section has these: `GuardrailList`'s status chips, the form's
+ * Preview template, and the builder's Mask action, which `GuardrailDetails` can show.
  */
 const OWN_ADDITIONS: Array<keyof CentralizedGuardrailsLabels> = [
   'statusUnavailable',
   'statusDisabled',
   'previewOptionLabel',
+  'actionMask',
 ];
 
 describe('centralized guardrails copy', () => {

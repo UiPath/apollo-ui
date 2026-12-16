@@ -13,8 +13,8 @@ import {
   resolveCentralizedGuardrailParameters,
 } from './centralized-guardrail-utils';
 import type {
-  CentralizedGuardrailActionType,
   CentralizedGuardrailDefinition,
+  GuardrailDetailsActionType,
   GuardrailDetailsGuardrail,
 } from './centralized-types';
 import { CentralizedDetailField } from './components/centralized-detail-field';
@@ -41,7 +41,7 @@ export interface GuardrailDetailsProps<
   /** Replace the localized scope names. Defaults to the family's own scope labels. */
   formatScope?: (scope: GuardrailScope) => string;
   /** Replace the localized action name. Defaults to the family's own action labels. */
-  formatAction?: (action: CentralizedGuardrailActionType) => string;
+  formatAction?: (action: GuardrailDetailsActionType) => string;
   labels?: Partial<CentralizedGuardrailsLabels>;
   className?: string;
   /** The notice at the top, e.g. who manages the guardrail. None when left out. */
