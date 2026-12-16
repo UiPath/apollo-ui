@@ -127,3 +127,24 @@ describe('StageNode status pill tooltip in a real canvas', () => {
     expect(changesOfType('remove')).toContainEqual({ id: 'stage-1', type: 'remove' });
   });
 });
+
+describe('StageNode alert badge tooltip', () => {
+  it('opens the full label from the keyboard', async () => {
+    render(
+      <ReactFlowProvider>
+        <StageNode
+          id="stage-1"
+          stageDetails={{ label: 'Stage 1', tasks: [] }}
+          execution={{
+            stageStatus: { status: 'InProgress', slaAlert: 'breached', actionRequired: true },
+            taskStatus: {},
+          }}
+        />
+      </ReactFlowProvider>
+    );
+
+    screen.getByTestId('stage-alert-stage-1').focus();
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('SLA breached · Action required');
+  });
+});

@@ -3,7 +3,7 @@ import { ReactFlowProvider } from '@uipath/apollo-react/canvas/xyflow/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, HOUR, MINUTE, SECOND } from '../../../test/durations';
-import { render, screen, waitFor } from '../../utils/testing';
+import { render, screen, waitFor, within } from '../../utils/testing';
 import { ReadOnlyNodesProvider } from '../BaseCanvas/ReadOnlyNodesContext';
 import type { ListItem } from '../Toolbox';
 import { StageNode } from './StageNode';
@@ -1226,12 +1226,14 @@ describe('StageNode - Alert Badge', () => {
     );
   });
 
-  it('truncates a long label but keeps the full text in its tooltip', () => {
+  it('truncates a long label but keeps the full label focusable for its tooltip', () => {
     renderWithStageStatus({ status: 'InProgress', slaAlert: 'breached', actionRequired: true });
 
     const badge = screen.getByTestId('stage-alert-stage-1');
-    expect(badge).toHaveAttribute('title', 'SLA breached · Action required');
-    expect(screen.getByText('SLA breached · Action required')).toHaveClass('truncate');
+    expect(badge).toHaveAccessibleName('SLA breached · Action required');
+    expect(within(badge).getByText('SLA breached · Action required')).toHaveClass('truncate');
+    badge.focus();
+    expect(badge).toHaveFocus();
   });
 });
 

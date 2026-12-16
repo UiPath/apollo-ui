@@ -2,6 +2,7 @@ import { Badge } from '@uipath/apollo-wind';
 import { memo } from 'react';
 import { useSafeLingui } from '../../../i18n';
 import { CanvasIcon } from '../../utils/icon-registry';
+import { CanvasTooltip } from '../CanvasTooltip';
 import type { StageSlaAlert } from './StageNode.types';
 
 interface StageNodeAlertBadgeInnerProps {
@@ -46,23 +47,28 @@ const StageNodeAlertBadgeInner = ({
   const label = getLabel();
 
   return (
-    <Badge
-      variant={isBreached ? 'error' : 'warning'}
-      title={label}
-      data-testid={`stage-alert-${id}`}
-      data-sla-alert={slaAlert}
-      data-action-required={actionRequired || undefined}
-      // Centred on the card's top border above the header, and narrow enough to clear the menu button.
-      // The hover classes cancel the Badge's hover fade: this badge is not interactive.
-      className={`absolute top-0 left-1/2 z-10 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 gap-1.5 whitespace-nowrap [&>svg]:shrink-0 ${
-        isBreached
-          ? 'border-error-icon hover:bg-error-background'
-          : 'border-(--color-warning-500) hover:bg-warning-background'
-      }`}
-    >
-      <CanvasIcon icon={isBreached ? 'circle-alert' : 'triangle-alert'} size={12} />
-      <span className="truncate">{label}</span>
-    </Badge>
+    <CanvasTooltip placement="top" content={label} stopEscapePropagation>
+      <Badge
+        variant={isBreached ? 'error' : 'warning'}
+        role="img"
+        aria-label={label}
+        // Focusable so keyboard users can open the tooltip with the full label; it has no action, so it stays an image.
+        tabIndex={0}
+        data-testid={`stage-alert-${id}`}
+        data-sla-alert={slaAlert}
+        data-action-required={actionRequired || undefined}
+        // Centred on the card's top border above the header, and narrow enough to clear the menu button.
+        // The hover classes cancel the Badge's hover fade: the badge only opens a tooltip.
+        className={`absolute top-0 left-1/2 z-10 max-w-[calc(100%-5rem)] -translate-x-1/2 -translate-y-1/2 gap-1.5 whitespace-nowrap [&>svg]:shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--canvas-primary) ${
+          isBreached
+            ? 'border-error-icon hover:bg-error-background'
+            : 'border-warning-icon hover:bg-warning-background'
+        }`}
+      >
+        <CanvasIcon icon={isBreached ? 'circle-alert' : 'triangle-alert'} size={12} />
+        <span className="truncate">{label}</span>
+      </Badge>
+    </CanvasTooltip>
   );
 };
 
