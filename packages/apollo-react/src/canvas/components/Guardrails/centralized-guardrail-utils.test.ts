@@ -1032,6 +1032,11 @@ describe('the label formatters', () => {
     ).toEqual(['Block', 'Escalate', 'Filter', 'Log']);
   });
 
+  it('names mask with an override and falls back for an absent label', () => {
+    expect(formatCentralizedAction('mask', { ...labels, actionMask: 'Redact' })).toBe('Redact');
+    expect(formatCentralizedAction('mask', { ...labels, actionMask: undefined })).toBe('Mask');
+  });
+
   it('names the three execution stages and passes an unknown one through', () => {
     expect(
       ['Pre', 'Post', 'Both'].map((stage) => formatCentralizedExecutionStage(stage, labels))
