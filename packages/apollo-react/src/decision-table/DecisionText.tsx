@@ -63,6 +63,7 @@ import { useRuleMenus } from './useRuleMenus';
 import { type DecisionTextScroll, useRuleWindow } from './useRuleWindow';
 import { type SentenceNavigationSource, useSentenceNavigation } from './useSentenceNavigation';
 import { useTextAnnouncements } from './useTextAnnouncements';
+import { useUndoChanges } from './useUndoChanges';
 import { useValueEditing } from './useValueEditing';
 import { ValueEditorOverlay } from './ValueEditorOverlay';
 
@@ -71,6 +72,7 @@ type SelectHandler = NonNullable<SentenceNavigationSource['onSelect']>;
 
 const NO_CITATIONS: DecisionTextCitations = { kind: 'none' };
 const NO_NOTES: ReadonlyMap<string, SentenceRuleHint> = new Map();
+const NO_CHANGED_RULES: ReadonlySet<string> = new Set();
 
 /** The host's own value for an attribute, with the view's hint after it. */
 const withHint = (host: string | undefined, hint: string | false): string | undefined =>
@@ -127,6 +129,8 @@ export type DecisionTextMode<Op, Policy, Total, Type, Refusal> =
       onPolicyChange: (picked: HitPolicyPick<Policy, Total>) => void;
       /** Adds a rule. The view selects and focuses the new rule only when the host adds it to `rules` in the same update; a rule added later, or a second add before the first lands, may not get focus. */
       onAddRule: () => void;
+      /** Undoes the decision's changes in one host history step. The header shows "Undo changes" only while this is given. */
+      onUndoChanges?: () => void;
       /** Adds an input or output column; no add button on the bands when omitted. */
       onAddColumn?: (kind: SentenceNameToken['kind']) => void;
       /** The header menu's Rename and Delete, each offered only when given, and the words of their refusals; neither when omitted. */
@@ -153,6 +157,8 @@ export interface DecisionTextProps<Op, Policy, Total, Type, Refusal> {
   marks?: TableMarks;
   /** A hint under each rule's sentence by row id, after its problem: a hint for the next step, or information. Hosts add and drop them; a diff shows none. */
   ruleHints?: ReadonlyMap<string, SentenceRuleHint>;
+  /** The row ids of the rules the host calls changed, each marked with a pencil; a diff shows none. */
+  changedRules?: ReadonlySet<string>;
   /** The cell whose value chip is under the pointer, or null once it is left or gone. */
   onCellHover?: Parameters<typeof useCellHover>[0];
   /** The decision's own mark, on the header line. */
@@ -203,6 +209,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
   numbered = false,
   marks = EMPTY_MARKS,
   ruleHints = NO_NOTES,
+  changedRules = NO_CHANGED_RULES,
   onCellHover,
   headerMark,
   onOpenDecision,
@@ -248,6 +255,13 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
       ruleWindow.headerRef.current?.querySelector<HTMLElement>('[data-text-toggle] > button') ??
       null,
     dataTestId,
+  });
+  const undoChanges = useUndoChanges({
+    onUndoChanges: header.kind === 'own' && mode.kind === 'edit' ? mode.onUndoChanges : undefined,
+    name: header.kind === 'own' ? header.name : '',
+    labels,
+    announce: announcements.announce,
+    container: () => ruleWindow.container(),
   });
   const columns = useMemo(
     () => diff && diffColumnsOf(inputs, outputs, diff),
@@ -451,6 +465,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
                   }
                 : null
             }
+            undoChanges={undoChanges}
             ruleCount={graphLabels.ruleCount(rules.length)}
             actions={headerActions.actions}
             labels={labels}
@@ -509,6 +524,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             numbered={numbered}
             marks={rowMarks}
             hints={ruleHints}
+            changedRules={changedRules}
             selectedRow={ruleWindow.selectedRow}
             entryRow={ruleWindow.selectedRow === null ? ruleWindow.firstVisibleRow() : null}
             selectedColumnId={navigation.selectedColumnId}
