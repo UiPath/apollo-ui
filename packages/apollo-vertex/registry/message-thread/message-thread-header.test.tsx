@@ -1,12 +1,23 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
 import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { VERTEX_NAMESPACE } from "@/lib/vertex-translation";
 import en from "../../locales/en.json";
-import { MessageThreadHeader } from "./message-thread";
+import {
+  MessageThreadHeader,
+  type MessageThreadHeaderProps,
+} from "./message-thread";
 
 const i18n = createInstance();
 
@@ -17,7 +28,21 @@ beforeAll(async () => {
   });
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+function stubResizeObserver() {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+}
 
 function inEnglish(ui: ReactNode) {
   return <I18nextProvider i18n={i18n}>{ui}</I18nextProvider>;
@@ -52,5 +77,92 @@ describe("MessageThreadHeader", () => {
     });
     expect(archive.dataset.variant).toBe("outline");
     expect(archive.disabled).toBe(true);
+  });
+
+  describe("with a kebab menu", () => {
+    beforeEach(stubResizeObserver);
+
+    function renderHeader(actions: MessageThreadHeaderProps["actions"]) {
+      render(
+        inEnglish(
+          <MessageThreadHeader title="Invoice status" actions={actions} />,
+        ),
+      );
+    }
+
+    function openMenu(name = "More options") {
+      fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+    }
+
+    it("keeps the buttons primary and the menu closed", () => {
+      renderHeader([
+        { kind: "kebab", items: [{ label: "Reply", onClick: vi.fn() }] },
+        { label: "Mark solved", onClick: vi.fn() },
+        { label: "Archive", onClick: vi.fn() },
+      ]);
+
+      expect(
+        screen.getByRole("button", { name: "Mark solved" }).dataset.variant,
+      ).toBe("default");
+      expect(
+        screen.getByRole("button", { name: "Archive" }).dataset.variant,
+      ).toBe("outline");
+      expect(screen.getByRole("button", { name: "More options" })).toBeTruthy();
+      expect(screen.queryByRole("menuitem")).toBeNull();
+    });
+
+    it("shows the menu items in order and calls the chosen one", () => {
+      const assign = vi.fn();
+      renderHeader([
+        {
+          kind: "kebab",
+          label: "Thread actions",
+          items: [
+            { label: "Reply", onClick: vi.fn() },
+            {
+              label: "Assign to me",
+              onClick: assign,
+              telemetryName: "supplier_comms_assign",
+            },
+          ],
+        },
+      ]);
+      openMenu("Thread actions");
+
+      expect(
+        screen.getAllByRole("menuitem").map((item) => item.textContent),
+      ).toEqual(["Reply", "Assign to me"]);
+      const item = screen.getByRole("menuitem", { name: "Assign to me" });
+      expect(item.dataset.vsTrack).toBe("supplier_comms_assign");
+      fireEvent.click(item);
+
+      expect(assign).toHaveBeenCalledOnce();
+    });
+
+    it("shows the reason of a disabled item", () => {
+      const assign = vi.fn();
+      renderHeader([
+        {
+          kind: "kebab",
+          items: [
+            {
+              label: "Assign to me",
+              onClick: assign,
+              disabled: true,
+              disabledTooltip: "Only buyers can take a thread.",
+            },
+          ],
+        },
+      ]);
+      openMenu();
+
+      const item = screen.getByRole("menuitem", { name: /Assign to me/u });
+      const reason = screen.getByText("Only buyers can take a thread.");
+      expect(item.getAttribute("aria-disabled")).toBe("true");
+      expect(item.getAttribute("aria-describedby")).toBe(reason.id);
+      fireEvent.click(item);
+
+      expect(assign).not.toHaveBeenCalled();
+    });
   });
 });

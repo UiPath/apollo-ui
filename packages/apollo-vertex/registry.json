@@ -2193,6 +2193,7 @@
         "@uipath/avatar",
         "@uipath/badge",
         "@uipath/button",
+        "@uipath/dropdown-menu",
         "@uipath/tooltip"
       ],
       "files": [

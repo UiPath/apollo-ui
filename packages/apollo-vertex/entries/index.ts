@@ -110,7 +110,14 @@ export {
   useDataTable,
 } from "@/registry/use-data-table/useDataTable";
 export { cn } from "@/lib/utils";
-export type { Action, Register, TelemetryName } from "@/lib/action";
+export type {
+  Action,
+  HeaderAction,
+  KebabAction,
+  KebabActionItem,
+  Register,
+  TelemetryName,
+} from "@/lib/action";
 export { assertDateOrString } from "@/lib/asserts/assert-date-or-string";
 export { assertString } from "@/lib/asserts/assert-string";
 export { addVertexTranslations } from "@/lib/i18n";

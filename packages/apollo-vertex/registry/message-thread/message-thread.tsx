@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import type { Action } from "@/lib/action";
+import type { Action, HeaderAction } from "@/lib/action";
 import { type DateInput, toDateTime } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
 import { useVertexTranslation } from "@/lib/vertex-translation";
@@ -48,8 +48,8 @@ interface MessageThreadMessage {
   body: string;
   notice?: MessageThreadNotice;
   badges?: readonly MessageThreadMessageBadge[];
-  /** Buttons beside the header when expanded. */
-  actions?: readonly Action[];
+  /** Buttons and kebab menus beside the header when expanded. */
+  actions?: readonly HeaderAction[];
   /** Below the body when expanded, e.g. a reply form. */
   footer?: ReactNode;
 }
@@ -325,8 +325,8 @@ interface MessageThreadHeaderProps
   badge?: { label: string; status: MessageThreadBadgeStatus };
   /** Text on the line below the title, e.g. the message count. */
   meta?: string;
-  /** Buttons beside the title. */
-  actions?: readonly Action[];
+  /** Buttons and kebab menus beside the title. */
+  actions?: readonly HeaderAction[];
 }
 
 function MessageThreadHeader({

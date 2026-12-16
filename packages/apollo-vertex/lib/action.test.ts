@@ -99,3 +99,45 @@ describe("Action telemetryName", () => {
     expect(errors[0]).toContain("Type 'string' is not assignable");
   });
 });
+
+describe("HeaderAction", () => {
+  it("narrows on kind and keeps plain actions valid", () => {
+    expect(
+      getTypeErrors(`
+        import type { Action, HeaderAction } from "./action";
+        const plain: Action = { label: "Mark solved", onClick() {} };
+        export const actions: HeaderAction[] = [
+          plain,
+          { kind: "kebab", items: [{ label: "Reply", onClick() {} }] },
+        ];
+        export function labels(action: HeaderAction): string[] {
+          if (action.kind === "kebab") {
+            return action.items.map((item) => item.label);
+          }
+          return [action.label];
+        }
+      `),
+    ).toEqual([]);
+  });
+
+  it("rejects a kebab where only buttons are allowed", () => {
+    const errors = getTypeErrors(`
+      import type { Action } from "./action";
+      export const actions: Action[] = [{ kind: "kebab", items: [] }];
+    `);
+
+    expect(errors).toHaveLength(1);
+  });
+
+  it("rejects a variant on a kebab menu item", () => {
+    const errors = getTypeErrors(`
+      import type { KebabAction } from "./action";
+      export const kebab: KebabAction = {
+        kind: "kebab",
+        items: [{ label: "Reply", onClick() {}, variant: "outline" }],
+      };
+    `);
+
+    expect(errors).toHaveLength(1);
+  });
+});
