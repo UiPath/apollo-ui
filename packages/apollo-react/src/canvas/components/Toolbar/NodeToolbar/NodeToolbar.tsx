@@ -58,7 +58,7 @@ const POSITIONER_ALIGN_CLASS: Record<'start' | 'center' | 'end', string> = {
 // `mouseleave` and dismisses the toolbar. Each side anchors to the node-facing
 // edge of the positioner and spans the base 12px gap plus the current offset,
 // so it still reaches the node when the toolbar is pushed out for a label.
-// Beside a source add button (the `'button'` offsets, or `clearsAddButton`), the toolbar bridges
+// Beside an add button (the `'button'` offsets, or `clearsAddButton`), the toolbar bridges
 // only what lies beyond the first 60px out from the node (the 12px rest plus the `'button'`
 // offset), never over the "+". On the ButtonHandle path the button's own `HandleHoverBridge`
 // spans those 60px; SmartHandle has none.

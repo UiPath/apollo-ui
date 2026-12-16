@@ -283,6 +283,22 @@ describe('ContainerNode toolbar', () => {
     expect(lastOffset()).toBe(48);
   });
 
+  it('clears an outer incoming "+" on the wrapped label side, as it does a source "+"', () => {
+    const manifest = topTarget('outer', true);
+    manifest.handleConfiguration[0].handles.push({
+      id: 'in-add',
+      type: 'target',
+      handleType: 'input',
+      label: 'In',
+      labelWrap: false,
+      incomingAddButton: true,
+    } as (typeof manifest.handleConfiguration)[0]['handles'][0]);
+    mockManifest.current = manifest;
+    renderContainer({ toolbarConfig: TOP_TOOLBAR, selected: true });
+    expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(true);
+    expect(lastOffset()).toBe(48);
+  });
+
   it('clears a three-line wrapped label that reaches past the outer add button', () => {
     const manifest = withOuterSource();
     manifest.handleConfiguration[0].handles[0].label = 'One two three';

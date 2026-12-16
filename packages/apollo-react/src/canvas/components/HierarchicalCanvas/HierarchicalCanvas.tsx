@@ -63,6 +63,7 @@ import { BlankCanvasNode } from '../BlankCanvasNode';
 import { CanvasPositionControls } from '../CanvasPositionControls';
 import { ContainerCanvasNode } from '../ContainerNode';
 import { MiniCanvasNavigator } from '../MiniCanvasNavigator';
+import { getHandleActionType } from './handleActionType';
 
 interface HierarchicalCanvasProps {
   mode?: 'view' | 'design' | 'readonly';
@@ -178,7 +179,7 @@ export const HierarchicalCanvas: React.FC<HierarchicalCanvasProps> = ({
         event.handleId,
         reactFlowInstance,
         event.position as Position,
-        event.handleType === 'input' ? 'target' : 'source',
+        getHandleActionType(event),
         [],
         { getManifestForNode }
       );

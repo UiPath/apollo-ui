@@ -13,6 +13,13 @@ export interface CanvasEvents {
 export interface CanvasHandleActionEvent {
   handleId: string;
   nodeId: string;
+  /**
+   * Whether the clicked handle is a `source` or a `target`. A `target` handle's "+" (see
+   * `incomingAddButton`) asks for a node that connects into this one. Apollo's handles always set
+   * it; it is optional so events built by hand keep compiling, and a listener then falls back to
+   * the handle's `handleType`.
+   */
+  type?: 'source' | 'target';
   handleType: HandleType;
   position: Position;
   timestamp?: number; // Added automatically by event bus
