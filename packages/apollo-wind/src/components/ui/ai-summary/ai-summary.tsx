@@ -18,9 +18,9 @@ import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
 import {
   type AiSummaryFact,
   type AiSummaryItem,
+  type AiSummaryLabels,
   type AiSummaryStatus,
-  type AiSummaryStrings,
-  DEFAULT_AI_SUMMARY_STRINGS,
+  DEFAULT_AI_SUMMARY_LABELS,
 } from './types';
 import { hasContent } from './utils';
 
@@ -122,8 +122,8 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   minHeight?: number;
   /** The tallest height the card can be resized to, in pixels. Defaults to `720`. */
   maxHeight?: number;
-  /** Overrides any of the English strings. Merged over `DEFAULT_AI_SUMMARY_STRINGS`. */
-  strings?: Partial<AiSummaryStrings>;
+  /** Overrides any of the English text. Merged over `DEFAULT_AI_SUMMARY_LABELS`. */
+  labels?: Partial<AiSummaryLabels>;
 }
 
 function AiSummary({
@@ -153,11 +153,11 @@ function AiSummary({
   onHeightChange,
   minHeight = DEFAULT_MIN_HEIGHT,
   maxHeight = DEFAULT_MAX_HEIGHT,
-  strings,
+  labels,
   className,
   ...props
 }: AiSummaryProps) {
-  const s = { ...DEFAULT_AI_SUMMARY_STRINGS, ...strings };
+  const s = { ...DEFAULT_AI_SUMMARY_LABELS, ...labels };
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownDismissedIds, setOwnDismissedIds] = React.useState(NO_IDS);
   const [ownHeight, setOwnHeight] = React.useState(defaultHeight);
@@ -343,7 +343,7 @@ function AiSummary({
             onDismiss={dismissible ? dismiss : undefined}
             onCheckAgain={onCheckAgain == null && dismissedIds != null ? undefined : checkAgain}
             isRefreshingItems={isRefreshingItems}
-            strings={s}
+            labels={s}
           />
         </div>
 

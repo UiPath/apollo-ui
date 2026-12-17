@@ -4,8 +4,8 @@ export {
   type AiSummaryFact,
   type AiSummaryItem,
   type AiSummaryItemDone,
+  type AiSummaryLabels,
   type AiSummarySeverity,
   type AiSummaryStatus,
-  type AiSummaryStrings,
-  DEFAULT_AI_SUMMARY_STRINGS,
+  DEFAULT_AI_SUMMARY_LABELS,
 } from './types';
