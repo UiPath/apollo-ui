@@ -378,6 +378,24 @@ describe('AiSummary', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  it('keeps the focus handoff when controlled dismissedIds is re-passed with the same ids', () => {
+    const onDismiss = vi.fn();
+    const base = { status: 'ready', headline: 'Headline', dismissible: true, onDismiss } as const;
+    const { rerender } = render(
+      <AiSummary {...base} attentionItems={ITEMS.slice(0, 1)} dismissedIds={[]} />
+    );
+    const button = screen.getByRole('button', { name: S.dismiss(ITEMS[0].title) });
+    button.focus();
+    fireEvent.click(button);
+
+    rerender(<AiSummary {...base} attentionItems={ITEMS.slice(0, 1)} dismissedIds={[]} />);
+    rerender(
+      <AiSummary {...base} attentionItems={ITEMS.slice(0, 1)} dismissedIds={[ITEMS[0].id]} />
+    );
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
+  });
+
   it('moves focus to the toggle when the host removes the last item', () => {
     function Host() {
       const [items, setItems] = useState(ITEMS.slice(0, 1));
