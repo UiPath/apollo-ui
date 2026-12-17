@@ -73,7 +73,9 @@ function requestMessages(
   return requestBodySchema.parse(JSON.parse(body)).messages;
 }
 
-function createClient(options: Pick<AgentHubAdapterConfig, "headers"> = {}) {
+function createClient(
+  options: Partial<Pick<AgentHubAdapterConfig, "baseUrl" | "headers">> = {},
+) {
   const tools = clientTools(presentChoicesClient, lookupWeatherClient);
   const connection = createAgentHubConnection({
     baseUrl: "https://example.test/llm/api",
@@ -122,6 +124,19 @@ describe("AgentHub connection", () => {
       authorization: "Bearer token",
       "x-uipath-llmgateway-normalizedapi-modelname": "gpt-test",
     });
+  });
+
+  it("adds one path separator to a base URL that ends in a slash", async () => {
+    const fetchMock = stubFetch([
+      sseResponse([textChunk("Hi"), finishChunk("stop")]),
+    ]);
+    const client = createClient({ baseUrl: "https://example.test/llm/api/" });
+
+    await client.sendMessage("Hi");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "https://example.test/llm/api/chat/completions",
+    );
   });
 
   it("runs a client tool and sends its result in a follow-up request", async () => {
