@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement, Fragment, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './index';
+import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_LABELS as S } from './index';
 
 const ITEMS: AiSummaryItem[] = [
   {
@@ -122,8 +122,8 @@ describe('AiSummary', () => {
     expect(screen.queryByText(S.empty)).not.toBeInTheDocument();
   });
 
-  it('uses the strings a host passes over the English defaults', () => {
-    render(<AiSummary status="ready" defaultOpen={false} strings={{ title: 'Résumé IA' }} />);
+  it('uses the labels a host passes over the English defaults', () => {
+    render(<AiSummary status="ready" defaultOpen={false} labels={{ title: 'Résumé IA' }} />);
 
     expect(screen.getByRole('button', { name: 'Résumé IA' })).toBeInTheDocument();
   });
@@ -134,7 +134,7 @@ describe('AiSummary', () => {
         status="ready"
         onClose={() => undefined}
         onRegenerate={() => undefined}
-        strings={{ closeTooltip: 'Hide summary, turn it back on in Display' }}
+        labels={{ closeTooltip: 'Hide summary, turn it back on in Display' }}
       />
     );
 

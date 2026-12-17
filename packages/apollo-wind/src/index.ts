@@ -165,12 +165,12 @@ export type {
   AiSummaryFact,
   AiSummaryItem,
   AiSummaryItemDone,
+  AiSummaryLabels,
   AiSummaryProps,
   AiSummarySeverity,
   AiSummaryStatus,
-  AiSummaryStrings,
 } from './components/ui/ai-summary';
-export { AiSummary, DEFAULT_AI_SUMMARY_STRINGS } from './components/ui/ai-summary';
+export { AiSummary, DEFAULT_AI_SUMMARY_LABELS } from './components/ui/ai-summary';
 export { Alert, AlertDescription, AlertTitle } from './components/ui/alert';
 export {
   AlertDialog,

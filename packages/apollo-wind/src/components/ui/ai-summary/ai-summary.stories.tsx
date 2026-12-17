@@ -55,7 +55,7 @@ const meta: Meta<typeof AiSummary> = {
     docs: {
       description: {
         component:
-          'A structured, AI-generated summary of a record: one headline, the facts on where it stands, and the items that need attention. It renders the states a host maps its request onto: loading while the source data arrives, generating while the model writes, then ready, empty or error. It collapses to a badge, hands focus on when the focused control unmounts, and keeps dismissals itself unless the host passes dismissedIds. It fetches nothing: the host owns the request and its caching. Every string is English by default; pass strings to localize.',
+          'A structured, AI-generated summary of a record: one headline, the facts on where it stands, and the items that need attention. It renders the states a host maps its request onto: loading while the source data arrives, generating while the model writes, then ready, empty or error. It collapses to a badge, hands focus on when the focused control unmounts, and keeps dismissals itself unless the host passes dismissedIds. It fetches nothing: the host owns the request and its caching. Every string is English by default; pass labels to localize.',
       },
     },
   },
@@ -67,7 +67,7 @@ const meta: Meta<typeof AiSummary> = {
     attentionItems: ITEMS,
     updatedLabel: 'Updated just now',
     disclaimer: 'May contain mistakes. Check the execution trail.',
-    strings: { reveal: 'Show in trail' },
+    labels: { reveal: 'Show in trail' },
     onReveal: () => undefined,
     onClose: () => undefined,
   },
@@ -155,7 +155,7 @@ export const Resizable: Story = {
 export const Localized: Story = {
   args: {
     status: 'generating',
-    strings: {
+    labels: {
       title: 'Résumé IA',
       aiGenerated: 'Généré par IA',
       generating: 'Génération du résumé…',
