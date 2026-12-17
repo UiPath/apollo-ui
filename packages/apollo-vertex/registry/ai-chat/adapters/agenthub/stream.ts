@@ -42,13 +42,14 @@ export async function* fetchAgentHubStream(
     body["tool_choice"] = { type: "auto" };
   }
 
+  const headers = new Headers(config.headers);
+  headers.set("Content-Type", "application/json");
+  headers.set("Authorization", `Bearer ${token}`);
+  headers.set("X-UiPath-LlmGateway-NormalizedApi-ModelName", config.model.name);
+
   const response = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      "X-UiPath-LlmGateway-NormalizedApi-ModelName": config.model.name,
-    },
+    headers,
     body: JSON.stringify(body),
     signal,
   });

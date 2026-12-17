@@ -3,7 +3,10 @@ import { ChatClient, clientTools } from "@tanstack/ai-client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { presentChoicesClient } from "../../tools/choices/choices-tool";
-import { createAgentHubConnection } from "./adapter";
+import {
+  type AgentHubAdapterConfig,
+  createAgentHubConnection,
+} from "./adapter";
 
 const lookupInput = z.object({ city: z.string() });
 
@@ -70,13 +73,14 @@ function requestMessages(
   return requestBodySchema.parse(JSON.parse(body)).messages;
 }
 
-function createClient() {
+function createClient(options: Pick<AgentHubAdapterConfig, "headers"> = {}) {
   const tools = clientTools(presentChoicesClient, lookupWeatherClient);
   const connection = createAgentHubConnection({
     baseUrl: "https://example.test/llm/api",
     model: { vendor: "openai", name: "gpt-test" },
     accessToken: "token",
     tools,
+    ...options,
   });
   return new ChatClient({ threadId: "thread-1", connection, tools });
 }
@@ -99,6 +103,25 @@ describe("AgentHub connection", () => {
     expect(assistant?.parts).toEqual([
       expect.objectContaining({ type: "text", content: "Hello" }),
     ]);
+  });
+
+  it("sends the caller's headers without letting them replace its own", async () => {
+    const fetchMock = stubFetch([
+      sseResponse([textChunk("Hi"), finishChunk("stop")]),
+    ]);
+    const client = createClient({
+      headers: { "X-Proxy-Route": "chat", authorization: "Bearer other" },
+    });
+
+    await client.sendMessage("Hi");
+
+    const sent = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(Object.fromEntries(sent)).toEqual({
+      "x-proxy-route": "chat",
+      "content-type": "application/json",
+      authorization: "Bearer token",
+      "x-uipath-llmgateway-normalizedapi-modelname": "gpt-test",
+    });
   });
 
   it("runs a client tool and sends its result in a follow-up request", async () => {
