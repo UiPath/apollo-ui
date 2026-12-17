@@ -582,6 +582,24 @@ describe('AiSummary', () => {
       }
     });
 
+    it.each([
+      [900, '160', '900'],
+      [100, '100', '720'],
+    ])('reports a content-sized height of %i px inside a range that contains it', (rendered, min, max) => {
+      const offsetHeight = vi
+        .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+        .mockReturnValue(rendered);
+      try {
+        render(<AiSummary status="ready" headline="Headline" resizable />);
+
+        expect(getHandle()).toHaveAttribute('aria-valuenow', String(rendered));
+        expect(getHandle()).toHaveAttribute('aria-valuemin', min);
+        expect(getHandle()).toHaveAttribute('aria-valuemax', max);
+      } finally {
+        offsetHeight.mockRestore();
+      }
+    });
+
     it('resizes with the keyboard and stays within the bounds', () => {
       const onHeightChange = vi.fn();
       render(
