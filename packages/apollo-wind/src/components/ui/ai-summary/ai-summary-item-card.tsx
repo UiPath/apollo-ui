@@ -46,7 +46,7 @@ export function AiSummaryItemCard({
           <span className="sr-only">{`${s.severity[item.severity]}:`}</span> {item.title}
         </h4>
         {item.body != null && (
-          <p className="break-words text-xs text-muted-foreground">{item.body}</p>
+          <div className="break-words text-xs text-muted-foreground">{item.body}</div>
         )}
 
         <Collapsible className="flex flex-col gap-2 pt-2">

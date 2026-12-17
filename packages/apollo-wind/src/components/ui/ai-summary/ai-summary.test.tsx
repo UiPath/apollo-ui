@@ -24,7 +24,8 @@ describe('AiSummary', () => {
     render(<AiSummary status="generating" headline="Hidden headline" />);
 
     expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByText(S.generating)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(S.generating);
+    expect(screen.getAllByText(S.generating)).toHaveLength(2);
     expect(screen.queryByText('Hidden headline')).not.toBeInTheDocument();
   });
 
@@ -136,9 +137,54 @@ describe('AiSummary', () => {
 
     fireEvent.focus(screen.getByRole('button', { name: S.closeLabel }));
 
-    expect(
-      await screen.findByRole('tooltip', { name: 'Hide summary, turn it back on in Display' })
-    ).toBeInTheDocument();
+    const tooltip = await screen.findByRole('tooltip', {
+      name: 'Hide summary, turn it back on in Display',
+    });
+    expect(tooltip).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: S.title })).not.toContainElement(tooltip);
+  });
+
+  it('calls the selected item action and reveal handlers', () => {
+    const onAction = vi.fn();
+    const onReveal = vi.fn();
+    const items: AiSummaryItem[] = [
+      { ...ITEMS[0], action: { label: 'Send reminder', onClick: onAction } },
+      ITEMS[1],
+    ];
+    render(<AiSummary status="ready" attentionItems={items} onReveal={onReveal} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
+    expect(onAction).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getAllByRole('button', { name: S.reveal })[1]);
+    expect(onReveal).toHaveBeenCalledOnce();
+    expect(onReveal).toHaveBeenCalledWith(items[1]);
+  });
+
+  it('does not call a disabled item action', () => {
+    const onAction = vi.fn();
+    const item: AiSummaryItem = {
+      ...ITEMS[0],
+      action: { label: 'Send reminder', onClick: onAction, disabled: true },
+    };
+    render(<AiSummary status="ready" attentionItems={[item]} />);
+    const button = screen.getByRole('button', { name: 'Send reminder' });
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('calls the close and regenerate handlers', () => {
+    const onClose = vi.fn();
+    const onRegenerate = vi.fn();
+    render(
+      <AiSummary status="ready" headline="Headline" onClose={onClose} onRegenerate={onRegenerate} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: S.closeLabel }));
+    expect(onClose).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: S.regenerateLabel }));
+    expect(onRegenerate).toHaveBeenCalledOnce();
   });
 
   it('shows no message once every item is dismissed, only Check again', () => {
@@ -251,6 +297,42 @@ describe('AiSummary', () => {
         <AiSummary status="ready" headline="Headline" open />
       </>
     );
+    screen.getByRole('button', { name: 'Elsewhere' }).focus();
+
+    rerender(
+      <>
+        <button type="button">Elsewhere</button>
+        <AiSummary status="ready" headline="Headline" open={false} />
+      </>
+    );
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+  });
+
+  it('keeps focus in the summary when a controlled refresh starts', () => {
+    const dismissedIds = ['a', 'b'];
+    const onCheckAgain = vi.fn();
+    const props = { status: 'ready', attentionItems: ITEMS, dismissedIds, onCheckAgain } as const;
+    const { rerender } = render(<AiSummary {...props} />);
+    const button = screen.getByRole('button', { name: S.checkAgain });
+    button.focus();
+    fireEvent.click(button);
+    expect(onCheckAgain).toHaveBeenCalledOnce();
+
+    rerender(<AiSummary {...props} isRefreshingItems />);
+
+    expect(screen.queryByRole('button', { name: S.checkAgain })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
+  });
+
+  it('does not move focus later after a controlled toggle the host refused', () => {
+    const { rerender } = render(
+      <>
+        <button type="button">Elsewhere</button>
+        <AiSummary status="ready" headline="Headline" open />
+      </>
+    );
+    fireEvent.click(screen.getByRole('button', { name: S.collapseLabel }));
     screen.getByRole('button', { name: 'Elsewhere' }).focus();
 
     rerender(
