@@ -1,7 +1,7 @@
 export { AiSummary, type AiSummaryProps } from './ai-summary';
 export {
   type AiSummaryAction,
-  type AiSummaryDetail,
+  type AiSummaryFact,
   type AiSummaryItem,
   type AiSummaryItemDone,
   type AiSummaryLabels,
