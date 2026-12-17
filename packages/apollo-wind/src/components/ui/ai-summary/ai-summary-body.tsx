@@ -5,7 +5,7 @@ import { cn } from '@/lib/index';
 import { Button } from '../button';
 import { Skeleton } from '../skeleton';
 import { AiSummaryItemCard } from './ai-summary-item-card';
-import type { AiSummaryDetail, AiSummaryItem, AiSummaryLabels, AiSummaryStatus } from './types';
+import type { AiSummaryFact, AiSummaryItem, AiSummaryLabels, AiSummaryStatus } from './types';
 import { hasContent } from './utils';
 
 /** Widths, not equal bars: equal bars read as a table loading, not a paragraph. */
@@ -14,7 +14,7 @@ const SKELETON_LINES = ['w-full', 'w-3/5', 'w-2/5', 'w-4/5', 'w-1/2'] as const;
 interface AiSummaryBodyProps {
   status: AiSummaryStatus;
   headline: React.ReactNode;
-  details: AiSummaryDetail[];
+  facts: AiSummaryFact[];
   items: AiSummaryItem[];
   hasDismissedEverything: boolean;
   statusMessage: React.ReactNode;
@@ -30,7 +30,7 @@ interface AiSummaryBodyProps {
 export function AiSummaryBody({
   status,
   headline,
-  details,
+  facts,
   items,
   hasDismissedEverything,
   statusMessage,
@@ -79,17 +79,17 @@ export function AiSummaryBody({
         <div className="break-words text-base leading-snug text-foreground">{headline}</div>
       )}
 
-      {details.length > 0 && (
+      {facts.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold text-muted-foreground">{s.whereItStands}</h3>
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-            {details.map((detail) => (
-              <div key={detail.id} className="contents">
-                <dt className="text-muted-foreground">{detail.label}</dt>
+            {facts.map((fact) => (
+              <div key={fact.id} className="contents">
+                <dt className="text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 break-words text-foreground">
-                  {detail.value}
-                  {detail.meta != null && (
-                    <span className="ml-2 text-xs text-muted-foreground">{detail.meta}</span>
+                  {fact.value}
+                  {fact.meta != null && (
+                    <span className="ml-2 text-xs text-muted-foreground">{fact.meta}</span>
                   )}
                 </dd>
               </div>
