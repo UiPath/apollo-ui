@@ -5,7 +5,7 @@ import { cn } from '@/lib/index';
 import { Button } from '../button';
 import { Skeleton } from '../skeleton';
 import { AiSummaryItemCard } from './ai-summary-item-card';
-import type { AiSummaryFact, AiSummaryItem, AiSummaryStatus, AiSummaryStrings } from './types';
+import type { AiSummaryFact, AiSummaryItem, AiSummaryLabels, AiSummaryStatus } from './types';
 import { hasContent } from './utils';
 
 /** Widths, not equal bars: equal bars read as a table loading, not a paragraph. */
@@ -24,7 +24,7 @@ interface AiSummaryBodyProps {
   onDismiss?: (item: AiSummaryItem) => void;
   onCheckAgain?: () => void;
   isRefreshingItems: boolean;
-  strings: AiSummaryStrings;
+  labels: AiSummaryLabels;
 }
 
 export function AiSummaryBody({
@@ -40,7 +40,7 @@ export function AiSummaryBody({
   onDismiss,
   onCheckAgain,
   isRefreshingItems,
-  strings: s,
+  labels: s,
 }: AiSummaryBodyProps) {
   if (status === 'loading' || status === 'generating') {
     return (
@@ -117,7 +117,7 @@ export function AiSummaryBody({
                   item={item}
                   onReveal={onReveal}
                   onDismiss={onDismiss}
-                  strings={s}
+                  labels={s}
                 />
               ))}
             </ul>

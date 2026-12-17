@@ -4,7 +4,7 @@ import * as React from 'react';
 import { cn } from '@/lib/index';
 import { Button } from '../button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../collapsible';
-import type { AiSummaryItem, AiSummarySeverity, AiSummaryStrings } from './types';
+import type { AiSummaryItem, AiSummaryLabels, AiSummarySeverity } from './types';
 
 const SEVERITY_ICONS = {
   info: Info,
@@ -22,14 +22,14 @@ interface AiSummaryItemCardProps {
   item: AiSummaryItem;
   onReveal?: (item: AiSummaryItem) => void;
   onDismiss?: (item: AiSummaryItem) => void;
-  strings: AiSummaryStrings;
+  labels: AiSummaryLabels;
 }
 
 export function AiSummaryItemCard({
   item,
   onReveal,
   onDismiss,
-  strings: s,
+  labels: s,
 }: AiSummaryItemCardProps) {
   const Icon = SEVERITY_ICONS[item.severity];
   const ActionIcon = item.action?.icon;

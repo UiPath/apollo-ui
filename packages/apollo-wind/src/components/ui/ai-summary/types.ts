@@ -60,7 +60,7 @@ export interface AiSummaryItem {
   done?: AiSummaryItemDone;
 }
 
-export interface AiSummaryStrings {
+export interface AiSummaryLabels {
   title: string;
   aiGenerated: string;
   collapseLabel: string;
@@ -86,8 +86,8 @@ export interface AiSummaryStrings {
   severity: Record<AiSummarySeverity, string>;
 }
 
-// apollo-wind ships no i18n: a host localizes by passing `strings`.
-export const DEFAULT_AI_SUMMARY_STRINGS: AiSummaryStrings = {
+// apollo-wind ships no i18n: a host localizes by passing `labels`.
+export const DEFAULT_AI_SUMMARY_LABELS: AiSummaryLabels = {
   title: 'AI summary',
   aiGenerated: 'AI generated',
   collapseLabel: 'Collapse AI summary',
