@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.87.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.86.0...@uipath/apollo-react@7.87.0) (2026-12-17)
+
+### Features
+
+* **apollo-react:** add DocumentCitationsViewer to decision-table [ECS-2297] ([313efd3](https://github.com/UiPath/apollo-ui/commit/313efd3b3cdcd06696b7e6adfa49158bdd0a7b17))
+* **apollo-react:** draw rules as rows with a name and a number ([e066aef](https://github.com/UiPath/apollo-ui/commit/e066aefdc725a573da7f205987def1e57a9faf7c))
+* **apollo-react:** quiet token colours in the decision text view ([dd32830](https://github.com/UiPath/apollo-ui/commit/dd3283071707ab27345f289595afe9f08b03a7ad))
+* **apollo-react:** sentence-case band labels and a white text view page ([5390d86](https://github.com/UiPath/apollo-ui/commit/5390d8642aa9294dd6d6d2f6466c3f10ca8df03c))
+* **apollo-react:** show the hit policy in words after the rule count ([13e8f4d](https://github.com/UiPath/apollo-ui/commit/13e8f4d710f69027664f8ddc8e8fea9be87b8059))
+
 ## [@uipath/apollo-react-v7.86.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.85.0...@uipath/apollo-react@7.86.0) (2026-12-17)
 
 ### Features
