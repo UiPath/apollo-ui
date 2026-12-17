@@ -286,7 +286,7 @@ function AiSummary({
         className={cn(
           badgeVariants({ variant: 'outline' }),
           AI_PALETTE,
-          'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--color-card),var(--color-card))_padding-box,linear-gradient(to_right,var(--ai-start),var(--ai-end))_border-box] hover:text-(--ai-text)',
+          'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(to_right,color-mix(in_oklab,var(--ai-start)_55%,transparent),color-mix(in_oklab,var(--ai-end)_45%,transparent))_border-box] hover:text-(--ai-text)',
           className
         )}
       >
