@@ -95,37 +95,40 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   labels?: Partial<AiSummaryLabels>;
 }
 
-function AiSummary({
-  status,
-  headline,
-  facts = NO_FACTS,
-  attentionItems = NO_ITEMS,
-  statusMessage,
-  footnote,
-  updatedLabel,
-  disclaimer,
-  open,
-  defaultOpen = true,
-  onOpenChange,
-  onClose,
-  onRegenerate,
-  isRegenerating = false,
-  onReveal,
-  dismissedIds,
-  dismissible = false,
-  onDismiss,
-  onCheckAgain,
-  isRefreshingItems = false,
-  resizable = false,
-  height,
-  defaultHeight,
-  onHeightChange,
-  minHeight = DEFAULT_MIN_HEIGHT,
-  maxHeight = DEFAULT_MAX_HEIGHT,
-  labels,
-  className,
-  ...props
-}: AiSummaryProps) {
+const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSummary(
+  {
+    status,
+    headline,
+    facts = NO_FACTS,
+    attentionItems = NO_ITEMS,
+    statusMessage,
+    footnote,
+    updatedLabel,
+    disclaimer,
+    open,
+    defaultOpen = true,
+    onOpenChange,
+    onClose,
+    onRegenerate,
+    isRegenerating = false,
+    onReveal,
+    dismissedIds,
+    dismissible = false,
+    onDismiss,
+    onCheckAgain,
+    isRefreshingItems = false,
+    resizable = false,
+    height,
+    defaultHeight,
+    onHeightChange,
+    minHeight = DEFAULT_MIN_HEIGHT,
+    maxHeight = DEFAULT_MAX_HEIGHT,
+    labels,
+    className,
+    ...props
+  },
+  ref
+) {
   const s = { ...DEFAULT_AI_SUMMARY_LABELS, ...labels };
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownDismissedIds, setOwnDismissedIds] = React.useState(NO_IDS);
@@ -143,6 +146,8 @@ function AiSummary({
   const dismissed = dismissedIds ?? ownDismissedIds;
   const dismissedKey = dismissed.join('\u0000');
   const isBusy = status === 'loading' || status === 'generating';
+  const [hasMounted, setHasMounted] = React.useState(false);
+  React.useEffect(() => setHasMounted(true), []);
   const progressMessage = isBusy
     ? status === 'generating'
       ? s.generating
@@ -150,10 +155,16 @@ function AiSummary({
     : isRegenerating
       ? s.generating
       : '';
+  const announcedMessage = hasMounted && !isCollapsed ? progressMessage : '';
 
   // The control that had focus unmounts on each of these, so focus is handed on explicitly.
   const toggleRef = React.useRef<HTMLButtonElement | null>(null);
   const rootRef = React.useRef<HTMLElement | null>(null);
+  const setRoot = (node: HTMLElement | null) => {
+    rootRef.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref != null) ref.current = node;
+  };
   const attentionRef = React.useRef<HTMLHeadingElement>(null);
   const pendingFocus = React.useRef<'toggle' | 'attention' | null>(null);
 
@@ -204,43 +215,52 @@ function AiSummary({
     onCheckAgain?.();
   };
 
+  // Kept mounted across collapse and expand, and filled only after mounting: text that is already
+  // in a live region when it is inserted is often not announced.
+  const progressStatus = (
+    // biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation
+    <span role="status" className="sr-only">
+      {announcedMessage}
+    </span>
+  );
+
   if (isCollapsed) {
     return (
-      <button
-        {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
-        ref={(node) => {
-          toggleRef.current = node;
-          rootRef.current = node;
-        }}
-        type="button"
-        data-slot="ai-summary-collapsed"
-        aria-expanded={false}
-        onClick={(event) => {
-          props.onClick?.(event);
-          if (!event.defaultPrevented) setCollapsed(false);
-        }}
-        className={cn(
-          badgeVariants({ variant: 'outline' }),
-          AI_PALETTE,
-          'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(to_right,color-mix(in_oklab,var(--ai-start)_55%,transparent),color-mix(in_oklab,var(--ai-end)_45%,transparent))_border-box] hover:text-(--ai-text)',
-          className
-        )}
-      >
-        <SparkleIcon className="size-3" />
-        {s.title}
-      </button>
+      <TooltipProvider>
+        {progressStatus}
+        <button
+          {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+          ref={(node) => {
+            toggleRef.current = node;
+            setRoot(node);
+          }}
+          type="button"
+          data-slot="ai-summary-collapsed"
+          aria-expanded={false}
+          onClick={(event) => {
+            props.onClick?.(event);
+            if (!event.defaultPrevented) setCollapsed(false);
+          }}
+          className={cn(
+            badgeVariants({ variant: 'outline' }),
+            AI_PALETTE,
+            'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(to_right,color-mix(in_oklab,var(--ai-start)_55%,transparent),color-mix(in_oklab,var(--ai-end)_45%,transparent))_border-box] hover:text-(--ai-text)',
+            className
+          )}
+        >
+          <SparkleIcon className="size-3" />
+          {s.title}
+        </button>
+      </TooltipProvider>
     );
   }
 
   return (
     <TooltipProvider>
       {/* Outside the aria-busy section, which would hold this announcement back until it ends. */}
-      {/* biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation */}
-      <span role="status" className="sr-only">
-        {progressMessage}
-      </span>
+      {progressStatus}
       <section
-        ref={rootRef}
+        ref={setRoot}
         data-slot="ai-summary"
         data-status={shownStatus}
         aria-label={s.title}
@@ -326,10 +346,15 @@ function AiSummary({
               size="3xs"
               icon
               variant="ghost"
-              className={cn(ICON_BUTTON_CLASS, '[&_svg]:size-3.5')}
               aria-label={s.regenerateLabel}
-              disabled={isRegenerating || isBusy}
-              onClick={onRegenerate}
+              aria-disabled={isRegenerating || isBusy || undefined}
+              className={cn(
+                ICON_BUTTON_CLASS,
+                '[&_svg]:size-3.5 aria-disabled:cursor-not-allowed aria-disabled:opacity-50'
+              )}
+              onClick={() => {
+                if (!isRegenerating && !isBusy) onRegenerate();
+              }}
             >
               <RefreshCw aria-hidden className={cn(isRegenerating && 'motion-safe:animate-spin')} />
             </TooltipButton>
@@ -351,6 +376,8 @@ function AiSummary({
       </section>
     </TooltipProvider>
   );
-}
+});
+
+AiSummary.displayName = 'AiSummary';
 
 export { AiSummary };
