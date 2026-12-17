@@ -66,17 +66,17 @@ export interface AiSummaryItem {
 export interface AiSummaryStrings {
   title: string;
   aiGenerated: string;
-  collapse: string;
-  close: string;
-  regenerate: string;
-  collapseTip: string;
-  closeTip: string;
-  regenerateTip: string;
+  collapseLabel: string;
+  closeLabel: string;
+  regenerateLabel: string;
+  collapseTooltip: string;
+  closeTooltip: string;
+  regenerateTooltip: string;
   loading: string;
   generating: string;
   error: string;
   empty: string;
-  caveat: string;
+  disclaimer: string;
   whereItStands: string;
   needsAttention: string;
   checkAgain: string;
@@ -91,17 +91,17 @@ export interface AiSummaryStrings {
 export const DEFAULT_AI_SUMMARY_STRINGS: AiSummaryStrings = {
   title: 'AI summary',
   aiGenerated: 'AI generated',
-  collapse: 'Collapse AI summary',
-  close: 'Close AI summary',
-  regenerate: 'Regenerate summary',
-  collapseTip: 'Collapse',
-  closeTip: 'Hide summary',
-  regenerateTip: 'Regenerate',
+  collapseLabel: 'Collapse AI summary',
+  closeLabel: 'Close AI summary',
+  regenerateLabel: 'Regenerate summary',
+  collapseTooltip: 'Collapse',
+  closeTooltip: 'Hide summary',
+  regenerateTooltip: 'Regenerate',
   loading: 'Loading details…',
   generating: 'Generating summary…',
   error: 'The summary could not be generated.',
   empty: 'There is nothing to summarize yet.',
-  caveat: 'AI can make mistakes. Check important details.',
+  disclaimer: 'AI can make mistakes. Check important details.',
   whereItStands: 'Where it stands',
   needsAttention: 'Needs attention',
   checkAgain: 'Check again',
@@ -162,7 +162,7 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /**
    * What to show. `loading` is the source data arriving, `generating` is the model writing,
    * `ready` shows the content, `empty` and `error` show a message. A `ready` summary with no
-   * headline, facts or items renders as `empty`.
+   * headline, facts or attention items renders as `empty`.
    */
   status: AiSummaryStatus;
   /** One sentence on where things stand. Shown when `status` is `ready`. */
@@ -170,23 +170,21 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /** The "Where it stands" rows: a label, a value and optional detail beside the value. */
   facts?: AiSummaryFact[];
   /** The "Needs attention" cards. Each carries a severity, a title and optional body, action and steps. */
-  items?: AiSummaryItem[];
+  attentionItems?: AiSummaryItem[];
   /** Replaces the default copy of the `empty` and `error` states. */
-  message?: React.ReactNode;
+  statusMessage?: React.ReactNode;
   /** A note under a `ready` summary, e.g. why regenerating it was refused. */
-  notice?: React.ReactNode;
+  footnote?: React.ReactNode;
   /** When the summary was generated, already formatted: "Updated just now". */
   updatedLabel?: React.ReactNode;
-  /** Replaces the default fallibility caveat in the footer. */
-  caveat?: React.ReactNode;
-  /** Label of each item's reveal button, e.g. "Show in trail". The button shows only with `onReveal`. */
-  revealLabel?: string;
-  /** Controlled collapsed state. Pair it with `onCollapsedChange`. */
-  collapsed?: boolean;
-  /** Initial collapsed state when `collapsed` is not passed. Defaults to `false`. */
-  defaultCollapsed?: boolean;
+  /** Replaces the default fallibility disclaimer in the footer. */
+  disclaimer?: React.ReactNode;
+  /** Controlled open state: `true` shows the card, `false` shows the badge. Pair it with `onOpenChange`. */
+  open?: boolean;
+  /** Initial open state when `open` is not passed. Defaults to `true`. */
+  defaultOpen?: boolean;
   /** Called with the new state when the user collapses the card or opens the badge. */
-  onCollapsedChange?: (collapsed: boolean) => void;
+  onOpenChange?: (open: boolean) => void;
   /** Shows a close button. The host decides how the summary comes back. */
   onClose?: () => void;
   /** Shows a regenerate button in the footer. */
@@ -197,7 +195,9 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onReveal?: (item: AiSummaryItem) => void;
   /** Ids of dismissed items. Omit to let the component keep them itself. */
   dismissedIds?: string[];
-  /** Shows a dismiss button on each item, and is called with the item when one is dismissed. */
+  /** Shows a dismiss button on each item. Defaults to `false`. */
+  dismissible?: boolean;
+  /** Called with the item when it is dismissed. */
   onDismiss?: (item: AiSummaryItem) => void;
   /**
    * Called by Check again, shown once every item is dismissed. Check again also restores the
@@ -205,7 +205,7 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
    */
   onCheckAgain?: () => void;
   /** Replaces the Needs attention items with a skeleton while the host fetches them afresh. Defaults to `false`. */
-  isItemsLoading?: boolean;
+  isRefreshingItems?: boolean;
   /** Overrides any of the English strings. Merged over `DEFAULT_AI_SUMMARY_STRINGS`. */
   strings?: Partial<AiSummaryStrings>;
 }
@@ -214,32 +214,32 @@ function AiSummary({
   status,
   headline,
   facts = NO_FACTS,
-  items = NO_ITEMS,
-  message,
-  notice,
+  attentionItems = NO_ITEMS,
+  statusMessage,
+  footnote,
   updatedLabel,
-  caveat,
-  revealLabel,
-  collapsed,
-  defaultCollapsed = false,
-  onCollapsedChange,
+  disclaimer,
+  open,
+  defaultOpen = true,
+  onOpenChange,
   onClose,
   onRegenerate,
   isRegenerating = false,
   onReveal,
   dismissedIds,
+  dismissible = false,
   onDismiss,
   onCheckAgain,
-  isItemsLoading = false,
+  isRefreshingItems = false,
   strings,
   className,
   ...props
 }: AiSummaryProps) {
   const s = { ...DEFAULT_AI_SUMMARY_STRINGS, ...strings };
-  const [ownCollapsed, setOwnCollapsed] = React.useState(defaultCollapsed);
+  const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownDismissedIds, setOwnDismissedIds] = React.useState(NO_IDS);
-  const isCollapsed = collapsed ?? ownCollapsed;
-  const hasNothingToShow = headline == null && facts.length === 0 && items.length === 0;
+  const isCollapsed = !(open ?? ownOpen);
+  const hasNothingToShow = headline == null && facts.length === 0 && attentionItems.length === 0;
   const shownStatus = status === 'ready' && hasNothingToShow ? 'empty' : status;
   const dismissed = dismissedIds ?? ownDismissedIds;
   const isBusy = status === 'loading' || status === 'generating';
@@ -259,8 +259,8 @@ function AiSummary({
 
   const setCollapsed = (next: boolean) => {
     pendingFocus.current = 'toggle';
-    setOwnCollapsed(next);
-    onCollapsedChange?.(next);
+    setOwnOpen(!next);
+    onOpenChange?.(!next);
   };
 
   const dismiss = (item: AiSummaryItem) => {
@@ -321,7 +321,7 @@ function AiSummary({
             {s.aiGenerated}
           </span>
           <span className="ml-auto truncate text-xs text-muted-foreground">{updatedLabel}</span>
-          <TipButton tip={s.collapseTip}>
+          <TipButton tip={s.collapseTooltip}>
             <Button
               ref={toggleRef}
               type="button"
@@ -329,7 +329,7 @@ function AiSummary({
               icon
               variant="ghost"
               className={ICON_BUTTON_CLASS}
-              aria-label={s.collapse}
+              aria-label={s.collapseLabel}
               aria-expanded
               onClick={() => setCollapsed(true)}
             >
@@ -337,14 +337,14 @@ function AiSummary({
             </Button>
           </TipButton>
           {onClose != null && (
-            <TipButton tip={s.closeTip}>
+            <TipButton tip={s.closeTooltip}>
               <Button
                 type="button"
                 size="2xs"
                 icon
                 variant="ghost"
                 className={ICON_BUTTON_CLASS}
-                aria-label={s.close}
+                aria-label={s.closeLabel}
                 onClick={onClose}
               >
                 <X aria-hidden />
@@ -358,33 +358,33 @@ function AiSummary({
             status={shownStatus}
             headline={headline}
             facts={facts}
-            items={items.filter((item) => !dismissed.includes(item.id))}
+            items={attentionItems.filter((item) => !dismissed.includes(item.id))}
             hasDismissedEverything={
-              items.length > 0 && items.every((item) => dismissed.includes(item.id))
+              attentionItems.length > 0 &&
+              attentionItems.every((item) => dismissed.includes(item.id))
             }
-            message={message}
-            notice={notice}
+            statusMessage={statusMessage}
+            footnote={footnote}
             attentionRef={attentionRef}
-            revealLabel={revealLabel}
             onReveal={onReveal}
-            onDismiss={onDismiss == null ? undefined : dismiss}
+            onDismiss={dismissible ? dismiss : undefined}
             onCheckAgain={onCheckAgain == null && dismissedIds != null ? undefined : checkAgain}
-            isItemsLoading={isItemsLoading}
+            isRefreshingItems={isRefreshingItems}
             strings={s}
           />
         </div>
 
         <footer className="flex items-center gap-2 border-t border-border-subtle px-4 py-2">
-          <p className="flex-1 text-xs text-muted-foreground">{caveat ?? s.caveat}</p>
+          <p className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</p>
           {onRegenerate != null && (
-            <TipButton tip={s.regenerateTip}>
+            <TipButton tip={s.regenerateTooltip}>
               <Button
                 type="button"
                 size="3xs"
                 icon
                 variant="ghost"
                 className={cn(ICON_BUTTON_CLASS, '[&_svg]:size-3.5')}
-                aria-label={s.regenerate}
+                aria-label={s.regenerateLabel}
                 disabled={isRegenerating || isBusy}
                 onClick={onRegenerate}
               >
@@ -407,14 +407,13 @@ interface AiSummaryBodyProps {
   facts: AiSummaryFact[];
   items: AiSummaryItem[];
   hasDismissedEverything: boolean;
-  message: React.ReactNode;
-  notice: React.ReactNode;
+  statusMessage: React.ReactNode;
+  footnote: React.ReactNode;
   attentionRef: React.Ref<HTMLHeadingElement>;
-  revealLabel?: string;
   onReveal?: (item: AiSummaryItem) => void;
   onDismiss?: (item: AiSummaryItem) => void;
   onCheckAgain?: () => void;
-  isItemsLoading: boolean;
+  isRefreshingItems: boolean;
   strings: AiSummaryStrings;
 }
 
@@ -424,14 +423,13 @@ function AiSummaryBody({
   facts,
   items,
   hasDismissedEverything,
-  message,
-  notice,
+  statusMessage,
+  footnote,
   attentionRef,
-  revealLabel,
   onReveal,
   onDismiss,
   onCheckAgain,
-  isItemsLoading,
+  isRefreshingItems,
   strings: s,
 }: AiSummaryBodyProps) {
   if (status === 'loading' || status === 'generating') {
@@ -455,13 +453,13 @@ function AiSummaryBody({
   if (status === 'error') {
     return (
       <p role="alert" className="break-words text-sm text-muted-foreground">
-        {message ?? s.error}
+        {statusMessage ?? s.error}
       </p>
     );
   }
 
   if (status === 'empty') {
-    return <p className="break-words text-sm text-muted-foreground">{message ?? s.empty}</p>;
+    return <p className="break-words text-sm text-muted-foreground">{statusMessage ?? s.empty}</p>;
   }
 
   return (
@@ -489,7 +487,7 @@ function AiSummaryBody({
         </div>
       )}
 
-      {(items.length > 0 || hasDismissedEverything || isItemsLoading) && (
+      {(items.length > 0 || hasDismissedEverything || isRefreshingItems) && (
         <div className="flex flex-col gap-2">
           <h3
             ref={attentionRef}
@@ -498,7 +496,7 @@ function AiSummaryBody({
           >
             {s.needsAttention}
           </h3>
-          {isItemsLoading ? (
+          {isRefreshingItems ? (
             <AiSummaryItemsSkeleton label={s.checkingAgain} />
           ) : items.length > 0 ? (
             <ul className="flex flex-col gap-2">
@@ -506,7 +504,6 @@ function AiSummaryBody({
                 <AiSummaryItemCard
                   key={item.id}
                   item={item}
-                  revealLabel={revealLabel}
                   onReveal={onReveal}
                   onDismiss={onDismiss}
                   strings={s}
@@ -530,7 +527,7 @@ function AiSummaryBody({
         </div>
       )}
 
-      {notice != null && <p className="break-words text-xs text-muted-foreground">{notice}</p>}
+      {footnote != null && <p className="break-words text-xs text-muted-foreground">{footnote}</p>}
     </>
   );
 }
@@ -556,19 +553,12 @@ function AiSummaryItemsSkeleton({ label }: { label: string }) {
 
 interface AiSummaryItemCardProps {
   item: AiSummaryItem;
-  revealLabel?: string;
   onReveal?: (item: AiSummaryItem) => void;
   onDismiss?: (item: AiSummaryItem) => void;
   strings: AiSummaryStrings;
 }
 
-function AiSummaryItemCard({
-  item,
-  revealLabel,
-  onReveal,
-  onDismiss,
-  strings: s,
-}: AiSummaryItemCardProps) {
+function AiSummaryItemCard({ item, onReveal, onDismiss, strings: s }: AiSummaryItemCardProps) {
   const Icon = SEVERITY_ICONS[item.severity];
   const ActionIcon = item.action?.icon;
   const hasSteps = item.steps != null && item.steps.length > 0;
@@ -615,7 +605,7 @@ function AiSummaryItemCard({
             )}
             {onReveal != null && (
               <Button type="button" size="2xs" variant="ghost" onClick={() => onReveal(item)}>
-                {revealLabel ?? s.reveal}
+                {s.reveal}
               </Button>
             )}
           </div>

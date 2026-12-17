@@ -64,10 +64,10 @@ const meta: Meta<typeof AiSummary> = {
     headline:
       "Waiting on credit risk approvers to approve an exception for the appraisal's 3 conditions.",
     facts: FACTS,
-    items: ITEMS,
+    attentionItems: ITEMS,
     updatedLabel: 'Updated just now',
-    caveat: 'May contain mistakes. Check the execution trail.',
-    revealLabel: 'Show in trail',
+    disclaimer: 'May contain mistakes. Check the execution trail.',
+    strings: { reveal: 'Show in trail' },
     onReveal: () => undefined,
     onClose: () => undefined,
   },
@@ -84,7 +84,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Ready: Story = {
-  args: { onDismiss: () => undefined, onRegenerate: () => undefined },
+  args: { dismissible: true, onDismiss: () => undefined, onRegenerate: () => undefined },
 };
 
 export const Generating: Story = { args: { status: 'generating' } };
@@ -92,10 +92,10 @@ export const Generating: Story = { args: { status: 'generating' } };
 export const Loading: Story = { args: { status: 'loading' } };
 
 export const CheckingAgain: Story = {
-  args: { isItemsLoading: true, onDismiss: () => undefined, onCheckAgain: () => undefined },
+  args: { isRefreshingItems: true, dismissible: true, onCheckAgain: () => undefined },
 };
 
-export const Collapsed: Story = { args: { defaultCollapsed: true } };
+export const Collapsed: Story = { args: { defaultOpen: false } };
 
 export const Empty: Story = { args: { status: 'empty' } };
 
@@ -107,7 +107,7 @@ export const ErrorState: Story = {
 export const RegenerateRefused: Story = {
   args: {
     onRegenerate: () => undefined,
-    notice: 'Regenerating was refused: the rate limit was reached. Try again in a minute.',
+    footnote: 'Regenerating was refused: the rate limit was reached. Try again in a minute.',
   },
 };
 

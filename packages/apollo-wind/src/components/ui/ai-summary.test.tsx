@@ -28,7 +28,7 @@ describe('AiSummary', () => {
   });
 
   it('announces the severity before each item title', () => {
-    render(<AiSummary status="ready" items={ITEMS} />);
+    render(<AiSummary status="ready" attentionItems={ITEMS} />);
 
     expect(
       screen.getByRole('heading', { name: `${S.severity.warning}: Exception request open` })
@@ -41,7 +41,13 @@ describe('AiSummary', () => {
   it('restores the dismissed items on Check again and reports it', () => {
     const onCheckAgain = vi.fn();
     render(
-      <AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} onCheckAgain={onCheckAgain} />
+      <AiSummary
+        status="ready"
+        attentionItems={ITEMS}
+        dismissible
+        onDismiss={vi.fn()}
+        onCheckAgain={onCheckAgain}
+      />
     );
 
     dismissAll();
@@ -54,25 +60,25 @@ describe('AiSummary', () => {
   });
 
   it('offers no Check again when the host owns dismissals and gives no handler', () => {
-    render(<AiSummary status="ready" items={ITEMS} dismissedIds={['a', 'b']} />);
+    render(<AiSummary status="ready" attentionItems={ITEMS} dismissedIds={['a', 'b']} />);
 
     expect(screen.getByRole('heading', { name: S.needsAttention })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: S.checkAgain })).not.toBeInTheDocument();
   });
 
-  it('hides dismiss buttons when no onDismiss is given', () => {
-    render(<AiSummary status="ready" items={ITEMS} />);
+  it('hides dismiss buttons unless dismissible', () => {
+    render(<AiSummary status="ready" attentionItems={ITEMS} />);
 
     expect(screen.queryByRole('button', { name: /^Dismiss/ })).not.toBeInTheDocument();
   });
 
   it('folds to the badge and reports the change', () => {
-    const onCollapsedChange = vi.fn();
-    render(<AiSummary status="ready" headline="Headline" onCollapsedChange={onCollapsedChange} />);
+    const onOpenChange = vi.fn();
+    render(<AiSummary status="ready" headline="Headline" onOpenChange={onOpenChange} />);
 
-    fireEvent.click(screen.getByRole('button', { name: S.collapse }));
+    fireEvent.click(screen.getByRole('button', { name: S.collapseLabel }));
 
-    expect(onCollapsedChange).toHaveBeenCalledWith(true);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(screen.queryByText('Headline')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: S.title })).toHaveAttribute('aria-expanded', 'false');
   });
@@ -81,16 +87,16 @@ describe('AiSummary', () => {
   it('keeps keyboard focus on the toggle as it collapses and expands', () => {
     render(<AiSummary status="ready" headline="Headline" />);
 
-    fireEvent.click(screen.getByRole('button', { name: S.collapse }));
+    fireEvent.click(screen.getByRole('button', { name: S.collapseLabel }));
     const badge = screen.getByRole('button', { name: S.title });
     expect(document.activeElement).toBe(badge);
 
     fireEvent.click(badge);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: S.collapse }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: S.collapseLabel }));
   });
 
   it('moves focus to the attention heading when an item is dismissed', () => {
-    render(<AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} />);
+    render(<AiSummary status="ready" attentionItems={ITEMS} dismissible onDismiss={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: S.dismiss('Exception request open') }));
 
@@ -112,7 +118,7 @@ describe('AiSummary', () => {
   });
 
   it('uses the strings a host passes over the English defaults', () => {
-    render(<AiSummary status="ready" defaultCollapsed strings={{ title: 'Résumé IA' }} />);
+    render(<AiSummary status="ready" defaultOpen={false} strings={{ title: 'Résumé IA' }} />);
 
     expect(screen.getByRole('button', { name: 'Résumé IA' })).toBeInTheDocument();
   });
@@ -123,11 +129,11 @@ describe('AiSummary', () => {
         status="ready"
         onClose={() => undefined}
         onRegenerate={() => undefined}
-        strings={{ closeTip: 'Hide summary, turn it back on in Display' }}
+        strings={{ closeTooltip: 'Hide summary, turn it back on in Display' }}
       />
     );
 
-    fireEvent.focus(screen.getByRole('button', { name: S.close }));
+    fireEvent.focus(screen.getByRole('button', { name: S.closeLabel }));
 
     expect(
       await screen.findByRole('tooltip', { name: 'Hide summary, turn it back on in Display' })
@@ -135,7 +141,15 @@ describe('AiSummary', () => {
   });
 
   it('shows no message once every item is dismissed, only Check again', () => {
-    render(<AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} onCheckAgain={vi.fn()} />);
+    render(
+      <AiSummary
+        status="ready"
+        attentionItems={ITEMS}
+        dismissible
+        onDismiss={vi.fn()}
+        onCheckAgain={vi.fn()}
+      />
+    );
 
     dismissAll();
 
@@ -149,8 +163,8 @@ describe('AiSummary', () => {
         status="ready"
         headline="Where it stands now"
         facts={[{ id: 'f', label: 'Stage', value: 'Approval' }]}
-        items={ITEMS}
-        isItemsLoading
+        attentionItems={ITEMS}
+        isRefreshingItems
       />
     );
 
