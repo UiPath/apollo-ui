@@ -46,9 +46,10 @@ const StageNodeHeaderChipsSectionInner = ({
   // largest units. A legacy pre-formatted string is rendered as the consumer supplied it.
   const formattedDuration =
     (durationMs != null ? formatDurationMs(durationMs, locale) : '') || duration;
-  // Once a stage runs, its SLA health moves to the alert badge. A running stage's duration reads as
-  // nothing for its first second, so status, not duration alone, keeps the SLA text from flashing there.
-  const showSla = !formattedDuration && !!slaText && status !== 'InProgress';
+  // A running stage's duration formats to nothing for its first second; keep the SLA text from flashing
+  // there. A consumer that sends no `durationMs` uses `slaText` as live SLA status, so it stays.
+  const showSla =
+    !formattedDuration && !!slaText && !(status === 'InProgress' && durationMs != null);
 
   if (!formattedDuration && !showSla && !hasChips) {
     return null;

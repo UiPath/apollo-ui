@@ -1135,6 +1135,17 @@ describe('StageNode - SLA Indicator', () => {
     expect(screen.queryByTestId('stage-sla-stage-1')).not.toBeInTheDocument();
   });
 
+  it('keeps the SLA text on a running stage that sends no duration', () => {
+    renderStageNode({
+      execution: {
+        stageStatus: { status: 'InProgress', slaText: 'SLA: 1 day remaining', slaIcon: 'warning' },
+        taskStatus: {},
+      },
+    });
+
+    expect(screen.getByTestId('stage-sla-stage-1')).toHaveTextContent('SLA: 1 day remaining');
+  });
+
   it('keeps the duration on the same line as the header chips', () => {
     renderStageNode({
       stageDetails: {
