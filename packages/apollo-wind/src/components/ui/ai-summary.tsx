@@ -154,6 +154,10 @@ const SEVERITY_COLORS = {
   error: 'text-destructive',
 } satisfies Record<AiSummarySeverity, string>;
 
+// `false`, `true` and '' render nothing, so a conditional headline must not count as content.
+const hasContent = (node: React.ReactNode) =>
+  node != null && typeof node !== 'boolean' && node !== '';
+
 const NO_FACTS: AiSummaryFact[] = [];
 const NO_ITEMS: AiSummaryItem[] = [];
 const NO_IDS: string[] = [];
@@ -239,19 +243,36 @@ function AiSummary({
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownDismissedIds, setOwnDismissedIds] = React.useState(NO_IDS);
   const isCollapsed = !(open ?? ownOpen);
-  const hasNothingToShow = headline == null && facts.length === 0 && attentionItems.length === 0;
+  const hasNothingToShow =
+    !hasContent(headline) &&
+    facts.length === 0 &&
+    attentionItems.length === 0 &&
+    !isRefreshingItems;
   const shownStatus = status === 'ready' && hasNothingToShow ? 'empty' : status;
   const dismissed = dismissedIds ?? ownDismissedIds;
   const isBusy = status === 'loading' || status === 'generating';
 
   // The control that had focus unmounts on each of these, so focus is handed on explicitly.
-  const toggleRef = React.useRef<HTMLButtonElement>(null);
+  const toggleRef = React.useRef<HTMLButtonElement | null>(null);
+  const rootRef = React.useRef<HTMLElement | null>(null);
   const attentionRef = React.useRef<HTMLHeadingElement>(null);
   const pendingFocus = React.useRef<'toggle' | 'attention' | null>(null);
 
+  // Read in render, while the old tree and its focus are still in the DOM: a collapse the host
+  // drives through `open` unmounts the focused control, and focus is gone by the time effects run.
+  const hadFocusInside = React.useRef(false);
+  hadFocusInside.current =
+    typeof document !== 'undefined' && (rootRef.current?.contains(document.activeElement) ?? false);
+  const previousCollapsed = React.useRef(isCollapsed);
+
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after the renders that unmount the focused control
   React.useEffect(() => {
-    const target = pendingFocus.current;
+    const changedByHost = previousCollapsed.current !== isCollapsed && pendingFocus.current == null;
+    previousCollapsed.current = isCollapsed;
+    const lostFocus = document.activeElement == null || document.activeElement === document.body;
+    const target =
+      pendingFocus.current ??
+      (changedByHost && hadFocusInside.current && lostFocus ? 'toggle' : null);
     pendingFocus.current = null;
     if (target === 'toggle') toggleRef.current?.focus();
     if (target === 'attention') attentionRef.current?.focus();
@@ -278,11 +299,18 @@ function AiSummary({
   if (isCollapsed) {
     return (
       <button
-        ref={toggleRef}
+        {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+        ref={(node) => {
+          toggleRef.current = node;
+          rootRef.current = node;
+        }}
         type="button"
         data-slot="ai-summary-collapsed"
         aria-expanded={false}
-        onClick={() => setCollapsed(false)}
+        onClick={(event) => {
+          props.onClick?.(event);
+          if (!event.defaultPrevented) setCollapsed(false);
+        }}
         className={cn(
           badgeVariants({ variant: 'outline' }),
           AI_PALETTE,
@@ -299,6 +327,7 @@ function AiSummary({
   return (
     <TooltipProvider>
       <section
+        ref={rootRef}
         data-slot="ai-summary"
         data-status={shownStatus}
         aria-label={s.title}
@@ -376,6 +405,10 @@ function AiSummary({
 
         <footer className="flex items-center gap-2 border-t border-border-subtle px-4 py-2">
           <p className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</p>
+          {/* biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation */}
+          <span role="status" className="sr-only">
+            {isRegenerating ? s.generating : ''}
+          </span>
           {onRegenerate != null && (
             <TipButton tip={s.regenerateTooltip}>
               <Button
@@ -464,7 +497,7 @@ function AiSummaryBody({
 
   return (
     <>
-      {headline != null && (
+      {hasContent(headline) && (
         <p className="break-words text-base leading-snug text-foreground">{headline}</p>
       )}
 
@@ -492,7 +525,7 @@ function AiSummaryBody({
           <h3
             ref={attentionRef}
             tabIndex={-1}
-            className="text-xs font-semibold text-muted-foreground outline-none"
+            className="rounded-sm text-xs font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             {s.needsAttention}
           </h3>
