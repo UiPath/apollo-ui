@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v4.3.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.2.0...@uipath/apollo-vertex@4.3.0) (2026-12-17)
+
+### Features
+
+* **apollo-vertex:** add kebab menu actions to MessageThreadHeader ([00bbaf3](https://github.com/UiPath/apollo-ui/commit/00bbaf3d5d912532d41805d9c7651e984becb17a))
+
 ## [@uipath/apollo-vertex-v4.2.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.1.1...@uipath/apollo-vertex@4.2.0) (2026-12-09)
 
 ### Features
