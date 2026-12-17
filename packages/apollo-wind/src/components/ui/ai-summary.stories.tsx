@@ -91,6 +91,10 @@ export const Generating: Story = { args: { status: 'generating' } };
 
 export const Loading: Story = { args: { status: 'loading' } };
 
+export const CheckingAgain: Story = {
+  args: { isItemsLoading: true, onDismiss: () => undefined, onCheckAgain: () => undefined },
+};
+
 export const Collapsed: Story = { args: { defaultCollapsed: true } };
 
 export const Empty: Story = { args: { status: 'empty' } };
