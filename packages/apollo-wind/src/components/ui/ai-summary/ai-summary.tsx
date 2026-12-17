@@ -62,7 +62,10 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onReveal?: (item: AiSummaryItem) => void;
   /** Ids of dismissed items. Omit to let the component keep them itself. */
   dismissedIds?: string[];
-  /** Shows a dismiss button on each item. Defaults to `false`. */
+  /**
+   * Shows a dismiss button on each item. Defaults to `false`. With `dismissedIds`, it needs
+   * `onDismiss` too, and is hidden without it.
+   */
   dismissible?: boolean;
   /** Called with the item when it is dismissed. */
   onDismiss?: (item: AiSummaryItem) => void;
@@ -305,7 +308,9 @@ function AiSummary({
             footnote={footnote}
             attentionRef={attentionRef}
             onReveal={onReveal}
-            onDismiss={dismissible ? dismiss : undefined}
+            onDismiss={
+              dismissible && (onDismiss != null || dismissedIds == null) ? dismiss : undefined
+            }
             onCheckAgain={onCheckAgain == null && dismissedIds != null ? undefined : checkAgain}
             isRefreshingItems={isRefreshingItems}
             labels={s}
