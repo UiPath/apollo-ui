@@ -10,7 +10,7 @@ import type { DecisionTextEditLabels, DecisionTextLabels } from './decisionTextT
 import { useDecisionTextEditLabels, useDecisionTextLabels } from './useDecisionTextStrings';
 
 type Calls<Labels> = {
-  [K in keyof Labels as Labels[K] extends string ? never : K]-?: Labels[K] extends (
+  [K in keyof Labels as NonNullable<Labels[K]> extends string ? never : K]-?: Labels[K] extends (
     ...args: infer Args
   ) => string
     ? readonly Args[]

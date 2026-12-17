@@ -19,6 +19,13 @@ const filled = (values: readonly string[]): string[] => [
   ...new Set(values.filter((value) => value.trim() !== '')),
 ];
 
+/** The To a range takes from its From: twice a positive number, a number plus 100 otherwise, else the From itself. */
+export const rangeEndAfter = (low: string): string => {
+  const number = Number(low);
+  if (low.trim() === '' || !Number.isFinite(number)) return low;
+  return String(number > 0 ? number * 2 : number + 100);
+};
+
 /** The host's operators as the select offers them. */
 export const operatorsOf = (field: ValueFieldData<number>): readonly OperatorChoice[] =>
   field.kind === 'condition'
@@ -105,7 +112,7 @@ export interface ShapeDraft {
   commitOf: (text: string) => ValueCommit<number>;
   /** Why Apply is off, or null while the draft can be applied. */
   problem: DraftProblem | null;
-  /** The single checked value while it is the only one and the column has allowed values, which cannot be unchecked. */
+  /** The single checked value while it is the only one, which cannot be unchecked. */
   lastChecked: string | undefined;
   /** What `current` and `problem` become once `changeOperator` runs, known before the state updates. */
   withOperator: (place: number) => DraftPreview;
@@ -119,11 +126,15 @@ export interface ShapeDraft {
   changeOperator: (place: number) => void;
 }
 
-/** `adds` when the condition is one the rule does not have yet, which needs a value to apply. */
+/**
+ * `index` is the value the user clicked, which a list or range keeps once its operator takes one value.
+ * An empty value commits the held one, else the first allowed value. An empty To follows the From.
+ */
 export const useShapeDraft = (
   field: ValueFieldData<number>,
   value: string,
-  adds: boolean
+  adds: boolean,
+  index = 0
 ): ShapeDraft => {
   const opened =
     field.kind === 'condition'
@@ -143,6 +154,18 @@ export const useShapeDraft = (
   const allowedValues = filled(field.allowedValues);
   const shapeOf = (place: number | undefined): ValueShape =>
     operators.find((option) => option.place === place)?.shape ?? 'single';
+  const valuesAfter = (place: number): readonly string[] => {
+    const addressed = values[index] ?? values[0] ?? '';
+    if (shapeOf(place) === 'single' && shapeOf(operator) !== 'single') return [addressed];
+    if (shapeOf(place) === 'range' && shapeOf(operator) !== 'range') {
+      const low = addressed.trim() === '' ? (held[0] ?? '') : addressed;
+      return [low, rangeEndAfter(low)];
+    }
+    return values;
+  };
+  const heldRange = field.kind === 'condition' && field.held.shape === 'range' ? field.held : null;
+  const singleOr = (single: string): string =>
+    single.trim() !== '' ? single : (held[index] ?? held[0] ?? allowedValues[0] ?? '');
   const typed = adding.trim();
   const rankAmongHeld = (candidate: string, ordered: readonly string[]) => {
     const heldAt = held.indexOf(candidate);
@@ -168,18 +191,21 @@ export const useShapeDraft = (
       if (field.kind === 'expression' || place === undefined)
         return { kind: 'expression', text: single };
       switch (nextShape) {
-        case 'range':
-          return { kind: 'range', operator: place, low: single, high: nextHigh, ends };
-        case 'list':
-          return {
-            kind: 'list',
-            operator: place,
-            values: typed ? withCheckedOf(typed) : nextChecked,
-          };
+        case 'range': {
+          const low = single.trim() !== '' ? single : (heldRange?.low ?? held[0] ?? nextHigh);
+          const highOr = nextHigh.trim() !== '' ? nextHigh : (heldRange?.high ?? '');
+          const high = highOr.trim() !== '' ? highOr : rangeEndAfter(low);
+          return { kind: 'range', operator: place, low, high, ends };
+        }
+        case 'list': {
+          const listed = typed ? withCheckedOf(typed) : nextChecked;
+          const fallback = held.length > 0 ? held : allowedValues.slice(0, 1);
+          return { kind: 'list', operator: place, values: listed.length > 0 ? listed : fallback };
+        }
         case 'valueless':
           return { kind: 'valueless', operator: place };
         default:
-          return { kind: 'single', operator: place, value: single };
+          return { kind: 'single', operator: place, value: singleOr(single) };
       }
     };
     const commit = commitOf(nextText);
@@ -197,7 +223,7 @@ export const useShapeDraft = (
   };
   const now = derive(operator, values, entries);
   const { shape, text, high, listed, checked, withChecked, commitOf } = now;
-  const lastChecked = allowedValues.length > 0 && checked.length === 1 ? checked[0] : undefined;
+  const lastChecked = checked.length === 1 ? checked[0] : undefined;
   const previewOf = (outcome: ReturnType<typeof derive>): DraftPreview => ({
     commit: outcome.commit,
     problem: outcome.problem,
@@ -222,7 +248,11 @@ export const useShapeDraft = (
     lastChecked,
     withOperator: (place: number) =>
       previewOf(
-        derive(place, values, shapeOf(place) === 'list' ? filled([...entries, ...values]) : entries)
+        derive(
+          place,
+          valuesAfter(place),
+          shapeOf(place) === 'list' ? filled([...entries, ...values]) : entries
+        )
       ),
     withText: (next: string) => previewOf(derive(operator, [next, ...values.slice(1)], entries)),
     setText: (next: string) => setValues([next, ...values.slice(1)]),
@@ -230,8 +260,10 @@ export const useShapeDraft = (
       setValues([low, nextHigh, ...values.slice(2)]);
       setEnds(nextEnds);
     },
-    toggle: (option: string, on: boolean) =>
-      setValues(on ? withChecked(option) : checked.filter((candidate) => candidate !== option)),
+    toggle: (option: string, on: boolean) => {
+      if (!on && option === lastChecked) return;
+      setValues(on ? withChecked(option) : checked.filter((candidate) => candidate !== option));
+    },
     add: (option: string) => {
       setEntries(filled([...entries, option]));
       setValues(withChecked(option));
@@ -240,6 +272,7 @@ export const useShapeDraft = (
     setAdding,
     changeOperator: (place: number) => {
       if (shapeOf(place) === 'list') setEntries(filled([...entries, ...values]));
+      setValues(valuesAfter(place));
       setOperator(place);
     },
   };

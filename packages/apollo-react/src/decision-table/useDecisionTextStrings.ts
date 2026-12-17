@@ -281,7 +281,6 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
           message: 'e.g. {example}',
           values: { example },
         }),
-      operator: _({ id: 'decision-text.operator', message: 'Operator' }),
       notAllowed: _({ id: 'decision-text.not_allowed', message: 'Not one of the allowed values' }),
       editExpression: _({ id: 'decision-text.edit_expression', message: 'Edit expression' }),
       clear: _({ id: 'decision-text.clear', message: 'Clear' }),

@@ -35,7 +35,13 @@ const at = (rowId: string, columnId: string, index = 0): SentenceValueId => ({
   columnId,
   index,
 });
-const popover = () => within(screen.getByTestId('nl-value-editor'));
+const operatorButton = () => screen.getByTestId('nl-editor-operator');
+const group = () => {
+  const found = document.querySelector<HTMLElement>('[data-condition-editor]');
+  if (!found) throw new Error('no entered condition');
+  return within(found);
+};
+const pressAway = () => fireEvent.pointerDown(document.body);
 const never = new Promise<void>(() => {});
 const Gate = ({ wait }: { wait: boolean }) => {
   if (wait) use(never);
@@ -109,15 +115,17 @@ describe('DecisionText value popover across a suspended transition', () => {
       );
     };
     render(<SuspendingHost />);
-    fireEvent.click(popover().getByRole('combobox', { name: 'Operator' }));
-    fireEvent.click(screen.getByRole('option', { name: 'is greater than' }));
+    fireEvent.pointerDown(operatorButton(), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'is greater than' }));
+    const picked = [at('m3', 'score'), { kind: 'single', operator: '>', value: '600' }, 'none'];
+    expect(onCommit.mock.calls).toEqual([picked]);
     if (!skip) act(() => openOther());
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent(
-      'is greater than'
-    );
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    expect(operatorButton()).toHaveTextContent('is greater than');
+    fireEvent.change(group().getByRole('textbox'), { target: { value: '650' } });
+    pressAway();
     expect(onCommit.mock.calls).toEqual([
-      [at('m3', 'score'), { kind: 'single', operator: '>', value: '600' }, 'none'],
+      picked,
+      [at('m3', 'score'), { kind: 'single', operator: '>', value: '650' }, 'none'],
     ]);
   });
 });
@@ -182,13 +190,14 @@ describe('DecisionText value popover reopened after a value with no row', () => 
       );
     };
     render(<Host />);
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent('is less than');
+    expect(operatorButton()).toHaveTextContent('is less than');
     act(() => drive(at('not-yet-added', 'score'), 1));
     act(() => drive(at('m3', 'score')));
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent(
-      'is greater than'
-    );
-    expect(popover().getByRole('textbox')).toHaveValue('700');
+    expect(operatorButton()).toHaveTextContent('is greater than');
+    expect(group().getByRole('textbox')).toHaveValue('700');
+    act(() => drive(at('m3', 'score', 1), 0));
+    expect(operatorButton()).toHaveTextContent('is less than');
+    expect(group().getByRole('textbox')).toHaveValue('600');
   });
 
   it('commits the second opening in the offers the host gives it', () => {
@@ -254,7 +263,7 @@ describe('DecisionText value popover reopened after a value with no row', () => 
     render(<Host />);
     act(() => drive(at('not-yet-added', 'score'), 1));
     act(() => drive(at('m3', 'score')));
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    pressAway();
     expect(onCommit.mock.calls).toEqual([
       [at('m3', 'score'), { kind: 'single', operator: '>', value: '700' }, 'none'],
     ]);

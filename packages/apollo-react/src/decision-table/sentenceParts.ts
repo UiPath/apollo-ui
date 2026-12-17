@@ -131,11 +131,12 @@ const keptAround = (
   );
 };
 
-/** Every run of one column's values clamped to its first `limit`, keeping each `changed` value and its nearest ones: the parts shown, and each clamped run. */
+/** Every run of one column's values clamped to its first `limit`, keeping each `changed` value and its nearest ones, and every value of `wholeColumnId`: the parts shown, and each clamped run. */
 export const boundedParts = (
   parts: readonly SentencePart[],
   limit: number,
-  changed?: (token: SentenceToken) => boolean
+  changed?: (token: SentenceToken) => boolean,
+  wholeColumnId?: string
 ): BoundedParts => {
   const kept = changed ? keptAround(parts, changed) : NO_KEPT;
   const shown: SentencePart[] = [];
@@ -152,7 +153,7 @@ export const boundedParts = (
     const value = part.kind === 'value';
     count = value && part.columnId === column ? count + 1 : 1;
     column = value ? part.columnId : undefined;
-    if (!value || count <= limit || kept.has(at)) {
+    if (!value || count <= limit || kept.has(at) || part.columnId === wholeColumnId) {
       shown.push(...pending, part);
       open = undefined;
     } else if (open) open.hidden.push(...pending, part);

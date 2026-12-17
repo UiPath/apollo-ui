@@ -229,8 +229,9 @@ export const EDITABLE_VALUE_CLASS =
   'data-[tone=warning]:underline data-[tone=warning]:decoration-wavy data-[tone=warning]:decoration-1 data-[tone=warning]:underline-offset-[3px] data-[tone=warning]:decoration-[var(--color-warning-icon)]';
 
 /** A condition is ringed whole while one of its values has keyboard focus; its values drop their own ring. */
+/** The focus ring is a box shadow: an outline on an inline box also wraps its children, so the line-tall remove button would bulge out of it. */
 export const CONDITION_CLASS =
-  'group/condition rounded [box-decoration-break:clone] outline-offset-1 outline-primary group-data-[editable=true]/row:cursor-pointer in-data-[row-selected=true]:hover:bg-background-hover has-[[data-stop]:focus-visible]:outline-2 [&_[data-stop]]:outline-none!';
+  'group/condition rounded [box-decoration-break:clone] ring-primary outline-offset-1 outline-primary group-data-[editable=true]/row:cursor-pointer in-data-[row-selected=true]:hover:bg-background-hover has-[[data-stop]:focus-visible]:ring-2 forced-colors:has-[[data-stop]:focus-visible]:outline-2 [&_[data-stop]]:outline-none!';
 
 export const OUTPUT_VALUE_CLASS =
   'rounded font-semibold text-foreground-link hover:bg-background-hover group-data-[dim=true]/row:text-foreground-de-emp';
@@ -303,12 +304,6 @@ export const ALLOWED_VALUE_CLASS =
   'flex h-7 h-row-7 min-w-0 items-center gap-2 rounded px-1 hover:bg-background-hover';
 
 export const ALLOWED_VALUE_LABEL_CLASS = 'min-w-0 flex-1 cursor-pointer truncate text-sm';
-
-export const RANGE_FIELDS_CLASS = 'flex min-w-0 flex-col gap-2';
-
-export const RANGE_END_CLASS = 'flex min-w-0 items-center gap-2';
-
-export const RANGE_END_FIELD_CLASS = cn(POPOVER_FIELD_CLASS, 'flex-1');
 
 export const RANGE_INCLUDED_CLASS = 'shrink-0 cursor-pointer text-xs text-foreground-de-emp';
 

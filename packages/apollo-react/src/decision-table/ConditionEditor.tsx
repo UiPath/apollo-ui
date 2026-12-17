@@ -171,7 +171,7 @@ const ConditionEditorBody: React.FC<BodyProps> = ({
   const listOpenedWithRef = useRef('');
   const listEscapedRef = useRef(false);
   const committedRef = useRef<string | null>(null);
-  const draft = useShapeDraft(field, '', adds);
+  const draft = useShapeDraft(field, '', adds, target.index);
   const { picker, shape, allowedValues, problem } = draft;
   const describedBy =
     [problem && problemId, refusal && refusalId].filter(Boolean).join(' ') || undefined;
