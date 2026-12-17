@@ -28,17 +28,23 @@ export type AiSummaryStatus = 'loading' | 'generating' | 'ready' | 'empty' | 'er
 export interface AiSummaryFact {
   /** Unique among the facts: it is the row's React key. */
   id: string;
+  /** The row's name, e.g. "Stage". */
   label: React.ReactNode;
+  /** The row's main value, e.g. "Approval". */
   value: React.ReactNode;
+  /** Detail shown smaller beside the value, e.g. "Stage 3 of 4". */
   meta?: React.ReactNode;
 }
 
 /** A one-click fix on an attention item. */
 export interface AiSummaryAction {
+  /** The button text. */
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  /** An icon shown before the label. */
   icon?: React.ComponentType<{ className?: string }>;
+  /** The button variant. */
   variant?: ButtonProps['variant'];
 }
 
@@ -46,10 +52,14 @@ export interface AiSummaryAction {
 export interface AiSummaryItem {
   /** Unique among the items, and stable across regenerations: dismissal is tracked by it. */
   id: string;
+  /** Picks the icon and color. Screen readers hear it before the title. */
   severity: AiSummarySeverity;
   title: string;
+  /** The explanation under the title. */
   body?: React.ReactNode;
+  /** A one-click fix shown as the primary button. */
   action?: AiSummaryAction;
+  /** How to fix it by hand: an ordered list in a collapsible under "How to fix". */
   steps?: React.ReactNode[];
 }
 
@@ -149,10 +159,17 @@ const NO_ITEMS: AiSummaryItem[] = [];
 const NO_IDS: string[] = [];
 
 export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+  /**
+   * What to show. `loading` is the source data arriving, `generating` is the model writing,
+   * `ready` shows the content, `empty` and `error` show a message. A `ready` summary with no
+   * headline, facts or items renders as `empty`.
+   */
   status: AiSummaryStatus;
   /** One sentence on where things stand. Shown when `status` is `ready`. */
   headline?: React.ReactNode;
+  /** The "Where it stands" rows: a label, a value and optional detail beside the value. */
   facts?: AiSummaryFact[];
+  /** The "Needs attention" cards. Each carries a severity, a title and optional body, action and steps. */
   items?: AiSummaryItem[];
   /** Replaces the default copy of the `empty` and `error` states. */
   message?: React.ReactNode;
@@ -162,28 +179,34 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   updatedLabel?: React.ReactNode;
   /** Replaces the default fallibility caveat in the footer. */
   caveat?: React.ReactNode;
-  /** Label of each item's reveal button, e.g. "Show in trail". */
+  /** Label of each item's reveal button, e.g. "Show in trail". The button shows only with `onReveal`. */
   revealLabel?: string;
+  /** Controlled collapsed state. Pair it with `onCollapsedChange`. */
   collapsed?: boolean;
+  /** Initial collapsed state when `collapsed` is not passed. Defaults to `false`. */
   defaultCollapsed?: boolean;
+  /** Called with the new state when the user collapses the card or opens the badge. */
   onCollapsedChange?: (collapsed: boolean) => void;
   /** Shows a close button. The host decides how the summary comes back. */
   onClose?: () => void;
   /** Shows a regenerate button in the footer. */
   onRegenerate?: () => void;
+  /** Spins the regenerate icon and disables the button while a regeneration runs. Defaults to `false`. */
   isRegenerating?: boolean;
+  /** Called with the item when its reveal button is clicked, e.g. to jump to it in a trail. */
   onReveal?: (item: AiSummaryItem) => void;
   /** Ids of dismissed items. Omit to let the component keep them itself. */
   dismissedIds?: string[];
-  /** Shows a dismiss button on each item. */
+  /** Shows a dismiss button on each item, and is called with the item when one is dismissed. */
   onDismiss?: (item: AiSummaryItem) => void;
   /**
    * Called by Check again, shown once every item is dismissed. Check again also restores the
    * dismissed items the component keeps itself; with `dismissedIds`, it needs this handler.
    */
   onCheckAgain?: () => void;
-  /** Replaces the Needs attention items with a skeleton while the host fetches them afresh. */
+  /** Replaces the Needs attention items with a skeleton while the host fetches them afresh. Defaults to `false`. */
   isItemsLoading?: boolean;
+  /** Overrides any of the English strings. Merged over `DEFAULT_AI_SUMMARY_STRINGS`. */
   strings?: Partial<AiSummaryStrings>;
 }
 
