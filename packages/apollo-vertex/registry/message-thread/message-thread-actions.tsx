@@ -1,5 +1,4 @@
 import { EllipsisVertical } from "lucide-react";
-import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -79,7 +78,6 @@ function ActionButton({
 }
 
 function KebabMenuItem({ item }: { item: KebabActionItem }) {
-  const reasonId = useId();
   const {
     label,
     onClick,
@@ -102,22 +100,22 @@ function KebabMenuItem({ item }: { item: KebabActionItem }) {
     );
   }
 
-  // A disabled menu item gets no focus, so a tooltip would never show for keyboard users
+  // Radix gives a disabled item no focus or pointer events, so the reason could never show
   return (
-    <DropdownMenuItem
-      disabled
-      data-vs-track={telemetryName}
-      aria-describedby={reasonId}
-      className="items-start"
-    >
-      {Icon != null && <Icon className="mt-0.5" />}
-      <span className="flex flex-col">
-        {label}
-        <span id={reasonId} className="text-xs text-muted-foreground">
-          {disabledTooltip}
-        </span>
-      </span>
-    </DropdownMenuItem>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <DropdownMenuItem
+          aria-disabled
+          data-vs-track={telemetryName}
+          onSelect={(event) => event.preventDefault()}
+          className="opacity-50"
+        >
+          {Icon != null && <Icon />}
+          {label}
+        </DropdownMenuItem>
+      </TooltipTrigger>
+      <TooltipContent side="left">{disabledTooltip}</TooltipContent>
+    </Tooltip>
   );
 }
 

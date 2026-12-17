@@ -139,30 +139,54 @@ describe("MessageThreadHeader", () => {
       expect(assign).toHaveBeenCalledOnce();
     });
 
-    it("shows the reason of a disabled item", () => {
-      const assign = vi.fn();
+    function renderDisabledItem(onClick: () => void, disabledTooltip?: string) {
       renderHeader([
         {
           kind: "kebab",
           items: [
-            {
-              label: "Assign to me",
-              onClick: assign,
-              disabled: true,
-              disabledTooltip: "Only buyers can take a thread.",
-            },
+            { label: "Assign to me", onClick, disabled: true, disabledTooltip },
           ],
         },
       ]);
       openMenu();
+      return screen.getByRole("menuitem", { name: "Assign to me" });
+    }
 
-      const item = screen.getByRole("menuitem", { name: /Assign to me/u });
-      const reason = screen.getByText("Only buyers can take a thread.");
+    it("shows the reason of a disabled item in a tooltip on keyboard focus", async () => {
+      const assign = vi.fn();
+      const item = renderDisabledItem(assign, "Only buyers can take a thread.");
       expect(item.getAttribute("aria-disabled")).toBe("true");
-      expect(item.getAttribute("aria-describedby")).toBe(reason.id);
-      fireEvent.click(item);
 
+      fireEvent.focus(item);
+      const tooltip = await screen.findByRole("tooltip");
+      expect(tooltip.textContent).toBe("Only buyers can take a thread.");
+      expect(item.getAttribute("aria-describedby")).toBe(tooltip.id);
+
+      fireEvent.keyDown(item, { key: "Enter" });
+      fireEvent.click(item);
       expect(assign).not.toHaveBeenCalled();
+      expect(screen.getByRole("menuitem", { name: "Assign to me" })).toBe(item);
+    });
+
+    it("shows the reason of a disabled item in a tooltip on hover", async () => {
+      const item = renderDisabledItem(
+        vi.fn(),
+        "Only buyers can take a thread.",
+      );
+
+      fireEvent.pointerMove(item, { pointerType: "mouse" });
+
+      expect((await screen.findByRole("tooltip")).textContent).toBe(
+        "Only buyers can take a thread.",
+      );
+    });
+
+    it("keeps a disabled item without a reason out of reach", () => {
+      const item = renderDisabledItem(vi.fn());
+
+      expect(item.dataset.disabled).toBe("");
+      fireEvent.focus(item);
+      expect(screen.queryByRole("tooltip")).toBeNull();
     });
   });
 });

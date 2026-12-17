@@ -229,7 +229,7 @@ actions={[
 ]}
 ```
 
-The menu button is named "More options". Give the kebab a `label` for another name. A disabled item shows its `disabledTooltip` under its label, because a disabled menu item gets no keyboard focus. The first button stays the primary button, also when the kebab comes first.
+The menu button is named "More options". Give the kebab a `label` for another name. A disabled item with a `disabledTooltip` shows the reason in a tooltip on hover and on keyboard focus, as a disabled button does. The item stays in the keyboard order, but selecting it does nothing. The first button stays the primary button, also when the kebab comes first.
 
 `MessageThreadHeader` and messages accept a kebab. Notices take buttons only, so that the fix a notice asks for stays visible.
 
@@ -381,7 +381,7 @@ The shared action type of Apollo Vertex, exported from the package root. Notices
 | `items` | `KebabActionItem[]` | The menu items, in order |
 | `telemetryName` | `TelemetryName` | A static telemetry name, rendered as `data-vs-track` on the menu button |
 
-A `KebabActionItem` has the fields of an [`Action`](#action) without `kind` and `variant`. Its `telemetryName` renders on the menu item, and its `disabledTooltip` shows under its label while `disabled` is true.
+A `KebabActionItem` has the fields of an [`Action`](#action) without `kind` and `variant`. Its `telemetryName` renders on the menu item, and its `disabledTooltip` shows in a tooltip while `disabled` is true.
 
 ### MessageThreadHeader
 
