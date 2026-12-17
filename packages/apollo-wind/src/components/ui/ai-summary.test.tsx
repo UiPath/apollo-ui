@@ -153,7 +153,7 @@ describe('AiSummary', () => {
 
     dismissAll();
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.queryByText(/needs attention\./i)).not.toBeInTheDocument();
   });
 
@@ -172,5 +172,80 @@ describe('AiSummary', () => {
     expect(screen.queryByRole('heading', { name: /SLA breached/ })).not.toBeInTheDocument();
     expect(screen.getByText('Approval')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: S.needsAttention })).toBeInTheDocument();
+  });
+
+  it('forwards attributes and the click handler to the collapsed badge', () => {
+    const onClick = vi.fn();
+    render(
+      <AiSummary
+        status="ready"
+        headline="Headline"
+        defaultOpen={false}
+        id="summary"
+        data-testid="summary"
+        onClick={onClick}
+      />
+    );
+
+    const badge = screen.getByTestId('summary');
+    expect(badge).toHaveAttribute('id', 'summary');
+    fireEvent.click(badge);
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(screen.getByRole('region', { name: S.title })).toBeInTheDocument();
+  });
+
+  it('treats a headline that renders nothing as absent', () => {
+    render(<AiSummary status="ready" headline={false} />);
+
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'empty');
+  });
+
+  it('keeps the items skeleton when there is nothing else to show', () => {
+    render(<AiSummary status="ready" isRefreshingItems />);
+
+    expect(screen.getByRole('status', { name: S.checkingAgain })).toBeInTheDocument();
+    expect(screen.queryByText(S.empty)).not.toBeInTheDocument();
+  });
+
+  it('announces a regeneration of a ready summary', () => {
+    const { rerender } = render(
+      <AiSummary status="ready" headline="Headline" onRegenerate={vi.fn()} />
+    );
+    expect(screen.queryByText(S.generating)).not.toBeInTheDocument();
+
+    rerender(
+      <AiSummary status="ready" headline="Headline" onRegenerate={vi.fn()} isRegenerating />
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(S.generating);
+  });
+
+  it('moves focus to the badge when the host collapses a focused card', () => {
+    const { rerender } = render(<AiSummary status="ready" headline="Headline" open />);
+    screen.getByRole('button', { name: S.collapseLabel }).focus();
+
+    rerender(<AiSummary status="ready" headline="Headline" open={false} />);
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: S.title }));
+  });
+
+  it('leaves focus alone when the host collapses a card that was not focused', () => {
+    const { rerender } = render(
+      <>
+        <button type="button">Elsewhere</button>
+        <AiSummary status="ready" headline="Headline" open />
+      </>
+    );
+    screen.getByRole('button', { name: 'Elsewhere' }).focus();
+
+    rerender(
+      <>
+        <button type="button">Elsewhere</button>
+        <AiSummary status="ready" headline="Headline" open={false} />
+      </>
+    );
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
   });
 });
