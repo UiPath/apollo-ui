@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createElement, Fragment, useState } from 'react';
+import { axe } from 'jest-axe';
+import { createElement, createRef, Fragment, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_LABELS as S } from './index';
 
@@ -203,8 +204,10 @@ describe('AiSummary', () => {
 
     dismissAll();
 
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(screen.queryByText(/needs attention\./i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: S.checkAgain })).toBeInTheDocument();
+    for (const item of ITEMS) {
+      expect(screen.queryByRole('heading', { name: item.title })).not.toBeInTheDocument();
+    }
   });
 
   it('swaps the items for a skeleton while they load and keeps the facts', () => {
@@ -631,6 +634,77 @@ describe('AiSummary', () => {
 
       expect(getCard()).toHaveStyle({ height: '500px' });
       expect(getHandle()).toHaveAttribute('aria-valuenow', '500');
+    });
+  });
+
+  it('forwards a ref to the card and to the collapsed badge', () => {
+    const ref = createRef<HTMLElement>();
+    const { rerender } = render(<AiSummary ref={ref} status="ready" />);
+    expect(ref.current).toBe(screen.getByRole('region', { name: S.title }));
+
+    rerender(<AiSummary ref={ref} status="ready" open={false} />);
+    expect(ref.current).toBe(screen.getByRole('button', { name: S.title }));
+  });
+
+  it('keeps focus on Regenerate while it regenerates', () => {
+    const onRegenerate = vi.fn();
+    const { rerender } = render(<AiSummary status="ready" onRegenerate={onRegenerate} />);
+    const button = screen.getByRole('button', { name: S.regenerateLabel });
+    button.focus();
+    fireEvent.click(button);
+    expect(onRegenerate).toHaveBeenCalledTimes(1);
+
+    rerender(<AiSummary status="ready" onRegenerate={onRegenerate} isRegenerating />);
+
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(onRegenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces progress in a live region that is already mounted', () => {
+    const { rerender } = render(<AiSummary status="ready" open={false} />);
+    const region = screen.getByRole('status');
+    expect(region).toBeEmptyDOMElement();
+
+    rerender(<AiSummary status="generating" open />);
+
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent(S.generating);
+  });
+
+  describe('accessibility', () => {
+    it.each([
+      [
+        'ready',
+        <AiSummary
+          key="r"
+          status="ready"
+          headline="Headline"
+          facts={[{ id: 'f', label: 'Owner', value: 'Sam' }]}
+          attentionItems={ITEMS}
+          dismissible
+          onDismiss={vi.fn()}
+          onRegenerate={vi.fn()}
+        />,
+      ],
+      [
+        'done',
+        <AiSummary
+          key="d"
+          status="ready"
+          headline="Headline"
+          attentionItems={[{ ...ITEMS[0], done: { message: 'Reminder sent', onUndo: vi.fn() } }]}
+        />,
+      ],
+      [
+        'resizable',
+        <AiSummary key="z" status="ready" headline="Headline" attentionItems={ITEMS} resizable />,
+      ],
+      ['collapsed', <AiSummary key="c" status="ready" open={false} />],
+    ])('has no axe violations when %s', async (_name, ui) => {
+      const { container } = render(ui);
+      expect(await axe(container)).toHaveNoViolations();
     });
   });
 });
