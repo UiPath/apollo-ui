@@ -622,6 +622,7 @@ Configuration for the AgentHub adapter.
 | `baseUrl` | `string` | required | AgentHub base URL (`/chat/completions` is appended) |
 | `model` | `{ vendor: 'openai' \| 'anthropic'; name: string }` | required | Model config |
 | `accessToken` | `string \| () => string \| null` | required | Bearer token (refreshed per request if function) |
+| `headers` | `Record<string, string>` | — | Extra headers sent with every request, for an endpoint that needs more than the token and the model name. They can't replace the adapter's own `Authorization`, `Content-Type` or model name header |
 | `systemPrompt` | `string \| () => string` | — | System prompt prepended to messages (function form is called per request) |
 | `maxTokens` | `number` | `2048` | Max response tokens |
 | `temperature` | `number` | `0.7` | Sampling temperature |

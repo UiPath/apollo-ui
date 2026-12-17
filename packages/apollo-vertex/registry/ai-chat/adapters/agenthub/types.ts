@@ -6,6 +6,7 @@ export interface AgentHubAdapterConfig {
   baseUrl: string;
   model: { vendor: AgentHubVendor; name: string };
   accessToken: string | (() => string | null);
+  headers?: Readonly<Record<string, string>>;
   systemPrompt?: string | (() => string);
   maxTokens?: number;
   temperature?: number;
