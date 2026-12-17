@@ -9,8 +9,8 @@ export type AiSummarySeverity = 'info' | 'warning' | 'error';
 export type AiSummaryStatus = 'loading' | 'generating' | 'ready' | 'empty' | 'error';
 
 /** One line of "Where it stands": a label, its value, and optional detail beside the value. */
-export interface AiSummaryDetail {
-  /** Unique among the details: it is the row's React key. */
+export interface AiSummaryFact {
+  /** Unique among the facts: it is the row's React key. */
   id: string;
   /** The row's name, e.g. "Stage". */
   label: React.ReactNode;

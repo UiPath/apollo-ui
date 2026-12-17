@@ -162,7 +162,7 @@ export {
 } from './components/ui/accordion';
 export type {
   AiSummaryAction,
-  AiSummaryDetail,
+  AiSummaryFact,
   AiSummaryItem,
   AiSummaryItemDone,
   AiSummaryLabels,
