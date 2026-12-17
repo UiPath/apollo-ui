@@ -474,6 +474,43 @@ describe('AiSummary', () => {
     });
   });
 
+  describe('done state focus fallback', () => {
+    it('focuses the title when there is no Undo to take focus', () => {
+      const item: AiSummaryItem = {
+        ...ITEMS[0],
+        action: { label: 'Send reminder', onClick: vi.fn() },
+      };
+      const { rerender } = render(<AiSummary status="ready" attentionItems={[item]} />);
+      screen.getByRole('button', { name: 'Send reminder' }).focus();
+
+      rerender(
+        <AiSummary
+          status="ready"
+          attentionItems={[{ ...item, done: { message: 'Reminder sent' } }]}
+        />
+      );
+
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: new RegExp(item.title) })
+      );
+    });
+
+    it('focuses the title when undoing an item that has no action', () => {
+      const item: AiSummaryItem = { ...ITEMS[0], steps: undefined };
+      const done = { message: 'Handled', onUndo: vi.fn() };
+      const { rerender } = render(
+        <AiSummary status="ready" attentionItems={[{ ...item, done }]} />
+      );
+      screen.getByRole('button', { name: S.undoLabel }).focus();
+
+      rerender(<AiSummary status="ready" attentionItems={[item]} />);
+
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { name: new RegExp(item.title) })
+      );
+    });
+  });
+
   describe('resizing', () => {
     const getHandle = () => screen.getByRole('separator', { name: S.resizeLabel });
     const getCard = () => screen.getByRole('region', { name: S.title });
