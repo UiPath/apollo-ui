@@ -1124,6 +1124,17 @@ describe('StageNode - SLA Indicator', () => {
     expect(screen.queryByTestId('stage-sla-stage-1')).not.toBeInTheDocument();
   });
 
+  it('keeps the SLA text off a running stage before its duration shows', () => {
+    renderStageNode({
+      execution: {
+        stageStatus: { status: 'InProgress', durationMs: 0, slaText: 'SLA: 15 minutes' },
+        taskStatus: {},
+      },
+    });
+
+    expect(screen.queryByTestId('stage-sla-stage-1')).not.toBeInTheDocument();
+  });
+
   it('keeps the duration on the same line as the header chips', () => {
     renderStageNode({
       stageDetails: {
@@ -1174,25 +1185,25 @@ describe('StageNode - Alert Badge', () => {
   });
 
   it.each([
-    [{ slaAlert: 'atRisk' }, 'SLA at risk', 'bg-warning-background'],
-    [{ slaAlert: 'breached' }, 'SLA breached', 'bg-error-background'],
-    [{ actionRequired: true }, 'Action required', 'bg-warning-background'],
+    [{ slaAlert: 'atRisk' }, 'SLA at risk', ['bg-warning-background', 'border-warning-icon']],
+    [{ slaAlert: 'breached' }, 'SLA breached', ['bg-error-background', 'border-error-icon']],
+    [{ actionRequired: true }, 'Action required', ['bg-warning-background', 'border-warning-icon']],
     [
       { slaAlert: 'atRisk', actionRequired: true },
       'SLA at risk · Action required',
-      'bg-warning-background',
+      ['bg-warning-background', 'border-warning-icon'],
     ],
     [
       { slaAlert: 'breached', actionRequired: true },
       'SLA breached · Action required',
-      'bg-error-background',
+      ['bg-error-background', 'border-error-icon'],
     ],
-  ] as const)('renders %o as "%s"', (alert, label, colorClass) => {
+  ] as const)('renders %o as "%s"', (alert, label, colorClasses) => {
     renderWithStageStatus({ status: 'InProgress', ...alert });
 
     const badge = screen.getByTestId('stage-alert-stage-1');
     expect(badge).toHaveTextContent(label);
-    expect(badge).toHaveClass(colorClass);
+    expect(badge).toHaveClass(...colorClasses);
   });
 
   it('ignores an SLA value it does not know', () => {
@@ -1290,6 +1301,23 @@ describe('StageNode - Status Icon', () => {
     });
 
     expect(screen.getByTestId('stage-status-stage-1')).toHaveAccessibleName(label);
+  });
+
+  it('prefers the consumer message for a stopped task', () => {
+    const message = 'Stopped while running. The case ended before this task could finish.';
+    renderStageNode({
+      stageDetails: {
+        label: 'Test Stage',
+        isReadOnly: true,
+        tasks: [[{ id: 'adhoc-1', label: 'Adhoc Task', isAdhoc: true }]],
+      },
+      execution: {
+        stageStatus: { status: 'Terminated' },
+        taskStatus: { 'adhoc-1': { status: 'Terminated', message } },
+      },
+    });
+
+    expect(screen.getByTestId('stage-task-status-adhoc-1')).toHaveAccessibleName(message);
   });
 
   it('invokes onStatusClick without propagating to onStageClick', async () => {
