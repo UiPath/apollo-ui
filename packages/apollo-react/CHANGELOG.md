@@ -1,3 +1,14 @@
+## [@uipath/apollo-react-v7.88.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.87.0...@uipath/apollo-react@7.88.0) (2026-12-17)
+
+### Features
+
+* **apollo-react:** export APOLLO_PANEL_MIN_WIDTH and hold NodeIOView to it [MST-19906] ([3a9006f](https://github.com/UiPath/apollo-ui/commit/3a9006f9195e25ec86730478e4d89afe52103448))
+
+### Bug Fixes
+
+* **apollo-react:** render NodeIOView beforeContent under the toolbar [MST-19906] ([832ef5d](https://github.com/UiPath/apollo-ui/commit/832ef5d915b9b6b4767f094204c6e939226ff154))
+* **apollo-react:** truncate the output mode label and compact NodeIOView tabs [MST-19906] ([fb35a21](https://github.com/UiPath/apollo-ui/commit/fb35a215149d8ad02e6950c66255f27e5411a685))
+
 ## [@uipath/apollo-react-v7.87.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.86.0...@uipath/apollo-react@7.87.0) (2026-12-17)
 
 ### Features

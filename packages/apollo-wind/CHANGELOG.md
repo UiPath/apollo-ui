@@ -1,3 +1,10 @@
+## [@uipath/apollo-wind-v2.103.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.102.1...@uipath/apollo-wind@2.103.0) (2026-12-17)
+
+### Features
+
+* **apollo-wind:** fit JsonTree rows to narrow panels [MST-19906] ([d0539fa](https://github.com/UiPath/apollo-ui/commit/d0539fabb3b2c922441b2a67f44c70752f90219c))
+* **apollo-wind:** keep JsonTreeToolbar on one line in narrow panels [MST-19906] ([5e6953a](https://github.com/UiPath/apollo-ui/commit/5e6953ae8332b1e263851812683c5e3b60465c76))
+
 ## [@uipath/apollo-wind-v2.102.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.102.0...@uipath/apollo-wind@2.102.1) (2026-12-15)
 
 ### Bug Fixes
