@@ -82,10 +82,10 @@ export function AiSummaryBody({
       {facts.length > 0 && (
         <div className="flex flex-col gap-2">
           <h3 className="text-xs font-semibold text-muted-foreground">{s.whereItStands}</h3>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          <dl className="grid grid-cols-[fit-content(45%)_1fr] gap-x-6 gap-y-2 text-sm">
             {facts.map((fact) => (
               <div key={fact.id} className="contents">
-                <dt className="text-muted-foreground">{fact.label}</dt>
+                <dt className="break-words text-muted-foreground">{fact.label}</dt>
                 <dd className="min-w-0 break-words text-foreground">
                   {fact.value}
                   {fact.meta != null && (

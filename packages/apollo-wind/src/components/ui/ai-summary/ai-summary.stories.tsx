@@ -15,7 +15,7 @@ const ITEMS: AiSummaryItem[] = [
     severity: 'warning',
     title: 'Exception request open for 2h 30m',
     body: "Credit risk approvers haven't picked up James Park's request, and Approval can't complete until they decide.",
-    action: { label: 'Send reminder', onClick: () => undefined },
+    action: { label: 'Send reminder', onClick: () => alert('Send reminder') },
   },
   {
     id: 'conditional',
@@ -48,7 +48,7 @@ const ITEMS: AiSummaryItem[] = [
 ];
 
 const meta: Meta<typeof AiSummary> = {
-  title: 'Components/Data Display/AI Summary',
+  title: 'Components/UiPath/AI Summary',
   component: AiSummary,
   tags: ['autodocs'],
   parameters: {
@@ -68,8 +68,8 @@ const meta: Meta<typeof AiSummary> = {
     updatedLabel: 'Updated just now',
     disclaimer: 'May contain mistakes. Check the execution trail.',
     labels: { reveal: 'Show in trail' },
-    onReveal: () => undefined,
-    onClose: () => undefined,
+    onReveal: (item) => alert(`Reveal: ${item.title}`),
+    onClose: () => alert('Close'),
   },
   decorators: [
     (Story) => (
@@ -84,7 +84,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Ready: Story = {
-  args: { dismissible: true, onDismiss: () => undefined, onRegenerate: () => undefined },
+  args: {
+    dismissible: true,
+    onDismiss: (item) => alert(`Dismiss: ${item.title}`),
+    onRegenerate: () => alert('Regenerate'),
+  },
 };
 
 export const Generating: Story = { args: { status: 'generating' } };
@@ -92,7 +96,7 @@ export const Generating: Story = { args: { status: 'generating' } };
 export const Loading: Story = { args: { status: 'loading' } };
 
 export const CheckingAgain: Story = {
-  args: { isRefreshingItems: true, dismissible: true, onCheckAgain: () => undefined },
+  args: { isRefreshingItems: true, dismissible: true, onCheckAgain: () => alert('Check again') },
 };
 
 export const Collapsed: Story = { args: { defaultOpen: false } };
@@ -101,12 +105,12 @@ export const Empty: Story = { args: { status: 'empty' } };
 
 export const ErrorState: Story = {
   name: 'Error',
-  args: { status: 'error', onRegenerate: () => undefined },
+  args: { status: 'error', onRegenerate: () => alert('Regenerate') },
 };
 
 export const RegenerateRefused: Story = {
   args: {
-    onRegenerate: () => undefined,
+    onRegenerate: () => alert('Regenerate'),
     footnote: 'Regenerating was refused: the rate limit was reached. Try again in a minute.',
   },
 };
