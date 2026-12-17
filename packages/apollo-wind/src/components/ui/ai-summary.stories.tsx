@@ -70,7 +70,6 @@ const meta: Meta<typeof AiSummary> = {
     revealLabel: 'Show in trail',
     onReveal: () => undefined,
     onClose: () => undefined,
-    strings: { closeTip: 'Hide summary: turn it back on in Display' },
   },
   decorators: [
     (Story) => (
