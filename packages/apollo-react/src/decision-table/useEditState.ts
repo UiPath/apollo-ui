@@ -65,6 +65,22 @@ export const useEditState = (
         hold(null);
         return undefined;
       },
+      onChangeInput:
+        edit.onChangeInput &&
+        ((from, to, commit) => {
+          const answer = edit.onChangeInput?.(from, to, commit);
+          if (typeof answer === 'string') {
+            setRefusal((last) => ({
+              key: keyOf(editing) ?? valueKey({ ...to, index: 0 }),
+              message: answer,
+              attempt: (last?.attempt ?? 0) + 1,
+            }));
+            return answer;
+          }
+          setRefusal(null);
+          hold(null);
+          return undefined;
+        }),
       onClearCell: (cell) => {
         const answer = edit.onClearCell(cell);
         if (answer === undefined) return undefined;

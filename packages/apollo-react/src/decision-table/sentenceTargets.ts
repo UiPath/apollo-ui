@@ -72,6 +72,23 @@ export const clickedValue = (target: EventTarget | null): SentenceValueId | null
   return stop ? { ...stop, index: 0 } : null;
 };
 
+/** The part of a condition a click hit: its input name, its operator wording, or one of its values. */
+export type ConditionPart =
+  | { kind: 'name' }
+  | { kind: 'operator' }
+  | { kind: 'value'; index: number };
+
+/** The part a click on `target` hit: an input name, a value, or a condition's words; null elsewhere and on card actions. Only a condition's cell reads it. */
+export const clickedPart = (target: EventTarget | null): ConditionPart | null => {
+  if (!(target instanceof Element)) return null;
+  if (target.closest('[data-rule-action]')) return null;
+  if (target.closest('[data-kind="input"]')) return { kind: 'name' };
+  const chip = target.closest<HTMLElement>('[data-value-index]');
+  const index = Number(chip?.dataset.valueIndex);
+  if (chip && Number.isInteger(index)) return { kind: 'value', index };
+  return target.closest('[data-condition]') ? { kind: 'operator' } : null;
+};
+
 /** The mounted card of a row. */
 export const cardOf = (container: HTMLElement, rowId: string): HTMLElement | undefined =>
   [...container.querySelectorAll<HTMLElement>('li[data-row-id]')].find(
