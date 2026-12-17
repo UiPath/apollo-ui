@@ -26,6 +26,7 @@ import {
   removeValueAtPath,
   setValueAtPath,
 } from '../JsonTree';
+import { APOLLO_PANEL_MIN_WIDTH } from '../shared/panel';
 import type { NodeIOViewProps } from './NodeIOView.types';
 import { PanelTitleBar } from './PanelTitleBar';
 
@@ -231,12 +232,14 @@ export function NodeIOView({
   };
 
   return (
+    // A narrower host scrolls it rather than squeezing the toolbar and rows further.
     <div
       className={cn(
         'flex h-full min-h-0 flex-col gap-4',
         inset && 'p-(--mf-content-inset,1rem)',
         className
       )}
+      style={{ minWidth: APOLLO_PANEL_MIN_WIDTH }}
     >
       {title && (
         <PanelTitleBar

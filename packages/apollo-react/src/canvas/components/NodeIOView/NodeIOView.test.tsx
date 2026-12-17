@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, userEvent, within } from '../../utils/testing';
 import type { JsonSchema, JsonTreeChange, JsonValue } from '../JsonTree';
+import { APOLLO_PANEL_MIN_WIDTH } from '../shared';
 import { NodeIOView } from './NodeIOView';
 
 const SCHEMA: JsonSchema = {
@@ -76,6 +77,11 @@ describe('NodeIOView', () => {
     // big's count is suppressed; the undecorated small container keeps its own.
     expect(screen.queryByText('Keys: 3')).not.toBeInTheDocument();
     expect(screen.getByText('Keys: 1')).toBeInTheDocument();
+  });
+
+  it('keeps the shared panel minimum width', () => {
+    const { container } = render(<NodeIOView schema={SCHEMA} value={VALUE} />);
+    expect(container.firstElementChild).toHaveStyle({ minWidth: `${APOLLO_PANEL_MIN_WIDTH}px` });
   });
 
   it('renders the title bar when a title is given', () => {
