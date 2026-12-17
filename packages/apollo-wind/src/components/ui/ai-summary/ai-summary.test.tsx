@@ -410,6 +410,70 @@ describe('AiSummary', () => {
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
   });
 
+  describe('done state', () => {
+    const actionItem = (overrides: Partial<AiSummaryItem> = {}): AiSummaryItem => ({
+      ...ITEMS[0],
+      body: 'Why it matters',
+      action: { label: 'Send reminder', onClick: vi.fn() },
+      ...overrides,
+    });
+
+    it('replaces the body and buttons with the message and an Undo button', () => {
+      const onUndo = vi.fn();
+      render(
+        <AiSummary
+          status="ready"
+          attentionItems={[actionItem({ done: { message: 'Reminder sent', onUndo } })]}
+        />
+      );
+
+      expect(screen.getByText('Reminder sent')).toHaveAttribute('role', 'status');
+      expect(screen.queryByText('Why it matters')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Send reminder' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: S.howToFix })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: S.undoLabel }));
+      expect(onUndo).toHaveBeenCalledOnce();
+    });
+
+    it('shows no Undo button without onUndo', () => {
+      render(
+        <AiSummary
+          status="ready"
+          attentionItems={[actionItem({ done: { message: 'Reminder sent' } })]}
+        />
+      );
+
+      expect(screen.queryByRole('button', { name: S.undoLabel })).not.toBeInTheDocument();
+    });
+
+    it('hands focus to Undo when the fix runs and back to the action after undo', () => {
+      function Host() {
+        const [done, setDone] = useState(false);
+        return (
+          <AiSummary
+            status="ready"
+            attentionItems={[
+              actionItem({
+                action: { label: 'Send reminder', onClick: () => setDone(true) },
+                done: done ? { message: 'Reminder sent', onUndo: () => setDone(false) } : undefined,
+              }),
+            ]}
+          />
+        );
+      }
+      render(<Host />);
+      const action = screen.getByRole('button', { name: 'Send reminder' });
+      action.focus();
+      fireEvent.click(action);
+
+      const undo = screen.getByRole('button', { name: S.undoLabel });
+      expect(document.activeElement).toBe(undo);
+
+      fireEvent.click(undo);
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Send reminder' }));
+    });
+  });
+
   describe('resizing', () => {
     const getHandle = () => screen.getByRole('separator', { name: S.resizeLabel });
     const getCard = () => screen.getByRole('region', { name: S.title });

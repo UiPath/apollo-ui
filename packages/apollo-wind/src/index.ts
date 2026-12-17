@@ -164,6 +164,7 @@ export type {
   AiSummaryAction,
   AiSummaryFact,
   AiSummaryItem,
+  AiSummaryItemDone,
   AiSummaryProps,
   AiSummarySeverity,
   AiSummaryStatus,
@@ -1082,8 +1083,8 @@ export {
   createRule,
   DEFAULT_RULES_EDITOR_STRINGS,
   findRuleIssues,
-  issueIds,
   isRuleComplete,
+  issueIds,
   RulesEditor,
 } from './components/ui/rules-editor';
 export { ScrollArea, ScrollBar } from './components/ui/scroll-area';
