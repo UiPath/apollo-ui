@@ -207,12 +207,12 @@ describe('AiSummary', () => {
     expect(screen.queryByText(/needs attention\./i)).not.toBeInTheDocument();
   });
 
-  it('swaps the items for a skeleton while they load and keeps the facts', () => {
+  it('swaps the items for a skeleton while they load and keeps the details', () => {
     render(
       <AiSummary
         status="ready"
         headline="Where it stands now"
-        facts={[{ id: 'f', label: 'Stage', value: 'Approval' }]}
+        details={[{ id: 'f', label: 'Stage', value: 'Approval' }]}
         attentionItems={ITEMS}
         isRefreshingItems
       />

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { AiSummary, type AiSummaryFact, type AiSummaryItem } from './index';
+import { AiSummary, type AiSummaryDetail, type AiSummaryItem } from './index';
 
-const FACTS: AiSummaryFact[] = [
+const DETAILS: AiSummaryDetail[] = [
   { id: 'stage', label: 'Stage', value: 'Approval', meta: 'Stage 3 of 4 · 5h 20m' },
   { id: 'waiting', label: 'Waiting on', value: 'Credit risk approvers', meta: '2h 30m' },
   { id: 'due', label: 'Due', value: 'In 11d 16h', meta: 'Case SLA · 42% used' },
@@ -55,7 +55,7 @@ const meta: Meta<typeof AiSummary> = {
     docs: {
       description: {
         component:
-          'A structured, AI-generated summary of a record: one headline, the facts on where it stands, and the items that need attention. It renders the states a host maps its request onto: loading while the source data arrives, generating while the model writes, then ready, empty or error. It collapses to a badge, hands focus on when the focused control unmounts, and keeps dismissals itself unless the host passes dismissedIds. It fetches nothing: the host owns the request and its caching. Every string is English by default; pass labels to localize.',
+          'A structured, AI-generated summary of a record: one headline, the details on where it stands, and the items that need attention. It renders the states a host maps its request onto: loading while the source data arrives, generating while the model writes, then ready, empty or error. It collapses to a badge, hands focus on when the focused control unmounts, and keeps dismissals itself unless the host passes dismissedIds. It fetches nothing: the host owns the request and its caching. Every string is English by default; pass labels to localize.',
       },
     },
   },
@@ -63,7 +63,7 @@ const meta: Meta<typeof AiSummary> = {
     status: 'ready',
     headline:
       "Waiting on credit risk approvers to approve an exception for the appraisal's 3 conditions.",
-    facts: FACTS,
+    details: DETAILS,
     attentionItems: ITEMS,
     updatedLabel: 'Updated just now',
     disclaimer: 'May contain mistakes. Check the execution trail.',

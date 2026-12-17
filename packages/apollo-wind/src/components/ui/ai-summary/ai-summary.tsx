@@ -16,7 +16,7 @@ import {
 import { AiSummaryBody } from './ai-summary-body';
 import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
 import {
-  type AiSummaryFact,
+  type AiSummaryDetail,
   type AiSummaryItem,
   type AiSummaryLabels,
   type AiSummaryStatus,
@@ -55,7 +55,7 @@ const AI_PALETTE = [
 
 const DEFAULT_MIN_HEIGHT = 160;
 const DEFAULT_MAX_HEIGHT = 720;
-const NO_FACTS: AiSummaryFact[] = [];
+const NO_DETAILS: AiSummaryDetail[] = [];
 const NO_ITEMS: AiSummaryItem[] = [];
 const NO_IDS: string[] = [];
 
@@ -63,13 +63,13 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   /**
    * What to show. `loading` is the source data arriving, `generating` is the model writing,
    * `ready` shows the content, `empty` and `error` show a message. A `ready` summary with no
-   * headline, facts or attention items renders as `empty`.
+   * headline, details or attention items renders as `empty`.
    */
   status: AiSummaryStatus;
   /** One sentence on where things stand. Shown when `status` is `ready`. */
   headline?: React.ReactNode;
   /** The "Where it stands" rows: a label, a value and optional detail beside the value. */
-  facts?: AiSummaryFact[];
+  details?: AiSummaryDetail[];
   /** The "Needs attention" cards. Each carries a severity, a title and optional body, action and steps. */
   attentionItems?: AiSummaryItem[];
   /** Replaces the default copy of the `empty` and `error` states. */
@@ -129,7 +129,7 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
 function AiSummary({
   status,
   headline,
-  facts = NO_FACTS,
+  details = NO_DETAILS,
   attentionItems = NO_ITEMS,
   statusMessage,
   footnote,
@@ -167,7 +167,7 @@ function AiSummary({
   const isCollapsed = !(open ?? ownOpen);
   const hasNothingToShow =
     !hasContent(headline) &&
-    facts.length === 0 &&
+    details.length === 0 &&
     attentionItems.length === 0 &&
     !isRefreshingItems;
   const shownStatus = status === 'ready' && hasNothingToShow ? 'empty' : status;
@@ -330,7 +330,7 @@ function AiSummary({
           <AiSummaryBody
             status={shownStatus}
             headline={headline}
-            facts={facts}
+            details={details}
             items={attentionItems.filter((item) => !dismissed.includes(item.id))}
             hasDismissedEverything={
               attentionItems.length > 0 &&
