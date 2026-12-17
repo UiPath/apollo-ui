@@ -1,7 +1,8 @@
 import { cn } from '@/lib/index';
 
 // The agent gradient tokens are pale tints meant for backgrounds, so white text on them is unreadable.
-// The chip uses a saturated fill that holds white text in every theme; the text and tints adapt.
+// Only the white-text badge and the text color use a custom value; the card border and tint use the
+// agent gradient tokens so they follow every theme.
 export function SparkleIcon({ className }: { className?: string }) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" fill="currentColor" className={cn('shrink-0', className)}>
@@ -14,6 +15,6 @@ export function SparkleIcon({ className }: { className?: string }) {
 export const ICON_BUTTON_CLASS = 'hover:bg-card hover:text-foreground hover:shadow-xs';
 
 export const AI_PALETTE = [
-  '[--ai-start:#6c5aef] [--ai-end:#0a7f91] [--ai-text:#5846d6] [--ai-tint-a:#efedfe] [--ai-tint-b:#e4f4fb]',
-  'dark:[--ai-text:#b9afff] dark:[--ai-tint-a:#2a2557] dark:[--ai-tint-b:#163842]',
+  '[--ai-start:#6c5aef] [--ai-end:#0a7f91] [--ai-text:#5846d6]',
+  'dark:[--ai-text:#b9afff]',
 ].join(' ');

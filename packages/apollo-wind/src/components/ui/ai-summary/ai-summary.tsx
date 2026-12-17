@@ -244,7 +244,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
           className={cn(
             badgeVariants({ variant: 'outline' }),
             AI_PALETTE,
-            'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(to_right,color-mix(in_oklab,var(--ai-start)_55%,transparent),color-mix(in_oklab,var(--ai-end)_45%,transparent))_border-box] hover:text-(--ai-text)',
+            'h-6 cursor-pointer gap-1.5 border-transparent px-2.5 font-medium text-(--ai-text) shadow-sm [background:linear-gradient(var(--card),var(--card))_padding-box,linear-gradient(to_right,color-mix(in_oklab,var(--color-gradient-agent-start)_55%,transparent),color-mix(in_oklab,var(--color-gradient-agent-end)_45%,transparent))_border-box] hover:text-(--ai-text)',
             className
           )}
         >
@@ -267,7 +267,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
         aria-busy={isBusy}
         className={cn(
           AI_PALETTE,
-          'relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-(--ai-start)/40 bg-card bg-linear-to-br from-(--ai-tint-a) to-(--ai-tint-b) text-card-foreground shadow-md',
+          'relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-gradient-agent-start/60 bg-card bg-linear-to-br from-gradient-agent-start/25 to-gradient-agent-end/25 text-card-foreground shadow-md',
           className
         )}
         {...props}
