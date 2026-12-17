@@ -29,6 +29,16 @@ export function AiSummaryResizeHandle({
   const clamp = (value: number) => Math.min(maxHeight, Math.max(minHeight, Math.round(value)));
   const current = height ?? measuredHeight;
 
+  React.useEffect(() => {
+    const card = cardRef.current;
+    if (height != null || card == null) return;
+    setMeasuredHeight(card.offsetHeight);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => setMeasuredHeight(card.offsetHeight));
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [cardRef, height]);
+
   const resizeTo = (next: number) => {
     const clamped = clamp(next);
     setMeasuredHeight(clamped);
