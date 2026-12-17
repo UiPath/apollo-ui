@@ -8,7 +8,7 @@ import { badgeVariants } from '../badge';
 import { Button } from '../button';
 import { TooltipProvider } from '../tooltip';
 import { AiSummaryBody } from './ai-summary-body';
-import { AI_PALETTE, ICON_BUTTON_CLASS, SparkleIcon, TipButton } from './ai-summary-parts';
+import { AI_PALETTE, ICON_BUTTON_CLASS, SparkleIcon, TipButton } from './ai-summary-shared';
 import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
 import {
   type AiSummaryFact,
