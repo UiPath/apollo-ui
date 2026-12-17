@@ -1,6 +1,6 @@
 import type React from 'react';
 import { vi } from 'vitest';
-import { emptyAreaPressHandler, isBlankContainerPress } from './gridEvents';
+import { emptyAreaPressHandler, hasLostFocus, isBlankContainerPress } from './gridEvents';
 
 const pointerEvent = (
   target: Element,
@@ -132,5 +132,38 @@ describe('isBlankContainerPress', () => {
     expect(
       isBlankContainerPress(pointerEvent(container, container, { clientX: 405, clientY: 200 }))
     ).toBe(false);
+  });
+});
+
+describe('hasLostFocus', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const setup = () => {
+    const modal = document.body.appendChild(document.createElement('div'));
+    modal.tabIndex = -1;
+    const grid = modal.appendChild(document.createElement('div'));
+    grid.tabIndex = 0;
+    const sibling = modal.appendChild(document.createElement('button'));
+    return { modal, grid, sibling };
+  };
+
+  it('counts focus on the body or on an element around the node as lost', () => {
+    const { modal, grid } = setup();
+    expect(hasLostFocus(grid)).toBe(true);
+
+    // A host modal's focus trap moves focus onto its content when the focused element is removed.
+    modal.focus();
+    expect(hasLostFocus(grid)).toBe(true);
+  });
+
+  it('keeps focus on the node itself or on an element beside it', () => {
+    const { grid, sibling } = setup();
+    grid.focus();
+    expect(hasLostFocus(grid)).toBe(false);
+
+    sibling.focus();
+    expect(hasLostFocus(grid)).toBe(false);
   });
 });

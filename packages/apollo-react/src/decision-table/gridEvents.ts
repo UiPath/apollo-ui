@@ -30,7 +30,10 @@ export const activeElementOf = (node: Node): Element | null => {
   return (root instanceof ShadowRoot ? root.activeElement : null) ?? document.activeElement;
 };
 
-/** Whether nothing on the page has focus, as once the focused element is removed: focus rests on the body, or on the host of a node's shadow root. */
+/**
+ * Whether nothing of the node's has focus, as once the focused element is removed: focus rests on the body, on the host
+ * of a node's shadow root, or on an element around the node, where a host modal's focus trap moves it.
+ */
 export const hasLostFocus = (node: Node): boolean => {
   const root = node.getRootNode();
   let active = document.activeElement;
@@ -38,7 +41,8 @@ export const hasLostFocus = (node: Node): boolean => {
   return (
     active === null ||
     active === document.body ||
-    (root instanceof ShadowRoot && active === root.host)
+    (root instanceof ShadowRoot && active === root.host) ||
+    (active !== node && active.contains(node))
   );
 };
 
