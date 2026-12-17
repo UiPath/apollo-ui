@@ -32,6 +32,14 @@ export interface AiSummaryAction {
   variant?: ButtonProps['variant'];
 }
 
+/** What a card shows once its fix has run. */
+export interface AiSummaryItemDone {
+  /** What happened, e.g. "Reminder sent to credit risk approvers". Announced to screen readers. */
+  message: React.ReactNode;
+  /** Shows an Undo button that calls this. The host reverses the fix and clears `done`. */
+  onUndo?: () => void;
+}
+
 /** Something that needs attention. `action` is a one-click fix; `steps` are how to fix it by hand. */
 export interface AiSummaryItem {
   /** Unique among the items, and stable across regenerations: dismissal is tracked by it. */
@@ -45,6 +53,11 @@ export interface AiSummaryItem {
   action?: AiSummaryAction;
   /** How to fix it by hand: an ordered list in a collapsible under "How to fix". */
   steps?: React.ReactNode[];
+  /**
+   * Set by the host once the one-click fix has run. The card shows the message with a struck-through
+   * title in place of its body and buttons. Clear it to bring the card back.
+   */
+  done?: AiSummaryItemDone;
 }
 
 export interface AiSummaryStrings {
@@ -66,6 +79,7 @@ export interface AiSummaryStrings {
   checkAgain: string;
   checkingAgain: string;
   resizeLabel: string;
+  undoLabel: string;
   howToFix: string;
   reveal: string;
   dismiss: (title: string) => string;
@@ -92,6 +106,7 @@ export const DEFAULT_AI_SUMMARY_STRINGS: AiSummaryStrings = {
   checkAgain: 'Check again',
   checkingAgain: 'Checking for items that need attention',
   resizeLabel: 'Resize AI summary',
+  undoLabel: 'Undo',
   howToFix: 'How to fix',
   reveal: 'Show',
   dismiss: (title) => `Dismiss ${title}`,

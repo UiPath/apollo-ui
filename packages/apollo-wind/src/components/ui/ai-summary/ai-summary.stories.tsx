@@ -127,6 +127,27 @@ export const Regenerating: Story = {
   },
 };
 
+export const FixWithUndo: Story = {
+  render: (args) => {
+    const [done, setDone] = useState(false);
+    const items = (args.attentionItems ?? ITEMS).map((item, index) =>
+      index === 0 && item.action != null
+        ? {
+            ...item,
+            action: { ...item.action, onClick: () => setDone(true) },
+            done: done
+              ? {
+                  message: 'Reminder sent to credit risk approvers',
+                  onUndo: () => setDone(false),
+                }
+              : undefined,
+          }
+        : item
+    );
+    return <AiSummary {...args} attentionItems={items} />;
+  },
+};
+
 export const Resizable: Story = {
   args: { resizable: true, defaultHeight: 420 },
 };

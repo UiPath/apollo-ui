@@ -3,6 +3,7 @@ export {
   type AiSummaryAction,
   type AiSummaryFact,
   type AiSummaryItem,
+  type AiSummaryItemDone,
   type AiSummarySeverity,
   type AiSummaryStatus,
   type AiSummaryStrings,
