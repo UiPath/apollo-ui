@@ -530,6 +530,19 @@ describe('AiSummary', () => {
       expect(getHandle()).toHaveAttribute('aria-valuemax', '720');
     });
 
+    it('reports the rendered height of a card that sizes to its content', () => {
+      const offsetHeight = vi
+        .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')
+        .mockReturnValue(300);
+      try {
+        render(<AiSummary status="ready" headline="Headline" resizable />);
+
+        expect(getHandle()).toHaveAttribute('aria-valuenow', '300');
+      } finally {
+        offsetHeight.mockRestore();
+      }
+    });
+
     it('resizes with the keyboard and stays within the bounds', () => {
       const onHeightChange = vi.fn();
       render(
