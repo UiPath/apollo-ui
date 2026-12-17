@@ -23,9 +23,6 @@ export interface AllowedValueListProps {
   label: string;
   /** The message of the draft's problem with the choice, when it has one. */
   describedBy: string | undefined;
-  /** The radio that takes focus on mount and back from the operator list: the checked one, else the first. */
-  focusRef: React.Ref<HTMLButtonElement>;
-  keyShortcuts: string | undefined;
 }
 
 /** The column's allowed values as radios: a click or Space picks one, arrows only move the choice. */
@@ -38,8 +35,6 @@ export const AllowedValueList: React.FC<AllowedValueListProps> = ({
   onPick,
   label,
   describedBy,
-  focusRef,
-  keyShortcuts,
 }) => {
   const idPrefix = useId();
   const arrowedRef = useRef(false);
@@ -68,11 +63,9 @@ export const AllowedValueList: React.FC<AllowedValueListProps> = ({
       {listed.map((value, index) => (
         <div key={value} className={ALLOWED_VALUE_CLASS}>
           <RadioGroupItem
-            ref={value === focused ? focusRef : undefined}
             autoFocus={value === focused}
             id={`${idPrefix}-${index}`}
             value={value}
-            aria-keyshortcuts={keyShortcuts}
             aria-describedby={
               index >= allowed.length ? `${idPrefix}-${index}-not-allowed` : undefined
             }

@@ -17,6 +17,7 @@ export interface RuleLineProps
     | 'diffOf'
     | 'badColumnIds'
     | 'removalOf'
+    | 'enteredColumnId'
     | 'labels'
   > {
   title?: string;

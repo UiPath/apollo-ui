@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { useShapeDraft } from './useShapeDraft';
+import { rangeEndAfter, useShapeDraft } from './useShapeDraft';
 import type { HeldValues, ValueFieldData } from './valueTypes';
 
 const condition = (held: HeldValues<number>): ValueFieldData<number> => ({
@@ -72,5 +72,17 @@ describe('useShapeDraft', () => {
       renderHook(() => useShapeDraft(list(values), '', false)).result.current.lastChecked;
     expect(lastOf(['"web"'])).toBe('"web"');
     expect(lastOf(['"web"', '"app"'])).toBeUndefined();
+  });
+});
+
+describe('rangeEndAfter', () => {
+  it.each([
+    ['twice a positive number', '25', '50'],
+    ['zero plus 100', '0', '100'],
+    ['a negative number plus 100', '-20', '80'],
+    ['a text as it is', '"high"', '"high"'],
+    ['an empty From as it is', '', ''],
+  ])('takes %s', (_, low, high) => {
+    expect(rangeEndAfter(low)).toBe(high);
   });
 });

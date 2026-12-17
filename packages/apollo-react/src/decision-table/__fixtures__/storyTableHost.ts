@@ -4,7 +4,13 @@ import type { DecisionGraphDecisionNode } from '../decisionGraphTypes';
 import type { DecisionTextEdit } from '../decisionTextTypes';
 import { policyHeaderOf } from '../hitPolicyMenu';
 import type { SentenceBandColumn, SentenceCellId, SentenceSelection } from '../sentenceTypes';
-import type { HeldValues, OperatorOffer, RangeEnds, ValueFieldData } from '../valueTypes';
+import type {
+  HeldValues,
+  OperatorOffer,
+  RangeEnds,
+  ValueCommit,
+  ValueFieldData,
+} from '../valueTypes';
 import {
   type EditableTable,
   isOutput,
@@ -50,6 +56,7 @@ const SINGLE_VALUE_OPERATORS = [
 /** The story's operators, each its own words. */
 type StoryOperator =
   | (typeof SINGLE_VALUE_OPERATORS)[number]
+  | 'is empty'
   | 'is between'
   | 'is one of'
   | 'is none of';
@@ -63,11 +70,12 @@ export type StoryGraphBody = DecisionGraphBody<
   FixtureRefusal
 >;
 
-/** The story's operators: the one-value ones, then a range and two lists. */
+/** The story's operators: the one-value ones, one with no value, then a range and two lists. */
 const CONDITION_OPERATORS: readonly OperatorOffer<StoryOperator>[] = [
   ...SINGLE_VALUE_OPERATORS.map(
     (operator): OperatorOffer<StoryOperator> => ({ operator, label: operator, shape: 'single' })
   ),
+  { operator: 'is empty', label: 'is empty', shape: 'valueless' },
   { operator: 'is between', label: 'is between', shape: 'range' },
   { operator: 'is one of', label: 'is one of', shape: 'list' },
   { operator: 'is none of', label: 'is none of', shape: 'list' },
@@ -85,6 +93,7 @@ const FEEL_TESTS: Readonly<
   'is at most': ([value = '']) => `<= ${value}`,
   'is greater than': ([value = '']) => `> ${value}`,
   'is at least': ([value = '']) => `>= ${value}`,
+  'is empty': () => 'null',
   'is between': ([low = '', high = ''], ends) =>
     `${ends?.lowInclusive === false ? '(' : '['}${low}..${high}${ends?.highInclusive === false ? ')' : ']'}`,
   'is one of': (values) => values.join(', '),
@@ -95,7 +104,13 @@ const FEEL_TESTS: Readonly<
 const ALLOWED_VALUES: Readonly<Record<string, readonly string[]>> = {
   risk: ['"high"', '"standard"', '"review"'],
   channel: ['"web"', '"app"', '"branch"'],
+  member: ['yes', 'no'],
 };
+
+/** The one operator a yes or no input offers. */
+const MEMBER_OPERATORS: readonly OperatorOffer<StoryOperator>[] = [
+  { operator: 'is', label: 'is', shape: 'single' },
+];
 
 /** What the story host keeps of a column beyond its name, once the column popover changes it. */
 export type ColumnEdits = Readonly<
@@ -178,6 +193,17 @@ const heldOf = (
   }
 };
 
+/** The value a condition the rule does not have yet starts from: the first allowed value, else 0 or an empty text. */
+const startValuesOf = (
+  columnId: string,
+  edits: ColumnEdits,
+  allowedValues: readonly string[]
+): readonly string[] => {
+  const [firstAllowed] = allowedValues;
+  if (firstAllowed !== undefined) return [firstAllowed];
+  return [columnTypeOf(columnId, edits) === 'number' ? '0' : '""'];
+};
+
 /** What the story host's popover edits: an outcome, a condition by its operator and values, or one the operators lack as its expression, with the column's allowed values. */
 const storyValueField = (
   table: EditableTable,
@@ -196,12 +222,12 @@ const storyValueField = (
     const expression = condition ? condition.values.join(condition.joiner) : '';
     return { kind: 'expression', allowedValues, expression };
   }
-  const values = condition?.values ?? [];
+  const values = condition?.values ?? startValuesOf(cell.columnId, edits, allowedValues);
   return {
     kind: 'condition',
     allowedValues,
     expression: FEEL_TESTS[offered.operator](values, condition?.ends),
-    operators: CONDITION_OPERATORS,
+    operators: cell.columnId === 'member' ? MEMBER_OPERATORS : CONDITION_OPERATORS,
     held: heldOf(offered, values, condition?.ends),
   };
 };
@@ -279,24 +305,44 @@ export const storyTableProps = ({
   };
   const columnName = (columnId: string) =>
     [...table.inputs, ...table.outputs].find((column) => column.id === columnId)?.name ?? columnId;
+  const emptyValueRefusal = (
+    columnId: string,
+    commit: ValueCommit<StoryOperator>
+  ): FixtureRefusal | undefined => {
+    const text =
+      commit.kind === 'expression' ? commit.text : commit.kind === 'single' ? commit.value : '-';
+    if (isOutput(table, columnId) || text.trim() !== '') return undefined;
+    return {
+      reason: 'note',
+      text: `Not saved: the ${columnName(columnId)} condition needs a value. Type one, press Escape, or remove the condition.`,
+    };
+  };
   const edit: DecisionTextEdit<StoryOperator, FixtureType, FixtureRefusal> = {
     renderEditor,
     wordRefusal,
     onCommit: (value, commit) => {
-      const text =
-        commit.kind === 'expression' ? commit.text : commit.kind === 'single' ? commit.value : '-';
-      if (!isOutput(table, value.columnId) && text.trim() === '') {
-        return {
-          reason: 'note',
-          text: `Not saved: the ${columnName(value.columnId)} condition needs a value. Type one, press Escape, or remove the condition.`,
-        };
-      }
+      const refusal = emptyValueRefusal(value.columnId, commit);
+      if (refusal) return refusal;
       setTable(
         commit.kind === 'expression'
           ? tableWithExpression(table, value, commit.text)
           : commit.kind === 'outcome'
             ? tableWithValue(table, value, commit.value)
             : tableWithCondition(table, value, commit)
+      );
+      return undefined;
+    },
+    onChangeInput: (from, to, commit) => {
+      const refusal = emptyValueRefusal(to.columnId, commit);
+      if (refusal) return refusal;
+      const target = { ...to, index: 0 };
+      const cleared = tableWithoutCell(table, from);
+      setTable(
+        commit.kind === 'expression'
+          ? tableWithExpression(cleared, target, commit.text)
+          : commit.kind === 'outcome'
+            ? tableWithValue(cleared, target, commit.value)
+            : tableWithCondition(cleared, target, commit)
       );
       return undefined;
     },
