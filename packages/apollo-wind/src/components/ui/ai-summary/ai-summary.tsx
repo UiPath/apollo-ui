@@ -138,6 +138,7 @@ function AiSummary({
     !isRefreshingItems;
   const shownStatus = status === 'ready' && hasNothingToShow ? 'empty' : status;
   const dismissed = dismissedIds ?? ownDismissedIds;
+  const dismissedKey = dismissed.join('\u0000');
   const isBusy = status === 'loading' || status === 'generating';
   const progressMessage = isBusy
     ? status === 'generating'
@@ -180,7 +181,7 @@ function AiSummary({
     pendingFocus.current = null;
     if (target === 'toggle') toggleRef.current?.focus();
     if (target === 'attention') (attentionRef.current ?? toggleRef.current)?.focus();
-  }, [isCollapsed, dismissed, isRefreshingItems]);
+  }, [isCollapsed, dismissedKey, isRefreshingItems]);
 
   const setCollapsed = (next: boolean) => {
     if (open == null) pendingFocus.current = 'toggle';
