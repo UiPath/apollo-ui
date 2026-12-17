@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement, Fragment } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './ai-summary';
+import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './index';
 
 const ITEMS: AiSummaryItem[] = [
   {
