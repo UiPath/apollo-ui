@@ -378,6 +378,24 @@ describe('AiSummary', () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
+  it('hides the dismiss button when dismissedIds is controlled without onDismiss', () => {
+    const { rerender } = render(
+      <AiSummary status="ready" attentionItems={ITEMS} dismissible dismissedIds={[]} />
+    );
+    expect(screen.queryByRole('button', { name: S.dismiss(ITEMS[0].title) })).toBeNull();
+
+    rerender(
+      <AiSummary
+        status="ready"
+        attentionItems={ITEMS}
+        dismissible
+        dismissedIds={[]}
+        onDismiss={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: S.dismiss(ITEMS[0].title) })).toBeInTheDocument();
+  });
+
   it('keeps the focus handoff when controlled dismissedIds is re-passed with the same ids', () => {
     const onDismiss = vi.fn();
     const base = { status: 'ready', headline: 'Headline', dismissible: true, onDismiss } as const;
