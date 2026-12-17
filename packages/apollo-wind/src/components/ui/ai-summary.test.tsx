@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createElement, Fragment } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './ai-summary';
 
@@ -199,6 +200,19 @@ describe('AiSummary', () => {
     render(<AiSummary status="ready" headline={false} />);
 
     expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'empty');
+  });
+
+  it('treats an empty fragment or array headline as absent', () => {
+    const { rerender } = render(<AiSummary status="ready" headline={createElement(Fragment)} />);
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'empty');
+
+    rerender(
+      <AiSummary status="ready" headline={[false, '', createElement(Fragment, { key: 'empty' })]} />
+    );
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'empty');
+
+    rerender(<AiSummary status="ready" headline={[false, <Fragment key="w">Waiting</Fragment>]} />);
+    expect(screen.getByRole('region', { name: S.title })).toHaveAttribute('data-status', 'ready');
   });
 
   it('keeps the items skeleton when there is nothing else to show', () => {
