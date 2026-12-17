@@ -1,7 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const LIB_DIR = path.dirname(fileURLToPath(import.meta.url));
 const APP_FILE = path.join(LIB_DIR, "__app__.ts");
@@ -17,35 +17,52 @@ declare module "./action" {
 }
 `;
 
-function getTypeErrors(source: string): string[] {
-  const options: ts.CompilerOptions = {
-    strict: true,
-    noEmit: true,
-    skipLibCheck: true,
-    target: ts.ScriptTarget.ESNext,
-    module: ts.ModuleKind.ESNext,
-    moduleResolution: ts.ModuleResolutionKind.Bundler,
-    jsx: ts.JsxEmit.ReactJSX,
-    types: [],
-  };
-  const host = ts.createCompilerHost(options);
-  const readFile = host.readFile.bind(host);
-  const fileExists = host.fileExists.bind(host);
-  const getSourceFile = host.getSourceFile.bind(host);
-  host.readFile = (file) => (isAppFile(file) ? source : readFile(file));
-  host.fileExists = (file) => isAppFile(file) || fileExists(file);
-  host.getSourceFile = (file, version, ...rest) =>
-    isAppFile(file)
-      ? ts.createSourceFile(file, source, version)
-      : getSourceFile(file, version, ...rest);
+const COMPILER_OPTIONS: ts.CompilerOptions = {
+  strict: true,
+  noEmit: true,
+  skipLibCheck: true,
+  target: ts.ScriptTarget.ESNext,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  jsx: ts.JsxEmit.ReactJSX,
+  types: [],
+};
 
-  const program = ts.createProgram([APP_FILE], options, host);
+// Parsing the lib and React declarations dominates each run, and CI coverage
+// workers are slow enough for it to hit the default test timeout.
+const diskHost = ts.createCompilerHost(COMPILER_OPTIONS);
+const sourceFileCache = new Map<string, ts.SourceFile | undefined>();
+
+function getTypeErrors(source: string): string[] {
+  const host: ts.CompilerHost = {
+    ...diskHost,
+    readFile: (file) => (isAppFile(file) ? source : diskHost.readFile(file)),
+    fileExists: (file) => isAppFile(file) || diskHost.fileExists(file),
+    getSourceFile: (file, version, ...rest) => {
+      if (isAppFile(file)) {
+        return ts.createSourceFile(file, source, version);
+      }
+      if (!sourceFileCache.has(file)) {
+        sourceFileCache.set(
+          file,
+          diskHost.getSourceFile(file, version, ...rest),
+        );
+      }
+      return sourceFileCache.get(file);
+    },
+  };
+
+  const program = ts.createProgram([APP_FILE], COMPILER_OPTIONS, host);
   return ts
     .getPreEmitDiagnostics(program, program.getSourceFile(APP_FILE))
     .map((diagnostic) =>
       ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"),
     );
 }
+
+beforeAll(() => {
+  getTypeErrors(`import type { Action } from "./action";`);
+}, 30_000);
 
 describe("Action telemetryName", () => {
   it("accepts any string when the app registers no names", () => {
