@@ -1,3 +1,15 @@
+## [@uipath/apollo-react-v7.89.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.88.0...@uipath/apollo-react@7.89.0) (2026-12-17)
+
+### Features
+
+* **apollo-react:** runtime stage header and SLA badges [MST-19680] ([995f504](https://github.com/UiPath/apollo-ui/commit/995f504959f69c2719edbe515de6385bc8b28a6f))
+
+### Bug Fixes
+
+* **apollo-react:** keep live SLA text on running stages that send no duration [MST-19680] ([30870fa](https://github.com/UiPath/apollo-ui/commit/30870fa7e4fbea586190c34f8bc04d304f8273ef))
+* **apollo-react:** keep the SLA text off a running stage's header [MST-19680] ([ba323f8](https://github.com/UiPath/apollo-ui/commit/ba323f887de342cb3c1b8863b6307b9744115c59))
+* **apollo-react:** let keyboard users read the stage alert badge [MST-19680] ([8bcfc24](https://github.com/UiPath/apollo-ui/commit/8bcfc2438070d728b3dd97081b98162786bbefda))
+
 ## [@uipath/apollo-react-v7.88.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.87.0...@uipath/apollo-react@7.88.0) (2026-12-17)
 
 ### Features
