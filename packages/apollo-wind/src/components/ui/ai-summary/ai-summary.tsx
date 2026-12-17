@@ -14,6 +14,7 @@ import {
   TooltipTrigger,
 } from '../tooltip';
 import { AiSummaryBody } from './ai-summary-body';
+import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
 import {
   type AiSummaryFact,
   type AiSummaryItem,
@@ -52,6 +53,8 @@ const AI_PALETTE = [
   'dark:[--ai-text:#b9afff] dark:[--ai-tint-a:#2a2557] dark:[--ai-tint-b:#163842]',
 ].join(' ');
 
+const DEFAULT_MIN_HEIGHT = 160;
+const DEFAULT_MAX_HEIGHT = 720;
 const NO_FACTS: AiSummaryFact[] = [];
 const NO_ITEMS: AiSummaryItem[] = [];
 const NO_IDS: string[] = [];
@@ -104,6 +107,21 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onCheckAgain?: () => void;
   /** Replaces the Needs attention items with a skeleton while the host fetches them afresh. Defaults to `false`. */
   isRefreshingItems?: boolean;
+  /**
+   * Adds a handle on the bottom edge that resizes the card. Drag it, or focus it and use the arrow
+   * keys (16px), Page Up and Page Down (64px), Home and End. Defaults to `false`.
+   */
+  resizable?: boolean;
+  /** Controlled card height in pixels. Pair it with `onHeightChange`. Without it the card sizes to its content. */
+  height?: number;
+  /** Initial height in pixels when `height` is not passed. Without it the card sizes to its content until resized. */
+  defaultHeight?: number;
+  /** Called with the new height in pixels while the card is resized. Use it to remember the size. */
+  onHeightChange?: (height: number) => void;
+  /** The smallest height the card can be resized to, in pixels. Defaults to `160`. */
+  minHeight?: number;
+  /** The tallest height the card can be resized to, in pixels. Defaults to `720`. */
+  maxHeight?: number;
   /** Overrides any of the English strings. Merged over `DEFAULT_AI_SUMMARY_STRINGS`. */
   strings?: Partial<AiSummaryStrings>;
 }
@@ -129,6 +147,12 @@ function AiSummary({
   onDismiss,
   onCheckAgain,
   isRefreshingItems = false,
+  resizable = false,
+  height,
+  defaultHeight,
+  onHeightChange,
+  minHeight = DEFAULT_MIN_HEIGHT,
+  maxHeight = DEFAULT_MAX_HEIGHT,
   strings,
   className,
   ...props
@@ -136,6 +160,10 @@ function AiSummary({
   const s = { ...DEFAULT_AI_SUMMARY_STRINGS, ...strings };
   const [ownOpen, setOwnOpen] = React.useState(defaultOpen);
   const [ownDismissedIds, setOwnDismissedIds] = React.useState(NO_IDS);
+  const [ownHeight, setOwnHeight] = React.useState(defaultHeight);
+  const requestedHeight = height ?? ownHeight;
+  const appliedHeight =
+    requestedHeight == null ? undefined : Math.min(maxHeight, Math.max(minHeight, requestedHeight));
   const isCollapsed = !(open ?? ownOpen);
   const hasNothingToShow =
     !hasContent(headline) &&
@@ -245,10 +273,11 @@ function AiSummary({
         aria-busy={isBusy}
         className={cn(
           AI_PALETTE,
-          'flex min-h-0 flex-col overflow-hidden rounded-xl border border-(--ai-start)/40 bg-card bg-linear-to-br from-(--ai-tint-a) to-(--ai-tint-b) text-card-foreground shadow-md',
+          'relative flex min-h-0 flex-col overflow-hidden rounded-xl border border-(--ai-start)/40 bg-card bg-linear-to-br from-(--ai-tint-a) to-(--ai-tint-b) text-card-foreground shadow-md',
           className
         )}
         {...props}
+        style={{ ...props.style, height: appliedHeight ?? props.style?.height }}
       >
         <header className="flex items-center gap-2 px-4 pt-3">
           <span
@@ -336,6 +365,19 @@ function AiSummary({
             </TipButton>
           )}
         </footer>
+        {resizable && (
+          <AiSummaryResizeHandle
+            cardRef={rootRef}
+            height={appliedHeight}
+            minHeight={minHeight}
+            maxHeight={maxHeight}
+            label={s.resizeLabel}
+            onResize={(next) => {
+              setOwnHeight(next);
+              onHeightChange?.(next);
+            }}
+          />
+        )}
       </section>
     </TooltipProvider>
   );

@@ -344,4 +344,78 @@ describe('AiSummary', () => {
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
   });
+
+  describe('resizing', () => {
+    const getHandle = () => screen.getByRole('separator', { name: S.resizeLabel });
+    const getCard = () => screen.getByRole('region', { name: S.title });
+
+    it('has no handle unless resizable', () => {
+      render(<AiSummary status="ready" headline="Headline" />);
+
+      expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    });
+
+    it('exposes the height to assistive tech and applies the default', () => {
+      render(<AiSummary status="ready" headline="Headline" resizable defaultHeight={400} />);
+
+      expect(getCard()).toHaveStyle({ height: '400px' });
+      expect(getHandle()).toHaveAttribute('aria-valuenow', '400');
+      expect(getHandle()).toHaveAttribute('aria-valuemin', '160');
+      expect(getHandle()).toHaveAttribute('aria-valuemax', '720');
+    });
+
+    it('resizes with the keyboard and stays within the bounds', () => {
+      const onHeightChange = vi.fn();
+      render(
+        <AiSummary
+          status="ready"
+          headline="Headline"
+          resizable
+          defaultHeight={400}
+          minHeight={300}
+          maxHeight={450}
+          onHeightChange={onHeightChange}
+        />
+      );
+
+      fireEvent.keyDown(getHandle(), { key: 'ArrowDown' });
+      expect(onHeightChange).toHaveBeenLastCalledWith(416);
+      fireEvent.keyDown(getHandle(), { key: 'PageDown' });
+      expect(onHeightChange).toHaveBeenLastCalledWith(450);
+      fireEvent.keyDown(getHandle(), { key: 'Home' });
+      expect(onHeightChange).toHaveBeenLastCalledWith(300);
+      fireEvent.keyDown(getHandle(), { key: 'ArrowUp' });
+      expect(onHeightChange).toHaveBeenLastCalledWith(300);
+      expect(getCard()).toHaveStyle({ height: '300px' });
+    });
+
+    it('resizes by dragging the handle from the height it started at', () => {
+      const onHeightChange = vi.fn();
+      render(
+        <AiSummary status="ready" headline="Headline" resizable onHeightChange={onHeightChange} />
+      );
+      Object.defineProperty(getCard(), 'offsetHeight', { configurable: true, value: 300 });
+
+      fireEvent.pointerDown(getHandle(), { clientY: 100, pointerId: 1 });
+      fireEvent.pointerMove(getHandle(), { clientY: 150, pointerId: 1 });
+      expect(onHeightChange).toHaveBeenLastCalledWith(350);
+      fireEvent.pointerUp(getHandle(), { clientY: 150, pointerId: 1 });
+      fireEvent.pointerMove(getHandle(), { clientY: 400, pointerId: 1 });
+
+      expect(onHeightChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('follows a controlled height', () => {
+      const { rerender } = render(
+        <AiSummary status="ready" headline="Headline" resizable height={300} />
+      );
+      fireEvent.keyDown(getHandle(), { key: 'ArrowDown' });
+      expect(getCard()).toHaveStyle({ height: '300px' });
+
+      rerender(<AiSummary status="ready" headline="Headline" resizable height={500} />);
+
+      expect(getCard()).toHaveStyle({ height: '500px' });
+      expect(getHandle()).toHaveAttribute('aria-valuenow', '500');
+    });
+  });
 });
