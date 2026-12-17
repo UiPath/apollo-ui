@@ -36,6 +36,7 @@ export interface RuleListProps {
         kind: 'edit';
         editLabels: Extract<RuleCardMode, { kind: 'edit' }>['editLabels'];
         onRenameRule: Extract<RuleCardMode, { kind: 'edit' }>['onRenameRule'];
+        onEditNote: Extract<RuleCardMode, { kind: 'edit' }>['onEditNote'];
         /** The live drag while rules reorder by dragging; null when they do not. */
         reorder: { drag: RuleDrag | null } | null;
         openMenu: OpenRuleMenu | null;
@@ -83,6 +84,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
         kind: 'edit',
         editLabels: mode.editLabels,
         onRenameRule: mode.onRenameRule,
+        onEditNote: mode.onEditNote,
         draggable: mode.reorder !== null,
         openMenu: mode.openMenu?.rowId === rowId ? mode.openMenu.menu : undefined,
         pendingColumnId: mode.pending?.rowId === rowId ? mode.pending.columnId : undefined,

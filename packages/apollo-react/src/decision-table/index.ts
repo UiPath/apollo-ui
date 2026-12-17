@@ -105,6 +105,7 @@ export { EMPTY_MARKS, type Mark, type MarkTone, type RowMark, type TableMarks } 
 export type { PolicyOption } from './PolicyOptionItem';
 export type { PolicyGroup, PolicyPickerProps } from './PolicyPicker';
 export type { RenameRule } from './RuleName';
+export type { EditNote } from './RuleNotes';
 export {
   type GridColumnIds,
   selectSentenceInGrid,
@@ -122,6 +123,7 @@ export type {
   SentenceCitation,
   SentenceLine,
   SentenceNameToken,
+  SentenceNote,
   SentencePart,
   SentenceRule,
   SentenceSelection,

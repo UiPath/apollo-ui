@@ -14,4 +14,28 @@ describe('sentenceRuleOffsets', () => {
     }));
     expect(sentenceRuleOffsets(rules)).toEqual([0, 200, 328]);
   });
+
+  it('adds a line for every note with text', () => {
+    const [first, second] = MULTI_SENTENCE_RULES;
+    if (!first || !second) throw new Error('fixture rules missing');
+    const rules = [
+      {
+        ...first,
+        notes: [
+          { id: '1', label: 'Requirement', text: 'R-1' },
+          { id: '2', label: 'Source', text: 'p. 4' },
+        ],
+      },
+      { ...second, notes: [{ id: '1', label: 'Requirement', text: ' ' }] },
+    ];
+    expect(sentenceRuleOffsets(rules)).toEqual([0, 226, 354]);
+  });
+
+  it('adds a line for a blank note when notes are editable', () => {
+    const [first] = MULTI_SENTENCE_RULES;
+    if (!first) throw new Error('fixture rule missing');
+    const rules = [{ ...first, notes: [{ id: '1', label: 'Requirement', text: ' ' }] }];
+    expect(sentenceRuleOffsets(rules)).toEqual([0, 176]);
+    expect(sentenceRuleOffsets(rules, undefined, true)).toEqual([0, 202]);
+  });
 });

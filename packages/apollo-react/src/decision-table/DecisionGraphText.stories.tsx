@@ -294,7 +294,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
 };
 
 const meta: Meta = {
-  title: 'Decision Graph Text',
+  title: 'Graph Text',
   parameters: { layout: 'padded' },
 };
 export default meta;

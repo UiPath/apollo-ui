@@ -160,7 +160,7 @@ export interface DecisionTextProps<Op, Policy, Total, Type, Refusal> {
   ariaLabel: string;
   /** Spread onto the scroll container: its handlers run after the view's and its className is added to the view's; a `data-testid` here overrides `dataTestId`. */
   containerProps?: DecisionTextContainerProps;
-  /** Container testid; derived ids: `-header`, `-toggle`, `-name`, `-bands`, `-empty`, `-live`, `-row-{rowId}`, `-row-spacer`, `-value-editor`, `-mark-tooltip`, `-editor` (and its `-operator`, `-low`, `-high`, `-add`, `-expression`, `-clear`, `-cancel`, `-apply`), `-column-editor`, `-column` (and its `-label`, `-binding`, `-type`, `-allowed-values`, `-more`, `-cancel`, `-apply`), `-context-menu`. */
+  /** Container testid; derived ids: `-header`, `-toggle`, `-name`, `-bands`, `-empty`, `-live`, `-row-{rowId}` (and its `-notes`, and `-note-{noteId}` for each note field), `-row-spacer`, `-value-editor`, `-mark-tooltip`, `-editor` (and its `-operator`, `-low`, `-high`, `-add`, `-expression`, `-clear`, `-cancel`, `-apply`), `-column-editor`, `-column` (and its `-label`, `-binding`, `-type`, `-allowed-values`, `-more`, `-cancel`, `-apply`), `-context-menu`. */
   dataTestId: string;
   /** Overlays rendered inside the scroll container (menus, notes, dialogs). */
   children?: React.ReactNode;
@@ -280,7 +280,13 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     node?.setAttribute('inert', '');
     dragPreviewRef.current = node;
   }, []);
-  const ruleWindow = useRuleWindow(listed, selected?.rowId, retainedRowIds, scroll);
+  const ruleWindow = useRuleWindow(
+    listed,
+    selected?.rowId,
+    retainedRowIds,
+    scroll,
+    edit?.onEditNote !== undefined
+  );
   const citedRows = useMemo(
     (): CitedRow[] =>
       citations.kind === 'cited'
@@ -453,6 +459,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
                       kind: 'edit',
                       editLabels: edit.labels,
                       onRenameRule: edit.onRenameRule,
+                      onEditNote: edit.onEditNote,
                       reorder: edit.onMoveRule ? { drag: ruleDrag.drag } : null,
                       openMenu: ruleMenus.state,
                       pending: shown.pending,

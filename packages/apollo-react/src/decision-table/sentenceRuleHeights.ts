@@ -1,5 +1,5 @@
 import type React from 'react';
-import { ruleTitleOf } from './sentenceParts';
+import { ruleNotesOf, ruleTitleOf } from './sentenceParts';
 import type { SentenceRule } from './sentenceTypes';
 
 /** One unwrapped sentence line's height; only a measured card counts the lines a wrap adds. */
@@ -15,24 +15,26 @@ export const SENTENCE_MIN_RULE_HEIGHT_PX =
   SENTENCE_RULE_GAP_PX +
   SENTENCE_LINE_HEIGHT_PX;
 
-/** A rule's height before its card is measured: one line for its title, one for its heading and lead, and one for every condition line. */
-const sentenceRuleHeight = (rule: SentenceRule): number =>
-  (ruleTitleOf(rule) === null ? 0 : SENTENCE_LINE_HEIGHT_PX) +
-  (rule.lines.length === 0
-    ? SENTENCE_MIN_RULE_HEIGHT_PX
-    : SENTENCE_MIN_RULE_HEIGHT_PX +
-      SENTENCE_LINES_GAP_PX +
-      SENTENCE_LINE_HEIGHT_PX * rule.lines.length);
+const linesHeight = (count: number): number =>
+  count === 0 ? 0 : SENTENCE_LINES_GAP_PX + SENTENCE_LINE_HEIGHT_PX * count;
 
-/** Prefix sums of the rules' heights, for `useVirtualizedAxis`: a rule's `measured` height by row id, else its estimate. */
+/** A rule's height before its card is measured: one line for its title, one for its heading and lead, one for every condition line and one for every note it shows. */
+const sentenceRuleHeight = (rule: SentenceRule, editNotes: boolean): number =>
+  (ruleTitleOf(rule) === null ? 0 : SENTENCE_LINE_HEIGHT_PX) +
+  SENTENCE_MIN_RULE_HEIGHT_PX +
+  linesHeight(rule.lines.length) +
+  linesHeight((editNotes ? (rule.notes ?? []) : ruleNotesOf(rule)).length);
+
+/** Prefix sums of the rules' heights, for `useVirtualizedAxis`: a rule's `measured` height by row id, else its estimate. With `editNotes`, a blank note shows as a field and counts. */
 export const sentenceRuleOffsets = (
   rules: readonly SentenceRule[],
-  measured?: ReadonlyMap<string, number>
+  measured?: ReadonlyMap<string, number>,
+  editNotes = false
 ): number[] => {
   let total = 0;
   const offsets = [total];
   for (const rule of rules) {
-    total += measured?.get(rule.rowId) ?? sentenceRuleHeight(rule);
+    total += measured?.get(rule.rowId) ?? sentenceRuleHeight(rule, editNotes);
     offsets.push(total);
   }
   return offsets;
