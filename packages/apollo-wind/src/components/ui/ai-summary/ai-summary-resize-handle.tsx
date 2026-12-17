@@ -28,6 +28,7 @@ export function AiSummaryResizeHandle({
   const measure = () => cardRef.current?.offsetHeight ?? minHeight;
   const clamp = (value: number) => Math.min(maxHeight, Math.max(minHeight, Math.round(value)));
   const current = height ?? measuredHeight;
+  const reportedHeight = Math.round(current);
 
   React.useEffect(() => {
     const card = cardRef.current;
@@ -61,9 +62,9 @@ export function AiSummaryResizeHandle({
       tabIndex={0}
       aria-orientation="horizontal"
       aria-label={label}
-      aria-valuenow={clamp(current)}
-      aria-valuemin={minHeight}
-      aria-valuemax={maxHeight}
+      aria-valuenow={reportedHeight}
+      aria-valuemin={Math.min(minHeight, reportedHeight)}
+      aria-valuemax={Math.max(maxHeight, reportedHeight)}
       data-slot="ai-summary-resize-handle"
       className={cn(
         'group/resize absolute inset-x-0 bottom-0 z-10 flex h-2 cursor-ns-resize touch-none items-end justify-center outline-none',
