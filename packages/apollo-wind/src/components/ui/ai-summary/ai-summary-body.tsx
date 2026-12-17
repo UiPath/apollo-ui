@@ -44,8 +44,7 @@ export function AiSummaryBody({
 }: AiSummaryBodyProps) {
   if (status === 'loading' || status === 'generating') {
     return (
-      // biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation
-      <div role="status" className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <span className="flex items-center gap-2 text-sm text-muted-foreground">
           <span
             aria-hidden
@@ -62,20 +61,22 @@ export function AiSummaryBody({
 
   if (status === 'error') {
     return (
-      <p role="alert" className="break-words text-sm text-muted-foreground">
+      <div role="alert" className="break-words text-sm text-muted-foreground">
         {statusMessage ?? s.error}
-      </p>
+      </div>
     );
   }
 
   if (status === 'empty') {
-    return <p className="break-words text-sm text-muted-foreground">{statusMessage ?? s.empty}</p>;
+    return (
+      <div className="break-words text-sm text-muted-foreground">{statusMessage ?? s.empty}</div>
+    );
   }
 
   return (
     <>
       {hasContent(headline) && (
-        <p className="break-words text-base leading-snug text-foreground">{headline}</p>
+        <div className="break-words text-base leading-snug text-foreground">{headline}</div>
       )}
 
       {facts.length > 0 && (
@@ -137,7 +138,9 @@ export function AiSummaryBody({
         </div>
       )}
 
-      {footnote != null && <p className="break-words text-xs text-muted-foreground">{footnote}</p>}
+      {footnote != null && (
+        <div className="break-words text-xs text-muted-foreground">{footnote}</div>
+      )}
     </>
   );
 }
