@@ -40,6 +40,7 @@ export function AiSummaryItemCard({
   const cardRef = React.useRef<HTMLLIElement>(null);
   const actionRef = React.useRef<HTMLButtonElement>(null);
   const undoRef = React.useRef<HTMLButtonElement>(null);
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
   const hadFocusInside = React.useRef(false);
   hadFocusInside.current =
     typeof document !== 'undefined' && (cardRef.current?.contains(document.activeElement) ?? false);
@@ -51,6 +52,7 @@ export function AiSummaryItemCard({
     const lostFocus = document.activeElement == null || document.activeElement === document.body;
     if (flipped && hadFocusInside.current && lostFocus) {
       (isDone ? undoRef : actionRef).current?.focus();
+      if (document.activeElement === document.body) titleRef.current?.focus();
     }
   }, [isDone]);
 
@@ -63,7 +65,11 @@ export function AiSummaryItemCard({
     >
       <Icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', SEVERITY_COLORS[item.severity])} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h4 className="break-words pr-6 text-sm font-semibold leading-snug">
+        <h4
+          ref={titleRef}
+          tabIndex={-1}
+          className="break-words rounded-sm pr-6 text-sm font-semibold leading-snug outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <span className="sr-only">{`${s.severity[item.severity]}:`}</span>{' '}
           <span className={cn(isDone && 'font-normal text-muted-foreground line-through')}>
             {item.title}
