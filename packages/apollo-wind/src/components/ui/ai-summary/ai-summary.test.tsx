@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { createElement, Fragment } from 'react';
+import { createElement, Fragment, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { AiSummary, type AiSummaryItem, DEFAULT_AI_SUMMARY_STRINGS as S } from './index';
 
@@ -27,6 +27,9 @@ describe('AiSummary', () => {
     expect(screen.getByRole('status')).toHaveTextContent(S.generating);
     expect(screen.getAllByText(S.generating)).toHaveLength(2);
     expect(screen.queryByText('Hidden headline')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: S.title })).not.toContainElement(
+      screen.getByRole('status')
+    );
   });
 
   it('announces the severity before each item title', () => {
@@ -343,6 +346,68 @@ describe('AiSummary', () => {
     );
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
+  });
+
+  it('does not take focus after a delayed controlled refresh', () => {
+    const dismissedIds = ['a', 'b'];
+    const props = {
+      status: 'ready',
+      attentionItems: ITEMS,
+      dismissedIds,
+      onCheckAgain: vi.fn(),
+    } as const;
+    const { rerender } = render(
+      <>
+        <input aria-label="Elsewhere" />
+        <AiSummary {...props} />
+      </>
+    );
+    const button = screen.getByRole('button', { name: S.checkAgain });
+    button.focus();
+    fireEvent.click(button);
+    const elsewhere = screen.getByRole('textbox', { name: 'Elsewhere' });
+    elsewhere.focus();
+
+    rerender(
+      <>
+        <input aria-label="Elsewhere" />
+        <AiSummary {...props} isRefreshingItems />
+      </>
+    );
+
+    expect(document.activeElement).toBe(elsewhere);
+  });
+
+  it('moves focus to the toggle when the host removes the last item', () => {
+    function Host() {
+      const [items, setItems] = useState(ITEMS.slice(0, 1));
+      return (
+        <AiSummary
+          status="ready"
+          headline="Headline"
+          attentionItems={items}
+          dismissible
+          onDismiss={() => setItems([])}
+        />
+      );
+    }
+    render(<Host />);
+    const button = screen.getByRole('button', { name: S.dismiss(ITEMS[0].title) });
+    button.focus();
+    fireEvent.click(button);
+
+    expect(screen.queryByRole('heading', { name: S.needsAttention })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: S.collapseLabel }));
+  });
+
+  it('moves focus when the host refreshes items without a Check again request', () => {
+    const props = { status: 'ready', attentionItems: ITEMS, onReveal: vi.fn() } as const;
+    const { rerender } = render(<AiSummary {...props} />);
+    screen.getAllByRole('button', { name: S.reveal })[0].focus();
+
+    rerender(<AiSummary {...props} isRefreshingItems />);
+
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
   });
 
   describe('resizing', () => {

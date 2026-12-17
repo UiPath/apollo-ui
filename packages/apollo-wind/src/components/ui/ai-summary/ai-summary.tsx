@@ -200,8 +200,12 @@ function AiSummary({
     previousCollapsed.current = isCollapsed;
     const lostFocus = document.activeElement == null || document.activeElement === document.body;
     const focusFellOut = hadFocusInside.current && lostFocus;
+    const requestedFocus =
+      pendingFocus.current === 'attention' && dismissedIds != null && !focusFellOut
+        ? null
+        : pendingFocus.current;
     const target =
-      pendingFocus.current ??
+      requestedFocus ??
       (changedByHost && focusFellOut
         ? 'toggle'
         : isRefreshingItems && focusFellOut
