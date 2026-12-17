@@ -23,7 +23,7 @@ export async function* fetchAgentHubStream(
       : config.accessToken;
   if (!token) throw new Error("Not authenticated");
 
-  const url = `${config.baseUrl}/chat/completions`;
+  const url = `${config.baseUrl.replace(/\/$/u, "")}/chat/completions`;
   const systemPrompt =
     typeof config.systemPrompt === "function"
       ? config.systemPrompt()
