@@ -5,11 +5,11 @@ import * as React from 'react';
 
 import { cn } from '@/lib/index';
 import { badgeVariants } from '../badge';
-import { Button } from '../button';
 import { TooltipProvider } from '../tooltip';
+import { TooltipButton } from '../tooltip-button';
 import { AiSummaryBody } from './ai-summary-body';
-import { AI_PALETTE, ICON_BUTTON_CLASS, SparkleIcon, TipButton } from './ai-summary-shared';
 import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
+import { AI_PALETTE, ICON_BUTTON_CLASS, SparkleIcon } from './ai-summary-shared';
 import {
   type AiSummaryFact,
   type AiSummaryItem,
@@ -260,35 +260,33 @@ function AiSummary({
             {s.aiGenerated}
           </span>
           <span className="ml-auto truncate text-xs text-muted-foreground">{updatedLabel}</span>
-          <TipButton tip={s.collapseTooltip}>
-            <Button
-              ref={toggleRef}
+          <TooltipButton
+            tooltip={s.collapseTooltip}
+            ref={toggleRef}
+            type="button"
+            size="2xs"
+            icon
+            variant="ghost"
+            className={ICON_BUTTON_CLASS}
+            aria-label={s.collapseLabel}
+            aria-expanded
+            onClick={() => setCollapsed(true)}
+          >
+            <ChevronUp aria-hidden />
+          </TooltipButton>
+          {onClose != null && (
+            <TooltipButton
+              tooltip={s.closeTooltip}
               type="button"
               size="2xs"
               icon
               variant="ghost"
               className={ICON_BUTTON_CLASS}
-              aria-label={s.collapseLabel}
-              aria-expanded
-              onClick={() => setCollapsed(true)}
+              aria-label={s.closeLabel}
+              onClick={onClose}
             >
-              <ChevronUp aria-hidden />
-            </Button>
-          </TipButton>
-          {onClose != null && (
-            <TipButton tip={s.closeTooltip}>
-              <Button
-                type="button"
-                size="2xs"
-                icon
-                variant="ghost"
-                className={ICON_BUTTON_CLASS}
-                aria-label={s.closeLabel}
-                onClick={onClose}
-              >
-                <X aria-hidden />
-              </Button>
-            </TipButton>
+              <X aria-hidden />
+            </TooltipButton>
           )}
         </header>
 
@@ -316,23 +314,19 @@ function AiSummary({
         <footer className="flex items-center gap-2 border-t border-border-subtle px-4 py-2">
           <div className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</div>
           {onRegenerate != null && (
-            <TipButton tip={s.regenerateTooltip}>
-              <Button
-                type="button"
-                size="3xs"
-                icon
-                variant="ghost"
-                className={cn(ICON_BUTTON_CLASS, '[&_svg]:size-3.5')}
-                aria-label={s.regenerateLabel}
-                disabled={isRegenerating || isBusy}
-                onClick={onRegenerate}
-              >
-                <RefreshCw
-                  aria-hidden
-                  className={cn(isRegenerating && 'motion-safe:animate-spin')}
-                />
-              </Button>
-            </TipButton>
+            <TooltipButton
+              tooltip={s.regenerateTooltip}
+              type="button"
+              size="3xs"
+              icon
+              variant="ghost"
+              className={cn(ICON_BUTTON_CLASS, '[&_svg]:size-3.5')}
+              aria-label={s.regenerateLabel}
+              disabled={isRegenerating || isBusy}
+              onClick={onRegenerate}
+            >
+              <RefreshCw aria-hidden className={cn(isRegenerating && 'motion-safe:animate-spin')} />
+            </TooltipButton>
           )}
         </footer>
         {resizable && (

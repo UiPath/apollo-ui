@@ -99,6 +99,7 @@ export * from './toggle';
 export * from './toggle-group';
 export * from './tool-call';
 export * from './tooltip';
+export * from './tooltip-button';
 export type {
   FileTreeViewIconMap,
   FileTreeViewItem,
