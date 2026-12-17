@@ -127,6 +127,10 @@ export const Regenerating: Story = {
   },
 };
 
+export const Resizable: Story = {
+  args: { resizable: true, defaultHeight: 420 },
+};
+
 export const Localized: Story = {
   args: {
     status: 'generating',

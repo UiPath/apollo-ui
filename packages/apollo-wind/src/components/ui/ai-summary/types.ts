@@ -65,6 +65,7 @@ export interface AiSummaryStrings {
   needsAttention: string;
   checkAgain: string;
   checkingAgain: string;
+  resizeLabel: string;
   howToFix: string;
   reveal: string;
   dismiss: (title: string) => string;
@@ -90,6 +91,7 @@ export const DEFAULT_AI_SUMMARY_STRINGS: AiSummaryStrings = {
   needsAttention: 'Needs attention',
   checkAgain: 'Check again',
   checkingAgain: 'Checking for items that need attention',
+  resizeLabel: 'Resize AI summary',
   howToFix: 'How to fix',
   reveal: 'Show',
   dismiss: (title) => `Dismiss ${title}`,
