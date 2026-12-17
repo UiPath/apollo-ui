@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { AiSummary, type AiSummaryFact, type AiSummaryItem } from './ai-summary';
+import { AiSummary, type AiSummaryFact, type AiSummaryItem } from './index';
 
 const FACTS: AiSummaryFact[] = [
   { id: 'stage', label: 'Stage', value: 'Approval', meta: 'Stage 3 of 4 · 5h 20m' },
