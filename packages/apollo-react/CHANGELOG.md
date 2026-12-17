@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.86.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.85.0...@uipath/apollo-react@7.86.0) (2026-12-17)
+
+### Features
+
+* **apollo-react:** paint changes under review in the decision table ([4d6f2fc](https://github.com/UiPath/apollo-ui/commit/4d6f2fc04dee3925d64c601fb585584d63aa7225))
+
+### Bug Fixes
+
+* **apollo-react:** show a cell's hover message over its text in the decision table ([0bdffca](https://github.com/UiPath/apollo-ui/commit/0bdffcae69b047649563bcb679dbeb8f63f6d47f))
+
 ## [@uipath/apollo-react-v7.85.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.84.0...@uipath/apollo-react@7.85.0) (2026-12-16)
 
 ### Features
