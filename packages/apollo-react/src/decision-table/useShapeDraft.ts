@@ -76,6 +76,12 @@ const problemOf = (
   }
 };
 
+/** The commit and problem a change to the draft will produce. */
+export interface DraftPreview {
+  commit: ValueCommit<number>;
+  problem: DraftProblem | null;
+}
+
 /** The popover's draft: its operator, the values, range ends and listed values it takes, and what it commits. */
 export interface ShapeDraft {
   /** A condition's operators and the picked one; null for an outcome or an expression. */
@@ -99,6 +105,12 @@ export interface ShapeDraft {
   commitOf: (text: string) => ValueCommit<number>;
   /** Why Apply is off, or null while the draft can be applied. */
   problem: DraftProblem | null;
+  /** The single checked value while it is the only one and the column has allowed values, which cannot be unchecked. */
+  lastChecked: string | undefined;
+  /** What `current` and `problem` become once `changeOperator` runs, known before the state updates. */
+  withOperator: (place: number) => DraftPreview;
+  /** What `current` and `problem` become once `setText` runs, known before the state updates. */
+  withText: (text: string) => DraftPreview;
   setText: AllowedValueListProps['onChoose'];
   setRange: RangeFieldsProps['onChange'];
   toggle: ValueChecklistProps['onToggle'];
@@ -131,36 +143,65 @@ export const useShapeDraft = (
   const allowedValues = filled(field.allowedValues);
   const shapeOf = (place: number | undefined): ValueShape =>
     operators.find((option) => option.place === place)?.shape ?? 'single';
-  const shape = shapeOf(operator);
-  const [text = '', high = ''] = values;
-  const listed = filled([...allowedValues, ...entries]);
-  const offered = new Set(listed);
-  const checked = filled(values).filter((candidate) => offered.has(candidate));
-  const withChecked = (option: string): string[] => {
-    const next = filled([...checked, option]);
-    const rank = (candidate: string) => {
-      const index = held.indexOf(candidate);
-      return index < 0 ? held.length + next.indexOf(candidate) : index;
-    };
-    return next.sort((left, right) => rank(left) - rank(right));
-  };
   const typed = adding.trim();
-  const commitOf = (single: string): ValueCommit<number> => {
-    if (field.kind === 'outcome') return { kind: 'outcome', value: single };
-    if (field.kind === 'expression' || operator === undefined)
-      return { kind: 'expression', text: single };
-    switch (shape) {
-      case 'range':
-        return { kind: 'range', operator, low: single, high, ends };
-      case 'list':
-        return { kind: 'list', operator, values: typed ? withChecked(typed) : checked };
-      case 'valueless':
-        return { kind: 'valueless', operator };
-      default:
-        return { kind: 'single', operator, value: single };
-    }
+  const rankAmongHeld = (candidate: string, ordered: readonly string[]) => {
+    const heldAt = held.indexOf(candidate);
+    return heldAt < 0 ? held.length + ordered.indexOf(candidate) : heldAt;
   };
-  const current = commitOf(text);
+  const derive = (
+    place: number | undefined,
+    nextValues: readonly string[],
+    nextEntries: readonly string[]
+  ) => {
+    const nextShape = shapeOf(place);
+    const [nextText = '', nextHigh = ''] = nextValues;
+    const nextListed = filled([...allowedValues, ...nextEntries]);
+    const offered = new Set(nextListed);
+    const nextChecked = filled(nextValues).filter((candidate) => offered.has(candidate));
+    const withCheckedOf = (option: string): string[] => {
+      const ordered = filled([...nextChecked, option]);
+      const rank = (candidate: string) => rankAmongHeld(candidate, ordered);
+      return ordered.sort((left, right) => rank(left) - rank(right));
+    };
+    const commitOf = (single: string): ValueCommit<number> => {
+      if (field.kind === 'outcome') return { kind: 'outcome', value: single };
+      if (field.kind === 'expression' || place === undefined)
+        return { kind: 'expression', text: single };
+      switch (nextShape) {
+        case 'range':
+          return { kind: 'range', operator: place, low: single, high: nextHigh, ends };
+        case 'list':
+          return {
+            kind: 'list',
+            operator: place,
+            values: typed ? withCheckedOf(typed) : nextChecked,
+          };
+        case 'valueless':
+          return { kind: 'valueless', operator: place };
+        default:
+          return { kind: 'single', operator: place, value: single };
+      }
+    };
+    const commit = commitOf(nextText);
+    return {
+      shape: nextShape,
+      text: nextText,
+      high: nextHigh,
+      listed: nextListed,
+      checked: nextChecked,
+      withChecked: withCheckedOf,
+      commitOf,
+      commit,
+      problem: problemOf(commit, adds, held.length > 0 && allowedValues.length > 0),
+    };
+  };
+  const now = derive(operator, values, entries);
+  const { shape, text, high, listed, checked, withChecked, commitOf } = now;
+  const lastChecked = allowedValues.length > 0 && checked.length === 1 ? checked[0] : undefined;
+  const previewOf = (outcome: ReturnType<typeof derive>): DraftPreview => ({
+    commit: outcome.commit,
+    problem: outcome.problem,
+  });
 
   return {
     picker: operator === undefined ? null : { operators, operator },
@@ -175,9 +216,15 @@ export const useShapeDraft = (
     heldList: field.kind === 'condition' && field.held.shape === 'list' ? field.held.values : [],
     heldValueAt: (index: number) => (field.kind === 'condition' ? opened[index] : opened[0]),
     adding,
-    current,
+    current: now.commit,
     commitOf,
-    problem: problemOf(current, adds, held.length > 0 && allowedValues.length > 0),
+    problem: now.problem,
+    lastChecked,
+    withOperator: (place: number) =>
+      previewOf(
+        derive(place, values, shapeOf(place) === 'list' ? filled([...entries, ...values]) : entries)
+      ),
+    withText: (next: string) => previewOf(derive(operator, [next, ...values.slice(1)], entries)),
     setText: (next: string) => setValues([next, ...values.slice(1)]),
     setRange: (low: string, nextHigh: string, nextEnds: RangeEnds) => {
       setValues([low, nextHigh, ...values.slice(2)]);

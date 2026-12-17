@@ -23,6 +23,8 @@ export interface ValueChecklistProps {
   notAllowed: readonly string[];
   notAllowedLabel: string;
   onToggle: (value: string, checked: boolean) => void;
+  /** A checked value that cannot be unchecked: its box keeps focus and Tab, reads as disabled, and ignores a change. */
+  locked?: string;
   /** Adds a typed value, checked; undefined where the column's allowed values are the only choices. */
   onAdd: ((value: string) => void) | undefined;
   /** The add field's text. */
@@ -47,6 +49,7 @@ export const ValueChecklist: React.FC<ValueChecklistProps> = ({
   notAllowed,
   notAllowedLabel,
   onToggle,
+  locked,
   onAdd,
   adding,
   onAddingChange,
@@ -85,8 +88,11 @@ export const ValueChecklist: React.FC<ValueChecklistProps> = ({
                   id={id}
                   checked={checkedValues.has(value)}
                   aria-keyshortcuts={keyShortcuts}
+                  aria-disabled={value === locked ? 'true' : undefined}
                   aria-describedby={marked ? `${id}-not-allowed` : undefined}
-                  onCheckedChange={(state) => onToggle(value, state === true)}
+                  onCheckedChange={(state) => {
+                    if (value !== locked) onToggle(value, state === true);
+                  }}
                 />
                 <label htmlFor={id} className={ALLOWED_VALUE_LABEL_CLASS}>
                   {value}

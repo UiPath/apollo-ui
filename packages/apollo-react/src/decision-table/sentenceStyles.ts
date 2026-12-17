@@ -460,3 +460,44 @@ export const POLICY_WORDS_CLASS = 'shrink-0 text-xs text-foreground-de-emp';
 
 /** The dot between the rule count and the hit policy. */
 export const POLICY_SEPARATOR_CLASS = 'shrink-0 text-xs text-foreground-de-emp';
+
+/** The condition being edited, drawn in its sentence; its fields and buttons stand where its words were. */
+export const CONDITION_EDITOR_CLASS = 'group/condition rounded [box-decoration-break:clone]';
+
+const CONDITION_EDITOR_BUTTON_CLASS =
+  'inline-block h-[var(--sentence-line)] max-w-full cursor-pointer truncate rounded px-0.5 align-top leading-[var(--sentence-line)] hover:bg-primary/10 data-[state=open]:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary';
+
+export const CONDITION_EDITOR_BUTTON_KIND_CLASS = {
+  name: cn(CONDITION_EDITOR_BUTTON_CLASS, 'font-medium text-foreground'),
+  operator: cn(CONDITION_EDITOR_BUTTON_CLASS, 'text-foreground-de-emp'),
+  value: cn(
+    CONDITION_EDITOR_BUTTON_CLASS,
+    'font-medium text-foreground data-[empty]:font-normal data-[empty]:text-foreground-de-emp'
+  ),
+} as const;
+
+export const CONDITION_EDITOR_WORD_CLASS = 'text-foreground-de-emp';
+
+/** A text field at the height of the sentence line; `--condition-field-chars` sets its width in characters. */
+export const CONDITION_EDITOR_FIELD_CLASS =
+  'inline-block h-[var(--sentence-line)] min-w-0 w-[calc(var(--condition-field-chars)*1ch+0.5rem)] max-w-full rounded px-1 py-0 align-top text-sm font-medium text-foreground focus-visible:ring-offset-0 future:h-[var(--sentence-line)] future:rounded future:py-0 future:focus-visible:ring-offset-0';
+
+export const CONDITION_EDITOR_LIST_CLASS = cn(
+  'w-64 max-w-[calc(100vw-1rem)] p-2',
+  POPOVER_SURFACE_CLASS
+);
+
+export const DESTRUCTIVE_MENU_ITEM_CLASS =
+  'text-destructive focus:bg-destructive/10 focus:text-destructive';
+
+/** The box under an entered condition: it floats, so it adds no height to the line. */
+export const CONDITION_CELL_BAR_CLASS = cn(
+  'fixed inset-auto z-50 m-0 mt-1 flex w-max max-w-[min(20rem,calc(100vw-1rem))] flex-col gap-1.5 rounded-md border border-border-de-emp p-2 text-xs text-popover-foreground shadow-md future:rounded-lg',
+  POPOVER_SURFACE_CLASS
+);
+
+export const CONDITION_CELL_BAR_ENDS_CLASS = 'flex flex-wrap items-center gap-x-4 gap-y-1';
+
+export const CONDITION_CELL_BAR_END_CLASS = 'flex items-center gap-1.5';
+
+export const CONDITION_CELL_BAR_ACTIONS_CLASS = 'flex justify-end';
