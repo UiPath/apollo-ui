@@ -154,9 +154,16 @@ const SEVERITY_COLORS = {
   error: 'text-destructive',
 } satisfies Record<AiSummarySeverity, string>;
 
-// `false`, `true` and '' render nothing, so a conditional headline must not count as content.
-const hasContent = (node: React.ReactNode) =>
-  node != null && typeof node !== 'boolean' && node !== '';
+// `false`, `true`, '', `[]` and an empty fragment render nothing, so a conditional headline built
+// from them must not count as content. A component that returns null cannot be detected.
+function hasContent(node: React.ReactNode): boolean {
+  if (node == null || typeof node === 'boolean' || node === '') return false;
+  if (Array.isArray(node)) return node.some(hasContent);
+  if (React.isValidElement<{ children?: React.ReactNode }>(node) && node.type === React.Fragment) {
+    return hasContent(node.props.children);
+  }
+  return true;
+}
 
 const NO_FACTS: AiSummaryFact[] = [];
 const NO_ITEMS: AiSummaryItem[] = [];
