@@ -6,7 +6,13 @@ import * as React from 'react';
 import { cn } from '@/lib/index';
 import { badgeVariants } from '../badge';
 import { Button } from '../button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../tooltip';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipPortal,
+  TooltipProvider,
+  TooltipTrigger,
+} from '../tooltip';
 import { AiSummaryBody } from './ai-summary-body';
 import {
   type AiSummaryFact,
@@ -34,7 +40,9 @@ function TipButton({ tip, children }: { tip: string; children: React.ReactElemen
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="top">{tip}</TooltipContent>
+      <TooltipPortal>
+        <TooltipContent side="top">{tip}</TooltipContent>
+      </TooltipPortal>
     </Tooltip>
   );
 }
@@ -137,6 +145,13 @@ function AiSummary({
   const shownStatus = status === 'ready' && hasNothingToShow ? 'empty' : status;
   const dismissed = dismissedIds ?? ownDismissedIds;
   const isBusy = status === 'loading' || status === 'generating';
+  const progressMessage = isBusy
+    ? status === 'generating'
+      ? s.generating
+      : s.loading
+    : isRegenerating
+      ? s.generating
+      : '';
 
   // The control that had focus unmounts on each of these, so focus is handed on explicitly.
   const toggleRef = React.useRef<HTMLButtonElement | null>(null);
@@ -156,16 +171,21 @@ function AiSummary({
     const changedByHost = previousCollapsed.current !== isCollapsed && pendingFocus.current == null;
     previousCollapsed.current = isCollapsed;
     const lostFocus = document.activeElement == null || document.activeElement === document.body;
+    const focusFellOut = hadFocusInside.current && lostFocus;
     const target =
       pendingFocus.current ??
-      (changedByHost && hadFocusInside.current && lostFocus ? 'toggle' : null);
+      (changedByHost && focusFellOut
+        ? 'toggle'
+        : isRefreshingItems && focusFellOut
+          ? 'attention'
+          : null);
     pendingFocus.current = null;
     if (target === 'toggle') toggleRef.current?.focus();
-    if (target === 'attention') attentionRef.current?.focus();
-  }, [isCollapsed, dismissed]);
+    if (target === 'attention') (attentionRef.current ?? toggleRef.current)?.focus();
+  }, [isCollapsed, dismissed, isRefreshingItems]);
 
   const setCollapsed = (next: boolean) => {
-    pendingFocus.current = 'toggle';
+    if (open == null) pendingFocus.current = 'toggle';
     setOwnOpen(!next);
     onOpenChange?.(!next);
   };
@@ -212,6 +232,11 @@ function AiSummary({
 
   return (
     <TooltipProvider>
+      {/* Outside the aria-busy section, which would hold this announcement back until it ends. */}
+      {/* biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation */}
+      <span role="status" className="sr-only">
+        {progressMessage}
+      </span>
       <section
         ref={rootRef}
         data-slot="ai-summary"
@@ -290,11 +315,7 @@ function AiSummary({
         </div>
 
         <footer className="flex items-center gap-2 border-t border-border-subtle px-4 py-2">
-          <p className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</p>
-          {/* biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation */}
-          <span role="status" className="sr-only">
-            {isRegenerating ? s.generating : ''}
-          </span>
+          <div className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</div>
           {onRegenerate != null && (
             <TipButton tip={s.regenerateTooltip}>
               <Button
