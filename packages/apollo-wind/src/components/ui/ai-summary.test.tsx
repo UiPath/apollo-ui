@@ -45,7 +45,7 @@ describe('AiSummary', () => {
     );
 
     dismissAll();
-    expect(screen.getByText(S.allDismissed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: S.checkAgain })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: S.checkAgain }));
 
     expect(onCheckAgain).toHaveBeenCalledOnce();
@@ -56,7 +56,7 @@ describe('AiSummary', () => {
   it('offers no Check again when the host owns dismissals and gives no handler', () => {
     render(<AiSummary status="ready" items={ITEMS} dismissedIds={['a', 'b']} />);
 
-    expect(screen.getByText(S.allDismissed)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: S.needsAttention })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: S.checkAgain })).not.toBeInTheDocument();
   });
 
@@ -132,5 +132,31 @@ describe('AiSummary', () => {
     expect(
       await screen.findByRole('tooltip', { name: 'Hide summary, turn it back on in Display' })
     ).toBeInTheDocument();
+  });
+
+  it('shows no message once every item is dismissed, only Check again', () => {
+    render(<AiSummary status="ready" items={ITEMS} onDismiss={vi.fn()} onCheckAgain={vi.fn()} />);
+
+    dismissAll();
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText(/needs attention\./i)).not.toBeInTheDocument();
+  });
+
+  it('swaps the items for a skeleton while they load and keeps the facts', () => {
+    render(
+      <AiSummary
+        status="ready"
+        headline="Where it stands now"
+        facts={[{ id: 'f', label: 'Stage', value: 'Approval' }]}
+        items={ITEMS}
+        isItemsLoading
+      />
+    );
+
+    expect(screen.getByRole('status', { name: S.checkingAgain })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /SLA breached/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Approval')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: S.needsAttention })).toBeInTheDocument();
   });
 });

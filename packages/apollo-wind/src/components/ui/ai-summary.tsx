@@ -69,8 +69,8 @@ export interface AiSummaryStrings {
   caveat: string;
   whereItStands: string;
   needsAttention: string;
-  allDismissed: string;
   checkAgain: string;
+  checkingAgain: string;
   howToFix: string;
   reveal: string;
   dismiss: (title: string) => string;
@@ -94,8 +94,8 @@ export const DEFAULT_AI_SUMMARY_STRINGS: AiSummaryStrings = {
   caveat: 'AI can make mistakes. Check important details.',
   whereItStands: 'Where it stands',
   needsAttention: 'Needs attention',
-  allDismissed: 'Nothing else needs attention.',
   checkAgain: 'Check again',
+  checkingAgain: 'Checking for items that need attention',
   howToFix: 'How to fix',
   reveal: 'Show',
   dismiss: (title) => `Dismiss ${title}`,
@@ -182,6 +182,8 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
    * dismissed items the component keeps itself; with `dismissedIds`, it needs this handler.
    */
   onCheckAgain?: () => void;
+  /** Replaces the Needs attention items with a skeleton while the host fetches them afresh. */
+  isItemsLoading?: boolean;
   strings?: Partial<AiSummaryStrings>;
 }
 
@@ -205,6 +207,7 @@ function AiSummary({
   dismissedIds,
   onDismiss,
   onCheckAgain,
+  isItemsLoading = false,
   strings,
   className,
   ...props
@@ -343,6 +346,7 @@ function AiSummary({
             onReveal={onReveal}
             onDismiss={onDismiss == null ? undefined : dismiss}
             onCheckAgain={onCheckAgain == null && dismissedIds != null ? undefined : checkAgain}
+            isItemsLoading={isItemsLoading}
             strings={s}
           />
         </div>
@@ -387,6 +391,7 @@ interface AiSummaryBodyProps {
   onReveal?: (item: AiSummaryItem) => void;
   onDismiss?: (item: AiSummaryItem) => void;
   onCheckAgain?: () => void;
+  isItemsLoading: boolean;
   strings: AiSummaryStrings;
 }
 
@@ -403,6 +408,7 @@ function AiSummaryBody({
   onReveal,
   onDismiss,
   onCheckAgain,
+  isItemsLoading,
   strings: s,
 }: AiSummaryBodyProps) {
   if (status === 'loading' || status === 'generating') {
@@ -460,7 +466,7 @@ function AiSummaryBody({
         </div>
       )}
 
-      {(items.length > 0 || hasDismissedEverything) && (
+      {(items.length > 0 || hasDismissedEverything || isItemsLoading) && (
         <div className="flex flex-col gap-2">
           <h3
             ref={attentionRef}
@@ -469,7 +475,9 @@ function AiSummaryBody({
           >
             {s.needsAttention}
           </h3>
-          {items.length > 0 ? (
+          {isItemsLoading ? (
+            <AiSummaryItemsSkeleton label={s.checkingAgain} />
+          ) : items.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {items.map((item) => (
                 <AiSummaryItemCard
@@ -483,21 +491,43 @@ function AiSummaryBody({
               ))}
             </ul>
           ) : (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              {/* biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation */}
-              <span role="status">{s.allDismissed}</span>
-              {onCheckAgain != null && (
-                <Button type="button" size="2xs" variant="outline" onClick={onCheckAgain}>
-                  {s.checkAgain}
-                </Button>
-              )}
-            </div>
+            onCheckAgain != null && (
+              <Button
+                type="button"
+                size="2xs"
+                variant="outline"
+                className="self-start"
+                onClick={onCheckAgain}
+              >
+                <RefreshCw aria-hidden className="size-3" />
+                {s.checkAgain}
+              </Button>
+            )
           )}
         </div>
       )}
 
       {notice != null && <p className="break-words text-xs text-muted-foreground">{notice}</p>}
     </>
+  );
+}
+
+function AiSummaryItemsSkeleton({ label }: { label: string }) {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: role="status" announces progress; <output> is for results of a calculation
+    <div
+      role="status"
+      aria-label={label}
+      className="flex items-start gap-2 rounded-lg border bg-card px-3.5 py-3"
+    >
+      <Skeleton className="mt-0.5 size-3.5 shrink-0 rounded-full" />
+      <div aria-hidden className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <Skeleton className="h-3.5 w-2/3" />
+        <Skeleton className="h-3 w-full" />
+        <Skeleton className="h-3 w-4/5" />
+        <Skeleton className="mt-1 h-7 w-24" />
+      </div>
+    </div>
   );
 }
 
