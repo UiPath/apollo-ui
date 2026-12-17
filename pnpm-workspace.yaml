@@ -56,7 +56,10 @@ overrides:
   # Security pins (vetted 2026-06-16)
   esbuild: "^0.28.1"                    # GHSA-gv7w-rqvm-qjhr (high)/GHSA-g7r4-m6w7-qqqr (low) — Storybook 10.4.x widened its range (@storybook/csf-plugin@10.4.1 now allows esbuild ^0.28.1) and nothing in the tree still pins <0.28; override retained as defense-in-depth to pin the patched line
   "ws@>=8.0.0 <9": "8.23.0"             # GHSA-37g9-w4hg-h9qr (high, unbounded automatic pong responses; patched 8.23.0), vetted 2026-12-15: publisher lpinca ✓ (never had provenance), tag + diff 8.21.0→8.23.0 (ace7248f) ✓, integrity ✓, no deps. Pinned exact: 8.23.1+ are unvetted. Earlier: GHSA-96hv-2xvq-fx4p (high) — latest engine.io-client (6.6.5) still pins ws ~8.20.1; blocked upstream at Socket.IO
-  "@opentelemetry/core": "^2.8.0"       # GHSA-8988-4f7v-96qf (moderate) — @uipath/core-telemetry pins sdk-logs ^0.204.0 which pins core/resources exactly 2.1.0; bump upstream to drop
+  "semver@<6": "5.7.3"                  # GHSA-rfgr-cjwv-66j6 (moderate, ReDoS; patched 5.7.3 / 6.3.2 / 7.8.6) — one pin per major line, since parents ask for ^5, ^6 and ^7 (semantic-release-monorepo>normalize-package-data, next>styled-jsx>@babel/core, next>sharp). All three vetted 2026-12-17: provenance ✓, publisher (OIDC) ✓, integrity ✓, no deps, published 2026-11-02 (aged past quarantine). Pinned exact: later releases are unvetted
+  "semver@>=6.0.0 <7": "6.3.2"          # GHSA-rfgr-cjwv-66j6 — see semver@<6
+  "semver@>=7.0.0 <8": "7.8.6"          # GHSA-rfgr-cjwv-66j6 — see semver@<6
+  "@opentelemetry/core": "^2.8.0"      # GHSA-8988-4f7v-96qf (moderate) — @uipath/core-telemetry pins sdk-logs ^0.204.0 which pins core/resources exactly 2.1.0; bump upstream to drop
   "@opentelemetry/resources": "^2.8.0"  # lockstep with core 2.8.0 (sdk-logs/resources pin core exactly at 2.1.0)
   valibot: "^1.4.2"                     # GHSA-5qjj-4xww-7phc (moderate, flatten() throws on inherited Object property names; patched 1.4.2) — @storybook/mcp & @storybook/addon-mcp pin exact 1.2.0 (even latest 0.7.0/0.8.0 still do), no parent fix as of 2026-07-28; vetted 2026-07-28: provenance ✓, publisher (OIDC) ✓, tag+diff (#1522 by fabian-hiller) ✓, integrity ✓
   # Audit batch vetted 2026-09-21 (all transitives; provenance/publisher/tag+diff/integrity checked per package)
