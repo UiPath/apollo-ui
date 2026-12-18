@@ -53,8 +53,8 @@ function CaseStageNodeComponent({
       width={width}
       {...hostProps}
       stageDetails={{
-        tasks: [],
         ...stageDetails,
+        tasks: stageDetails?.tasks ?? [],
         label:
           stageDetails?.label ?? data.display?.label ?? caseManagementStageManifest.display.label,
         isException: data.inputs?.stageType === 'secondary',
