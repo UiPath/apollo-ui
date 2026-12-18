@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.104.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.103.0...@uipath/apollo-wind@2.104.0) (2026-12-18)
+
+### Features
+
+* **apollo-react:** input chip card and "Add input" menu in the Text view ([4aef2a3](https://github.com/UiPath/apollo-ui/commit/4aef2a3dd46d1df167a94ba12d7a95441519b7ab))
+
 ## [@uipath/apollo-wind-v2.103.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.102.1...@uipath/apollo-wind@2.103.0) (2026-12-17)
 
 ### Features

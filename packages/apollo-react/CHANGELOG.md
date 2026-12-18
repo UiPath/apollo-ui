@@ -1,3 +1,18 @@
+## [@uipath/apollo-react-v7.90.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.89.1...@uipath/apollo-react@7.90.0) (2026-12-18)
+
+### Features
+
+* **apollo-react:** input chip card and "Add input" menu in the Text view ([4aef2a3](https://github.com/UiPath/apollo-ui/commit/4aef2a3dd46d1df167a94ba12d7a95441519b7ab))
+* **apollo-react:** make each condition one click target ([7b4f877](https://github.com/UiPath/apollo-ui/commit/7b4f8776861895ca05152e20c3d67187e7e96ecb))
+* **apollo-react:** put rule actions under the sentence ([bfe2449](https://github.com/UiPath/apollo-ui/commit/bfe2449916a5dfe6c81ce1a894092dacc28acba1))
+* **apollo-react:** show a citation's document, page and text ([a759e4e](https://github.com/UiPath/apollo-ui/commit/a759e4e22b56091c9b89133a635aafb864364744))
+* **apollo-react:** show a rule's problem and hint as a line under it ([7489f2e](https://github.com/UiPath/apollo-ui/commit/7489f2e56c971867a0e2530f94985a4fd964b5ac))
+* **apollo-react:** show how many rules set an output on its chip card ([ca10db2](https://github.com/UiPath/apollo-ui/commit/ca10db28d91cc8ba87bfbb8d977f3c25903dccaa))
+
+### Bug Fixes
+
+* **apollo-react:** do not count a blank outcome as set ([bd75996](https://github.com/UiPath/apollo-ui/commit/bd759965e2090f299abb72cf5b7897e684da63d6))
+
 ## [@uipath/apollo-react-v7.89.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.89.0...@uipath/apollo-react@7.89.1) (2026-12-18)
 
 ### Bug Fixes
