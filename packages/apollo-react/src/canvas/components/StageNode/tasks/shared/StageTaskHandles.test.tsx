@@ -80,7 +80,8 @@ describe('StageNode task handles', () => {
     mockState.connectedHandleIds = new Set(['task-a:input']);
     renderStage({ taskHandles: true });
     expect(taskHandle('task-a', 'input')).toHaveClass('opacity-100');
-    expect(taskHandle('task-a', 'output')).toHaveClass('opacity-0');
+    expect(taskHandle('task-a', 'output')).toHaveClass('opacity-0', '!pointer-events-none');
+    expect(taskHandle('task-a', 'input')).not.toHaveClass('!pointer-events-none');
   });
 
   it('shows every task handle while a connection is drawn', () => {

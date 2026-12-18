@@ -6,6 +6,7 @@ import type {
   StageTaskExecution,
   StageTaskItem,
 } from '../../StageNode.types';
+import { StageTaskHandles } from '../shared/StageTaskHandles';
 import { TaskBreakpointDot } from '../shared/TaskBreakpointDot';
 import { TaskContent } from '../shared/TaskContent';
 import { TaskMenu, type TaskMenuHandle } from '../shared/TaskMenu';
@@ -62,7 +63,7 @@ const AdhocTaskContentInner = ({
   return (
     <StageItemPill
       ref={taskRef}
-      className={STAGE_TASK_CARD_CLASS}
+      className={`${STAGE_TASK_CARD_CLASS} group/task`}
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}
@@ -92,6 +93,7 @@ const AdhocTaskContentInner = ({
           hideTrigger={isReadOnly}
         />
       )}
+      <StageTaskHandles taskId={task.id} />
     </StageItemPill>
   );
 };
