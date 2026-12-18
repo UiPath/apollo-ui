@@ -68,12 +68,14 @@ describe('settersOf', () => {
     );
   });
 
-  it('does not count a rule whose outcome for the output is empty', () => {
+  it('does not count a rule whose outcome for the output is empty or blank, but counts a quoted blank string', () => {
     const rules: SentenceRule[] = [
       { rowId: 'r1', heading: outcome('risk', '"high"'), lead: ['in every case'], lines: [] },
       { rowId: 'r2', heading: outcome('risk', ''), lead: ['in every case'], lines: [] },
+      { rowId: 'r3', heading: outcome('risk', '  '), lead: ['in every case'], lines: [] },
+      { rowId: 'r4', heading: outcome('risk', '" "'), lead: ['in every case'], lines: [] },
     ];
-    expect(settersOf(rules).get('risk')).toBe(1);
+    expect(settersOf(rules).get('risk')).toBe(2);
   });
 
   it('counts a rule once for an output however many values its outcome has', () => {
