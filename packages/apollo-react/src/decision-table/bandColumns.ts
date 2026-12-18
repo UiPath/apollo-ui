@@ -22,9 +22,10 @@ export const bandsOf = <Type>(
     .map(({ id, label, columns }) => ({
       id,
       label,
-      columns: columns.map(({ id: columnId, name, type }) => ({
+      columns: columns.map(({ id: columnId, name, type, outcomeOf }) => ({
         id: columnId,
         name,
         icon: iconOf(type),
+        ...(outcomeOf === undefined ? {} : { outcomeOf }),
       })),
     }));

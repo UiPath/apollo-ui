@@ -23,7 +23,11 @@ import {
   nodesOf,
   wordFixtureRefusal,
 } from './__fixtures__/graphActionsHost';
-import { COLUMN_TYPES, HIT_POLICIES } from './__fixtures__/sentences.fixtures';
+import {
+  COLUMN_TYPES,
+  HIT_POLICIES,
+  type SentenceColumns,
+} from './__fixtures__/sentences.fixtures';
 import {
   changedRulesOf,
   type HostMode,
@@ -63,6 +67,29 @@ const drawnIdsOf = (nodes: readonly DecisionGraphNode[]): string[] =>
   nodes.flatMap((node) =>
     node.kind === 'decision' ? [node.id, ...drawnIdsOf(node.children)] : []
   );
+
+const drawnNamesOf = (nodes: readonly DecisionGraphNode[]): Map<string, string> =>
+  new Map(
+    nodes.flatMap((node): [string, string][] =>
+      node.kind === 'decision' ? [[node.id, node.label], ...drawnNamesOf(node.children)] : []
+    )
+  );
+
+/** The columns with `outcomeOf` named by the drawn decision that produces each input, and none for an input whose producer is not drawn or is the decision itself. */
+const outcomesNamed = (
+  decisionId: string,
+  table: EditableTable,
+  columns: SentenceColumns,
+  names: ReadonlyMap<string, string>
+): SentenceColumns => ({
+  ...columns,
+  inputs: columns.inputs.map(({ outcomeOf: _own, ...column }) => {
+    const producer = table.inputs.find((input) => input.id === column.id)?.producedBy;
+    const name =
+      producer !== undefined && producer !== decisionId ? names.get(producer) : undefined;
+    return name === undefined ? column : { ...column, outcomeOf: name };
+  }),
+});
 
 /** The table with each input linked only to a drawn decision other than its own. */
 const linkedToDrawn = (
@@ -113,6 +140,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
   const [moreProperties, setMoreProperties] = useState<string | null>(null);
   const [model, setModel] = useState(() => graphOf(graph.nodes));
   const nodes = useMemo(() => headedNodes(nodesOf(model), tables), [model, tables]);
+  const drawnNames = useMemo(() => drawnNamesOf(nodes), [nodes]);
   const rulesById = useMemo(() => {
     const drawn = new Set(drawnIdsOf(nodes));
     return new Map(
@@ -175,12 +203,19 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
     const changedRules = original ? changedRulesOf(original.table, state.table) : undefined;
     const onSelect = (selection: SentenceSelection | null) =>
       setSelected(selection ? { decisionId, selection } : null);
-    const { columns, hitPolicy, edit, onPolicyChange, onAddRule } = storyTableProps({
+    const {
+      columns: hostColumns,
+      hitPolicy,
+      edit,
+      onPolicyChange,
+      onAddRule,
+    } = storyTableProps({
       state,
       onChange: (next) => setTables((current) => ({ ...current, [decisionId]: next })),
       onSelect,
       onMoreProperties: setMoreProperties,
     });
+    const columns = outcomesNamed(decisionId, state.table, hostColumns, drawnNames);
     return {
       kind: 'table',
       text: {
