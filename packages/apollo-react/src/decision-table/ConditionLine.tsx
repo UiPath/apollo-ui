@@ -25,6 +25,7 @@ export interface ConditionLineProps
     | 'diffOf'
     | 'badColumnIds'
     | 'removalOf'
+    | 'enteredColumnId'
     | 'labels'
   > {
   line: SentenceLine;

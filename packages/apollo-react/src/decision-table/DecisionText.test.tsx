@@ -434,7 +434,7 @@ describe('DecisionText', () => {
         const condition = card('m1').querySelector('[data-condition="debt"]');
         expect(condition?.querySelector('[data-selected="true"]')).not.toBeNull();
         expect(condition).toHaveClass(
-          'has-[[data-stop]:focus-visible]:outline-2',
+          'has-[[data-stop]:focus-visible]:ring-2',
           '[&_[data-stop]]:outline-none!'
         );
       });
@@ -4339,6 +4339,10 @@ describe('DecisionText', () => {
       { operator: '<', label: OPERATOR_WORDS['<'], shape: 'single' },
       { operator: '>', label: OPERATOR_WORDS['>'], shape: 'single' },
     ];
+    const RANGE_OFFERS: readonly FixtureOffer[] = [
+      ...AGE_OFFERS,
+      { operator: 'between', label: OPERATOR_WORDS['between'], shape: 'range' },
+    ];
     const RISKS = ['"high"', '"standard"', '"review"'];
     const r1Age: SentenceValueId = { rowId: 'r1', columnId: 'age', index: 0 };
     const r1Risk: SentenceValueId = { rowId: 'r1', columnId: 'risk', index: 0 };
@@ -4357,8 +4361,24 @@ describe('DecisionText', () => {
     };
     const popover = () => screen.getByTestId('nl-value-editor');
     const inPopover = () => within(popover());
-    const operatorSelect = () => inPopover().getByRole('combobox', { name: 'Operator' });
     const action = (name: string) => inPopover().getByRole('button', { name });
+    const conditionGroup = () => {
+      const found = document.querySelector<HTMLElement>('[data-condition-editor]');
+      if (!found) throw new Error('no entered condition');
+      return found;
+    };
+    const openMenu = (trigger: HTMLElement) =>
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    const operatorButton = () => screen.getByTestId('nl-editor-operator');
+    const pickOperator = (name: string) => {
+      openMenu(operatorButton());
+      fireEvent.click(screen.getByRole('menuitemradio', { name }));
+    };
+    const openExpression = () => {
+      openMenu(operatorButton());
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit expression' }));
+    };
+    const pressAway = () => fireEvent.pointerDown(document.body);
     const pressApply = () => {
       const apply = action('Apply');
       const hit = (apply.matches(':disabled') && apply.parentElement) || apply;
@@ -4375,7 +4395,7 @@ describe('DecisionText', () => {
         valueField: field,
         renderEditor: hostInput,
       });
-      fireEvent.click(action('Edit expression'));
+      openExpression();
       fireEvent.change(screen.getByTestId('host-editor'), { target: { value: 'x' } });
       const cancel = action('Cancel');
       act(() => cancel.focus());
@@ -4390,7 +4410,7 @@ describe('DecisionText', () => {
         valueField: field,
         renderEditor: hostInput,
       });
-      fireEvent.click(action('Edit expression'));
+      openExpression();
       fireEvent.change(screen.getByTestId('host-editor'), { target: { value: 'x' } });
       fireEvent.click(action('Apply'));
       expect(onCommit.mock.calls).toEqual([[r1Age, 'x', 'none']]);
@@ -4404,7 +4424,7 @@ describe('DecisionText', () => {
         refuse: true,
         renderEditor: hostInput,
       });
-      await user.click(action('Edit expression'));
+      openExpression();
       await user.clear(screen.getByTestId('host-editor'));
       await user.type(screen.getByTestId('host-editor'), 'x{Enter}');
       await user.click(action('Apply'));
@@ -4420,7 +4440,7 @@ describe('DecisionText', () => {
         valueField: field,
         renderEditor: hostInput,
       });
-      fireEvent.click(action('Edit expression'));
+      openExpression();
       const expression = screen.getByRole('textbox', { name: 'age 25, rule 1' });
       act(() => expression.focus());
       fireEvent.change(expression, { target: { value: 'x' } });
@@ -4439,8 +4459,8 @@ describe('DecisionText', () => {
       const container = shadow.appendChild(document.createElement('div'));
       renderEditing(
         {
-          initial: { kind: 'cell', rowId: 'r1', columnId: 'age' },
-          initialEditing: r1Age,
+          initial: { kind: 'cell', rowId: 'r1', columnId: 'risk' },
+          initialEditing: r1Risk,
           valueField: field,
         },
         container
@@ -4451,7 +4471,9 @@ describe('DecisionText', () => {
       );
       expect(inShadow.queryByTestId('nl-value-editor')).toBeNull();
       expect(shadow.activeElement).toBe(
-        inShadow.getByTestId('nl-row-r1').querySelector('[data-kind="value"][data-column-id="age"]')
+        inShadow
+          .getByTestId('nl-row-r1')
+          .querySelector('[data-kind="value"][data-column-id="risk"]')
       );
     });
 
@@ -4460,41 +4482,55 @@ describe('DecisionText', () => {
       expect(popover().querySelector('svg')?.getAttribute('class')).toBe('lucide lucide-type');
     });
 
-    it("titles the popover with the column's type glyph and name, over the cell's operator and value", () => {
+    it("titles the popover opened as an expression with the column's type glyph and name, over the expression", () => {
       renderEditing({
         initialEditing: r1Age,
         valueField: field,
         inputs: GRID_SENTENCE_COLUMNS.inputs.map((column) => ({ ...column, type: 'number' })),
       });
+      openExpression();
       expect(popover().querySelector('svg')?.getAttribute('class')).toBe('lucide lucide-hash');
       expect(inPopover().getByText('age')).toBeInTheDocument();
-      expect(operatorSelect()).toHaveTextContent('is less than');
-      expect(editor()).toHaveValue('25');
+      expect(inPopover().queryByRole('combobox')).toBeNull();
+      expect(inPopover().getByRole('textbox')).toHaveValue('< 25');
       expect(
         inPopover()
           .getAllByRole('button')
           .map((button) => button.textContent)
-      ).toEqual(['Edit expression', 'Cancel', 'Apply']);
+      ).toEqual(['Cancel', 'Apply']);
     });
 
-    it('opens the operator list from the value input on Alt+ArrowDown or Alt+ArrowUp, and returns focus to it on a pick', () => {
-      const { onCommit, onCancel } = renderEditing({ initialEditing: r1Age, valueField: field });
+    it('opens the operator list from the value input on Alt+ArrowDown or Alt+ArrowUp, and commits a pick', async () => {
+      const { onCommitValues, onCancel } = renderEditing({
+        initialEditing: r1Age,
+        valueField: () => conditionField(RANGE_OFFERS, single('<', '25')),
+      });
       expect(editor()).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowDown Alt+ArrowUp');
       fireEvent.keyDown(editor(), { key: 'ArrowDown' });
-      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(screen.queryByRole('menu')).toBeNull();
+      for (const key of ['ArrowDown', 'ArrowUp']) {
+        fireEvent.keyDown(editor(), { key, altKey: true });
+        expect(screen.getByRole('menu')).toBeInTheDocument();
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+        expect(screen.queryByRole('menu')).toBeNull();
+        await waitFor(() => expect(document.activeElement).toBe(editor()));
+      }
       fireEvent.keyDown(editor(), { key: 'ArrowDown', altKey: true });
-      fireEvent.click(screen.getByRole('option', { name: 'is greater than' }));
-      expect(screen.queryByRole('listbox')).toBeNull();
-      expect(document.activeElement).toBe(editor());
-      fireEvent.keyDown(editor(), { key: 'ArrowUp', altKey: true });
-      fireEvent.click(screen.getByRole('option', { name: 'is less than' }));
-      expect(document.activeElement).toBe(editor());
-      expect(onCommit).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'is between' }));
+      expect(onCommitValues.mock.calls).toEqual([
+        [
+          r1Age,
+          {
+            kind: 'range',
+            operator: 'between',
+            low: '25',
+            high: '50',
+            ends: { lowInclusive: true, highInclusive: true },
+          },
+          'none',
+        ],
+      ]);
       expect(onCancel).not.toHaveBeenCalled();
-      fireEvent.keyDown(editor(), { key: 'ArrowDown', altKey: true });
-      fireEvent.click(screen.getByRole('option', { name: 'is greater than' }));
-      fireEvent.keyDown(editor(), { key: 'Enter' });
-      expect(onCommit.mock.calls).toEqual([[r1Age, '25', 'down', '>']]);
     });
 
     it('shows no operator select or shortcut for a cell the host offers none for', () => {
@@ -4517,20 +4553,28 @@ describe('DecisionText', () => {
       expect(inPopover().getByRole('textbox')).toHaveValue('!= 25');
     });
 
-    it('commits the picked operator with the value on Enter, and moves down as before', () => {
-      const { onCommit, onSelect } = renderEditing({
+    it('commits a range filled from the value once its operator is picked, and stays on the cell', () => {
+      const { onCommitValues, onSelect } = renderEditing({
         initial: { kind: 'cell', rowId: 'r1', columnId: 'age' } satisfies SentenceSelection,
         initialEditing: r1Age,
-        valueField: field,
+        valueField: () => conditionField(RANGE_OFFERS, single('<', '25')),
       });
-      fireEvent.click(operatorSelect());
-      fireEvent.click(screen.getByRole('option', { name: 'is greater than' }));
-      expect(operatorSelect()).toHaveTextContent('is greater than');
-      expect(onCommit).not.toHaveBeenCalled();
-      fireEvent.keyDown(editor(), { key: 'Enter' });
-      expect(onCommit.mock.calls).toEqual([[r1Age, '25', 'down', '>']]);
-      expect(onSelect.mock.calls).toEqual([[{ kind: 'cell', rowId: 'r2', columnId: 'age' }]]);
-      expect(focusedStop()).toBe('r2:age');
+      pickOperator('is between');
+      expect(onCommitValues.mock.calls).toEqual([
+        [
+          r1Age,
+          {
+            kind: 'range',
+            operator: 'between',
+            low: '25',
+            high: '50',
+            ends: { lowInclusive: true, highInclusive: true },
+          },
+          'none',
+        ],
+      ]);
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(focusedStop()).toBe('r1:age');
     });
 
     it('commits an allowed value from a click on its radio, offering no text field beside them', () => {
@@ -4635,30 +4679,33 @@ describe('DecisionText', () => {
             single('<')
           ),
       });
-      fireEvent.click(operatorSelect());
-      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      openMenu(operatorButton());
+      expect(screen.getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual([
         'is less than',
         'is greater than',
       ]);
     });
 
-    it('returns focus to the operator once a key picks one that takes no value', async () => {
-      renderEditing({
+    it('returns focus to the cell once a key picks an operator that takes no value', async () => {
+      const { onCommitValues } = renderEditing({
         initialEditing: r1Age,
         valueField: () =>
           conditionField([...AGE_OFFERS, offerOf('isEmpty', 'valueless')], single('<', '25')),
       });
-      const value = inPopover().getByRole('textbox');
+      const value = editor();
       act(() => value.focus());
       fireEvent.keyDown(value, { key: 'ArrowDown', altKey: true });
-      const option = screen.getByRole('option', { name: 'is empty' });
-      act(() => option.focus());
-      fireEvent.keyDown(option, { key: 'Enter' });
-      expect(inPopover().queryByRole('textbox')).toBeNull();
-      await waitFor(() => expect(document.activeElement).toBe(operatorSelect()));
+      const item = screen.getByRole('menuitemradio', { name: 'is empty' });
+      act(() => item.focus());
+      fireEvent.keyDown(item, { key: 'Enter' });
+      expect(onCommitValues.mock.calls).toEqual([
+        [r1Age, { kind: 'valueless', operator: 'isEmpty' }, 'none'],
+      ]);
+      expect(document.querySelector('[data-condition-editor]')).toBeNull();
+      await waitFor(() => expect(focusedStop()).toBe('r1:age'));
     });
 
-    it('opens the operator list from an allowed value on Alt+ArrowDown, and returns focus to it on a pick', () => {
+    it('opens the operator list from an allowed value on Alt+ArrowDown, and returns focus to it on a pick', async () => {
       const m3Channel: SentenceValueId = { rowId: 'm3', columnId: 'channel', index: 0 };
       const { onCommit } = renderEditing({
         rules: MULTI_SENTENCE_RULES,
@@ -4670,15 +4717,18 @@ describe('DecisionText', () => {
             allowedValues: ['"web"', '"branch"'],
           }),
       });
-      const branch = inPopover().getByRole('radio', { name: '"branch"' });
+      const branch = screen.getByTestId('nl-editor-value');
       expect(branch).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowDown Alt+ArrowUp');
+      expect(branch).toHaveTextContent('"branch"');
       fireEvent.keyDown(branch, { key: 'ArrowDown', altKey: true });
       fireEvent.keyUp(branch, { key: 'ArrowDown', altKey: true });
-      fireEvent.click(screen.getByRole('option', { name: 'is greater than' }));
-      expect(document.activeElement).toBe(branch);
-      expect(branch).toBeChecked();
-      fireEvent.keyDown(branch, { key: 'Enter' });
-      expect(onCommit.mock.calls).toEqual([[m3Channel, '"branch"', 'down', '>']]);
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(branch));
+      fireEvent.keyDown(branch, { key: 'ArrowDown', altKey: true });
+      fireEvent.click(screen.getByRole('menuitemradio', { name: 'is greater than' }));
+      expect(onCommit.mock.calls).toEqual([[m3Channel, '"branch"', 'none', '>']]);
     });
 
     it('clears an outcome with a value from Clear, and offers no Clear on a condition', () => {
@@ -4692,7 +4742,8 @@ describe('DecisionText', () => {
       expect(onCommit).not.toHaveBeenCalled();
       expect(screen.queryByTestId('nl-value-editor')).toBeNull();
       fireEvent.click(valueChip('r1', 'age'));
-      expect(inPopover().queryByRole('button', { name: 'Clear' })).toBeNull();
+      expect(conditionGroup()).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
     });
 
     it('cancels from Cancel back to the chip, committing nothing', () => {
@@ -4714,24 +4765,30 @@ describe('DecisionText', () => {
         expect(onCommit.mock.calls).toEqual([[r1Risk, '"review"', 'none']]);
       });
 
-      it.each([
-        ['its operator select', () => operatorSelect()],
-        ['its header', () => inPopover().getByText('age')],
-      ])('keeps the popover open from a press on %s that leaves focus nowhere, as Safari does, and Escape still cancels it', (_, target) => {
-        const { onCommit, onCancel } = renderEditing({ initialEditing: r1Age, valueField: field });
+      it.each<[string, SentenceValueId, () => HTMLElement]>([
+        ['its operator button', r1Age, () => operatorButton()],
+        ['its header', r1Risk, () => inPopover().getByText('risk')],
+      ])('keeps the editor open from a press on %s that leaves focus nowhere, as Safari does, and Escape still cancels it', async (_, editing, target) => {
+        const { onCommit, onCancel } = renderEditing({
+          initialEditing: editing,
+          valueField: field,
+        });
         safariPress(target());
         expect(onCommit).not.toHaveBeenCalled();
-        expect(popover()).toBeInTheDocument();
+        expect(
+          document.querySelector('[data-condition-editor], [data-testid="nl-value-editor"]')
+        ).toBeInTheDocument();
         {
           const focused = document.activeElement;
           if (focused instanceof HTMLElement) act(() => focused.blur());
         }
-        if (screen.queryByRole('listbox')) {
+        if (screen.queryByRole('menu')) {
           fireEvent.keyDown(document.body, { key: 'Escape' });
-          expect(screen.queryByRole('listbox')).toBeNull();
+          expect(screen.queryByRole('menu')).toBeNull();
           expect(onCancel).not.toHaveBeenCalled();
+          await waitFor(() => expect(document.activeElement).toBe(operatorButton()));
         }
-        fireEvent.keyDown(document.body, { key: 'Escape' });
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
         expect(onCancel).toHaveBeenCalledTimes(1);
       });
 
@@ -4741,7 +4798,7 @@ describe('DecisionText', () => {
           valueField: field,
           renderEditor: hostInput,
         });
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         const input = screen.getByTestId('host-editor');
         act(() => input.focus());
         fireEvent.change(input, { target: { value: '< 30' } });
@@ -4752,7 +4809,7 @@ describe('DecisionText', () => {
       });
 
       it('shows the popover again when the browser closes its dialog while the host keeps it open', () => {
-        const { onCancel } = renderEditing({ initialEditing: r1Age, valueField: field });
+        const { onCancel } = renderEditing({ initialEditing: r1Risk, valueField: field });
         const dialog = screen.getByRole('dialog');
         if (!(dialog instanceof HTMLDialogElement)) throw new Error('dialog');
         act(() => dialog.close());
@@ -4766,7 +4823,7 @@ describe('DecisionText', () => {
           valueField: field,
           renderEditor: hostInput,
         });
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         expect(screen.getByTestId('host-editor')).toHaveValue('< 25');
         fireEvent.click(action('Apply'));
         expect(onCommitValues.mock.calls).toEqual([
@@ -4783,7 +4840,7 @@ describe('DecisionText', () => {
         fireEvent.change(editor(), { target: { value: '30' } });
         fireEvent.keyDown(editor(), { key: 'Enter' });
         fireEvent.click(valueChip('r1', 'age'));
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         const input = screen.getByTestId('host-editor');
         fireEvent.change(input, { target: { value: '< 30' } });
         fireEvent.keyDown(input, { key: 'Enter' });
@@ -4818,7 +4875,7 @@ describe('DecisionText', () => {
           });
         };
         render(<SlowCancelHost />);
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         const input = screen.getByTestId('host-editor');
         act(() => input.focus());
         fireEvent.change(input, { target: { value: 'cancelled' } });
@@ -4828,24 +4885,24 @@ describe('DecisionText', () => {
         expect(onCommit).not.toHaveBeenCalled();
       });
 
-      it('commits nothing from a condition added from + while it has no value, and says why Apply is off', () => {
+      it('commits nothing from a condition added from + while it has no value, and says why', () => {
         const { onCommit } = renderEditing({
           initialEditing: r3Channel,
           valueField: field,
           ...CHANNEL_COLUMNS,
         });
-        expect(action('Apply')).toBeDisabled();
+        expect(screen.getByTestId('nl-editor-bar')).toHaveTextContent('Enter a value');
         expect(editor()).toHaveAttribute('aria-invalid', 'true');
         expect(editor()).toHaveAccessibleDescription('Enter a value');
         fireEvent.keyDown(editor(), { key: 'Enter' });
         fireEvent.keyDown(editor(), { key: 'Tab' });
         act(() => screen.getByTestId('nl').focus());
-        pressOutside(popover());
+        pressAway();
         expect(onCommit).not.toHaveBeenCalled();
-        expect(popover()).toBeInTheDocument();
+        expect(conditionGroup()).toBeInTheDocument();
         fireEvent.change(editor(), { target: { value: '"web"' } });
         expect(editor()).not.toHaveAccessibleDescription();
-        expect(action('Apply')).toBeEnabled();
+        expect(screen.queryByTestId('nl-editor-bar')).toBeNull();
       });
 
       it('applies from Apply an expression typed for a condition added from + into a host editor', async () => {
@@ -4856,7 +4913,7 @@ describe('DecisionText', () => {
           ...CHANNEL_COLUMNS,
           renderEditor: hostInput,
         });
-        await user.click(action('Edit expression'));
+        openExpression();
         pressApply();
         expect(onCommitValues).not.toHaveBeenCalled();
         expect(popover()).toBeInTheDocument();
@@ -4874,7 +4931,7 @@ describe('DecisionText', () => {
           ...CHANNEL_COLUMNS,
           renderEditor: hostInput,
         });
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         expect(action('Apply')).toHaveAttribute('aria-disabled', 'true');
         fireEvent.change(screen.getByTestId('host-editor'), { target: { value: '"web"' } });
         expect(action('Apply')).not.toHaveAttribute('aria-disabled');
@@ -4897,23 +4954,23 @@ describe('DecisionText', () => {
           valueField: () => pendingField,
           ...CHANNEL_COLUMNS,
         });
-        expect(operatorSelect()).toHaveTextContent(words);
+        expect(operatorButton()).toHaveTextContent(words);
         expect(card('r3').querySelector('li[data-pending]')).toHaveTextContent(
-          new RegExp(`^channel ${words} Set a value$`)
+          new RegExp(`^channel ${words} `)
         );
       });
     });
 
-    it('applies the draft in place from Apply, with its operator', () => {
+    it('applies the draft in place from a press outside, with its operator', () => {
       const { onCommit } = renderEditing({
         initial: { kind: 'cell', rowId: 'r1', columnId: 'age' } satisfies SentenceSelection,
         initialEditing: r1Age,
         valueField: field,
       });
       fireEvent.change(editor(), { target: { value: '30' } });
-      fireEvent.click(action('Apply'));
+      pressAway();
       expect(onCommit.mock.calls).toEqual([[r1Age, '30', 'none', '<']]);
-      expect(screen.queryByTestId('nl-value-editor')).toBeNull();
+      expect(document.querySelector('[data-condition-editor]')).toBeNull();
       expect(focusedStop()).toBe('r1:age');
     });
 
@@ -4925,12 +4982,7 @@ describe('DecisionText', () => {
         renderEditor,
       });
       fireEvent.change(editor(), { target: { value: '30' } });
-      for (const inside of [
-        operatorSelect(),
-        action('Edit expression'),
-        action('Cancel'),
-        action('Apply'),
-      ]) {
+      for (const inside of [operatorButton(), screen.getByTestId('nl-editor-input')]) {
         fireEvent.blur(editor(), { relatedTarget: inside });
       }
       expect(onCommit).not.toHaveBeenCalled();
@@ -4938,7 +4990,7 @@ describe('DecisionText', () => {
       fireEvent.blur(editor(), { relatedTarget: card('r2') });
       fireEvent.blur(editor());
       expect(onCommit).not.toHaveBeenCalled();
-      pressOutside(popover());
+      pressAway();
       expect(onCommit.mock.calls).toEqual([[r1Age, '30', 'none', '<']]);
     });
 
@@ -4993,13 +5045,14 @@ describe('DecisionText', () => {
         ...CHANNEL_COLUMNS,
       });
       const line = card('r3').querySelector<HTMLElement>('li[data-pending]');
-      expect(line).toHaveTextContent('channel is greater than Set a value');
+      expect(line).toHaveTextContent(/^channel is greater than /);
       expect(
         within(card('r3')).queryByRole('button', { name: 'Remove channel from rule 3' })
       ).toBeNull();
       expect(editor()).toHaveValue('');
-      expect(editor()).toHaveAccessibleName('New channel condition, rule 3');
-      fireEvent.click(action('Cancel'));
+      expect(editor()).toHaveAccessibleName('Value');
+      expect(conditionGroup()).toHaveAccessibleName('New channel condition, rule 3');
+      fireEvent.click(screen.getByTestId('nl-editor-cancel'));
       expect(onCommit).not.toHaveBeenCalled();
       expect(card('r3').querySelector('li[data-pending]')).toBeNull();
       expect(card('r3').querySelector('[data-column-id="channel"]')).toBeNull();
@@ -5013,17 +5066,16 @@ describe('DecisionText', () => {
         inputIds: ['channel'],
       });
       const pendingLine = () => card('r3').querySelector('li[data-pending]');
-      fireEvent.click(operatorSelect());
-      fireEvent.click(screen.getByRole('option', { name: 'is less than' }));
-      expect(pendingLine()).toHaveTextContent(/^channel is less than Set a value$/);
+      pickOperator('is less than');
+      expect(pendingLine()).toHaveTextContent(/^channel is less than /);
       expect(onCommit).not.toHaveBeenCalled();
-      fireEvent.click(action('Cancel'));
+      fireEvent.click(screen.getByTestId('nl-editor-cancel'));
       fireEvent.click(within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' }));
       fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'channel' }));
-      expect(pendingLine()).toHaveTextContent(/^channel is greater than Set a value$/);
+      expect(pendingLine()).toHaveTextContent(/^channel is greater than /);
     });
 
-    it('commits a pending condition only on Apply, with its operator, and words it without a placeholder', () => {
+    it('commits a pending condition only on a press outside, with its operator, and words it without a placeholder', () => {
       const { onCommit } = renderEditing({
         initialEditing: r3Channel,
         valueField: field,
@@ -5031,7 +5083,7 @@ describe('DecisionText', () => {
       });
       fireEvent.change(editor(), { target: { value: '"web"' } });
       expect(onCommit).not.toHaveBeenCalled();
-      fireEvent.click(action('Apply'));
+      pressAway();
       expect(onCommit.mock.calls).toEqual([[r3Channel, '"web"', 'none', '>']]);
       expect(card('r3').querySelector('li[data-pending]')).toBeNull();
     });
@@ -5097,22 +5149,25 @@ describe('DecisionText', () => {
           valueField: shapedField,
           ...props,
         });
-      const end = (name: 'From' | 'To') => within(inPopover().getByRole('group', { name }));
-      const endField = (name: 'From' | 'To') => end(name).getByRole('textbox', { name });
+      const end = (name: 'From' | 'To') => within(screen.getByRole('group', { name }));
+      const endField = (name: 'From' | 'To') =>
+        screen.getByTestId(name === 'From' ? 'nl-editor-low' : 'nl-editor-high');
       const included = (name: 'From' | 'To') =>
         end(name).getByRole('checkbox', { name: 'Included' });
-      const box = (name: string) => inPopover().getByRole('checkbox', { name });
-      const addField = () => inPopover().getByRole('textbox', { name: 'Add value' });
+      const openList = () => fireEvent.click(screen.getByTestId('nl-editor-list'));
+      const closeList = openList;
+      const box = (name: string) => screen.getByRole('checkbox', { name });
+      const addField = () => screen.getByRole('textbox', { name: 'Add value' });
 
-      it('edits both ends of a range and whether each is included in one popover, focused on the clicked end', async () => {
+      it('edits both ends of a range and whether each is included in its sentence, focused on the clicked end', async () => {
         const { onCommitValues } = renderShaped({ initialEditing: at('m1', 'score', 1) });
-        expect(operatorSelect()).toHaveTextContent('is between');
+        expect(operatorButton()).toHaveTextContent('is between');
         expect(endField('From')).toHaveValue('700');
         expect(endField('To')).toHaveValue('850');
         expect(document.activeElement).toBe(endField('To'));
         expect(included('From')).toBeChecked();
         expect(included('To')).toBeChecked();
-        expect(await axe(popover())).toHaveNoViolations();
+        expect(await axe(conditionGroup())).toHaveNoViolations();
         fireEvent.change(endField('From'), { target: { value: '650' } });
         fireEvent.click(included('To'));
         expect(included('To')).not.toBeChecked();
@@ -5128,58 +5183,44 @@ describe('DecisionText', () => {
               high: '850',
               ends: { lowInclusive: true, highInclusive: false },
             },
-            'down',
-          ],
-        ]);
-      });
-
-      it('keeps Apply off while an end is empty, committing nothing on Enter or a blur', () => {
-        const { onCommitValues } = renderShaped({ initialEditing: at('m1', 'score') });
-        fireEvent.change(endField('To'), { target: { value: '' } });
-        expect(action('Apply')).toBeDisabled();
-        fireEvent.keyDown(endField('From'), { key: 'Enter' });
-        fireEvent.keyDown(included('To'), { key: 'Enter' });
-        fireEvent.blur(endField('To'), { relatedTarget: card('m2') });
-        expect(onCommitValues).not.toHaveBeenCalled();
-        expect(popover()).toBeInTheDocument();
-        fireEvent.change(endField('To'), { target: { value: '700' } });
-        expect(action('Apply')).toBeEnabled();
-        fireEvent.click(action('Apply'));
-        expect(onCommitValues.mock.calls).toEqual([
-          [
-            at('m1', 'score'),
-            { kind: 'range', operator: 'between', low: '700', high: '700', ends: BOTH_INCLUDED },
             'none',
           ],
         ]);
       });
 
-      it('turns a single value into a range from it, with an empty To and both ends included', () => {
-        const { onCommitValues } = renderShaped({ initialEditing: at('m3', 'score') });
-        fireEvent.click(operatorSelect());
-        fireEvent.click(screen.getByRole('option', { name: 'is between' }));
-        expect(endField('From')).toHaveValue('600');
-        expect(endField('To')).toHaveValue('');
-        expect(included('From')).toBeChecked();
-        expect(included('To')).toBeChecked();
-        expect(document.activeElement).toBe(endField('From'));
-        expect(action('Apply')).toBeDisabled();
-        fireEvent.change(endField('To'), { target: { value: '650' } });
-        fireEvent.keyDown(endField('To'), { key: 'Enter' });
+      it('commits the held end once an end is emptied, on Enter', () => {
+        const { onCommitValues } = renderShaped({ initialEditing: at('m1', 'score') });
+        fireEvent.change(endField('To'), { target: { value: '' } });
+        expect(screen.queryByTestId('nl-editor-bar')).not.toHaveTextContent('Enter both ends');
+        fireEvent.keyDown(endField('From'), { key: 'Enter' });
         expect(onCommitValues.mock.calls).toEqual([
           [
-            at('m3', 'score'),
-            { kind: 'range', operator: 'between', low: '600', high: '650', ends: BOTH_INCLUDED },
-            'down',
+            at('m1', 'score'),
+            { kind: 'range', operator: 'between', low: '700', high: '850', ends: BOTH_INCLUDED },
+            'none',
           ],
         ]);
       });
 
-      it("opens the operator list from a range's Included box on Alt+ArrowDown, and carries its ends into a list", () => {
-        renderShaped({ initialEditing: at('m1', 'score') });
-        expect(included('To')).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowDown Alt+ArrowUp');
-        fireEvent.keyDown(included('To'), { key: 'ArrowDown', altKey: true });
-        fireEvent.click(screen.getByRole('option', { name: 'is one of' }));
+      it('turns a single value into a range from it, with a To twice the From and both ends included', () => {
+        const { onCommitValues } = renderShaped({ initialEditing: at('m3', 'score') });
+        pickOperator('is between');
+        expect(onCommitValues.mock.calls).toEqual([
+          [
+            at('m3', 'score'),
+            { kind: 'range', operator: 'between', low: '600', high: '1200', ends: BOTH_INCLUDED },
+            'none',
+          ],
+        ]);
+      });
+
+      it("opens the operator list from a range's To field on Alt+ArrowDown, and carries its ends into a list", () => {
+        const { onCommitValues } = renderShaped({ initialEditing: at('m1', 'score') });
+        expect(endField('To')).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowDown Alt+ArrowUp');
+        fireEvent.keyDown(endField('To'), { key: 'ArrowDown', altKey: true });
+        fireEvent.click(screen.getByRole('menuitemradio', { name: 'is one of' }));
+        expect(conditionGroup()).toBeInTheDocument();
+        expect(onCommitValues).not.toHaveBeenCalled();
         expect(box('700')).toBeChecked();
         expect(box('850')).toBeChecked();
         expect(document.activeElement).toBe(box('700'));
@@ -5187,11 +5228,13 @@ describe('DecisionText', () => {
 
       it('edits a list as checkboxes of its values with a field that adds one, focused on the clicked value', async () => {
         const { onCommitValues } = renderShaped({ initialEditing: at('m1', 'country', 2) });
-        expect(operatorSelect()).toHaveTextContent('is one of');
-        expect(inPopover().getAllByRole('checkbox')).toHaveLength(5);
+        expect(operatorButton()).toHaveTextContent('is one of');
+        expect(document.activeElement).toBe(screen.getByTestId('nl-editor-list'));
+        openList();
+        expect(screen.getAllByRole('checkbox')).toHaveLength(5);
         for (const country of COUNTRIES) expect(box(country)).toBeChecked();
         expect(document.activeElement).toBe(box('"MX"'));
-        expect(await axe(popover())).toHaveNoViolations();
+        expect(await axe(conditionGroup())).toHaveNoViolations();
         fireEvent.click(box('"MX"'));
         expect(box('"MX"')).not.toBeChecked();
         fireEvent.change(addField(), { target: { value: '"FR"' } });
@@ -5199,7 +5242,7 @@ describe('DecisionText', () => {
         expect(addField()).toHaveValue('');
         expect(box('"FR"')).toBeChecked();
         fireEvent.change(addField(), { target: { value: '"IT"' } });
-        fireEvent.click(action('Add value'));
+        fireEvent.click(screen.getByRole('button', { name: 'Add value' }));
         expect(box('"IT"')).toBeChecked();
         expect(onCommitValues).not.toHaveBeenCalled();
         fireEvent.keyDown(addField(), { key: 'Enter' });
@@ -5211,7 +5254,7 @@ describe('DecisionText', () => {
               operator: 'oneOf',
               values: ['"US"', '"CA"', '"GB"', '"DE"', '"FR"', '"IT"'],
             },
-            'down',
+            'none',
           ],
         ]);
       });
@@ -5221,32 +5264,33 @@ describe('DecisionText', () => {
         [
           'a range whose From was typed',
           () => {
-            fireEvent.click(operatorSelect());
-            fireEvent.click(screen.getByRole('option', { name: 'is between' }));
+            pickOperator('is between');
             fireEvent.change(endField('From'), { target: { value: '"XX"' } });
           },
           '"XX"',
         ],
       ])('checks and applies the value a single operator keeps from %s, outside the allowed values', (_, before, kept) => {
         const { onCommitValues } = renderShaped({
-          initialEditing: at('m2', 'country', 1),
+          initialEditing: at('m2', 'country'),
           valueField: (cell) => ({ ...shapedField(cell), allowedValues: ['"CN"'] }),
+          refuse: true,
         });
         before();
-        fireEvent.click(operatorSelect());
-        fireEvent.click(screen.getByRole('option', { name: 'is less than' }));
-        const radios = inPopover().getAllByRole('radio');
-        expect(radios.filter((radio) => radio.getAttribute('aria-checked') === 'true')).toEqual([
-          inPopover().getByRole('radio', { name: kept }),
+        pickOperator('is less than');
+        expect(onCommitValues.mock.lastCall).toEqual([
+          at('m2', 'country'),
+          { kind: 'single', operator: '<', value: kept },
+          'none',
         ]);
-        expect(inPopover().getByRole('radio', { name: kept })).toHaveAccessibleDescription(
+        openMenu(screen.getByTestId('nl-editor-value'));
+        const items = screen.getAllByRole('menuitemradio');
+        expect(items.filter((item) => item.getAttribute('aria-checked') === 'true')).toEqual([
+          screen.getByRole('menuitemradio', { name: kept }),
+        ]);
+        expect(screen.getByRole('menuitemradio', { name: kept })).toHaveAccessibleDescription(
           'Not one of the allowed values'
         );
-        expect(inPopover().getByRole('radio', { name: '"KP"' })).toBeInTheDocument();
-        fireEvent.click(action('Apply'));
-        expect(onCommitValues.mock.calls).toEqual([
-          [at('m2', 'country', 1), { kind: 'single', operator: '<', value: kept }, 'none'],
-        ]);
+        expect(screen.getByRole('menuitemradio', { name: '"CN"' })).toBeInTheDocument();
       });
 
       it("offers a list the column's allowed values with no field to add one, keeping a held value outside them marked", () => {
@@ -5254,7 +5298,8 @@ describe('DecisionText', () => {
           initialEditing: at('m2', 'country'),
           valueField: (cell) => ({ ...shapedField(cell), allowedValues: ['"RU"', '"CN"'] }),
         });
-        const boxes = inPopover().getAllByRole('checkbox');
+        openList();
+        const boxes = screen.getAllByRole('checkbox');
         expect(boxes.map((checkbox) => checkbox.getAttribute('aria-checked'))).toEqual([
           'true',
           'false',
@@ -5262,9 +5307,9 @@ describe('DecisionText', () => {
         ]);
         expect(boxes[2]).toBe(box('"KP"'));
         expect(box('"KP"')).toHaveAccessibleDescription('Not one of the allowed values');
-        expect(inPopover().queryByRole('textbox')).toBeNull();
+        expect(screen.queryByRole('textbox')).toBeNull();
         fireEvent.click(box('"CN"'));
-        fireEvent.click(action('Apply'));
+        closeList();
         expect(onCommitValues.mock.calls).toEqual([
           [
             at('m2', 'country'),
@@ -5283,12 +5328,12 @@ describe('DecisionText', () => {
             allowedValues: ['"RU"', '"CN"'],
           }),
         });
-        fireEvent.click(action('Apply'));
+        pressAway();
         fireEvent.click(valueChip('m2', 'country'));
         fireEvent.click(box('"CN"'));
         fireEvent.click(box('"KP"'));
         fireEvent.click(box('"KP"'));
-        fireEvent.click(action('Apply'));
+        closeList();
         expect(onCommitValues.mock.calls.map(([, commit]) => valuesOf(commit))).toEqual([
           ['"KP"', '"RU"'],
           ['"KP"', '"RU"', '"CN"'],
@@ -5307,8 +5352,10 @@ describe('DecisionText', () => {
             allowedValues: ['"RU"', '"CN"'],
           }),
         });
+        openList();
         for (const option of clicks) fireEvent.click(box(option));
-        fireEvent.click(action('Apply'));
+        closeList();
+        pressAway();
         expect(onCommitValues.mock.calls.map(([, commit]) => valuesOf(commit))).toEqual([
           clicks.includes('"CN"') ? ['"KP"', '"RU"', '"CN"'] : ['"KP"', '"RU"'],
         ]);
@@ -5322,33 +5369,50 @@ describe('DecisionText', () => {
           valueField: () =>
             conditionField(SHAPED_OFFERS, { shape: 'list', operator: 'oneOf', values: countries }),
         });
-        expect(inPopover().getAllByRole('checkbox')).toHaveLength(25);
+        openList();
+        expect(screen.getAllByRole('checkbox')).toHaveLength(25);
         expect(box('"Country 25"')).toBeChecked();
       });
 
-      it('keeps Apply off with nothing checked, and commits one checked value as the list', () => {
+      it("draws no +N more after an entered long list's editor", () => {
+        const countries = Array.from({ length: 25 }, (_, index) => `"Country ${index + 1}"`);
+        renderShaped({
+          rules: [longValueListRule(25)],
+          initialEditing: at('long-list', 'country'),
+          valueField: () =>
+            conditionField(SHAPED_OFFERS, { shape: 'list', operator: 'oneOf', values: countries }),
+        });
+        expect(card('long-list').querySelector('[data-more-values]')).toBeNull();
+      });
+
+      it('keeps the last checked value checked, and commits it as the list', () => {
         const { onCommitValues } = renderShaped({ initialEditing: at('m2', 'country') });
+        openList();
         fireEvent.click(box('"RU"'));
         fireEvent.click(box('"KP"'));
-        expect(action('Apply')).toBeDisabled();
-        fireEvent.keyDown(addField(), { key: 'Enter' });
-        expect(onCommitValues).not.toHaveBeenCalled();
-        fireEvent.click(box('"KP"'));
-        fireEvent.click(action('Apply'));
+        expect(box('"KP"')).toBeChecked();
+        pressAway();
         expect(onCommitValues.mock.calls).toEqual([
           [at('m2', 'country'), { kind: 'list', operator: 'noneOf', values: ['"KP"'] }, 'none'],
         ]);
       });
 
-      it('toggles the box a press lands on, keeping the list open, though the press leaves focus nowhere, as Safari does, and Escape still cancels', () => {
+      it('toggles the box a press lands on, keeping the list open, though the press leaves focus nowhere, as Safari does, and Escape still cancels', async () => {
         const { onCommitValues, onCancel } = renderShaped({
           initialEditing: at('m1', 'country', 2),
         });
+        openList();
         safariPress(box('"CA"'));
         expect(onCommitValues).not.toHaveBeenCalled();
         expect(box('"CA"')).not.toBeChecked();
         expect(document.activeElement).toBe(document.body);
         fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(screen.queryByRole('checkbox')).toBeNull();
+        expect(onCancel).not.toHaveBeenCalled();
+        await waitFor(() =>
+          expect(document.activeElement).toBe(screen.getByTestId('nl-editor-list'))
+        );
+        fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
         expect(onCancel).toHaveBeenCalledTimes(1);
       });
 
@@ -5365,31 +5429,12 @@ describe('DecisionText', () => {
         expect(onCancel).toHaveBeenCalledTimes(1);
       });
 
-      it('says why Apply is off: an empty end or nothing checked', async () => {
-        renderShaped({ initialEditing: at('m1', 'score') });
-        fireEvent.change(endField('To'), { target: { value: '' } });
-        expect(action('Apply')).toBeDisabled();
-        expect(endField('To')).toHaveAttribute('aria-invalid', 'true');
-        expect(endField('To')).toHaveAccessibleDescription('Enter both ends');
-        expect(endField('From')).toHaveAttribute('aria-invalid', 'false');
-        expect(await axe(popover())).toHaveNoViolations();
-        fireEvent.change(endField('To'), { target: { value: '900' } });
-        expect(endField('To')).not.toHaveAccessibleDescription();
-        expect(action('Apply')).toBeEnabled();
-        cleanup();
-        renderShaped({ initialEditing: at('m2', 'country') });
-        fireEvent.click(box('"RU"'));
-        fireEvent.click(box('"KP"'));
-        expect(action('Apply')).toBeDisabled();
-        expect(box('"RU"').closest('fieldset')).toHaveAccessibleDescription('Check a value');
-        expect(await axe(popover())).toHaveNoViolations();
-      });
-
       it.each<[string, () => void]>([
-        ['Apply', () => fireEvent.click(action('Apply'))],
-        ['a press outside', () => pressOutside(popover())],
+        ['closing the list', () => closeList()],
+        ['a press outside', () => pressAway()],
       ])('applies the text left in Add value with the list on %s', (_, settle) => {
         const { onCommitValues } = renderShaped({ initialEditing: at('m2', 'country') });
+        openList();
         act(() => addField().focus());
         fireEvent.change(addField(), { target: { value: ' "FR" ' } });
         settle();
@@ -5398,43 +5443,16 @@ describe('DecisionText', () => {
         ]);
       });
 
-      it('counts the text left in Add value as a value of a list with nothing checked', () => {
-        const { onCommitValues } = renderShaped({ initialEditing: at('m2', 'country') });
-        fireEvent.click(box('"RU"'));
-        fireEvent.click(box('"KP"'));
-        fireEvent.change(addField(), { target: { value: '"FR"' } });
-        expect(action('Apply')).toBeEnabled();
-        fireEvent.click(action('Apply'));
-        expect(onCommitValues.mock.calls.map(([, commit]) => valuesOf(commit))).toEqual([['"FR"']]);
-      });
-
       it('keeps focus in Add value from a press on its + button, adding the text', () => {
         const { onCommitValues } = renderShaped({ initialEditing: at('m2', 'country') });
+        openList();
         act(() => addField().focus());
         fireEvent.change(addField(), { target: { value: '"FR"' } });
-        safariPress(inPopover().getByRole('button', { name: 'Add value' }));
+        safariPress(screen.getByRole('button', { name: 'Add value' }));
         expect(document.activeElement).toBe(addField());
         expect(addField()).toHaveValue('');
         expect(box('"FR"')).toBeChecked();
         expect(onCommitValues).not.toHaveBeenCalled();
-      });
-
-      it('applies from Apply an expression typed for an incomplete range into a host editor', async () => {
-        const user = userEvent.setup();
-        const { onCommitValues } = renderShaped({
-          initialEditing: at('m3', 'score'),
-          valueField: (cell) => ({ ...shapedField(cell), expression: '< 600' }),
-          renderEditor: hostInput,
-        });
-        await user.click(operatorSelect());
-        await user.click(screen.getByRole('option', { name: 'is between' }));
-        await user.click(action('Edit expression'));
-        await user.clear(screen.getByTestId('host-editor'));
-        await user.type(screen.getByTestId('host-editor'), '[[600..650]');
-        pressApply();
-        expect(onCommitValues.mock.calls).toEqual([
-          [at('m3', 'score'), { kind: 'expression', text: '[600..650]' }, 'none'],
-        ]);
       });
 
       it('opens Edit expression on a whole range the host gives, applying it as it opened unchanged', () => {
@@ -5445,7 +5463,7 @@ describe('DecisionText', () => {
             <input aria-label={ariaLabel} data-testid="host-editor" defaultValue={value} />
           ),
         });
-        fireEvent.click(action('Edit expression'));
+        openExpression();
         expect(screen.getByTestId('host-editor')).toHaveValue('[700..850]');
         fireEvent.click(action('Apply'));
         expect(onCommitValues.mock.calls).toEqual([

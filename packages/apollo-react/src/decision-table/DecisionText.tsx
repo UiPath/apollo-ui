@@ -9,6 +9,7 @@ import { DecisionTextHeader, type DecisionTextHeaderProps } from './DecisionText
 import { type DecisionTextDiff, diffColumnsOf, diffRowsOf } from './decisionTextDiff';
 import type { DecisionTextEdit } from './decisionTextTypes';
 import { EmptyRules } from './EmptyRules';
+import { EnteredConditionContext } from './EnteredCondition';
 import { GridContextMenu } from './GridMenu';
 import {
   type HitPolicyCatalog,
@@ -503,39 +504,54 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             dataTestId={dataTestId}
           />
         ) : (
-          <RuleList
-            ref={ruleWindow.attachList}
-            rules={listed}
-            mode={
-              diffRows
-                ? { kind: 'diff', diffRows: diffRows.rows, onExpandFold }
-                : edit
-                  ? {
-                      kind: 'edit',
-                      editLabels: edit.labels,
-                      onRenameRule: edit.onRenameRule,
-                      reorder: edit.onMoveRule ? { drag: ruleDrag.drag } : null,
-                      openMenu: ruleMenus.state,
-                      pending: shown.pending,
-                    }
-                  : { kind: 'read' }
+          <EnteredConditionContext.Provider
+            value={
+              valueEditing.entered && edit
+                ? {
+                    entered: valueEditing.entered,
+                    labels: edit.labels,
+                    refusal,
+                    container: ruleWindow.container,
+                    dataTestId,
+                  }
+                : null
             }
-            segments={ruleWindow.segments}
-            numbered={numbered}
-            marks={rowMarks}
-            hints={ruleHints}
-            changedRules={changedRules}
-            selectedRow={ruleWindow.selectedRow}
-            entryRow={ruleWindow.selectedRow === null ? ruleWindow.firstVisibleRow() : null}
-            selectedColumnId={navigation.selectedColumnId}
-            selectable={selectable}
-            decisionLinks={onOpenDecision !== undefined}
-            citations={citations}
-            style={listStyle}
-            idPrefix={idPrefix}
-            dataTestId={dataTestId}
-            labels={labels}
-          />
+          >
+            <RuleList
+              ref={ruleWindow.attachList}
+              rules={listed}
+              mode={
+                diffRows
+                  ? { kind: 'diff', diffRows: diffRows.rows, onExpandFold }
+                  : edit
+                    ? {
+                        kind: 'edit',
+                        editLabels: edit.labels,
+                        onRenameRule: edit.onRenameRule,
+                        reorder: edit.onMoveRule ? { drag: ruleDrag.drag } : null,
+                        openMenu: ruleMenus.state,
+                        pending: shown.pending,
+                        entered: valueEditing.entered?.target ?? null,
+                      }
+                    : { kind: 'read' }
+              }
+              segments={ruleWindow.segments}
+              numbered={numbered}
+              marks={rowMarks}
+              hints={ruleHints}
+              changedRules={changedRules}
+              selectedRow={ruleWindow.selectedRow}
+              entryRow={ruleWindow.selectedRow === null ? ruleWindow.firstVisibleRow() : null}
+              selectedColumnId={navigation.selectedColumnId}
+              selectable={selectable}
+              decisionLinks={onOpenDecision !== undefined}
+              citations={citations}
+              style={listStyle}
+              idPrefix={idPrefix}
+              dataTestId={dataTestId}
+              labels={labels}
+            />
+          </EnteredConditionContext.Provider>
         )}
         {addRuleAction && rules.length > 0 && (
           <AddRuleFooter
@@ -555,7 +571,6 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
           renderEditor={edit.renderEditor}
           labels={edit.labels}
           refusal={refusal}
-          onOperatorChange={shown.onOperatorChange}
           container={ruleWindow.container}
           dataTestId={dataTestId}
         />

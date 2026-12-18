@@ -6,7 +6,6 @@ import { activeElementOf, isComposing } from './gridEvents';
 import type { CellCommitMove, GridCellEditorContext } from './gridTypes';
 import { PopoverFooter, type PopoverFooterLabels, type PopoverFooterLink } from './PopoverFooter';
 import { PopoverHeader } from './PopoverHeader';
-import { PopoverSelect } from './PopoverSelect';
 import { POPOVER_CLASS, POPOVER_ERROR_CLASS } from './sentenceStyles';
 import { type DraftProblemLabels, useShapeDraft } from './useShapeDraft';
 import { ValueFields, type ValueFieldsLabels } from './ValueFields';
@@ -22,8 +21,8 @@ export interface ValuePopoverLabels
   extends PopoverFooterLabels,
     ValueFieldsLabels,
     DraftProblemLabels {
-  /** The operator select's name. */
-  operator: string;
+  /** @deprecated Unused: a condition's operator is edited in its sentence. */
+  operator?: string;
   editExpression: string;
   clear: string;
 }
@@ -43,10 +42,14 @@ export interface ValuePopoverProps
   field: ValueFieldData<number>;
   /** Whether the condition is one the rule does not have yet, which needs a value to apply. */
   adds: boolean;
+  /** Starts in the expression editor on the condition's expression, as if Edit expression was pressed. */
+  opensAsExpression?: boolean;
+  /** Whether the inline fields changed before the expression opened, so the expression applies as shown even unedited. */
+  fieldsChanged?: boolean;
   /** `refocus` when focus was inside the popover, so an in-place commit returns it to the value. */
   onCommit: (commit: ValueCommit<number>, move: CellCommitMove, refocus: boolean) => void;
-  /** The place among the host's operators of the one the select picks, before it commits. */
-  onOperatorChange: (place: number) => void;
+  /** @deprecated Never called: a condition's operator is edited in its sentence. */
+  onOperatorChange?: (place: number) => void;
   /** Empties an outcome; undefined for a condition or an empty outcome. */
   onClear: (() => void) | undefined;
   /** The host's expression editor, which Edit expression swaps in for the fields on the whole condition; without it the popover's own text field. */
@@ -55,16 +58,9 @@ export interface ValuePopoverProps
   producer?: { label: string; onOpen: (byKey: boolean) => void } | undefined;
   /** The host's refusal of the last commit, announced as it shows. */
   refusal: CommitRefusal | null;
-  /** The text field's testid; derived ids: `-operator`, `-low`, `-high`, `-add`, `-expression`, `-clear` and the footer's. */
+  /** The text field's testid; derived ids: `-expression`, `-clear` and the footer's. */
   dataTestId: string;
 }
-
-const sameCommit = (a: ValueCommit<number>, b: ValueCommit<number>): boolean =>
-  JSON.stringify(a) === JSON.stringify(b);
-
-const OPERATOR_SHORTCUTS = 'Alt+ArrowDown Alt+ArrowUp';
-
-const isListKey = (key: string): boolean => key === 'ArrowDown' || key === 'ArrowUp';
 
 /** The footer's links: Edit expression while the popover's own fields show, and an outcome's Clear. */
 const footerLinks = (
@@ -98,7 +94,7 @@ const footerLinks = (
     : []),
 ];
 
-/** One condition's or outcome's editor: its column, its operator, its value, range or list, and the actions that settle it. Enter applies and moves down, and Apply or a press outside applies in place. An expression applied as it opened applies the popover's draft, unless the fields changed from the condition the host's expression words. */
+/** The editor of an outcome or an expression. Enter applies and moves down. Apply or a press outside applies in place. A condition's expression applied unchanged commits the condition as it opened. */
 export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
   (
     {
@@ -109,9 +105,10 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
       icon,
       field,
       adds,
+      opensAsExpression = false,
+      fieldsChanged = false,
       onCommit,
       onCancel,
-      onOperatorChange,
       onClear,
       producer,
       renderEditor,
@@ -125,20 +122,15 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
     const problemId = `${id}-problem`;
     const refusalId = `${id}-refusal`;
     const [root, setRoot] = useState<HTMLDivElement | null>(null);
-    const [draft, setDraft] = useState(value);
-    const [seed, setSeed] = useState<string | null>(null);
-    const [listOpen, setListOpen] = useState(false);
-    const focusRef = useRef<HTMLElement | null>(null);
-    const draftRef = useRef(value);
-    const seedRef = useRef<string | null>(null);
+    const openedExpression =
+      opensAsExpression && field.kind === 'condition' ? field.expression : null;
+    const [draft, setDraft] = useState(openedExpression ?? value);
+    const [seed, setSeed] = useState<string | null>(openedExpression);
+    const draftRef = useRef(openedExpression ?? value);
+    const seedRef = useRef<string | null>(openedExpression);
     const shapeDraft = useShapeDraft(field, value, adds);
-    const { picker, current, problem } = shapeDraft;
-    const [opened] = useState(current);
-    const fieldsChanged = field.kind !== 'outcome' && !sameCommit(current, opened);
+    const { current, problem } = shapeDraft;
     const expression = seed !== null;
-    const holdFocus = (element: HTMLElement | null) => {
-      focusRef.current = element;
-    };
     const changeDraft = (next: string) => {
       draftRef.current = next;
       setDraft(next);
@@ -146,7 +138,7 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
     const settling = (): ValueCommit<number> | null => {
       const text = draftRef.current;
       const seed = seedRef.current;
-      if (seed !== null && (text !== seed || fieldsChanged)) return { kind: 'expression', text };
+      if ((seed !== null && text !== seed) || fieldsChanged) return { kind: 'expression', text };
       return problem === null ? current : null;
     };
 
@@ -165,29 +157,8 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
       shapeDraft.setText(next);
       commit(shapeDraft.commitOf(next), 'none');
     };
-    const changeOperator = (id: string) => {
-      const picked = picker?.operators.find((option) => option.id === id);
-      if (!picked) return;
-      shapeDraft.changeOperator(picked.place);
-      onOperatorChange(picked.place);
-    };
-    const openOperators = (event: React.KeyboardEvent<HTMLElement>): boolean => {
-      if (!picker || !event.altKey || !isListKey(event.key)) return false;
-      event.preventDefault();
-      setListOpen(true);
-      return true;
-    };
-
-    const onFieldKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-      if (isComposing(event) || event.key !== 'Enter') return;
-      event.preventDefault();
-      settle('down');
-    };
     const onValueKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-      if (!openOperators(event)) onFieldKeyDown(event);
-    };
-    const onFieldsKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
-      if (isComposing(event) || openOperators(event) || event.key !== 'Enter') return;
+      if (isComposing(event) || event.key !== 'Enter') return;
       event.preventDefault();
       settle('down');
     };
@@ -214,29 +185,13 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
           />
         ) : (
           <>
-            {picker && (
-              <PopoverSelect
-                value={String(picker.operator)}
-                options={picker.operators}
-                onChange={changeOperator}
-                open={listOpen}
-                onOpenChange={setListOpen}
-                returnFocus={() => focusRef.current}
-                container={root}
-                label={labels.operator}
-                dataTestId={`${dataTestId}-operator`}
-              />
-            )}
             <ValueFields
               draft={shapeDraft}
               index={target.index}
               column={column}
               ariaLabel={ariaLabel}
               onPick={pick}
-              onFieldsKeyDown={onFieldsKeyDown}
               onValueKeyDown={onValueKeyDown}
-              focusRef={holdFocus}
-              keyShortcuts={picker ? OPERATOR_SHORTCUTS : undefined}
               describedBy={
                 [problem && problemId, refusal && refusalId].filter(Boolean).join(' ') || undefined
               }
@@ -257,7 +212,7 @@ export const ValuePopover = forwardRef<ValuePopoverHandle, ValuePopoverProps>(
         )}
         <PopoverFooter
           links={footerLinks(
-            expression ? undefined : editExpression,
+            expression || field.kind === 'condition' ? undefined : editExpression,
             onClear,
             producer,
             labels,

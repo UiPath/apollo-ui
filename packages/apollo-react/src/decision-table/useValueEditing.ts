@@ -1,5 +1,6 @@
 import type React from 'react';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ConditionEditorProps } from './ConditionEditor';
 import type { ViewEdit } from './decisionTextTypes';
 import { activeElementOf, focusStays, hasLostFocus, onNextGesture } from './gridEvents';
 import type { CellCommitMove } from './gridTypes';
@@ -15,11 +16,14 @@ import {
   tokenText,
   valueTokenOf,
 } from './sentenceParts';
+import { unusedInputsOf } from './ruleMenuEntries';
 import { cellSelection, ruleSelection, selectedColumnOf } from './sentenceSelection';
 import {
   addConditionOf,
   clickedAction,
+  type ConditionPart,
   clickedDecision,
+  clickedPart,
   clickedValue,
   type RuleAction,
   rowIdOf,
@@ -54,6 +58,8 @@ export interface ValueEditingParams {
 /** How the open editor was last settled, resolved once the host closes it. */
 interface PendingSettle {
   from: SentenceValueId;
+  /** The cell the edit moved to when it swapped the condition's input; `from` still says whether the edit is open. */
+  landOn?: SentenceValueId;
   move: CellCommitMove | 'cancel';
   /** The rules as they were when it settled, before the host applied the edit. */
   rules: readonly SentenceRule[];
@@ -70,9 +76,24 @@ interface PendingRefocus {
   scroll: boolean;
 }
 
+/** What the entered condition's editor needs of the view; the rest comes from the view's strings, refusal and container. */
+export type EnteredEditor = Omit<
+  ConditionEditorProps,
+  'labels' | 'refusal' | 'container' | 'dataTestId'
+>;
+
+/** The part of a condition an edit entered on, and whether to open that part's menu. */
+interface EditEntry {
+  key: string;
+  part: ConditionPart;
+  opens: boolean;
+}
+
 export interface ValueEditing {
-  /** The open value's editor, or null when no value is being edited. */
+  /** The open value's popover, or null when no value is being edited or its condition is drawn in its sentence. */
   editor: OpenValueEditor | null;
+  /** The open condition drawn in its sentence, or null. */
+  entered: EnteredEditor | null;
   /** Identifies the edited value, so each value mounts its own editor. */
   editorKey: string | undefined;
   /** Handles an editing or clearing key on a stop, and returns whether it did. */
@@ -89,6 +110,18 @@ const isStartKey = (event: React.KeyboardEvent): boolean =>
   event.key === 'Enter' ||
   event.key === 'F2' ||
   (event.key === ' ' && clickedDecision(event.target) === undefined);
+
+const isOperatorKey = (event: React.KeyboardEvent): boolean =>
+  event.altKey &&
+  !event.shiftKey &&
+  !event.ctrlKey &&
+  !event.metaKey &&
+  (event.key === 'ArrowDown' || event.key === 'ArrowUp');
+
+/** Whether `target` is in the entered condition or one of its menus, which handle their own keys and clicks. */
+export const inConditionEditor = (target: EventTarget | null): boolean =>
+  target instanceof Element &&
+  target.closest('[data-condition-editor], [data-condition-menu]') !== null;
 
 const isClearKey = (event: React.KeyboardEvent): boolean =>
   event.key === 'Delete' || event.key === 'Backspace';
@@ -140,7 +173,13 @@ export const useValueEditing = ({
   const refocusRef = useRef<PendingRefocus | null>(null);
   const goneRef = useRef<string | null>(null);
   const target = edit?.editing ?? null;
-  const openedRef = useRef(target ? valueKey(target) : undefined);
+  const openKey = target ? valueKey(target) : undefined;
+  const openedRef = useRef(openKey);
+  const [entry, setEntry] = useState<EditEntry | null>(null);
+  const [expressionKey, setExpressionKey] = useState<string | null>(null);
+  const [fieldsChanged, setFieldsChanged] = useState(false);
+  if (entry && entry.key !== openKey) setEntry(null);
+  if (expressionKey !== null && expressionKey !== openKey) setExpressionKey(null);
   const row = target ? rules.findIndex((rule) => rule.rowId === target.rowId) : -1;
   const listed =
     target !== null &&
@@ -156,17 +195,22 @@ export const useValueEditing = ({
   };
   useEffect(() => () => stopAwaitingRef.current?.(), []);
 
-  const start = (value: SentenceValueId) => {
+  const start = (
+    value: SentenceValueId,
+    part: ConditionPart = { kind: 'value', index: value.index },
+    opens = false
+  ) => {
     if (!edit) return;
     awaitHost(null);
+    setEntry({ key: valueKey(value), part, opens });
     if (selected?.rowId !== value.rowId || selectedColumnOf(selected) !== value.columnId) {
       navigation.select(cellSelection(value), () => null, false);
     }
     edit.onStartEdit(value);
   };
 
-  const editorOf = (): OpenValueEditor | null => {
-    if (!edit || !target || !rule) return null;
+  const editorsOf = (): { editor: OpenValueEditor | null; entered: EnteredEditor | null } => {
+    if (!edit || !target || !rule) return { editor: null, entered: null };
     const token = valueTokenOf(rule, target);
     const column = columnNameOf(rule, target.columnId) || bandColumnNameOf(bands, target.columnId);
     const field = edit.valueField(target);
@@ -176,46 +220,104 @@ export const useValueEditing = ({
       edit.onCancel();
     };
     const producer = onOpenDecision && producerOf(rule, target.columnId);
+    const producerEntry = producer
+      ? {
+          label: labels.openDecision(producer.text),
+          onOpen: (byKey: boolean) => {
+            edit.onCancel();
+            onOpenDecision?.(producer.decisionId, byKey);
+          },
+        }
+      : undefined;
+    const ariaLabel = held
+      ? labels.cell(column, token ? tokenText(token, labels.emptyValue) : '', row + 1)
+      : edit.labels.newCondition(column, row + 1);
+    const asExpression = expressionKey === openKey;
+    if (field.kind === 'condition' && !asExpression) {
+      const here = entry?.key === openKey ? entry : null;
+      return {
+        editor: null,
+        entered: {
+          target,
+          part: here?.part ?? { kind: 'value', index: target.index },
+          opens: here?.opens ?? false,
+          field,
+          adds: !held,
+          column,
+          ariaLabel,
+          changedAriaLabel: (name) => edit.labels.newCondition(name, row + 1),
+          unusedInputs: unusedInputsOf(edit, rule, bands).map(({ id, name }) => ({ id, name })),
+          fieldOf: edit.onChangeInput
+            ? (columnId) => edit.valueField({ rowId: target.rowId, columnId })
+            : undefined,
+          producer: producerEntry,
+          onCommit: (commit, move, refocus) => {
+            awaitHost({ from: target, move, rules, refocus });
+            return edit.onCommit(target, commit, move) === undefined;
+          },
+          onChangeInput: (to, commit, move, refocus) => {
+            awaitHost({
+              from: target,
+              landOn: { rowId: target.rowId, columnId: to, index: 0 },
+              move,
+              rules,
+              refocus,
+            });
+            return (
+              edit.onChangeInput?.(
+                { rowId: target.rowId, columnId: target.columnId },
+                { rowId: target.rowId, columnId: to },
+                commit
+              ) === undefined && edit.onChangeInput !== undefined
+            );
+          },
+          onCancel: cancel,
+          onRemove: held
+            ? () => clear({ rowId: target.rowId, columnId: target.columnId }, true, true)
+            : cancel,
+          onEditExpression: (changed) => {
+            setFieldsChanged(changed);
+            setExpressionKey(openKey ?? null);
+          },
+        },
+      };
+    }
     return {
-      target,
-      producer: producer
-        ? {
-            label: labels.openDecision(producer.text),
-            onOpen: (byKey) => {
-              edit.onCancel();
-              onOpenDecision?.(producer.decisionId, byKey);
-            },
-          }
-        : undefined,
-      value: token?.text ?? '',
-      ariaLabel: held
-        ? labels.cell(column, token ? tokenText(token, labels.emptyValue) : '', row + 1)
-        : edit.labels.newCondition(column, row + 1),
-      column,
-      icon: bandColumnOf(bands, target.columnId)?.icon,
-      field,
-      adds: !held,
-      onCommit: (commit, move, refocus) => {
-        awaitHost({ from: target, move, rules, refocus });
-        edit.onCommit(target, commit, move);
+      entered: null,
+      editor: {
+        target,
+        producer: producerEntry,
+        value: token?.text ?? '',
+        ariaLabel,
+        column,
+        icon: bandColumnOf(bands, target.columnId)?.icon,
+        field,
+        adds: !held,
+        opensAsExpression: asExpression && field.kind === 'condition' ? true : undefined,
+        fieldsChanged: asExpression && fieldsChanged ? true : undefined,
+        onCommit: (commit, move, refocus) => {
+          awaitHost({ from: target, move, rules, refocus });
+          edit.onCommit(target, commit, move);
+        },
+        onCancel: cancel,
+        onClear:
+          token?.text && isOutcome(rule, target.columnId)
+            ? () => clear({ rowId: target.rowId, columnId: target.columnId }, true, true)
+            : undefined,
       },
-      onCancel: cancel,
-      onClear:
-        token?.text && isOutcome(rule, target.columnId)
-          ? () => clear({ rowId: target.rowId, columnId: target.columnId }, true, true)
-          : undefined,
     };
   };
 
-  const resolve = ({ from, move, rules: before, refocus }: PendingSettle) => {
-    const cell = { rowId: from.rowId, columnId: from.columnId };
-    const rowRule = rules.find((candidate) => candidate.rowId === from.rowId);
+  const resolve = ({ from, landOn, move, rules: before, refocus }: PendingSettle) => {
+    const at = landOn ?? from;
+    const cell = { rowId: at.rowId, columnId: at.columnId };
+    const rowRule = rules.find((candidate) => candidate.rowId === at.rowId);
     if (move === 'cancel' || (move === 'none' && refocus)) {
       if (hasStop(rowRule, cell.columnId)) navigation.select(cellSelection(cell));
-      else navigation.select(ruleSelection(from.rowId), addConditionOf);
+      else navigation.select(ruleSelection(at.rowId), addConditionOf);
       return;
     }
-    const sibling = { ...from, index: from.index + (move === 'left' ? -1 : 1) };
+    const sibling = { ...at, index: at.index + (move === 'left' ? -1 : 1) };
     if ((move === 'left' || move === 'right') && rowRule && valueTokenOf(rowRule, sibling)) {
       start(sibling);
       return;
@@ -281,11 +383,15 @@ export const useValueEditing = ({
     refocusRef.current = null;
     const columnId = navigation.selectedColumnId;
     const rowId = selected?.rowId;
-    if (!edit || !(isStartKey(event) || isClearKey(event)) || isIgnoredKey(event)) return false;
-    if (columnId === null || rowId === undefined) return false;
+    const opensOperator = isOperatorKey(event);
+    if (!edit || !(isStartKey(event) || isClearKey(event) || opensOperator)) return false;
+    if (isIgnoredKey(event) || columnId === null || rowId === undefined) return false;
+    const keyedRule = rules.find((candidate) => candidate.rowId === rowId);
+    if (opensOperator && (!keyedRule || isOutcome(keyedRule, columnId))) return false;
     event.preventDefault();
     if (isClearKey(event)) clear({ rowId, columnId }, true, true);
-    else start({ rowId, columnId, index: 0 });
+    else if (opensOperator) start({ rowId, columnId, index: 0 }, { kind: 'operator' }, true);
+    else start({ rowId, columnId, index: 0 }, { kind: 'value', index: 0 }, false);
     return true;
   };
 
@@ -305,6 +411,7 @@ export const useValueEditing = ({
   };
 
   const onClick = (event: React.MouseEvent<HTMLElement>): boolean => {
+    if (inConditionEditor(event.target)) return true;
     const action = edit ? clickedAction(event.target) : null;
     if (action?.action === 'clear') {
       onClear(action);
@@ -313,7 +420,7 @@ export const useValueEditing = ({
     if (action || endsTextSelection(event.target)) return false;
     const value = edit ? clickedValue(event.target) : null;
     if (!value) return false;
-    start(value);
+    start(value, clickedPart(event.target) ?? { kind: 'value', index: value.index }, true);
     return true;
   };
 
@@ -321,8 +428,10 @@ export const useValueEditing = ({
     refocusRef.current = null;
   };
 
+  const { editor, entered } = editorsOf();
   return {
-    editor: editorOf(),
+    editor,
+    entered,
     editorKey: target ? valueKey(target) : undefined,
     onKeyDown,
     onClick,

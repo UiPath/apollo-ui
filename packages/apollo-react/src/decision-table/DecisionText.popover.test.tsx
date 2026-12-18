@@ -51,7 +51,12 @@ const condition = (
   held,
 });
 const LESS_THAN_600 = condition({ shape: 'single', operator: '<', value: '600' }, '< 600');
-const NO_VALUE = condition({ shape: 'single', operator: '<', value: '' }, '');
+const EXPRESSION_600: ValueFieldData<FixtureOperator> = {
+  kind: 'expression',
+  allowedValues: [],
+  expression: '< 600',
+};
+const NO_EXPRESSION: ValueFieldData<FixtureOperator> = { ...EXPRESSION_600, expression: '' };
 const at = (rowId: string, columnId: string, index = 0): SentenceValueId => ({
   rowId,
   columnId,
@@ -66,6 +71,7 @@ const Host = ({
   onCancel = () => {},
   refusesCancel = false,
   cancelsLater = false,
+  keepsOpen = false,
 }: {
   initial: SentenceValueId;
   valueField: FixtureEdit['valueField'];
@@ -74,6 +80,7 @@ const Host = ({
   onCancel?: FixtureEdit['onCancel'];
   refusesCancel?: boolean;
   cancelsLater?: boolean;
+  keepsOpen?: boolean;
 }) => {
   const [editing, setEditing] = useState<SentenceValueId | null>(initial);
   const [selected, setSelected] = useState<SentenceSelection | null>(null);
@@ -102,7 +109,7 @@ const Host = ({
           onStartEdit: setEditing,
           onCommit: (value, commit, move) => {
             onCommit(value, commit, move);
-            setEditing(null);
+            if (!keepsOpen) setEditing(null);
           },
           onCancel: () => {
             onCancel();
@@ -121,9 +128,22 @@ const Host = ({
 };
 
 const popover = () => within(screen.getByTestId('nl-value-editor'));
+const openMenu = (trigger: HTMLElement) =>
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+const operatorButton = () => screen.getByTestId('nl-editor-operator');
 const pickOperator = (name: string) => {
-  fireEvent.click(popover().getByRole('combobox', { name: 'Operator' }));
-  fireEvent.click(screen.getByRole('option', { name }));
+  openMenu(operatorButton());
+  fireEvent.click(screen.getByRole('menuitemradio', { name }));
+};
+const openExpression = () => {
+  openMenu(operatorButton());
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit expression' }));
+};
+const pressAway = () => fireEvent.pointerDown(document.body);
+const conditionGroup = () => {
+  const found = document.querySelector<HTMLElement>('[data-condition-editor]');
+  if (!found) throw new Error('no entered condition');
+  return within(found);
 };
 if (!customElements.get('popover-test-shadow')) {
   customElements.define(
@@ -214,7 +234,7 @@ const typeInto = (input: HTMLInputElement, text: string) => {
 describe('DecisionText value popover settling', () => {
   it('puts the footer links on their own line, above Cancel and Apply', () => {
     render(
-      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={vi.fn()} />
+      <Host initial={at('m3', 'score')} valueField={() => EXPRESSION_600} onCommit={vi.fn()} />
     );
     const link = popover().getByRole('button', { name: 'Edit expression' });
     const apply = popover().getByRole('button', { name: 'Apply' });
@@ -225,7 +245,7 @@ describe('DecisionText value popover settling', () => {
     expect(links?.parentElement).toHaveClass('flex-col');
   });
 
-  it('applies the expression the editor shows, unedited, once the fields changed the operator', () => {
+  it('applies the expression the editor shows, unedited, once the fields changed the value', () => {
     const onCommit = vi.fn();
     render(
       <Host
@@ -235,14 +255,14 @@ describe('DecisionText value popover settling', () => {
         onCommit={onCommit}
       />
     );
-    pickOperator('is greater than');
-    fireEvent.click(popover().getByRole('button', { name: 'Edit expression' }));
+    fireEvent.change(screen.getByTestId('nl-editor'), { target: { value: '700' } });
+    openExpression();
     const shown = domInput().value;
     fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
     expect(onCommit.mock.calls[0]?.[1]).toEqual({ kind: 'expression', text: shown });
   });
 
-  it('applies the expression the editor shows, unedited, once the fields became a range', () => {
+  it('commits a range filled from the single value once the operator becomes a range', () => {
     const onCommit = vi.fn();
     render(
       <Host
@@ -253,21 +273,16 @@ describe('DecisionText value popover settling', () => {
       />
     );
     pickOperator('is between');
-    fireEvent.change(popover().getByRole('textbox', { name: 'From' }), {
-      target: { value: '650' },
-    });
-    fireEvent.change(popover().getByRole('textbox', { name: 'To' }), { target: { value: '900' } });
-    fireEvent.click(popover().getByRole('button', { name: 'Edit expression' }));
-    const shown = domInput().value;
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
-    expect(onCommit.mock.calls[0]?.[1]).toEqual({ kind: 'expression', text: shown });
+    expect(onCommit.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ kind: 'range', low: '600', high: '1200' })
+    );
   });
 
   it("leaves a press on any control in the host's editor its default", () => {
     render(
       <Host
         initial={at('m3', 'score')}
-        valueField={() => LESS_THAN_600}
+        valueField={() => EXPRESSION_600}
         renderEditor={hostEditor}
         onCommit={vi.fn()}
       />
@@ -283,42 +298,60 @@ describe('DecisionText value popover settling', () => {
     ).toEqual([true, true, true, true, true]);
   });
 
-  it.each<[string, () => void]>([
-    [
-      'a list with every value unchecked',
-      () => {
-        fireEvent.click(popover().getByRole('checkbox', { name: '"RU"' }));
-        fireEvent.click(popover().getByRole('checkbox', { name: '"KP"' }));
-      },
-    ],
-    [
-      'a range whose From is a space',
-      () => {
-        pickOperator('is between');
-        fireEvent.change(popover().getByRole('textbox', { name: 'From' }), {
-          target: { value: ' ' },
-        });
-      },
-    ],
-  ])('keeps Apply off with no radio checked once %s turns into a single value with allowed values', (_, before) => {
+  it("keeps a list's last value checked and commits it as the single value once the operator takes one", () => {
+    const onCommit = vi.fn();
+    const field = () => condition({ shape: 'list', operator: 'noneOf', values: ['"RU"'] }, '');
+    render(<Host initial={at('m3', 'country')} valueField={field} onCommit={onCommit} />);
+    fireEvent.click(screen.getByTestId('nl-editor-list'));
+    fireEvent.click(screen.getByRole('checkbox', { name: '"RU"' }));
+    expect(screen.getByRole('checkbox', { name: '"RU"' })).toBeChecked();
+    pickOperator('is less than');
+    expect(onCommit.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ kind: 'single', value: '"RU"' })
+    );
+  });
+
+  it('keeps the last checked value of a list with allowed values checked', () => {
     const onCommit = vi.fn();
     const field = () =>
       condition({ shape: 'list', operator: 'noneOf', values: ['"RU"', '"KP"'] }, '', ['"CN"']);
     render(<Host initial={at('m2', 'country')} valueField={field} onCommit={onCommit} />);
-    before();
-    pickOperator('is less than');
-    const radios = popover().getAllByRole('radio');
-    const checked = radios.filter((radio) => radio.getAttribute('aria-checked') === 'true');
-    const apply = popover().getByRole('button', { name: 'Apply' });
-    fireEvent.click(apply);
-    expect(checked).toHaveLength(0);
+    fireEvent.click(screen.getByTestId('nl-editor-list'));
+    fireEvent.click(screen.getByRole('checkbox', { name: '"RU"' }));
+    const last = screen.getByRole('checkbox', { name: '"KP"' });
+    expect(last).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(last);
+    expect(last).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: '"RU"' })).not.toBeChecked();
     expect(onCommit).not.toHaveBeenCalled();
   });
 
+  it('commits the held From once a range whose From is a space turns into a single value with allowed values', () => {
+    const onCommit = vi.fn();
+    const field = () =>
+      condition(
+        {
+          shape: 'range',
+          operator: 'between',
+          low: '"RU"',
+          high: '"KP"',
+          ends: { lowInclusive: true, highInclusive: true },
+        },
+        '',
+        ['"CN"']
+      );
+    render(<Host initial={at('m2', 'country')} valueField={field} onCommit={onCommit} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'From' }), { target: { value: ' ' } });
+    pickOperator('is less than');
+    expect(onCommit.mock.calls[0]?.[1]).toEqual(
+      expect.objectContaining({ kind: 'single', value: '"RU"' })
+    );
+  });
+
   it.each<[string, ValueFieldData<FixtureOperator>]>([
-    ['its text field', NO_VALUE],
-    ['an allowed value', { ...NO_VALUE, allowedValues: ['"CN"', '"US"'] }],
-  ])('leaves Tab and Shift+Tab to the browser from %s of a condition that cannot apply yet', (_, field) => {
+    ['its text field', NO_EXPRESSION],
+    ['an allowed value', { ...NO_EXPRESSION, allowedValues: ['"CN"', '"US"'] }],
+  ])('leaves Tab and Shift+Tab to the browser from %s of an expression that cannot apply yet', (_, field) => {
     render(<Host initial={at('m3', 'country')} valueField={() => field} onCommit={vi.fn()} />);
     const stop =
       field.allowedValues.length > 0
@@ -337,7 +370,7 @@ describe('DecisionText value popover settling', () => {
     render(
       <Host
         initial={at('m3', 'score')}
-        valueField={() => LESS_THAN_600}
+        valueField={() => EXPRESSION_600}
         renderEditor={hostEditor}
         onCommit={onCommit}
       />
@@ -353,7 +386,11 @@ describe('DecisionText value popover settling', () => {
     render(
       <Host
         initial={at('m3', 'score')}
-        valueField={() => ({ ...LESS_THAN_600, allowedValues: ['600', '600', '700'] })}
+        valueField={() => ({
+          ...EXPRESSION_600,
+          expression: '600',
+          allowedValues: ['600', '600', '700'],
+        })}
         onCommit={vi.fn()}
       />
     );
@@ -361,10 +398,11 @@ describe('DecisionText value popover settling', () => {
     expect(radios.map((radio) => radio.getAttribute('aria-checked'))).toEqual(['true', 'false']);
   });
 
-  it.each<[string, ValueFieldData<FixtureOperator>, boolean, SentenceValueId]>([
-    ['a single value', LESS_THAN_600, false, at('m3', 'score')],
+  it.each<[string, ValueFieldData<FixtureOperator>, boolean, SentenceValueId, boolean]>([
+    ['an expression field', EXPRESSION_600, false, at('m3', 'score'), false],
+    ['a single value opened as its expression', LESS_THAN_600, true, at('m3', 'score'), true],
     [
-      'a range',
+      'a range opened as its expression',
       condition(
         {
           shape: 'range',
@@ -375,23 +413,27 @@ describe('DecisionText value popover settling', () => {
         },
         '[600..700]'
       ),
-      false,
+      true,
       at('m3', 'score'),
+      true,
     ],
-    ["the host's expression editor", LESS_THAN_600, true, at('m3', 'score')],
+    ["the host's expression editor", EXPRESSION_600, true, at('m3', 'score'), false],
     [
       'an outcome with allowed values',
       { kind: 'outcome', allowedValues: ['0', '5000'] },
       false,
       at('m3', 'limit'),
+      false,
     ],
-  ])('opens the popover of %s as a modal dialog, leaving Tab and Shift+Tab to the browser', (_, field, expression, cell) => {
+  ])('opens the popover of %s as a modal dialog, leaving Tab and Shift+Tab to the browser', (_, field, expression, cell, inline) => {
     const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal');
     const onCommit = vi.fn();
     render(
       <Host initial={cell} valueField={() => field} renderEditor={hostEditor} onCommit={onCommit} />
     );
-    if (expression) fireEvent.click(popover().getByRole('button', { name: 'Edit expression' }));
+    if (inline) openExpression();
+    else if (expression)
+      fireEvent.click(popover().getByRole('button', { name: 'Edit expression' }));
     const dialog = screen.getByTestId('nl-value-editor');
     expect(dialog.tagName).toBe('DIALOG');
     expect(showModal.mock.contexts).toEqual([dialog]);
@@ -404,8 +446,49 @@ describe('DecisionText value popover settling', () => {
   });
 });
 
+describe('DecisionText popover of a condition opened as its expression', () => {
+  it('shows the expression and Cancel and Apply, with no operator list, fields or Edit expression', () => {
+    render(
+      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={vi.fn()} />
+    );
+    openExpression();
+    expect(screen.getByTestId('nl-editor-expression-editor')).toHaveValue('< 600');
+    expect(popover().queryByRole('combobox')).toBeNull();
+    expect(popover().queryByRole('button', { name: 'Edit expression' })).toBeNull();
+    expect(popover().getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
+    expect(popover().getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+  });
+
+  it('commits the condition as it opened when Apply finds the expression unedited', () => {
+    const onCommit = vi.fn();
+    render(
+      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={onCommit} />
+    );
+    openExpression();
+    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    expect(onCommit.mock.calls).toEqual([
+      [at('m3', 'score'), { kind: 'single', operator: '<', value: '600' }, 'none'],
+    ]);
+  });
+
+  it('commits the edited expression on Apply', () => {
+    const onCommit = vi.fn();
+    render(
+      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={onCommit} />
+    );
+    openExpression();
+    fireEvent.change(screen.getByTestId('nl-editor-expression-editor'), {
+      target: { value: '> 700' },
+    });
+    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    expect(onCommit.mock.calls).toEqual([
+      [at('m3', 'score'), { kind: 'expression', text: '> 700' }, 'none'],
+    ]);
+  });
+});
+
 describe('DecisionText expression editor contract', () => {
-  const field = () => LESS_THAN_600;
+  const field = () => EXPRESSION_600;
   const open = (editor: FixtureEdit['renderEditor'], onCommit = vi.fn()) => {
     render(
       <Host
@@ -590,7 +673,7 @@ describe('DecisionText value popover whose view stops rendering', () => {
     act(() => {
       for (const callback of [...observers]) callback([], {} as ResizeObserver);
     });
-  const field = () => LESS_THAN_600;
+  const field = () => EXPRESSION_600;
   const dialog = () => document.querySelector('dialog');
 
   beforeEach(() => {
@@ -673,7 +756,7 @@ describe('DecisionText value popover whose view stops rendering', () => {
     container.style.removeProperty('display');
     resizeAll();
     expect(dialog()?.open).toBe(true);
-    expect(document.activeElement).toBe(popover().getByRole('combobox', { name: 'Operator' }));
+    expect(document.activeElement).toBe(popover().getByRole('textbox'));
     expect(onCommit).not.toHaveBeenCalled();
   });
 
@@ -718,17 +801,17 @@ describe('DecisionText value popover whose view stops rendering', () => {
     expect(dialog()?.open).toBe(false);
     rerender(view('visible'));
     expect(dialog()?.open).toBe(true);
-    expect(document.activeElement).toBe(popover().getByRole('combobox', { name: 'Operator' }));
+    expect(document.activeElement).toBe(popover().getByRole('textbox'));
     expect(onCommit).not.toHaveBeenCalled();
   });
 });
 
 describe('DecisionText popover Shift+Tab at its start', () => {
-  const field = LESS_THAN_600;
+  const field = EXPRESSION_600;
 
   it.each<[string, ValueFieldData<FixtureOperator>, SentenceValueId]>([
     ['Apply', field, at('m3', 'score')],
-    ['Cancel', NO_VALUE, at('m3', 'country')],
+    ['Cancel', NO_EXPRESSION, at('m3', 'country')],
   ])('sends Shift+Tab from the first control to the last action, %s', async (name, valueField, value) => {
     const user = userEvent.setup();
     const onCommit = vi.fn();
@@ -736,7 +819,7 @@ describe('DecisionText popover Shift+Tab at its start', () => {
     expect(popover().getByRole('button', { name: 'Apply' }).hasAttribute('disabled')).toBe(
       name === 'Cancel'
     );
-    popover().getByRole('combobox', { name: 'Operator' }).focus();
+    popover().getByRole('textbox').focus();
     await user.tab({ shift: true });
     expect(document.activeElement).toBe(popover().getByRole('button', { name }));
     expect(onCommit).not.toHaveBeenCalled();
@@ -744,11 +827,11 @@ describe('DecisionText popover Shift+Tab at its start', () => {
 });
 
 describe('DecisionText popover Tab at its end', () => {
-  const field = LESS_THAN_600;
+  const field = EXPRESSION_600;
 
   it.each<[string, ValueFieldData<FixtureOperator>, SentenceValueId]>([
     ['Apply', field, at('m3', 'score')],
-    ['Cancel', NO_VALUE, at('m3', 'country')],
+    ['Cancel', NO_EXPRESSION, at('m3', 'country')],
   ])('sends Tab from the last action, %s, to the first control', async (name, valueField, value) => {
     const user = userEvent.setup({ delay: null });
     const onCommit = vi.fn();
@@ -757,7 +840,7 @@ describe('DecisionText popover Tab at its end', () => {
     action.focus();
     expect(fireEvent.keyDown(action, { key: 'Tab' })).toBe(true);
     await user.tab();
-    expect(document.activeElement).toBe(popover().getByRole('combobox', { name: 'Operator' }));
+    expect(document.activeElement).toBe(popover().getByRole('textbox'));
     expect(onCommit).not.toHaveBeenCalled();
   });
 
@@ -789,7 +872,7 @@ describe('DecisionText popover Escape during composition', () => {
   ])('keeps the popover open on an Escape while text composes (%o), and cancels on the next', (composing) => {
     const onCommit = vi.fn();
     render(
-      <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={onCommit} />
+      <Host initial={at('m3', 'score')} valueField={() => EXPRESSION_600} onCommit={onCommit} />
     );
     const text = popover().getByRole('textbox');
     fireEvent.keyDown(text, { key: 'Escape', ...composing });
@@ -801,7 +884,7 @@ describe('DecisionText popover Escape during composition', () => {
 });
 
 describe('DecisionText popover Escape for a host that cancels later or refuses', () => {
-  const field = () => LESS_THAN_600;
+  const field = () => EXPRESSION_600;
   const closeEvents = () => act(() => new Promise((resolve) => setTimeout(resolve)));
   const editors: [string, FixtureEdit['renderEditor'], boolean, () => HTMLElement, number][] = [
     ['the value field', undefined, false, () => popover().getByRole('textbox'), 1],
@@ -864,7 +947,7 @@ describe('DecisionText popover Escape for a host that cancels later or refuses',
 });
 
 describe('DecisionText expression editor during composition', () => {
-  const field = () => LESS_THAN_600;
+  const field = () => EXPRESSION_600;
   const keys: string[] = [];
   const editors: [string, FixtureEdit['renderEditor'], () => HTMLElement, string[]][] = [
     ['the default editor', undefined, () => screen.getByTestId('nl-editor-expression-editor'), []],
@@ -913,7 +996,7 @@ describe('DecisionText expression editor during composition', () => {
 describe('DecisionText popover field kinds', () => {
   const apply = () => fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
 
-  it.each<[string, ValueFieldData<FixtureOperator>, () => void]>([
+  it.each<[string, ValueFieldData<FixtureOperator>, () => void, () => void]>([
     [
       'picked',
       condition(
@@ -923,6 +1006,7 @@ describe('DecisionText popover field kinds', () => {
         [...OPS, offerOf('isEmpty', 'valueless')]
       ),
       () => pickOperator('is empty'),
+      () => {},
     ],
     [
       'held',
@@ -933,16 +1017,20 @@ describe('DecisionText popover field kinds', () => {
         [...OPS, offerOf('isEmpty', 'valueless')]
       ),
       () => {},
+      pressAway,
     ],
-  ])('shows no value field for a valueless operator %s, and commits it without a value', (_, field, before) => {
+  ])('shows no value field for a valueless operator %s, and commits it without a value', (_, field, before, settle) => {
     const onCommit = vi.fn();
-    render(<Host initial={at('m3', 'score')} valueField={() => field} onCommit={onCommit} />);
+    render(
+      <Host initial={at('m3', 'score')} valueField={() => field} onCommit={onCommit} keepsOpen />
+    );
     before();
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent('is empty');
-    expect(popover().queryByRole('textbox')).toBeNull();
-    expect(popover().queryByRole('radio')).toBeNull();
-    expect(popover().queryByRole('checkbox')).toBeNull();
-    apply();
+    expect(operatorButton()).toHaveTextContent('is empty');
+    expect(conditionGroup().queryByRole('textbox')).toBeNull();
+    expect(conditionGroup().queryByRole('radio')).toBeNull();
+    expect(conditionGroup().queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByTestId('nl-editor-value')).toBeNull();
+    settle();
     expect(onCommit.mock.calls).toEqual([
       [at('m3', 'score'), { kind: 'valueless', operator: 'isEmpty' }, 'none'],
     ]);
@@ -1047,18 +1135,27 @@ describe('DecisionText popover offers the held value as the host holds it, not a
         onCommit={onCommit}
       />
     );
-    expect(radioNames()).toEqual([
+    openMenu(screen.getByTestId('nl-editor-value'));
+    expect(
+      screen
+        .getAllByRole('menuitemradio')
+        .map((item) => [item.textContent, item.hasAttribute('aria-describedby')])
+    ).toEqual([
       ['1000', false],
       ['2000', false],
     ]);
-    await user.click(popover().getByRole('radio', { name: '2000' }));
+    await user.click(screen.getByRole('menuitemradio', { name: '2000' }));
     expect(onCommit.mock.calls).toEqual([
       [at('m3', 'score'), { kind: 'single', operator: '<', value: '2000' }, 'none'],
     ]);
   });
 
-  it('offers the addressed raw list value, not its sentence token, once a single-value operator is picked', async () => {
-    const user = userEvent.setup();
+  const menuValues = () =>
+    screen
+      .getAllByRole('menuitemradio')
+      .map((item) => [item.textContent, item.hasAttribute('aria-describedby')]);
+
+  it('offers the addressed raw list value, not its sentence token, once a single-value operator is picked', () => {
     const onCommit = vi.fn();
     render(
       <Host
@@ -1071,15 +1168,16 @@ describe('DecisionText popover offers the held value as the host holds it, not a
           )
         }
         onCommit={onCommit}
+        keepsOpen
       />
     );
     pickOperator('is less than');
-    expect(radioNames()).toEqual([
+    openMenu(screen.getByTestId('nl-editor-value'));
+    expect(menuValues()).toEqual([
       ['us', false],
       ['ca', false],
       ['mx', true],
     ]);
-    await user.click(popover().getByRole('radio', { name: 'mx' }));
     expect(onCommit.mock.calls).toEqual([
       [at('m1', 'country', 2), { kind: 'single', operator: '<', value: 'mx' }, 'none'],
     ]);
@@ -1113,7 +1211,7 @@ describe('DecisionText popover offers the held value as the host holds it, not a
       />
     );
     pickOperator('is none of');
-    expect(popover().getByRole('checkbox', { name: focused })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: focused })).toHaveFocus();
   });
 
   it('focuses the typed value, not the held one, once a list operator is picked after typing', async () => {
@@ -1121,26 +1219,37 @@ describe('DecisionText popover offers the held value as the host holds it, not a
     render(
       <Host initial={at('m3', 'score')} valueField={() => LESS_THAN_600} onCommit={vi.fn()} />
     );
-    await user.clear(popover().getByRole('textbox'));
-    await user.type(popover().getByRole('textbox'), '650');
+    await user.clear(screen.getByTestId('nl-editor'));
+    await user.type(screen.getByTestId('nl-editor'), '650');
     pickOperator('is none of');
-    expect(popover().getByRole('checkbox', { name: '650' })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: '650' })).toHaveFocus();
   });
 
-  it('focuses the addressed list value it opened on, unchecked, once the list operator is picked again', () => {
+  it('a list operator picked on a list with a complete draft commits once and leaves the cell', () => {
+    const onCommit = vi.fn();
     render(
       <Host
         initial={at('m1', 'country', 2)}
         valueField={() =>
-          condition({ shape: 'list', operator: 'noneOf', values: ['us', 'ca', 'mx'] }, '', [])
+          condition(
+            { shape: 'list', operator: 'noneOf', values: ['us', 'ca', 'mx'] },
+            '',
+            [],
+            [...OPS, offerOf('oneOf', 'list')]
+          )
         }
-        onCommit={vi.fn()}
+        onCommit={onCommit}
       />
     );
-    fireEvent.click(popover().getByRole('checkbox', { name: 'mx' }));
-    pickOperator('is less than');
-    pickOperator('is none of');
-    expect(popover().getByRole('checkbox', { name: 'mx' })).toHaveFocus();
+    pickOperator('is one of');
+    expect(onCommit.mock.calls).toEqual([
+      [
+        at('m1', 'country', 2),
+        { kind: 'list', operator: 'oneOf', values: ['us', 'ca', 'mx'] },
+        'none',
+      ],
+    ]);
+    expect(document.querySelector('[data-condition-editor]')).toBeNull();
   });
 
   it.each([
@@ -1166,6 +1275,7 @@ describe('DecisionText popover offers the held value as the host holds it, not a
   });
 
   it('offers the addressed raw range end, not its sentence token, once a single-value operator is picked', () => {
+    const onCommit = vi.fn();
     render(
       <Host
         initial={at('m1', 'score', 1)}
@@ -1182,22 +1292,23 @@ describe('DecisionText popover offers the held value as the host holds it, not a
             ['600']
           )
         }
-        onCommit={vi.fn()}
+        onCommit={onCommit}
+        keepsOpen
       />
     );
     pickOperator('is less than');
-    expect(radioNames()).toEqual([
+    openMenu(screen.getByTestId('nl-editor-value'));
+    expect(menuValues()).toEqual([
       ['600', false],
       ['851', true],
-      ['701', true],
+    ]);
+    expect(onCommit.mock.calls).toEqual([
+      [at('m1', 'score', 1), { kind: 'single', operator: '<', value: '851' }, 'none'],
     ]);
   });
 });
 
 describe('DecisionText popover offers the host changes while it is open', () => {
-  const fieldWith = (operators: readonly FixtureOffer[]) =>
-    condition({ shape: 'single', operator: '<', value: '600' }, '< 600', [], operators);
-
   it.each<[string, readonly FixtureOffer[]]>([
     ['reorders', [offerOf('>', 'single'), offerOf('<', 'single'), offerOf('between', 'range')]],
     ['drops the picked one from', [offerOf('<', 'single')]],
@@ -1206,16 +1317,19 @@ describe('DecisionText popover offers the host changes while it is open', () => 
     const onCommit = vi.fn();
     render(
       <Host
-        initial={at('m3', 'score')}
-        valueField={() => fieldWith(operators)}
+        initial={at('m3', 'country')}
+        valueField={() =>
+          condition({ shape: 'single', operator: '<', value: '' }, '', [], operators)
+        }
         onCommit={onCommit}
       />
     );
     pickOperator('is greater than');
     operators = changed;
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    fireEvent.change(screen.getByTestId('nl-editor'), { target: { value: '600' } });
+    pressAway();
     expect(onCommit.mock.calls).toEqual([
-      [at('m3', 'score'), { kind: 'single', operator: '>', value: '600' }, 'none'],
+      [at('m3', 'country'), { kind: 'single', operator: '>', value: '600' }, 'none'],
     ]);
   });
 });
@@ -1225,15 +1339,18 @@ describe('DecisionText popover field the host updates while it is open', () => {
     condition({ shape: 'single', operator: '<', value: '600' }, '< 600', allowedValues);
   let changeField: (field: ValueFieldData<FixtureOperator>) => void = () => {};
   let openNext: (value: SentenceValueId) => void = () => {};
+  const BLANK = condition({ shape: 'single', operator: '<', value: '' }, '');
   const LiveHost = ({
     initial,
     onCommit,
+    start = lessThan(),
   }: {
     initial: SentenceValueId;
     onCommit: FixtureEdit['onCommit'];
+    start?: ValueFieldData<FixtureOperator>;
   }) => {
     const [editing, setEditing] = useState<SentenceValueId | null>(initial);
-    const [field, setField] = useState(lessThan());
+    const [field, setField] = useState(start);
     changeField = setField;
     openNext = setEditing;
     return (
@@ -1271,11 +1388,12 @@ describe('DecisionText popover field the host updates while it is open', () => {
     );
   };
 
-  it('shows allowed values the host loads while the popover is open', () => {
+  it('shows allowed values the host loads while the condition is open', () => {
     render(<LiveHost initial={at('m3', 'score')} onCommit={vi.fn()} />);
-    expect(popover().queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByTestId('nl-editor-value')).toBeNull();
     act(() => changeField(lessThan(['600', '700'])));
-    expect(popover().getAllByRole('radio')).toHaveLength(2);
+    openMenu(screen.getByTestId('nl-editor-value'));
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(2);
   });
 
   it.each<[string, ValueFieldData<FixtureOperator>]>([
@@ -1292,17 +1410,16 @@ describe('DecisionText popover field the host updates while it is open', () => {
       'turns the condition into an expression',
       { kind: 'expression', allowedValues: [], expression: '< 600' },
     ],
-  ])('commits the picked operator when the host %s while the popover is open', (_, changed) => {
+  ])('commits the picked operator when the host %s while the condition is open', (_, changed) => {
     const onCommit = vi.fn();
-    render(<LiveHost initial={at('m3', 'score')} onCommit={onCommit} />);
+    render(<LiveHost initial={at('m3', 'country')} onCommit={onCommit} start={BLANK} />);
     pickOperator('is greater than');
     act(() => changeField(changed));
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent(
-      'is greater than'
-    );
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    expect(operatorButton()).toHaveTextContent('is greater than');
+    fireEvent.change(screen.getByTestId('nl-editor'), { target: { value: '600' } });
+    pressAway();
     expect(onCommit.mock.calls).toEqual([
-      [at('m3', 'score'), { kind: 'single', operator: '>', value: '600' }, 'none'],
+      [at('m3', 'country'), { kind: 'single', operator: '>', value: '600' }, 'none'],
     ]);
   });
 
@@ -1319,16 +1436,14 @@ describe('DecisionText popover field the host updates while it is open', () => {
       openNext(at('m2', 'score', 1));
     });
     render(<LiveHost initial={at('m2', 'score')} onCommit={onCommit} />);
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
+    pressAway();
     expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(popover().getByRole('combobox', { name: 'Operator' })).toHaveTextContent(
-      'is greater than'
-    );
+    expect(operatorButton()).toHaveTextContent('is greater than');
   });
 });
 
 describe('DecisionText popover for a host whose operators are new objects on every call', () => {
-  it("keeps the operator select and commits the host's operator", () => {
+  it("keeps the operator list and commits the host's operator", () => {
     const onCommit = vi.fn();
     const Host = () => {
       const [, setTick] = useState(0);
@@ -1385,7 +1500,6 @@ describe('DecisionText popover for a host whose operators are new objects on eve
     render(<Host />);
     fireEvent.click(screen.getByTestId('rerender'));
     pickOperator('is greater than');
-    fireEvent.click(popover().getByRole('button', { name: 'Apply' }));
     expect(onCommit.mock.calls).toEqual([
       [at('m3', 'score'), { kind: 'single', operator: { name: '>' }, value: '600' }, 'none'],
     ]);
