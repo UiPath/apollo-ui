@@ -6,6 +6,7 @@ export { StageNode } from './StageNode';
 export type {
   StageHeaderChip,
   StageNodeCanvasProps,
+  StageNodeHandleIds,
   StageNodeProps,
   StageSlaAlert,
   StageStatus,

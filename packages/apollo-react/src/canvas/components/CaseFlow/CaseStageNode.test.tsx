@@ -5,12 +5,14 @@ import { act, render } from '../../utils/testing';
 import { StageNode } from '../StageNode/StageNode';
 import type { StageNodeProps } from '../StageNode/StageNode.types';
 import {
+  CASE_STAGE_HANDLE_IDS,
   CaseStageNode,
   type CaseStageNodeData,
   type CaseStageNodeHostProps,
   CaseStageNodeHostProvider,
   caseStageNodeTypes,
 } from './CaseStageNode';
+import { caseManagementStageManifest } from './case-flow.manifest';
 
 vi.mock('../StageNode/StageNode', () => ({ StageNode: vi.fn(() => null) }));
 
@@ -132,5 +134,24 @@ describe('CaseStageNode', () => {
     act(() => propsFor('stage-2').onStageClick?.());
 
     expect(propsFor('stage-2').stageDetails.label).toBe('stage-2 renamed');
+  });
+
+  it("names its handles with the stage manifest's handle ids", () => {
+    render(<CaseStageNode {...nodeProps({})} />);
+    const [input, output] = caseManagementStageManifest.handleConfiguration.map(
+      (group) => group.handles[0]?.id
+    );
+    expect(CASE_STAGE_HANDLE_IDS).toEqual({ targetLeft: input, sourceRight: output });
+    expect(renderedProps().handleIds).toBe(CASE_STAGE_HANDLE_IDS);
+  });
+
+  it("lets the host's handle ids override the manifest's", () => {
+    renderWithHost({ handleIds: { targetLeft: 'in', sourceRight: 'out' } });
+    expect(renderedProps().handleIds).toEqual({ targetLeft: 'in', sourceRight: 'out' });
+  });
+
+  it("keeps the manifest's id for a handle the host does not override", () => {
+    renderWithHost({ handleIds: { targetLeft: 'in' } });
+    expect(renderedProps().handleIds).toEqual({ targetLeft: 'in', sourceRight: 'output' });
   });
 });

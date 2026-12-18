@@ -1,8 +1,8 @@
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
-import { createContext, memo, useContext } from 'react';
+import { createContext, memo, useContext, useMemo } from 'react';
 import { areNodePropsEqualIgnoringPosition } from '../../utils/nodePropsEqual';
 import { StageNode } from '../StageNode/StageNode';
-import type { StageNodeBaseProps } from '../StageNode/StageNode.types';
+import type { StageNodeBaseProps, StageNodeHandleIds } from '../StageNode/StageNode.types';
 import { caseManagementStageManifest } from './case-flow.manifest';
 
 /** A `uipath.case.stage` node's data as a host stores it: the fields its manifest declares. */
@@ -17,6 +17,12 @@ export interface CaseStageNodeData extends Record<string, unknown> {
  */
 export type CaseStageNodeHostProps = Omit<StageNodeBaseProps, 'stageDetails'> & {
   stageDetails?: Partial<Omit<StageNodeBaseProps['stageDetails'], 'isException'>>;
+};
+
+/** The stage manifest's handle ids, so edges and connection rules name the same handles. */
+export const CASE_STAGE_HANDLE_IDS: StageNodeHandleIds = {
+  targetLeft: 'input',
+  sourceRight: 'output',
 };
 
 const CaseStageNodeHostContext = createContext<CaseStageNodeHostProps | undefined>(undefined);
@@ -36,6 +42,11 @@ function CaseStageNodeComponent({
   width,
 }: NodeProps<Node<CaseStageNodeData>>) {
   const { stageDetails, ...hostProps } = useContext(CaseStageNodeHostContext) ?? {};
+  const hostHandleIds = hostProps.handleIds;
+  const handleIds = useMemo(
+    () => (hostHandleIds ? { ...CASE_STAGE_HANDLE_IDS, ...hostHandleIds } : CASE_STAGE_HANDLE_IDS),
+    [hostHandleIds]
+  );
 
   return (
     <StageNode
@@ -44,6 +55,7 @@ function CaseStageNodeComponent({
       dragging={dragging}
       width={width}
       {...hostProps}
+      handleIds={handleIds}
       stageDetails={{
         ...stageDetails,
         tasks: stageDetails?.tasks ?? [],

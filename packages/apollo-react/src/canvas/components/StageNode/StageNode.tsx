@@ -33,6 +33,7 @@ const StageNodeInner = (props: StageNodeProps) => {
     onHandleMouseEnter,
     onHandleMouseLeave,
     handleAddButtonTitle,
+    handleIds,
     onTaskBreakpointToggle,
     getTaskContextMenuItems,
     onTaskPlay,
@@ -191,6 +192,7 @@ const StageNodeInner = (props: StageNodeProps) => {
         onHandleMouseEnter={onHandleMouseEnter}
         onHandleMouseLeave={onHandleMouseLeave}
         handleAddButtonTitle={handleAddButtonTitle}
+        handleIds={handleIds}
       />
     </div>
   );
