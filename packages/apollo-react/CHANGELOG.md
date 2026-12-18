@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.91.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.90.0...@uipath/apollo-react@7.91.0) (2026-12-18)
+
+### Features
+
+* **apollo-react:** add CaseStageNode, the canvas node for uipath.case.stage ([1c888e3](https://github.com/UiPath/apollo-ui/commit/1c888e3326ac67c25a17835b4f3b3468a0456e6e))
+
+### Bug Fixes
+
+* **apollo-react:** keep CaseStageNode's empty task list when the host returns none ([d00a2d9](https://github.com/UiPath/apollo-ui/commit/d00a2d976d6f3aa160f7c0c6098657fadc24d2dc))
+
 ## [@uipath/apollo-react-v7.90.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.89.1...@uipath/apollo-react@7.90.0) (2026-12-18)
 
 ### Features
