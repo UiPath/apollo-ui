@@ -15,24 +15,35 @@ const ITEMS: AiSummaryItem[] = [
     severity: 'warning',
     title: 'Exception request open for 2h 30m',
     body: "Credit risk approvers haven't picked up James Park's request, and Approval can't complete until they decide.",
+    action: { label: 'Send reminder', onClick: () => alert('Send reminder') },
   },
   {
     id: 'conditional',
     severity: 'warning',
     title: 'Approval is conditional on 3 appraisal flags',
     body: 'The $448K appraisal supports the $425K loan, but at 94.9% LTV with a 17-year-old HVAC the committee approved with conditions.',
+    steps: [
+      'Open the appraisal report.',
+      'Review each of the three flagged conditions.',
+      'Record the condition outcomes on the case.',
+    ],
   },
   {
     id: 'no-rule',
     severity: 'info',
     title: 'No rule handles a completed appraisal',
     body: 'The appraisal arrived out of order and no rule matched it, so the case manager agent picked it up.',
+    steps: ['Open the case rules.', 'Add a rule for the appraisal completed event.'],
   },
   {
     id: 'intake-sla',
     severity: 'error',
     title: 'Intake breached its SLA',
     body: 'Intake ran 5.6 days against a 5-day SLA and escalated twice: a stale bank statement sent it to Pending with Customer, and Employment Verification timed out once.',
+    steps: [
+      'Ask the customer for a current bank statement.',
+      'Retry the Employment Verification task.',
+    ],
   },
 ];
 
@@ -56,6 +67,8 @@ const meta: Meta<typeof AiSummary> = {
     attentionItems: ITEMS,
     updatedLabel: 'Updated just now',
     disclaimer: 'May contain mistakes. Check the execution trail.',
+    labels: { reveal: 'Show in trail' },
+    onReveal: (item) => alert(`Reveal: ${item.title}`),
     onClose: () => alert('Close'),
   },
   decorators: [
@@ -115,6 +128,27 @@ export const Regenerating: Story = {
         }}
       />
     );
+  },
+};
+
+export const FixWithUndo: Story = {
+  render: (args) => {
+    const [done, setDone] = useState(false);
+    const items = (args.attentionItems ?? ITEMS).map((item, index) =>
+      index === 0 && item.action != null
+        ? {
+            ...item,
+            action: { ...item.action, onClick: () => setDone(true) },
+            done: done
+              ? {
+                  message: 'Reminder sent to credit risk approvers',
+                  onUndo: () => setDone(false),
+                }
+              : undefined,
+          }
+        : item
+    );
+    return <AiSummary {...args} attentionItems={items} />;
   },
 };
 
