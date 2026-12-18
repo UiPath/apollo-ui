@@ -34,9 +34,9 @@ export interface SentenceRule {
   name?: string;
   /** The row's outputs, shown first. */
   heading: readonly SentencePart[];
-  /** The sentence that introduces the conditions, e.g. "when …" or "in every case". */
+  /** The sentence of the rule's conditions, e.g. "when age is between 25 and 60 and income is at least 40000" or "in every case". Hosts should word every condition here; `lines` stays for older hosts. */
   lead: readonly SentencePart[];
-  /** One line per condition below the lead; empty when the lead words them all. */
+  /** One line per condition below the lead; empty when the lead words them all, as hosts should. Kept for older hosts. */
   lines: readonly SentenceLine[];
 }
 
