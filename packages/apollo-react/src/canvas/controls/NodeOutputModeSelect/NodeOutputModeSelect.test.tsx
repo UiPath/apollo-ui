@@ -1,7 +1,10 @@
 import { FileBracesCorner } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, userEvent } from '../../utils/testing';
+import { act, fireEvent, render, screen, userEvent } from '../../utils/testing';
 import { NodeOutputModeSelect } from './NodeOutputModeSelect';
+
+// The real Radix tooltip: the canvas setup mocks it out, and the tooltip tests need its behaviour.
+vi.unmock('@uipath/apollo-wind/components/ui/tooltip');
 
 describe('NodeOutputModeSelect', () => {
   it('announces options as radio items with the selected mode checked', async () => {
@@ -91,5 +94,110 @@ describe('NodeOutputModeSelect', () => {
   it('disables the trigger', () => {
     render(<NodeOutputModeSelect value="live" onChange={vi.fn()} disabled />);
     expect(screen.getByRole('button', { name: 'Node output mode' })).toBeDisabled();
+  });
+
+  describe('tooltip', () => {
+    // Past CanvasTooltip's open delay.
+    const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+    it('shows on hover', async () => {
+      render(<NodeOutputModeSelect value="live" onChange={vi.fn()} tooltip="Real result" />);
+      await userEvent.hover(screen.getByRole('button', { name: 'Node output mode' }));
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Real result');
+    });
+
+    it('stays closed while the pointer moves over the open menu', async () => {
+      render(<NodeOutputModeSelect value="live" onChange={vi.fn()} tooltip="Real result" />);
+      const trigger = screen.getByRole('button', { name: 'Node output mode' });
+      await userEvent.click(trigger);
+      // Leave the trigger, then move over a menu item: a tooltip whose trigger held the menu
+      // would hear that move through React's portal bubbling and open over it.
+      fireEvent.pointerLeave(trigger, { clientX: 0, clientY: 0 });
+      fireEvent.pointerOut(trigger);
+      fireEvent.pointerMove(screen.getByRole('menuitemradio', { name: /Static mock/ }));
+      await settle();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('shows on hover while disabled, and the trigger opens nothing', async () => {
+      const onChange = vi.fn();
+      render(
+        <NodeOutputModeSelect value="live" onChange={onChange} disabled tooltip="Not available" />
+      );
+      const trigger = screen.getByRole('button', { name: 'Node output mode' });
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.hover(trigger);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Not available');
+      await userEvent.click(trigger);
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('shows on keyboard focus and closes when the keyboard opens the menu', async () => {
+      render(<NodeOutputModeSelect value="live" onChange={vi.fn()} tooltip="Real result" />);
+      const trigger = screen.getByRole('button', { name: 'Node output mode' });
+      await userEvent.tab();
+      expect(trigger).toHaveFocus();
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Real result');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(await screen.findByRole('menu')).toBeInTheDocument();
+      await settle();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
+
+    it('shows on keyboard focus while disabled, without opening the menu', async () => {
+      const onChange = vi.fn();
+      render(
+        <NodeOutputModeSelect value="live" onChange={onChange} disabled tooltip="Not available" />
+      );
+      const trigger = screen.getByRole('button', { name: 'Node output mode' });
+      await userEvent.tab();
+      expect(trigger).toHaveFocus();
+      expect(trigger).toHaveAttribute('aria-disabled', 'true');
+      expect(await screen.findByRole('tooltip')).toHaveTextContent('Not available');
+      await userEvent.keyboard('{Enter}');
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('stays natively disabled when the tooltip is empty', () => {
+      render(<NodeOutputModeSelect value="live" onChange={vi.fn()} disabled tooltip="" />);
+      const trigger = screen.getByRole('button', { name: 'Node output mode' });
+      expect(trigger).toBeDisabled();
+      expect(trigger).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('closes an open menu when the control becomes disabled', async () => {
+      const { rerender } = render(
+        <NodeOutputModeSelect value="live" onChange={vi.fn()} tooltip="Real result" />
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Node output mode' }));
+      expect(screen.getByRole('menu')).toBeInTheDocument();
+      rerender(
+        <NodeOutputModeSelect value="live" onChange={vi.fn()} disabled tooltip="Not available" />
+      );
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    });
+
+    it('keeps Escape on a focused tooltip from reaching outer handlers', async () => {
+      const onOuterKeyDown = vi.fn();
+      render(
+        <div onKeyDown={onOuterKeyDown}>
+          <NodeOutputModeSelect value="live" onChange={vi.fn()} tooltip="Real result" />
+        </div>
+      );
+      await userEvent.tab();
+      expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+      expect(onOuterKeyDown).not.toHaveBeenCalledWith(expect.objectContaining({ key: 'Escape' }));
+    });
+
+    it('is absent without the prop', async () => {
+      render(<NodeOutputModeSelect value="live" onChange={vi.fn()} />);
+      await userEvent.hover(screen.getByRole('button', { name: 'Node output mode' }));
+      await settle();
+      expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    });
   });
 });
