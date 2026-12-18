@@ -1,7 +1,7 @@
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from '../../utils/testing';
+import { act, render } from '../../utils/testing';
 import { StageNode } from '../StageNode/StageNode';
 import type { StageNodeProps } from '../StageNode/StageNode.types';
 import {
@@ -100,11 +100,8 @@ describe('CaseStageNode', () => {
     expect(renderedProps().stageDetails.label).toBe('Renamed');
   });
 
-  it('lets the host hook keep state per stage', () => {
-    const useHostProps: UseCaseStageNodeHostProps = ({ id }) => {
-      const [label] = useState(`${id} from state`);
-      return { stageDetails: { label } };
-    };
+  it('keeps an empty task list when the host returns no tasks yet', () => {
+    const useHostProps: UseCaseStageNodeHostProps = () => ({ stageDetails: { tasks: undefined } });
 
     render(
       <CaseStageNodeHostProvider value={useHostProps}>
@@ -112,6 +109,37 @@ describe('CaseStageNode', () => {
       </CaseStageNodeHostProvider>
     );
 
-    expect(renderedProps().stageDetails.label).toBe('stage-1 from state');
+    expect(renderedProps().stageDetails.tasks).toEqual([]);
+  });
+
+  it("updates the host hook's state independently for each stage", () => {
+    const useHostProps: UseCaseStageNodeHostProps = ({ id }) => {
+      const [label, setLabel] = useState(`${id} from state`);
+      return { stageDetails: { label }, onStageClick: () => setLabel(`${id} renamed`) };
+    };
+    const propsFor = (id: string) =>
+      vi
+        .mocked(StageNode)
+        .mock.calls.filter(([props]) => props.id === id)
+        .at(-1)?.[0] as StageNodeProps;
+
+    render(
+      <CaseStageNodeHostProvider value={useHostProps}>
+        <CaseStageNode {...nodeProps({})} />
+        <CaseStageNode {...nodeProps({})} id="stage-2" />
+      </CaseStageNodeHostProvider>
+    );
+
+    expect(propsFor('stage-1').stageDetails.label).toBe('stage-1 from state');
+    expect(propsFor('stage-2').stageDetails.label).toBe('stage-2 from state');
+
+    act(() => propsFor('stage-1').onStageClick?.());
+
+    expect(propsFor('stage-1').stageDetails.label).toBe('stage-1 renamed');
+    expect(propsFor('stage-2').stageDetails.label).toBe('stage-2 from state');
+
+    act(() => propsFor('stage-2').onStageClick?.());
+
+    expect(propsFor('stage-2').stageDetails.label).toBe('stage-2 renamed');
   });
 });
