@@ -1,3 +1,9 @@
+## [@uipath/apollo-vertex-v4.3.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.3.0...@uipath/apollo-vertex@4.3.1) (2026-12-18)
+
+### Bug Fixes
+
+* **apollo-vertex:** show the disabled reason of a kebab item in a tooltip ([5125be8](https://github.com/UiPath/apollo-ui/commit/5125be83da8f42f4462ae44cdcd11a7e931c54e1))
+
 ## [@uipath/apollo-vertex-v4.3.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.2.0...@uipath/apollo-vertex@4.3.0) (2026-12-17)
 
 ### Features
