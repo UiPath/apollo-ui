@@ -8,6 +8,7 @@ import { useSelectionState } from '../BaseCanvas/SelectionStateContext';
 import type { HandleActionEvent, HandleMouseEvent } from '../ButtonHandle';
 import { HANDLE_CROSS_AXIS_SIZE_PX } from '../ButtonHandle/ButtonHandleStyleUtils';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
+import type { StageNodeHandleIds } from './StageNode.types';
 
 const StageNodeHandlesInner = ({
   id,
@@ -20,6 +21,7 @@ const StageNodeHandlesInner = ({
   onHandleMouseEnter,
   onHandleMouseLeave,
   handleAddButtonTitle,
+  handleIds,
 }: {
   id: string;
   isReadOnly: boolean;
@@ -31,6 +33,7 @@ const StageNodeHandlesInner = ({
   onHandleMouseEnter?: (event: HandleMouseEvent) => void;
   onHandleMouseLeave?: (event: HandleMouseEvent) => void;
   handleAddButtonTitle?: string;
+  handleIds?: StageNodeHandleIds;
 }) => {
   const isConnecting = useStore(selectIsConnecting);
   const { multipleNodesSelected } = useSelectionState();
@@ -59,7 +62,7 @@ const StageNodeHandlesInner = ({
               position: Position.Left,
               handles: [
                 {
-                  id: `${id}____target____left`,
+                  id: handleIds?.targetLeft ?? `${id}____target____left`,
                   type: 'target',
                   handleType: 'input',
                 },
@@ -74,7 +77,7 @@ const StageNodeHandlesInner = ({
               position: Position.Right,
               handles: [
                 {
-                  id: `${id}____source____right`,
+                  id: handleIds?.sourceRight ?? `${id}____source____right`,
                   type: 'source',
                   handleType: 'output',
                 },
@@ -89,7 +92,7 @@ const StageNodeHandlesInner = ({
               position: Position.Bottom,
               handles: [
                 {
-                  id: `${id}____target____bottom`,
+                  id: handleIds?.targetBottom ?? `${id}____target____bottom`,
                   type: 'target',
                   handleType: 'input',
                 },
@@ -103,7 +106,7 @@ const StageNodeHandlesInner = ({
               position: Position.Bottom,
               handles: [
                 {
-                  id: `${id}____source____bottom`,
+                  id: handleIds?.sourceBottom ?? `${id}____source____bottom`,
                   type: 'source',
                   handleType: 'output',
                   // Only the right handle adds the next stage; this one re-enters.
@@ -113,7 +116,7 @@ const StageNodeHandlesInner = ({
               visible: selected || isHovered || isConnecting,
             },
           ],
-    [isException, id, selected, isHovered, isConnecting]
+    [isException, id, handleIds, selected, isHovered, isConnecting]
   );
 
   const handleElements = useButtonHandles({

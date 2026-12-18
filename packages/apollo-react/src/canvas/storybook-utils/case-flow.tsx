@@ -412,9 +412,9 @@ export const stageEdge = (source: string, target: string): Edge => ({
   id: `${source}-${target}`,
   type: 'stage',
   source,
-  sourceHandle: `${source}____source____right`,
+  sourceHandle: 'output',
   target,
-  targetHandle: `${target}____target____left`,
+  targetHandle: 'input',
 });
 
 export const triggerEdge = (target: string, source = 'trigger'): Edge => ({
@@ -422,5 +422,5 @@ export const triggerEdge = (target: string, source = 'trigger'): Edge => ({
   source,
   sourceHandle: 'output',
   target,
-  targetHandle: `${target}____target____left`,
+  targetHandle: 'input',
 });

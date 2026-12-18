@@ -95,6 +95,27 @@ describe('StageNode handle add button', () => {
     );
   });
 
+  it('names the handles with the ids the host passes', () => {
+    renderStage({
+      onHandleAction: vi.fn(),
+      selected: true,
+      handleIds: { targetLeft: 'input', sourceRight: 'output' },
+    });
+
+    const ids = [...document.querySelectorAll('.react-flow__handle')].map((h) =>
+      h.getAttribute('data-handleid')
+    );
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'input',
+        'output',
+        'stage-1____target____bottom',
+        'stage-1____source____bottom',
+      ])
+    );
+    expect(ids).not.toContain('stage-1____source____right');
+  });
+
   it.each<[string, Partial<StageNodeProps>, Partial<typeof mockState>]>([
     ['read-only', { stageDetails: { label: 'Test Stage', tasks: [], isReadOnly: true } }, {}],
     ['multiple nodes are selected', {}, { multipleNodesSelected: true }],

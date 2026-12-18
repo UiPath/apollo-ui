@@ -120,6 +120,19 @@ export interface StageNodeBaseProps {
   onHandleMouseLeave?: (event: HandleMouseEvent) => void;
   /** Native tooltip for the handle's add button. Supply it already translated. */
   handleAddButtonTitle?: string;
+  /**
+   * Ids for the stage's handles. Each defaults to `<id>____<target|source>____<side>`. A host whose
+   * edges name the manifest's handles (such as `input` and `output`) passes those ids here.
+   */
+  handleIds?: StageNodeHandleIds;
+}
+
+/** Overrides for the ids of a stage's four handles. */
+export interface StageNodeHandleIds {
+  targetLeft?: string;
+  sourceRight?: string;
+  targetBottom?: string;
+  sourceBottom?: string;
 }
 
 export interface StageNodeDetailsProps {
