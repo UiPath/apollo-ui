@@ -9,7 +9,6 @@ const ITEMS: AiSummaryItem[] = [
     id: 'a',
     severity: 'warning',
     title: 'Exception request open',
-    steps: ['Open the task.', 'Approve it.'],
   },
   { id: 'b', severity: 'error', title: 'SLA breached' },
 ];
@@ -146,36 +145,6 @@ describe('AiSummary', () => {
     });
     expect(tooltip).toBeInTheDocument();
     expect(screen.getByRole('region', { name: S.title })).not.toContainElement(tooltip);
-  });
-
-  it('calls the selected item action and reveal handlers', () => {
-    const onAction = vi.fn();
-    const onReveal = vi.fn();
-    const items: AiSummaryItem[] = [
-      { ...ITEMS[0], action: { label: 'Send reminder', onClick: onAction } },
-      ITEMS[1],
-    ];
-    render(<AiSummary status="ready" attentionItems={items} onReveal={onReveal} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Send reminder' }));
-    expect(onAction).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getAllByRole('button', { name: S.reveal })[1]);
-    expect(onReveal).toHaveBeenCalledOnce();
-    expect(onReveal).toHaveBeenCalledWith(items[1]);
-  });
-
-  it('does not call a disabled item action', () => {
-    const onAction = vi.fn();
-    const item: AiSummaryItem = {
-      ...ITEMS[0],
-      action: { label: 'Send reminder', onClick: onAction, disabled: true },
-    };
-    render(<AiSummary status="ready" attentionItems={[item]} />);
-    const button = screen.getByRole('button', { name: 'Send reminder' });
-
-    expect(button).toBeDisabled();
-    fireEvent.click(button);
-    expect(onAction).not.toHaveBeenCalled();
   });
 
   it('calls the close and regenerate handlers', () => {
@@ -440,114 +409,18 @@ describe('AiSummary', () => {
   });
 
   it('moves focus when the host refreshes items without a Check again request', () => {
-    const props = { status: 'ready', attentionItems: ITEMS, onReveal: vi.fn() } as const;
+    const props = {
+      status: 'ready',
+      attentionItems: ITEMS,
+      dismissible: true,
+      onDismiss: vi.fn(),
+    } as const;
     const { rerender } = render(<AiSummary {...props} />);
-    screen.getAllByRole('button', { name: S.reveal })[0].focus();
+    screen.getByRole('button', { name: S.dismiss(ITEMS[0].title) }).focus();
 
     rerender(<AiSummary {...props} isRefreshingItems />);
 
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: S.needsAttention }));
-  });
-
-  describe('done state', () => {
-    const actionItem = (overrides: Partial<AiSummaryItem> = {}): AiSummaryItem => ({
-      ...ITEMS[0],
-      body: 'Why it matters',
-      action: { label: 'Send reminder', onClick: vi.fn() },
-      ...overrides,
-    });
-
-    it('replaces the body and buttons with the message and an Undo button', () => {
-      const onUndo = vi.fn();
-      render(
-        <AiSummary
-          status="ready"
-          attentionItems={[actionItem({ done: { message: 'Reminder sent', onUndo } })]}
-        />
-      );
-
-      expect(screen.getByText('Reminder sent')).toHaveAttribute('role', 'status');
-      expect(screen.queryByText('Why it matters')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Send reminder' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: S.howToFix })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: S.undoLabel }));
-      expect(onUndo).toHaveBeenCalledOnce();
-    });
-
-    it('shows no Undo button without onUndo', () => {
-      render(
-        <AiSummary
-          status="ready"
-          attentionItems={[actionItem({ done: { message: 'Reminder sent' } })]}
-        />
-      );
-
-      expect(screen.queryByRole('button', { name: S.undoLabel })).not.toBeInTheDocument();
-    });
-
-    it('hands focus to Undo when the fix runs and back to the action after undo', () => {
-      function Host() {
-        const [done, setDone] = useState(false);
-        return (
-          <AiSummary
-            status="ready"
-            attentionItems={[
-              actionItem({
-                action: { label: 'Send reminder', onClick: () => setDone(true) },
-                done: done ? { message: 'Reminder sent', onUndo: () => setDone(false) } : undefined,
-              }),
-            ]}
-          />
-        );
-      }
-      render(<Host />);
-      const action = screen.getByRole('button', { name: 'Send reminder' });
-      action.focus();
-      fireEvent.click(action);
-
-      const undo = screen.getByRole('button', { name: S.undoLabel });
-      expect(document.activeElement).toBe(undo);
-
-      fireEvent.click(undo);
-      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Send reminder' }));
-    });
-  });
-
-  describe('done state focus fallback', () => {
-    it('focuses the title when there is no Undo to take focus', () => {
-      const item: AiSummaryItem = {
-        ...ITEMS[0],
-        action: { label: 'Send reminder', onClick: vi.fn() },
-      };
-      const { rerender } = render(<AiSummary status="ready" attentionItems={[item]} />);
-      screen.getByRole('button', { name: 'Send reminder' }).focus();
-
-      rerender(
-        <AiSummary
-          status="ready"
-          attentionItems={[{ ...item, done: { message: 'Reminder sent' } }]}
-        />
-      );
-
-      expect(document.activeElement).toBe(
-        screen.getByRole('heading', { name: new RegExp(item.title) })
-      );
-    });
-
-    it('focuses the title when undoing an item that has no action', () => {
-      const item: AiSummaryItem = { ...ITEMS[0], steps: undefined };
-      const done = { message: 'Handled', onUndo: vi.fn() };
-      const { rerender } = render(
-        <AiSummary status="ready" attentionItems={[{ ...item, done }]} />
-      );
-      screen.getByRole('button', { name: S.undoLabel }).focus();
-
-      rerender(<AiSummary status="ready" attentionItems={[item]} />);
-
-      expect(document.activeElement).toBe(
-        screen.getByRole('heading', { name: new RegExp(item.title) })
-      );
-    });
   });
 
   describe('resizing', () => {

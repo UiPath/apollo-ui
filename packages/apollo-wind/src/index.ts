@@ -161,10 +161,8 @@ export {
   AccordionTrigger,
 } from './components/ui/accordion';
 export type {
-  AiSummaryAction,
   AiSummaryFact,
   AiSummaryItem,
-  AiSummaryItemDone,
   AiSummaryLabels,
   AiSummaryProps,
   AiSummarySeverity,

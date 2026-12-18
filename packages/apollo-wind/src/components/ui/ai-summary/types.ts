@@ -1,7 +1,5 @@
 import type * as React from 'react';
 
-import type { ButtonProps } from '../button';
-
 /** How much an attention item matters. Each one has its own icon, not just its own color. */
 export type AiSummarySeverity = 'info' | 'warning' | 'error';
 
@@ -20,27 +18,7 @@ export interface AiSummaryFact {
   meta?: React.ReactNode;
 }
 
-/** A one-click fix on an attention item. */
-export interface AiSummaryAction {
-  /** The button text. */
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  /** An icon shown before the label. */
-  icon?: React.ComponentType<{ className?: string }>;
-  /** The button variant. */
-  variant?: ButtonProps['variant'];
-}
-
-/** What a card shows once its fix has run. */
-export interface AiSummaryItemDone {
-  /** What happened, e.g. "Reminder sent to credit risk approvers". Announced to screen readers. */
-  message: React.ReactNode;
-  /** Shows an Undo button that calls this. The host reverses the fix and clears `done`. */
-  onUndo?: () => void;
-}
-
-/** Something that needs attention. `action` is a one-click fix; `steps` are how to fix it by hand. */
+/** Something that needs attention. */
 export interface AiSummaryItem {
   /** Unique among the items, and stable across regenerations: dismissal is tracked by it. */
   id: string;
@@ -49,15 +27,6 @@ export interface AiSummaryItem {
   title: string;
   /** The explanation under the title. */
   body?: React.ReactNode;
-  /** A one-click fix shown as the primary button. */
-  action?: AiSummaryAction;
-  /** How to fix it by hand: an ordered list in a collapsible under "How to fix". */
-  steps?: React.ReactNode[];
-  /**
-   * Set by the host once the one-click fix has run. The card shows the message with a struck-through
-   * title in place of its body and buttons. Clear it to bring the card back.
-   */
-  done?: AiSummaryItemDone;
 }
 
 export interface AiSummaryLabels {
@@ -79,9 +48,6 @@ export interface AiSummaryLabels {
   checkAgain: string;
   checkingAgain: string;
   resizeLabel: string;
-  undoLabel: string;
-  howToFix: string;
-  reveal: string;
   dismiss: (title: string) => string;
   severity: Record<AiSummarySeverity, string>;
 }
@@ -106,9 +72,6 @@ export const DEFAULT_AI_SUMMARY_LABELS: AiSummaryLabels = {
   checkAgain: 'Check again',
   checkingAgain: 'Checking for items that need attention',
   resizeLabel: 'Resize AI summary',
-  undoLabel: 'Undo',
-  howToFix: 'How to fix',
-  reveal: 'Show',
   dismiss: (title) => `Dismiss ${title}`,
   severity: { info: 'Info', warning: 'Warning', error: 'Error' },
 };
