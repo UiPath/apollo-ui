@@ -49,22 +49,30 @@ const StageNodeInner = (props: StageNodeProps) => {
 
   const allTasks = useMemo(() => stageDetails?.tasks || [], [stageDetails?.tasks]);
 
-  // Task handles move with their rows, so React Flow re-measures them when the rows change.
+  // Handles move with their task rows and can be renamed or switched off, so React Flow re-measures
+  // them whenever that set changes. A stage that never had task handles skips the first measure.
   const updateNodeInternals = useUpdateNodeInternals();
-  const taskLayoutKey = taskHandles
-    ? JSON.stringify([
-        allTasks.map((group) => group.map((task) => task.id)),
-        stageDetails?.sectionStates,
-      ])
-    : '';
+  const handleLayoutKey = JSON.stringify([
+    handleIds,
+    taskHandles && allTasks.map((group) => group.map((task) => task.id)),
+    taskHandles && stageDetails?.sectionStates,
+  ]);
+  const measuredOnce = useRef(taskHandles);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: handleLayoutKey is the re-measure trigger.
   useEffect(() => {
-    if (taskLayoutKey) updateNodeInternals(id);
-  }, [taskLayoutKey, id, updateNodeInternals]);
+    if (measuredOnce.current) updateNodeInternals(id);
+    measuredOnce.current = true;
+  }, [handleLayoutKey, id, updateNodeInternals]);
 
   const isException = stageDetails?.isException;
   // A per-node lock outranks the stage's own data flag.
   const isReadOnly = useIsNodeReadOnly(id) || !!stageDetails?.isReadOnly;
   const selectedTaskId = stageDetails?.selectedTaskId;
+  // Read-only stages keep task handles so their edges stay anchored, but nothing can connect to them.
+  const taskHandlesContext = useMemo(
+    () => ({ enabled: taskHandles, connectable: !isReadOnly }),
+    [taskHandles, isReadOnly]
+  );
 
   const [isHovered, setIsHovered] = useState(false);
   const handleMouseEnter = useCallback(() => setIsHovered(true), []);
@@ -143,7 +151,7 @@ const StageNodeInner = (props: StageNodeProps) => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <StageTaskHandlesContext.Provider value={taskHandles}>
+      <StageTaskHandlesContext.Provider value={taskHandlesContext}>
         <StageNodeContentContainer
           id={id}
           width={width}

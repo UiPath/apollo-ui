@@ -16,10 +16,11 @@ vi.mock('../../../BaseCanvas/ConnectedHandlesContext', () => ({
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@uipath/apollo-react/canvas/xyflow/react')>()),
   // A real Handle needs a node rendered by React Flow; this one shows what the stage passes it.
-  Handle: ({ id, type, position, className, ...rest }: Record<string, string>) => (
+  Handle: ({ id, type, position, className, isConnectable, ...rest }: Record<string, string>) => (
     <div
       data-testid={rest['data-testid']}
       data-handleid={id}
+      data-connectable={String(isConnectable)}
       className={`${type} react-flow__handle-${position} ${className}`}
     />
   ),
@@ -88,5 +89,12 @@ describe('StageNode task handles', () => {
     mockState.isConnecting = true;
     renderStage({ taskHandles: true });
     expect(taskHandle('task-b', 'output')).toHaveClass('opacity-100');
+  });
+
+  it('keeps task handles on a read-only stage but makes them unconnectable', () => {
+    mockState.connectedHandleIds = new Set(['task-a:input']);
+    renderStage({ taskHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
+    expect(taskHandle('task-a', 'input')).toHaveAttribute('data-connectable', 'false');
+    expect(taskHandle('task-a', 'input')).toHaveClass('opacity-0', '!pointer-events-none');
   });
 });
