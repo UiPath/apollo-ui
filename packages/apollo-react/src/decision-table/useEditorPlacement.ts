@@ -19,8 +19,8 @@ export interface EditorPlacement {
   left: number;
 }
 
-export interface EditorPlacementResult {
-  overlayRef: React.RefObject<HTMLDialogElement | null>;
+export interface EditorPlacementResult<Element extends HTMLElement = HTMLDialogElement> {
+  overlayRef: React.RefObject<Element | null>;
   /** Null until the empty overlay is measured, so the editor mounts and takes focus already placed. */
   placement: EditorPlacement | null;
   /** Whether the anchor is no longer rendered: its view hidden, detached or gone. */
@@ -79,11 +79,11 @@ const samePlacement = (left: EditorPlacement | null, right: EditorPlacement): bo
   left?.top === right.top && left?.left === right.left;
 
 /** Places the editor overlay at its anchor, and finds whether the anchor is rendered, after every render, and again when the container, the overlay or the window resizes, anything around the container scrolls, or a web font loads. */
-export const useEditorPlacement = ({
+export const useEditorPlacement = <Element extends HTMLElement = HTMLDialogElement>({
   container,
   anchor,
-}: EditorPlacementParams): EditorPlacementResult => {
-  const overlayRef = useRef<HTMLDialogElement | null>(null);
+}: EditorPlacementParams): EditorPlacementResult<Element> => {
+  const overlayRef = useRef<Element | null>(null);
   const [placement, setPlacement] = useState<EditorPlacement | null>(null);
   const [hidden, setHidden] = useState(false);
   const anchorRef = useRef(anchor);
