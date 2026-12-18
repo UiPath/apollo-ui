@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.89.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.89.0...@uipath/apollo-react@7.89.1) (2026-12-18)
+
+### Bug Fixes
+
+* **apollo-react:** let flow triggers connect to a case stage ([709fa1b](https://github.com/UiPath/apollo-ui/commit/709fa1bf0e01123178a4b589e3462b1b1bd88e45))
+
 ## [@uipath/apollo-react-v7.89.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.88.0...@uipath/apollo-react@7.89.0) (2026-12-17)
 
 ### Features
