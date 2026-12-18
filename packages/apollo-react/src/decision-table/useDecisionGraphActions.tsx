@@ -8,6 +8,7 @@ import type {
   DecisionGraphActionLabels,
   DecisionGraphLinkKind,
   DecisionGraphMode,
+  DecisionGraphMove,
   DecisionGraphPlace,
 } from './decisionGraphActionTypes';
 import {
@@ -92,6 +93,8 @@ export interface DecisionGraphActions {
   ) => DecisionGraphNodeActions | null;
   /** Adds a decision after the top-level ones, when the host adds decisions. */
   addTop: (() => void) | null;
+  /** Proposes a move a drag made, as the keys do; true when the host made it. Null unless the host lists `move`. */
+  drop: ((move: DecisionGraphMove) => boolean) | null;
   dialogs: React.ReactNode;
   /** Focus and input within anything the graph renders, its portals included: focus the graph held when its element went away comes back to it, scrolled into view after a key. */
   focusWithin: Pick<
@@ -225,6 +228,7 @@ export const useDecisionGraphActions = <Refusal, Logic>({
       cardOf: () => null,
       referenceOf: () => null,
       addTop: null,
+      drop: null,
       dialogs: null,
       focusWithin,
     };
@@ -234,11 +238,12 @@ export const useDecisionGraphActions = <Refusal, Logic>({
   const tried = (refusal: Refusal | void): string | null =>
     refusal === undefined ? null : wordRefusal(refusal);
 
-  const run = (call: () => Refusal | void, focus: DecisionGraphFocus | null) => {
+  const run = (call: () => Refusal | void, focus: DecisionGraphFocus | null): boolean => {
     const refusal = tried(call());
     focusRef.current = focus;
     setRuns((runs) => runs + 1);
     if (refusal !== null) announce(refusal);
+    return refusal === null;
   };
 
   const closeFocusTo =
@@ -373,6 +378,12 @@ export const useDecisionGraphActions = <Refusal, Logic>({
       }
     : null;
 
+  const dropMove = actionOf(actions, 'move');
+  const drop = dropMove
+    ? (move: DecisionGraphMove) =>
+        run(() => dropMove.onMove(move), { kind: 'decision', decisionId: move.decisionId })
+    : null;
+
   const dialogOf = (): React.ReactNode => {
     if (surface.kind === 'none' || surface.kind === 'rename' || !open) return null;
     const { decisionId } = surface;
@@ -437,6 +448,7 @@ export const useDecisionGraphActions = <Refusal, Logic>({
     cardOf: cardActionsOf,
     referenceOf: referenceActionsOf,
     addTop,
+    drop,
     dialogs: dialogOf(),
     focusWithin,
   };

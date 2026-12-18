@@ -6,12 +6,28 @@ import type { DecisionGraphMinimapLabels } from './DecisionGraphMinimap';
 import type { MarkBadgeLabels } from './MarkBadge';
 import { useDecisionTextLabels } from './useDecisionTextStrings';
 
+/** The words of dragging a decision card. */
+export interface DecisionGraphDragLabels {
+  /** The drag handle's name, e.g. "Drag to move Risk". */
+  dragHandle: (name: string) => string;
+  /** The chip over a card the dragged decision would become an input of. */
+  dragWillUse: (target: string, dragged: string) => string;
+  dragLoop: (dragged: string) => string;
+  dragBefore: (dragged: string, target: string) => string;
+  dragAfter: (dragged: string, target: string) => string;
+  dragPickedUp: (name: string) => string;
+  dragDropped: (name: string) => string;
+  dragMovedNothing: string;
+  dragInstructions: string;
+}
+
 /** The graph view's own strings, built in from the `decision-table` catalog. */
 export interface DecisionGraphLabels
   extends DecisionGraphMinimapLabels,
     MarkBadgeLabels,
     CitationLabels,
-    DecisionGraphActionLabels {
+    DecisionGraphActionLabels,
+    DecisionGraphDragLabels {
   /** The view's name, e.g. "Decisions". */
   graph: string;
   empty: string;
@@ -135,6 +151,42 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
         _({ id: 'decision-graph.move_under', message: 'Move under {name}', values: { name } }),
       moveOutOf: (name) =>
         _({ id: 'decision-graph.move_out_of', message: 'Move out of {name}', values: { name } }),
+      dragHandle: (name) =>
+        _({ id: 'decision-graph.drag_handle', message: 'Drag to move {name}', values: { name } }),
+      dragWillUse: (target, dragged) =>
+        _({
+          id: 'decision-graph.drag_will_use',
+          message: '{target} will use {dragged}',
+          values: { target, dragged },
+        }),
+      dragLoop: (dragged) =>
+        _({
+          id: 'decision-graph.drag_loop',
+          message: "{dragged} can't go there: it would create a loop",
+          values: { dragged },
+        }),
+      dragBefore: (dragged, target) =>
+        _({
+          id: 'decision-graph.drag_before',
+          message: 'Move {dragged} before {target}',
+          values: { dragged, target },
+        }),
+      dragAfter: (dragged, target) =>
+        _({
+          id: 'decision-graph.drag_after',
+          message: 'Move {dragged} after {target}',
+          values: { dragged, target },
+        }),
+      dragPickedUp: (name) =>
+        _({ id: 'decision-graph.drag_picked_up', message: 'Picked up {name}', values: { name } }),
+      dragDropped: (name) =>
+        _({ id: 'decision-graph.drag_dropped', message: 'Dropped {name}', values: { name } }),
+      dragMovedNothing: _({ id: 'decision-graph.drag_moved_nothing', message: 'Moved nothing' }),
+      dragInstructions: _({
+        id: 'decision-graph.drag_instructions',
+        message:
+          'Press Space to pick up a decision, arrow keys to move it, Space to drop it, Escape to cancel.',
+      }),
       makeTopLevel: _({ id: 'decision-graph.make_top_level', message: 'Make top-level' }),
       deleteDecision: _({ id: 'decision-graph.delete_decision', message: 'Delete decision' }),
       delete: _({ id: 'decision-graph.delete', message: 'Delete' }),
