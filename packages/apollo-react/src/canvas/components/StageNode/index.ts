@@ -16,3 +16,4 @@ export type {
   StageTaskStatus,
 } from './StageNode.types';
 export { StageHeaderChipType } from './StageNode.types';
+export { getStageTaskHandleId } from './tasks/shared/StageTaskHandles';

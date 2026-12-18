@@ -2,6 +2,7 @@ import { memo, useCallback, useRef } from 'react';
 import { STAGE_TASK_CARD_CLASS, StageItemPill } from '../../StageNode.styles';
 import type { DraggableTaskProps } from './DraggableTask.types';
 import { SortableTaskRow } from './SortableTaskRow';
+import { StageTaskHandles } from './StageTaskHandles';
 import { TaskBreakpointDot } from './TaskBreakpointDot';
 import { TaskContent } from './TaskContent';
 import { TaskMenu, type TaskMenuHandle } from './TaskMenu';
@@ -40,7 +41,7 @@ const DraggableTaskComponent = ({
   const taskElement = (
     <StageItemPill
       ref={taskRef}
-      className={STAGE_TASK_CARD_CLASS}
+      className={`${STAGE_TASK_CARD_CLASS} group/task`}
       data-testid={`stage-task-card-${task.id}`}
       selected={isSelected}
       status={taskExecution?.status}
@@ -57,6 +58,7 @@ const DraggableTaskComponent = ({
         onToggle={onToggleBreakpoint}
       />
       <TaskMockedChip taskId={task.id} mocked={!!task.isMocked} />
+      <StageTaskHandles taskId={task.id} />
       <TaskContent
         task={task}
         taskExecution={taskExecution}

@@ -125,6 +125,11 @@ export interface StageNodeBaseProps {
    * edges name the manifest's handles (such as `input` and `output`) passes those ids here.
    */
   handleIds?: StageNodeHandleIds;
+  /**
+   * Draws a handle on each side of every task, so edges can start or end at a task. Ids come from
+   * `getStageTaskHandleId`. The host decides which connections are allowed.
+   */
+  taskHandles?: boolean;
 }
 
 /** Overrides for the ids of a stage's four handles. */
