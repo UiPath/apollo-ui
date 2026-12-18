@@ -1,3 +1,4 @@
+import { useUpdateNodeInternals } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { areNodePropsEqualIgnoringPosition } from '../../utils/nodePropsEqual';
 import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
@@ -9,6 +10,7 @@ import { StageNodeReplaceTaskToolbox } from './menus/StageNodeReplaceTaskToolbox
 import type { StageNodeProps, TaskStateReference } from './StageNode.types';
 import { StageNodeContentContainer } from './StageNodeContentContainer';
 import { StageNodeHandles } from './StageNodeHandles';
+import { StageTaskHandlesContext } from './tasks/shared/StageTaskHandles';
 
 const StageNodeInner = (props: StageNodeProps) => {
   const {
@@ -34,6 +36,7 @@ const StageNodeInner = (props: StageNodeProps) => {
     onHandleMouseLeave,
     handleAddButtonTitle,
     handleIds,
+    taskHandles = false,
     onTaskBreakpointToggle,
     getTaskContextMenuItems,
     onTaskPlay,
@@ -45,6 +48,18 @@ const StageNodeInner = (props: StageNodeProps) => {
   } = props;
 
   const allTasks = useMemo(() => stageDetails?.tasks || [], [stageDetails?.tasks]);
+
+  // Task handles move with their rows, so React Flow re-measures them when the rows change.
+  const updateNodeInternals = useUpdateNodeInternals();
+  const taskLayoutKey = taskHandles
+    ? JSON.stringify([
+        allTasks.map((group) => group.map((task) => task.id)),
+        stageDetails?.sectionStates,
+      ])
+    : '';
+  useEffect(() => {
+    if (taskLayoutKey) updateNodeInternals(id);
+  }, [taskLayoutKey, id, updateNodeInternals]);
 
   const isException = stageDetails?.isException;
   // A per-node lock outranks the stage's own data flag.
@@ -128,72 +143,74 @@ const StageNodeInner = (props: StageNodeProps) => {
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
-      <StageNodeContentContainer
-        id={id}
-        width={width}
-        allTasks={allTasks}
-        stageDetails={stageDetails}
-        selectedTaskId={selectedTaskId}
-        execution={execution}
-        hideParallelOptions={hideParallelOptions}
-        loadingTaskIds={loadingTaskIds}
-        isSelected={selected}
-        isReadOnly={isReadOnly}
-        taskStateReference={taskStateReference}
-        onStatusClick={onStatusClick}
-        onStageTitleChange={onStageTitleChange}
-        setSelectedNodeId={setSelectedNodeId}
-        handleTaskAddClick={handleTaskAddClick}
-        setIsReplacingTask={setIsReplacingTask}
-        onTaskBreakpointToggle={onTaskBreakpointToggle}
-        getTaskContextMenuItems={getTaskContextMenuItems}
-        onTaskAdd={onTaskAdd}
-        onAddTaskFromToolbox={onAddTaskFromToolbox}
-        onTaskClick={onTaskClick}
-        onTaskGroupModification={onTaskGroupModification}
-        onTaskReorder={onTaskReorder}
-        onReplaceTaskFromToolbox={onReplaceTaskFromToolbox}
-        onTaskPlay={onTaskPlay}
-      />
-      <StageNodeAddTaskToolbox
-        id={id}
-        taskOptions={taskOptions}
-        isReadOnly={isReadOnly}
-        onAddTaskFromToolbox={onAddTaskFromToolbox}
-        onTaskToolboxSearch={onTaskToolboxSearch}
-        isAddingTask={isAddingTask}
-        setIsAddingTask={setIsAddingTask}
-      />
-      <StageNodeReplaceTaskToolbox
-        id={id}
-        taskOptions={taskOptions}
-        replaceTaskToolboxTitle={replaceTaskToolboxTitle}
-        isReadOnly={isReadOnly}
-        taskStateReference={taskStateReference}
-        onTaskToolboxSearch={onTaskToolboxSearch}
-        onReplaceTaskFromToolbox={onReplaceTaskFromToolbox}
-        isReplacingTask={isReplacingTask}
-        setIsReplacingTask={setIsReplacingTask}
-      />
-      <StageNodeContextMenu
-        dragging={dragging}
-        selected={selected}
-        menuItems={menuItems}
-        isHovered={isHovered}
-      />
-      <StageNodeHandles
-        id={id}
-        isReadOnly={isReadOnly}
-        selected={selected}
-        isHovered={isHovered}
-        isException={isException}
-        dragging={dragging}
-        onHandleAction={handleAction}
-        onHandleMouseEnter={onHandleMouseEnter}
-        onHandleMouseLeave={onHandleMouseLeave}
-        handleAddButtonTitle={handleAddButtonTitle}
-        handleIds={handleIds}
-      />
+      <StageTaskHandlesContext.Provider value={taskHandles}>
+        <StageNodeContentContainer
+          id={id}
+          width={width}
+          allTasks={allTasks}
+          stageDetails={stageDetails}
+          selectedTaskId={selectedTaskId}
+          execution={execution}
+          hideParallelOptions={hideParallelOptions}
+          loadingTaskIds={loadingTaskIds}
+          isSelected={selected}
+          isReadOnly={isReadOnly}
+          taskStateReference={taskStateReference}
+          onStatusClick={onStatusClick}
+          onStageTitleChange={onStageTitleChange}
+          setSelectedNodeId={setSelectedNodeId}
+          handleTaskAddClick={handleTaskAddClick}
+          setIsReplacingTask={setIsReplacingTask}
+          onTaskBreakpointToggle={onTaskBreakpointToggle}
+          getTaskContextMenuItems={getTaskContextMenuItems}
+          onTaskAdd={onTaskAdd}
+          onAddTaskFromToolbox={onAddTaskFromToolbox}
+          onTaskClick={onTaskClick}
+          onTaskGroupModification={onTaskGroupModification}
+          onTaskReorder={onTaskReorder}
+          onReplaceTaskFromToolbox={onReplaceTaskFromToolbox}
+          onTaskPlay={onTaskPlay}
+        />
+        <StageNodeAddTaskToolbox
+          id={id}
+          taskOptions={taskOptions}
+          isReadOnly={isReadOnly}
+          onAddTaskFromToolbox={onAddTaskFromToolbox}
+          onTaskToolboxSearch={onTaskToolboxSearch}
+          isAddingTask={isAddingTask}
+          setIsAddingTask={setIsAddingTask}
+        />
+        <StageNodeReplaceTaskToolbox
+          id={id}
+          taskOptions={taskOptions}
+          replaceTaskToolboxTitle={replaceTaskToolboxTitle}
+          isReadOnly={isReadOnly}
+          taskStateReference={taskStateReference}
+          onTaskToolboxSearch={onTaskToolboxSearch}
+          onReplaceTaskFromToolbox={onReplaceTaskFromToolbox}
+          isReplacingTask={isReplacingTask}
+          setIsReplacingTask={setIsReplacingTask}
+        />
+        <StageNodeContextMenu
+          dragging={dragging}
+          selected={selected}
+          menuItems={menuItems}
+          isHovered={isHovered}
+        />
+        <StageNodeHandles
+          id={id}
+          isReadOnly={isReadOnly}
+          selected={selected}
+          isHovered={isHovered}
+          isException={isException}
+          dragging={dragging}
+          onHandleAction={handleAction}
+          onHandleMouseEnter={onHandleMouseEnter}
+          onHandleMouseLeave={onHandleMouseLeave}
+          handleAddButtonTitle={handleAddButtonTitle}
+          handleIds={handleIds}
+        />
+      </StageTaskHandlesContext.Provider>
     </div>
   );
 };
