@@ -71,6 +71,7 @@ export type {
   CustomFieldComponentProps,
   CustomValueType,
   DataSource,
+  DisplayFieldMetadata,
   FieldCondition,
   FieldMetadata,
   FieldOption,
@@ -1007,7 +1008,8 @@ export {
   QuickFormFieldTypePicker,
   useQuickFormFieldHeader,
 } from './components/ui/quick-form-field';
-export { RadioGroup, RadioGroupItem } from './components/ui/radio-group';
+export type { RadioGroupCardProps } from './components/ui/radio-group';
+export { RadioGroup, RadioGroupCard, RadioGroupItem } from './components/ui/radio-group';
 export { ReferenceChip, type ReferenceChipProps } from './components/ui/reference-chip';
 export {
   getReferenceChipColors,
@@ -1072,8 +1074,8 @@ export {
   createRule,
   DEFAULT_RULES_EDITOR_STRINGS,
   findRuleIssues,
-  issueIds,
   isRuleComplete,
+  issueIds,
   RulesEditor,
 } from './components/ui/rules-editor';
 export { ScrollArea, ScrollBar } from './components/ui/scroll-area';
