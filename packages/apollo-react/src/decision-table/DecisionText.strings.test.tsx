@@ -74,6 +74,7 @@ const EDIT_CALLS: Calls<DecisionTextEditLabels> = {
   columnCardRuleCount: [[0], [1], [3]],
   conditionInput: [['income']],
   operatorIs: [['is']],
+  outcomeOf: [['Net income']],
 };
 
 /** Every string a label table gives, each function called with its samples. */
@@ -122,6 +123,7 @@ describe('DecisionText strings', () => {
     expect(fallback).toContain('Error: Rules 2 and 3 overlap');
     expect(fallback).toContain('+9,980 more');
     expect(fallback).toContain('income, rule 1');
+    expect(fallback).toContain('The outcome of Net income');
   });
 
   it("takes the active locale's translation and the English for one it lacks", () => {

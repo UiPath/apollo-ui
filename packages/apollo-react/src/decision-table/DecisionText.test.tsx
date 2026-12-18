@@ -6185,7 +6185,7 @@ describe('DecisionText', () => {
     ])('moves by %s when committing a condition added from +', (_, key, stop) => {
       render(<TableHost initial={{ kind: 'rule', rowId: 'r1' }} />);
       fireEvent.click(button('r1', 'Add condition to rule 1'));
-      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'channel' }));
+      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /^channel/ }));
       fireEvent.change(editor(), { target: { value: '"web"' } });
       fireEvent.keyDown(editor(), key);
       expect(valueChip('r1', 'channel')).toHaveTextContent('"web"');
@@ -6347,18 +6347,26 @@ describe('DecisionText', () => {
       fireEvent.click(card(rowId));
       return within(card(rowId)).getByRole('button', { name });
     };
-    const MenusHost = ({ overrides }: { overrides: Partial<FixtureEdit> }) => {
+    const MenusHost = ({
+      overrides,
+      columns = GRID_SENTENCE_COLUMNS,
+    }: {
+      overrides: Partial<FixtureEdit>;
+      columns?: typeof GRID_SENTENCE_COLUMNS;
+    }) => {
       const [selected, setSelected] = useState<SentenceSelection | null>(null);
       return view({
         rules: GRID_SENTENCE_RULES,
-        ...GRID_SENTENCE_COLUMNS,
+        ...columns,
         selected,
         onSelect: setSelected,
         edit: editWith(overrides),
       });
     };
-    const renderMenus = (overrides: Partial<FixtureEdit> = {}) =>
-      render(<MenusHost overrides={overrides} />);
+    const renderMenus = (
+      overrides: Partial<FixtureEdit> = {},
+      columns?: typeof GRID_SENTENCE_COLUMNS
+    ) => render(<MenusHost overrides={overrides} columns={columns} />);
     const menuItems = () =>
       within(screen.getByRole('menu'))
         .getAllByRole('menuitem')
@@ -6529,6 +6537,30 @@ describe('DecisionText', () => {
       );
       expect(onAddInput.mock.calls).toEqual([['r3']]);
       expect(screen.queryByTestId('nl-value-editor')).toBeNull();
+    });
+
+    it('words the producing decision under an input another decision produces, and nothing under the others', () => {
+      renderMenus(
+        { inputIds: ['income', 'age'] },
+        {
+          ...GRID_SENTENCE_COLUMNS,
+          inputs: GRID_SENTENCE_COLUMNS.inputs.map((column) =>
+            column.id === 'income' ? { ...column, outcomeOf: 'Net income' } : column
+          ),
+        }
+      );
+      fireEvent.click(addButton('r3'));
+      const menu = screen.getByRole('menu');
+      const item = within(menu).getByRole('menuitem', { name: /income/ });
+      expect(item).toHaveTextContent('incomeThe outcome of Net income');
+      expect(menuItems()).toEqual(['incomeThe outcome of Net income']);
+    });
+
+    it('words no line under an unused input that no decision produces', () => {
+      renderMenus({ inputIds: ['income'] });
+      fireEvent.click(addButton('r3'));
+      expect(menuItems()).toEqual(['income']);
+      expect(screen.getByRole('menu')).not.toHaveTextContent('The outcome of');
     });
 
     it('says every input is read from + in one disabled item while there is no input to add and no Add input', () => {

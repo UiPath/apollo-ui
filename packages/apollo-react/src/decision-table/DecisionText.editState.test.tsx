@@ -186,7 +186,7 @@ describe('DecisionText editing state', () => {
       fireEvent.click(card('r3'));
       const add = within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' });
       fireEvent.click(add);
-      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'income' }));
+      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /^income/ }));
       expect(field()).toHaveAccessibleName('New income condition, rule 3');
       fireEvent.keyDown(field(), { key: 'Escape' });
       fireEvent.click(add);

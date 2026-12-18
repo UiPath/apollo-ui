@@ -16,9 +16,10 @@ export type ConditionCommit<Op> = Exclude<ValueCommit<Op>, { kind: 'outcome' | '
 /** A column of the story table. */
 type EditableColumn = Pick<SentenceBandColumn<unknown>, 'id' | 'name'>;
 
-/** An input of the story table, and the decision that produces it when another one does. */
+/** An input of the story table, and the decision that produces it, by id and by name, when another one does. */
 type EditableInput = EditableColumn &
-  Pick<Extract<SentenceNameToken, { kind: 'input' }>, 'producedBy'>;
+  Pick<Extract<SentenceNameToken, { kind: 'input' }>, 'producedBy'> &
+  Pick<SentenceBandColumn<unknown>, 'outcomeOf'>;
 
 /** One condition of a rule: its input, its operator words, its values, what joins them, and a range's ends. */
 interface EditableCondition {
@@ -111,7 +112,12 @@ export const wordedRules = (table: EditableTable): SentenceRule[] =>
 
 /** The table's inputs and outputs. */
 export const tableColumns = ({ inputs, outputs }: EditableTable): SentenceColumns => ({
-  inputs: inputs.map(({ id, name }) => ({ id, name, type: 'text' })),
+  inputs: inputs.map(({ id, name, outcomeOf }) => ({
+    id,
+    name,
+    type: 'text',
+    ...(outcomeOf === undefined ? {} : { outcomeOf }),
+  })),
   outputs: outputs.map(({ id, name }) => ({ id, name, type: 'text' })),
 });
 
@@ -335,8 +341,8 @@ export const tableWithoutRule = (table: EditableTable, rowId: string): EditableT
 export const EDITABLE_TABLE: EditableTable = {
   inputs: [
     { id: 'age', name: 'age' },
-    { id: 'income', name: 'income', producedBy: 'net-income' },
-    { id: 'channel', name: 'channel', producedBy: 'sales-channel' },
+    { id: 'income', name: 'income', producedBy: 'net-income', outcomeOf: 'Net income' },
+    { id: 'channel', name: 'channel', producedBy: 'sales-channel', outcomeOf: 'Sales channel' },
   ],
   outputs: [{ id: 'risk', name: 'risk' }],
   rules: [
