@@ -14,8 +14,16 @@ export const GRAPH_MINIMAP_SLOT_CLASS = 'absolute top-[15px] left-[15px] z-10';
 
 export const GRAPH_MINIMAP_GAP_PX = 12;
 
-export const graphColumnInsetOf = (launcherEnd: number): string =>
-  `max(2rem, calc(${launcherEnd + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
+export const GRAPH_COLUMN_MIN_INSET = '2rem';
+
+/** Room a top-level card's drag handle needs at its left: its width (up to a three-digit number and the grip) and its 6px gap. */
+export const GRAPH_COLUMN_DRAG_INSET = '3.5rem';
+
+export const graphColumnInsetOf = (
+  launcherEnd: number,
+  minimum: string = GRAPH_COLUMN_MIN_INSET
+): string =>
+  `max(${minimum}, calc(${launcherEnd + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
 
 export const GRAPH_CARD_CLASS =
   'group/chapter relative flex flex-col rounded-[14px] border border-border-de-emp bg-background hover:border-[color-mix(in_oklab,var(--color-foreground)_18%,var(--color-border-de-emp))] data-[active]:border-primary data-[active]:hover:border-primary transition-[border-color] duration-200 motion-reduce:transition-none';
@@ -100,4 +108,53 @@ export const GRAPH_POLICY_SEPARATOR_CLASS = cn(
 export const GRAPH_FOLD_CLASS = cn(
   'inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-foreground-de-emp hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4 [&_svg]:transition-transform [&_svg]:duration-200 motion-reduce:[&_svg]:transition-none group-data-[open]/chapter:[&_svg]:rotate-90',
   GRAPH_CONTROL_REVEAL_CLASS
+);
+
+/** The wrapper of a draggable card; `data-drop` names what the drag shows on the card, which the wrapper styles without the card re-rendering. */
+export const GRAPH_DRAG_WRAPPER_CLASS = cn(
+  'group/drag relative data-[drop=dragged]:opacity-45',
+  'data-[drop=nest]:[&>[data-graph-card]]:border-primary',
+  'data-[drop=nest]:[&>[data-graph-card]]:bg-[color-mix(in_oklab,var(--color-primary)_4%,var(--color-background))]',
+  'data-[drop=nest]:[&>[data-graph-card]>:first-child]:bg-[color-mix(in_oklab,var(--color-primary)_4%,var(--color-background))]',
+  'data-[drop=refused]:[&>[data-graph-card]]:border-dashed data-[drop=refused]:[&>[data-graph-card]]:border-[var(--color-error-icon)]'
+);
+
+export const GRAPH_DRAG_HANDLE_CLASS =
+  'absolute right-[calc(100%+6px)] top-[11px] z-[2] flex h-6 items-center gap-0.5 rounded-md border border-border-de-emp bg-background pl-1.5 pr-0.5 text-foreground-de-emp touch-none opacity-0 [@media(hover:none)]:opacity-100 group-hover/drag:opacity-100 group-focus-within/drag:opacity-100 group-data-[drop=dragged]/drag:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+export const GRAPH_DRAG_PATH_CLASS = 'font-mono text-[10px] leading-none';
+
+export const GRAPH_DRAG_GRIP_CLASS =
+  'grid h-5 w-4 cursor-grab place-items-center rounded hover:bg-background-hover hover:text-foreground';
+
+const GRAPH_DROP_LINE_CLASS =
+  'pointer-events-none absolute inset-x-0 h-0.5 rounded-full bg-primary';
+
+export const GRAPH_DROP_LINE_BEFORE_CLASS = cn(GRAPH_DROP_LINE_CLASS, '-top-[7px]');
+
+export const GRAPH_DROP_LINE_AFTER_CLASS = cn(GRAPH_DROP_LINE_CLASS, '-bottom-[7px]');
+
+const GRAPH_DROP_CHIP_CLASS =
+  'pointer-events-none absolute left-3 top-[calc(100%+6px)] z-[5] whitespace-nowrap rounded-md px-2 py-1 text-xs';
+
+export const GRAPH_DROP_NEST_CHIP_CLASS = cn(
+  GRAPH_DROP_CHIP_CLASS,
+  'bg-foreground text-background'
+);
+
+export const GRAPH_DROP_REFUSED_CHIP_CLASS = cn(
+  GRAPH_DROP_CHIP_CLASS,
+  'bg-[var(--color-error-icon)] text-background'
+);
+
+export const PREVIEW_OPACITY = 0.7;
+
+export const PREVIEW_MAX_HEIGHT_PX = 240;
+
+const PREVIEW_FADE_PX = 48;
+
+/** `data-cut` is set when the card is taller than the limit; its last rows then fade out. */
+export const GRAPH_DRAG_PREVIEW_CLASS = cn(
+  'pointer-events-none overflow-hidden',
+  `data-[cut]:[mask-image:linear-gradient(to_bottom,black_calc(100%-${PREVIEW_FADE_PX}px),transparent)]`
 );
