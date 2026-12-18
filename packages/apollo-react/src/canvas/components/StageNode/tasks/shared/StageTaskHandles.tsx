@@ -34,7 +34,7 @@ function TaskHandlePair({ taskId }: { taskId: string }) {
   const visibility = (handleId: string) =>
     isConnecting || connected.has(handleId)
       ? 'opacity-100'
-      : 'opacity-0 group-hover/task:opacity-100';
+      : 'opacity-0 !pointer-events-none group-hover/task:opacity-100 group-hover/task:!pointer-events-auto';
 
   return (
     <>
