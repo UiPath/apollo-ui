@@ -463,7 +463,7 @@ export const VeryLargeGraph: StoryObj<GraphArgs> = {
       graph={VERY_LARGE_GRAPH}
       mode={mode}
       undoable={VERY_LARGE_UNDOABLE}
-      caption="209 decisions, 86 links, 8 levels and 380 rules: the size of a large real file. Some decisions far down show Undo changes while folded."
+      caption="209 decisions, 86 links, 8 levels and 380 rules: the size of a large real file. Some decisions far down show Undo changes while folded. In edit mode, the handle left of each card drags it."
     />
   ),
 };

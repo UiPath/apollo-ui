@@ -333,8 +333,9 @@ describe('DecisionGraphText stories', () => {
       const item = await screen.findByRole('menuitem', { name: 'Add required decision' });
       while (document.activeElement !== item) await userEvent.keyboard('{ArrowDown}');
       await userEvent.keyboard('{Enter}');
-      const nest = screen.getByTestId('graph-decision-new-1').parentElement?.parentElement;
-      expect(nest?.previousElementSibling).toBe(screen.getByTestId('graph-decision-pricing'));
+      const nest =
+        screen.getByTestId('graph-decision-new-1').parentElement?.parentElement?.parentElement;
+      expect(nest?.previousElementSibling).toBe(screen.getByTestId('graph-drag-pricing'));
       expect(screen.getByTestId('graph-toggle-new-1')).toHaveTextContent('New decision 1');
     });
 
