@@ -6,6 +6,7 @@ import {
   EMPTY_GRAPH,
   type GraphBody,
   type GraphFixture,
+  veryLargeGraph,
   largeGraph,
   MARKED,
   NOT_A_TABLE,
@@ -55,6 +56,8 @@ interface GraphHostProps {
   mode?: HostMode;
   caption: string;
   cited: boolean;
+  /** Decisions whose card shows "Undo changes" from the node's own callback, until it is pressed. */
+  undoable?: readonly string[];
 }
 
 const isTable = (body: GraphBody | undefined): body is EditableTable => typeof body === 'object';
@@ -100,7 +103,23 @@ const headedNodes = (
     };
   });
 
-const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => {
+/** The nodes with `onUndoChanges` on each decision still in `pending`. */
+const undoableNodes = (
+  nodes: readonly DecisionGraphNode[],
+  pending: ReadonlySet<string>,
+  onUndone: (decisionId: string) => void
+): DecisionGraphNode[] =>
+  nodes.map((node) =>
+    node.kind === 'reference'
+      ? node
+      : {
+          ...node,
+          ...(pending.has(node.id) ? { onUndoChanges: () => onUndone(node.id) } : {}),
+          children: undoableNodes(node.children, pending, onUndone),
+        }
+  );
+
+const GraphHost = ({ graph, mode = 'edit', caption, cited, undoable }: GraphHostProps) => {
   const { state: tables, set: setTables, onUndo, onRedo } = useStoryHistory(() => tablesOf(graph));
   const baseline = useMemo(() => tablesOf(graph), [graph]);
   const [selected, setSelected] = useState<GraphSelection | null>(null);
@@ -112,7 +131,16 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
   const [opened, setOpened] = useState<string | null>(null);
   const [moreProperties, setMoreProperties] = useState<string | null>(null);
   const [model, setModel] = useState(() => graphOf(graph.nodes));
-  const nodes = useMemo(() => headedNodes(nodesOf(model), tables), [model, tables]);
+  const [pendingUndo, setPendingUndo] = useState<ReadonlySet<string>>(() => new Set(undoable));
+  const [undone, setUndone] = useState<string | null>(null);
+  const nodes = useMemo(() => {
+    const headed = headedNodes(nodesOf(model), tables);
+    if (!undoable) return headed;
+    return undoableNodes(headed, pendingUndo, (decisionId) => {
+      setPendingUndo((current) => new Set([...current].filter((id) => id !== decisionId)));
+      setUndone(decisionId);
+    });
+  }, [model, tables, undoable, pendingUndo]);
   const rulesById = useMemo(() => {
     const drawn = new Set(drawnIdsOf(nodes));
     return new Map(
@@ -294,7 +322,8 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
         {revealed
           ? `${revealed.decisionId} / ${revealed.kind === 'rule' ? revealed.rowId : 'decision'}`
           : 'none'}{' '}
-        · Opened: {opened ?? 'none'} · More properties: {moreProperties ?? 'none'} · Source:{' '}
+        · Opened: {opened ?? 'none'} · Undone: {undone ?? 'none'} · More properties:{' '}
+        {moreProperties ?? 'none'} · Source:{' '}
         {openedCitation ? `page ${openedCitation.page}` : 'none'}
       </p>
       <p className="text-xs text-foreground-de-emp">{caption}</p>
@@ -406,6 +435,35 @@ export const LargeGraph: StoryObj<GraphArgs> = {
       graph={LARGE_GRAPH}
       mode={mode}
       caption="50 decisions and 500 rules: open the minimap top left, search, and pick a decision or a rule."
+    />
+  ),
+};
+
+const VERY_LARGE_GRAPH = veryLargeGraph();
+const VERY_LARGE_UNDOABLE = [
+  'd40',
+  'd60',
+  'd75',
+  'd90',
+  'd105',
+  'd120',
+  'd140',
+  'd160',
+  'd180',
+  'd200',
+];
+
+export const VeryLargeGraph: StoryObj<GraphArgs> = {
+  args: { mode: 'edit' },
+  argTypes: { mode: MODE_ARG },
+  render: ({ mode }) => (
+    <GraphHost
+      cited={false}
+      key={mode}
+      graph={VERY_LARGE_GRAPH}
+      mode={mode}
+      undoable={VERY_LARGE_UNDOABLE}
+      caption="209 decisions, 86 links, 8 levels and 380 rules: the size of a large real file. Some decisions far down show Undo changes while folded."
     />
   ),
 };
