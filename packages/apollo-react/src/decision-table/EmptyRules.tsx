@@ -1,24 +1,31 @@
-import { EmptyState } from '@uipath/apollo-wind';
 import type React from 'react';
-import { AddRuleButton, type AddRuleButtonProps } from './AddRuleButton';
-import { EMPTY_STATE_CLASS, GUTTER_CLASS } from './sentenceStyles';
+import type { AddRuleButtonProps } from './AddRuleButton';
+import { ADD_FIRST_RULE_CLASS, EMPTY_RULES_CLASS } from './sentenceStyles';
 
 export interface EmptyRulesProps {
   title: string;
   addRule: AddRuleButtonProps | undefined;
+  /** The add action's text, e.g. "Add the first rule". */
+  addFirstRule: string;
   dataTestId: string;
 }
 
-/** What the view shows with no rules: its message and, when given, the add action. */
-export const EmptyRules: React.FC<EmptyRulesProps> = ({ title, addRule, dataTestId }) => (
-  <div className={GUTTER_CLASS}>
-    <EmptyState
-      size="compact"
-      title={title}
-      className={EMPTY_STATE_CLASS}
-      data-testid={`${dataTestId}-empty`}
-    >
-      {addRule && <AddRuleButton {...addRule} />}
-    </EmptyState>
-  </div>
+/** What the view shows with no rules: its message and, when given, the add action as a link after it. */
+export const EmptyRules: React.FC<EmptyRulesProps> = ({
+  title,
+  addRule,
+  addFirstRule,
+  dataTestId,
+}) => (
+  <p className={EMPTY_RULES_CLASS} data-testid={`${dataTestId}-empty`}>
+    {title}
+    {addRule && (
+      <>
+        {' '}
+        <button type="button" className={ADD_FIRST_RULE_CLASS} onClick={addRule.onAdd}>
+          {addFirstRule}
+        </button>
+      </>
+    )}
+  </p>
 );
