@@ -3,7 +3,7 @@ import { FormField, FormFieldLabel, Search } from '@uipath/apollo-wind';
 import { useMemo, useState } from 'react';
 import { Glyph, GuidanceLink, ICON_CARD } from './icon-guidance';
 import { LUCIDE_ICONS_IN_USE, LUCIDE_RENAMED } from './icons-lucide.data';
-import { useCopyToClipboard } from './shared';
+import { useCopyToClipboard, useSearchReveal } from './shared';
 import { Section, WritingPage, WritingTab, WritingTabs } from './writing/writing-ui';
 
 const meta = {
@@ -105,6 +105,8 @@ const CATEGORY_ORDER = [...CATEGORIES.map((c) => c.name), 'Other'];
 
 function IconsLucidePage() {
   const [searchTerm, setSearchTerm] = useState('');
+  // A search result may point at an icon the filter hides.
+  useSearchReveal(() => setSearchTerm(''));
   const { copied, copy } = useCopyToClipboard();
 
   const grouped = useMemo(() => {
@@ -159,6 +161,8 @@ function IconsLucidePage() {
                     <button
                       type="button"
                       key={name}
+                      // Icon names are documentation, so the search index keeps them.
+                      data-search-content
                       className={ICON_CARD}
                       title={`Select to copy the import: ${name}`}
                       onClick={() => copy(name, `import { ${name} } from 'lucide-react';`)}

@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 // category folder, which is the only place that grouping is recorded.
 import apolloIconsIndex from '../../../../packages/apollo-ui-icons/src/index.ts?raw';
 import { GuidanceLink, ICON_CARD } from './icon-guidance';
-import { useCopyToClipboard } from './shared';
+import { useCopyToClipboard, useSearchReveal } from './shared';
 import { Section, WritingPage, WritingTab, WritingTabs } from './writing/writing-ui';
 
 const meta = {
@@ -130,6 +130,11 @@ function IconsPage() {
     : iconNames;
 
   const [category, setCategory] = useState<string | null>(null);
+  // A search result may point at an icon the current filters hide.
+  useSearchReveal(() => {
+    setSearchTerm('');
+    setCategory(null);
+  });
 
   const groups = useMemo(() => {
     const byCategory = new Map<string, string[]>();
@@ -228,6 +233,8 @@ function IconsPage() {
                       <button
                         type="button"
                         key={iconName}
+                        // Icon names are documentation, so the search index keeps them.
+                        data-search-content
                         className={ICON_CARD}
                         onClick={(e) => handleCopySvg(e, iconName)}
                         title={`Select to copy the SVG: ${iconName}`}
