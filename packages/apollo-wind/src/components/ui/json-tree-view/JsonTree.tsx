@@ -1,4 +1,9 @@
-import { useVirtualizer, type VirtualItem } from '@tanstack/react-virtual';
+import {
+  measureElement as measureRowElement,
+  useVirtualizer,
+  type VirtualItem,
+  type Virtualizer,
+} from '@tanstack/react-virtual';
 import {
   type ComponentPropsWithRef,
   type ForwardedRef,
@@ -11,7 +16,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { cn } from '@/lib';
+import { cn, composeRefs } from '@/lib';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { useIsomorphicLayoutEffect } from '@/lib/use-isomorphic-layout-effect';
 import { useStableCallback } from '@/lib/use-stable-callback';
@@ -167,6 +172,25 @@ const VIRTUAL_OVERSCAN = 10;
 /** The `collapsed` default, shared so the row context doesn't change on every render. */
 const NONE_COLLAPSED: Record<string, boolean> = {};
 
+/**
+ * A hidden tree (`display: none`, or a host moving it out of the document) reads 0 for every row.
+ * No row is really 0 tall, so keep the last real size: a 0 would draw the next row over this one
+ * until it is measured again, which a row that stays mounted may never be.
+ */
+function measureRow(
+  element: Element,
+  entry: ResizeObserverEntry | undefined,
+  instance: Virtualizer<HTMLElement, Element>
+): number {
+  const size = measureRowElement(element, entry, instance);
+  if (size > 0) return size;
+  const index = instance.indexFromElement(element);
+  return (
+    instance.itemSizeCache.get(instance.options.getItemKey(index)) ??
+    instance.options.estimateSize(index)
+  );
+}
+
 /** Where the tree's top sits in the scroll element's content, so row offsets stay relative to the tree. */
 function scrollMarginOf(element: HTMLElement, scrollElement: HTMLElement): number {
   // Whole pixels: sub-pixel drift between renders would otherwise update state every frame.
@@ -215,6 +239,7 @@ function VirtualRows({
     count: rows.length,
     getScrollElement: () => scrollElement ?? container,
     estimateSize: () => ROW_MIN_HEIGHT_PX,
+    measureElement: measureRow,
     getItemKey,
     overscan: VIRTUAL_OVERSCAN,
     scrollMargin,
@@ -232,9 +257,33 @@ function VirtualRows({
       if (scrollMargin !== 0) setScrollMargin(0);
       return;
     }
-    if (virtualizer.isScrolling) return;
+    // A hidden tree (`display: none`, or out of the document) has no box, so its rect reads 0 and
+    // the offset would be wrong. Keep the last one: showing the tree again need not re-render.
+    if (virtualizer.isScrolling || container.getClientRects().length === 0) return;
     const next = scrollMarginOf(container, scrollElement);
     if (next !== scrollMargin) setScrollMargin(next);
+  });
+
+  // The virtualizer stops observing a row it finds out of the document when another row
+  // unmounts, and only a row's ref puts it back. A host that moves the tree out and back in one
+  // commit (a portal kept alive across a layout remount) leaves mounted rows unobserved, so
+  // their size never updates again. Observe every rendered row the virtualizer has let go of.
+  const gridRef = useRef<HTMLDivElement>(null);
+  const setGridRef = useMemo(() => composeRefs(gridRef, gridProps.ref), [gridProps.ref]);
+  useIsomorphicLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const observeDroppedRows = () => {
+      if (!grid.isConnected) return;
+      for (const row of grid.children) {
+        const key = virtualizer.options.getItemKey(virtualizer.indexFromElement(row));
+        if (virtualizer.elementsCache.get(key) !== row) virtualizer.measureElement(row);
+      }
+    };
+    // A host that puts the tree back from an ancestor's layout effect does so after this one runs,
+    // so a detached grid is checked again once the commit's layout effects are done.
+    if (grid.isConnected) observeDroppedRows();
+    else queueMicrotask(observeDroppedRows);
   });
 
   const items = virtualizer.getVirtualItems();
@@ -270,7 +319,12 @@ function VirtualRows({
         ];
 
   return (
-    <div {...gridProps} className="relative" style={{ height: virtualizer.getTotalSize() }}>
+    <div
+      {...gridProps}
+      ref={setGridRef}
+      className="relative"
+      style={{ height: virtualizer.getTotalSize() }}
+    >
       {rendered.map((item) => {
         const row = rows[item.index];
         if (!row) return null;

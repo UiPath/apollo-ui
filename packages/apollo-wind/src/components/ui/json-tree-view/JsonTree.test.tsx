@@ -12,6 +12,21 @@ interface VirtualizerOptions {
   getItemKey?: (index: number) => string | number;
   scrollMargin?: number;
   getScrollElement: () => Element | null;
+  estimateSize: (index: number) => number;
+  measureElement?: (
+    element: Element,
+    entry: ResizeObserverEntry | undefined,
+    instance: MeasureInstance
+  ) => number;
+}
+
+/** The part of the virtualizer a custom `measureElement` reads. */
+interface MeasureInstance {
+  itemSizeCache: Map<string | number, number>;
+  indexFromElement: (element: Element) => number;
+  options: Pick<VirtualizerOptions, 'estimateSize'> & {
+    getItemKey: (index: number) => string | number;
+  };
 }
 
 const WINDOW_SIZE = 3;
@@ -22,6 +37,19 @@ const attachedScrollElements: (Element | null)[] = [];
 // Driven per test: where the window sits, and whether a scroll is in flight.
 let windowStart = 0;
 let isScrolling = false;
+// What the library's default `measureElement` reads off a row. happy-dom lays nothing out.
+let defaultRowSize = 0;
+// Rows the virtualizer is observing, by key, as its `elementsCache` holds them. A test can drop
+// one to stand in for the virtualizer letting go of a row it found out of the document.
+const observedRows = new Map<string | number, Element>();
+const measuredRows: Element[] = [];
+let latestGetItemKey: (index: number) => string | number = (index) => index;
+// Stable, as the real one is: rows pass it as their ref, and a new one each render would re-run it.
+const measureRowRef = (row: Element | null) => {
+  if (!row) return;
+  measuredRows.push(row);
+  observedRows.set(latestGetItemKey(Number((row as HTMLElement).dataset.index)), row);
+};
 
 // The virtualizer needs a laid-out scroll element, which happy-dom has none of.
 // Standing in for it with a movable window exercises the tree's side of the
@@ -50,26 +78,35 @@ vi.mock('@tanstack/react-virtual', async () => {
         { length: Math.max(0, Math.min(WINDOW_SIZE, options.count - windowStart)) },
         (_, offset) => measure(windowStart + offset)
       );
+      const getItemKey = (index: number) => options.getItemKey?.(index) ?? index;
+      latestGetItemKey = getItemKey;
       return {
         getVirtualItems: () => windowed,
         getTotalSize: () => options.count * ROW_MIN_HEIGHT_PX,
-        measureElement: () => {},
+        measureElement: measureRowRef,
+        indexFromElement: (row: Element) => Number((row as HTMLElement).dataset.index),
+        elementsCache: observedRows,
         measurementsCache: Array.from({ length: options.count }, (_, index) => measure(index)),
-        options: { scrollMargin },
+        options: { scrollMargin, getItemKey },
         scrollElement: null,
         isScrolling,
       };
     },
+    measureElement: () => defaultRowSize,
   };
 });
 
-/** happy-dom reports every rect as zero, so the offsets the effect reads are stubbed in. */
+/**
+ * happy-dom reports every rect as zero and lays nothing out, so the offsets the effect reads are
+ * stubbed in, and the container is given a box (a hidden one has no client rects).
+ */
 function stubOffsets(
   container: HTMLElement,
   scroller: HTMLElement,
   tops: { container: number; scroller: number; scrollTop: number }
 ) {
   container.getBoundingClientRect = () => ({ top: tops.container }) as DOMRect;
+  container.getClientRects = () => [container.getBoundingClientRect()] as unknown as DOMRectList;
   scroller.getBoundingClientRect = () => ({ top: tops.scroller }) as DOMRect;
   Object.defineProperty(scroller, 'scrollTop', { value: tops.scrollTop, configurable: true });
 }
@@ -88,6 +125,9 @@ describe('JsonTreeView', () => {
     attachedScrollElements.length = 0;
     windowStart = 0;
     isScrolling = false;
+    defaultRowSize = 0;
+    observedRows.clear();
+    measuredRows.length = 0;
   });
 
   it('mounts every row by default', () => {
@@ -129,6 +169,77 @@ describe('JsonTreeView', () => {
     // unrelated re-render happened to come along. Remounting the tree (switching
     // a tab away and back) lands in exactly that state.
     expect(attachedScrollElements).toEqual([null, container.firstElementChild]);
+  });
+
+  describe('a row measured while hidden', () => {
+    const measureHidden = (cachedSize?: number) => {
+      render(<JsonTreeView nodes={nodes} readOnly virtualized />);
+      const options = virtualizerCalls.at(-1) as VirtualizerOptions;
+      const row = screen.getByText('field1').closest('[data-index]') as HTMLElement;
+      const instance: MeasureInstance = {
+        itemSizeCache: new Map(
+          cachedSize === undefined ? [] : [[options.getItemKey?.(1) ?? 1, cachedSize]]
+        ),
+        indexFromElement: (element) => Number((element as HTMLElement).dataset.index),
+        options: {
+          estimateSize: options.estimateSize,
+          getItemKey: (i) => options.getItemKey?.(i) ?? i,
+        },
+      };
+      return options.measureElement?.(row, undefined, instance);
+    };
+
+    // Hidden reads 0 for every row; taking it would draw the next row over this one.
+    it('keeps the last real size instead of 0', () => {
+      expect(measureHidden(41)).toBe(41);
+    });
+
+    it('falls back to the estimate when the row was never measured', () => {
+      expect(measureHidden()).toBe(ROW_MIN_HEIGHT_PX);
+    });
+
+    it('takes a real measurement as is', () => {
+      defaultRowSize = 52;
+      expect(measureHidden(41)).toBe(52);
+    });
+  });
+
+  // A host that moves the tree out of the document and back in one commit makes the virtualizer
+  // drop rows that stay mounted; their refs never fire again, so the tree hands them back.
+  it('observes again a rendered row the virtualizer stopped observing', () => {
+    const { rerender } = render(<JsonTreeView nodes={nodes} readOnly virtualized />);
+    const row = screen.getByText('field0').closest('[data-index]') as HTMLElement;
+    observedRows.clear();
+    measuredRows.length = 0;
+
+    rerender(<JsonTreeView nodes={nodes} readOnly virtualized />);
+
+    expect(measuredRows).toContain(row);
+    expect(measuredRows).toHaveLength(WINDOW_SIZE);
+  });
+
+  // A host can put the tree back from an ancestor's layout effect, which runs after the tree's own.
+  it('observes dropped rows once the tree is back in the document later in the commit', async () => {
+    const { container, rerender } = render(<JsonTreeView nodes={nodes} readOnly virtualized />);
+    observedRows.clear();
+    measuredRows.length = 0;
+    container.remove();
+
+    rerender(<JsonTreeView nodes={nodes} readOnly virtualized />);
+    expect(measuredRows).toEqual([]);
+    document.body.append(container);
+    await Promise.resolve();
+
+    expect(measuredRows).toHaveLength(WINDOW_SIZE);
+  });
+
+  it('leaves rows the virtualizer still observes alone', () => {
+    const { rerender } = render(<JsonTreeView nodes={nodes} readOnly virtualized />);
+    measuredRows.length = 0;
+
+    rerender(<JsonTreeView nodes={nodes} readOnly virtualized />);
+
+    expect(measuredRows).toEqual([]);
   });
 
   it('caps its own scroll box at the viewport so rows out of view never mount', () => {
@@ -195,6 +306,24 @@ describe('JsonTreeView', () => {
     rerender(<JsonTreeView nodes={nodes} readOnly virtualized scrollElement={null} />);
 
     expect(lastScrollMargin()).toBe(0);
+  });
+
+  // Showing the tree again need not re-render, so a margin read while hidden could stick.
+  it('keeps its margin while hidden', () => {
+    const scroller = document.createElement('div');
+    const view = () => <JsonTreeView nodes={nodes} readOnly virtualized scrollElement={scroller} />;
+    const { container, rerender } = render(view());
+    const tree = container.firstElementChild as HTMLElement;
+    stubOffsets(tree, scroller, { container: 200, scroller: 50, scrollTop: 10 });
+    rerender(view());
+    expect(lastScrollMargin()).toBe(160);
+
+    // Hidden: no box, and the rect reads 0.
+    tree.getBoundingClientRect = () => ({ top: 0 }) as DOMRect;
+    tree.getClientRects = () => [] as unknown as DOMRectList;
+    rerender(view());
+
+    expect(lastScrollMargin()).toBe(160);
   });
 
   it('does not re-measure mid-scroll', () => {
