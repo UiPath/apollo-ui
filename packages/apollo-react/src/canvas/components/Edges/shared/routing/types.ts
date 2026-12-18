@@ -1,5 +1,6 @@
 import type { Position } from '@uipath/apollo-react/canvas/xyflow/react';
-import type { Waypoint } from '../types';
+import type { NodeEdgeAttachment, NodeShape } from '../../../../schema';
+import type { EdgeEndpoint, Waypoint } from '../types';
 
 /** Per-edge anchor point. Coordinates are absolute canvas coords. */
 export type RouteAnchor = {
@@ -24,6 +25,17 @@ export type RouteNodeRequest = {
   y: number;
   width: number;
   height: number;
+  /**
+   * Where the node's lines attach (its resolved `display.edgeAttachment`). Present only when it is
+   * `'border'`: the router may then attach each line anywhere on the node's border and returns
+   * the point it picked in {@link RoutedEdge}. Absent, lines attach at the handles.
+   */
+  edgeAttachment?: Extract<NodeEdgeAttachment, 'border'>;
+  /**
+   * The node's resolved `display.shape`, given only with `edgeAttachment: 'border'`, so a router
+   * can end lines on the drawn outline rather than the bounding box.
+   */
+  shape?: NodeShape;
 };
 
 export type RouteRequest = {
@@ -35,7 +47,19 @@ export type RoutedEdge = {
   edgeId: string;
   /** Intermediate waypoints (excluding source/target endpoints). */
   waypoints: Waypoint[];
+  /**
+   * Where the line leaves its source, when the router picked it. Only used when the source node
+   * was requested with `edgeAttachment: 'border'`; otherwise ignored, and the line leaves from the
+   * source handle. The route's waypoints are then drawn as given, without the face clearance
+   * other routed bends get.
+   */
+  source?: RouteEndpoint;
+  /** Where the line enters its target, when the router picked it. Same rules as `source`. */
+  target?: RouteEndpoint;
 };
+
+/** A point on a node's border where a line attaches, and the side it is on. */
+export type RouteEndpoint = EdgeEndpoint;
 
 /**
  * Pluggable router contract. Per-edge routers ignore `req.nodes`; obstacle-aware

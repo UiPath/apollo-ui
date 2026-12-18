@@ -13,6 +13,7 @@ const {
   setState,
   unselectNodesAndEdges,
   useEdgeGeometry,
+  useEdgeToolbarState,
 } = vi.hoisted(() => ({
   addSelectedEdges: vi.fn(),
   capturedEdgePathProps: {
@@ -22,13 +23,14 @@ const {
   getState: vi.fn(),
   setState: vi.fn(),
   unselectNodesAndEdges: vi.fn(),
-  useEdgeGeometry: vi.fn((_args: { autoRouted: boolean }) => ({
+  useEdgeGeometry: vi.fn((_args: Record<string, unknown>) => ({
     arrow: { angle: 0, offset: 0 },
     edgePath: 'M 0 0 L 100 0',
     labelPoint: { x: 50, y: 0 },
     pathPoints: [],
     segments: [],
   })),
+  useEdgeToolbarState: vi.fn((_args: Record<string, unknown>) => ({ showToolbar: false })),
 }));
 
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', async () => {
@@ -49,7 +51,7 @@ vi.mock('./shared/hooks', () => ({
 
 vi.mock('../Toolbar', () => ({
   EdgeToolbar: () => null,
-  useEdgeToolbarState: () => ({ showToolbar: false }),
+  useEdgeToolbarState,
 }));
 
 vi.mock('./shared/primitives', () => ({
@@ -236,5 +238,115 @@ describe('CanvasEdge suggestionType', () => {
     renderEdge('design', {}, { isDiffRemoved: true });
 
     expect(capturedEdgePathProps.current?.strokeStyle).toBe('dashed');
+  });
+});
+
+describe('CanvasEdge routed endpoints', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    edgeLookup.clear();
+  });
+
+  const ends = () => {
+    const args = useEdgeGeometry.mock.lastCall?.[0] as Record<string, unknown>;
+    return [
+      args.sourceX,
+      args.sourceY,
+      args.sourcePosition,
+      args.targetX,
+      args.targetY,
+      args.targetPosition,
+    ];
+  };
+  const routedEndpoints = {
+    source: { x: 32, y: 200, position: Position.Top },
+    target: { x: 64, y: 64, position: Position.Bottom },
+  };
+
+  it('draws from the handles when there are no routed endpoints', () => {
+    renderEdge('design', {}, { routedWaypoints: [{ id: 'r0', x: 50, y: 20 }] });
+    expect(ends()).toEqual([0, 0, Position.Right, 100, 0, Position.Left]);
+  });
+
+  it('draws from the points a router picked on the node borders', () => {
+    renderEdge('design', {}, { routedWaypoints: [], routedEndpoints });
+    expect(ends()).toEqual([32, 200, Position.Top, 64, 64, Position.Bottom]);
+  });
+
+  it('keeps the handle for an end the router did not place', () => {
+    renderEdge('design', {}, { routedEndpoints: { target: routedEndpoints.target } });
+    expect(ends()).toEqual([0, 0, Position.Right, 64, 64, Position.Bottom]);
+  });
+
+  it('draws the bends as given when the router placed the ends, with face clearance otherwise', () => {
+    const autoRouted = () =>
+      (useEdgeGeometry.mock.lastCall?.[0] as Record<string, unknown>).autoRouted;
+    renderEdge('design', {}, { routedWaypoints: [{ id: 'r0', x: 50, y: 20 }] });
+    expect(autoRouted()).toBe(true);
+    renderEdge('design', {}, { routedWaypoints: [{ id: 'r0', x: 50, y: 20 }], routedEndpoints });
+    expect(autoRouted()).toBe(false);
+    renderEdge('design', {}, { routedWaypoints: [], routedEndpoints, autoRouted: true });
+    expect(autoRouted()).toBe(false);
+  });
+
+  it('keeps face clearance at an end the router did not place', () => {
+    const autoRouted = () =>
+      (useEdgeGeometry.mock.lastCall?.[0] as Record<string, unknown>).autoRouted;
+    const route = [{ id: 'r0', x: 50, y: 20 }];
+    renderEdge(
+      'design',
+      {},
+      { routedWaypoints: route, routedEndpoints: { target: routedEndpoints.target } }
+    );
+    expect(autoRouted()).toBe('source');
+    renderEdge(
+      'design',
+      {},
+      { routedWaypoints: route, routedEndpoints: { source: routedEndpoints.source } }
+    );
+    expect(autoRouted()).toBe('target');
+    renderEdge(
+      'design',
+      {},
+      {
+        routedWaypoints: route,
+        routedEndpoints: { source: routedEndpoints.source },
+        autoRouted: false,
+      }
+    );
+    expect(autoRouted()).toBe(false);
+  });
+
+  it('turns off hand-editing while the router places the ends', () => {
+    const segments = () =>
+      (useEdgeGeometry.mock.lastCall?.[0] as Record<string, unknown>).enableSegments;
+    renderEdge(
+      'design',
+      {},
+      { routedWaypoints: [{ id: 'r0', x: 50, y: 20 }], enableEditing: true }
+    );
+    expect(segments()).toBe(true);
+    renderEdge('design', {}, { routedWaypoints: [], routedEndpoints, enableEditing: true });
+    expect(segments()).toBe(false);
+    // Stale routed ends next to manual waypoints aren't drawn, so they don't block editing.
+    renderEdge(
+      'design',
+      {},
+      { waypoints: [{ id: 'w1', x: 50, y: 20 }], routedEndpoints, enableEditing: true }
+    );
+    expect(segments()).toBe(true);
+  });
+
+  it('places the toolbar by the sides the line is drawn from', () => {
+    renderEdge('design', {}, { routedWaypoints: [], routedEndpoints, enableToolbar: true });
+    expect(useEdgeToolbarState.mock.lastCall?.[0]).toMatchObject({
+      sourcePosition: Position.Top,
+      targetPosition: Position.Bottom,
+    });
+  });
+
+  it('ignores routed endpoints once the edge has manual waypoints', () => {
+    renderEdge('design', {}, { waypoints: [{ id: 'w1', x: 50, y: 20 }], routedEndpoints });
+    expect(ends()).toEqual([0, 0, Position.Right, 100, 0, Position.Left]);
   });
 });

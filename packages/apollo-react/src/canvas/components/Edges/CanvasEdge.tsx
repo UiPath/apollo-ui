@@ -29,8 +29,10 @@ import type { CanvasEdgeProps } from './shared/types';
  * - `routing: 'waypoint' | 'handle'` (default `'waypoint'`)
  * - `autoRouted`      — route came from a router/layout engine, so its bends get
  *                       node-face clearance (default: inferred from whether the
- *                       route arrived in `waypoints` or `routedWaypoints`)
- * - `enableEditing`   — drag/insert/remove waypoints (waypoint routing only)
+ *                       route arrived in `waypoints` or `routedWaypoints`; never
+ *                       at an end placed through `routedEndpoints`)
+ * - `enableEditing`   — drag/insert/remove waypoints (waypoint routing only, and
+ *                       not while a router places the ends)
  * - `enableExecution` — subscribe to execution + validation status
  * - `enableToolbar`   — render add-node toolbar
  * - `enableLineJumps` — arc over crossing edges (waypoint routing only)
@@ -89,7 +91,17 @@ export const CanvasEdge = memo(function CanvasEdge({
   const hideArrowHead = !!data?.hideArrowHead;
   const label = data?.label;
 
-  const editingEnabled = !!data?.enableEditing && routing === 'waypoint' && !isReadOnly;
+  // Ends a router placed on a node's border (`display.edgeAttachment: 'border'`). `useGraphRouter`
+  // only writes them while the edge has no manual waypoints; a host that keeps stale ones next to
+  // manual waypoints gets the ends from the handles (below), so editing stays on.
+  const routerPlacesEnds =
+    storedWaypoints.length === 0 &&
+    !!(data?.routedEndpoints?.source || data?.routedEndpoints?.target);
+
+  // Hand-editing isn't supported while a router places the ends: new waypoints would be taken
+  // from the routed path but drawn from the handles, so the line would jump.
+  const editingEnabled =
+    !!data?.enableEditing && routing === 'waypoint' && !isReadOnly && !routerPlacesEnds;
 
   // While a connected node is dragged, the waypoints follow it (and persist on
   // release); otherwise these are the stored waypoints unchanged.
@@ -110,7 +122,20 @@ export const CanvasEdge = memo(function CanvasEdge({
 
   const routedWaypoints = data?.routedWaypoints ?? EMPTY_WAYPOINTS;
   const effectiveWaypoints = waypoints.length > 0 ? waypoints : routedWaypoints;
-  const autoRouted = data?.autoRouted ?? waypoints.length === 0;
+
+  // Like routed waypoints, routed ends only apply while the edge has no manual waypoints; any
+  // end without one is drawn from its handle, as before.
+  const routedEnds = waypoints.length === 0 ? data?.routedEndpoints : undefined;
+  const fromX = routedEnds?.source?.x ?? sourceX;
+  const fromY = routedEnds?.source?.y ?? sourceY;
+  const fromPosition = routedEnds?.source?.position ?? sourcePosition;
+  const toX = routedEnds?.target?.x ?? targetX;
+  const toY = routedEnds?.target?.y ?? targetY;
+  const toPosition = routedEnds?.target?.position ?? targetPosition;
+  // A router that placed an end keeps its bends clear of it, so that end gets no face clearance;
+  // an end still drawn from its handle keeps it.
+  const handleClearance = data?.autoRouted ?? waypoints.length === 0;
+  const autoRouted = endClearance(handleClearance, !!routedEnds?.source, !!routedEnds?.target);
   const executionEnabled = !!data?.enableExecution;
   const toolbarEnabled = !!data?.enableToolbar && !isReadOnly;
 
@@ -123,12 +148,12 @@ export const CanvasEdge = memo(function CanvasEdge({
     targetNodeId: target,
     sourceHandleId,
     targetHandleId,
-    sourceX,
-    sourceY,
-    sourcePosition,
-    targetX,
-    targetY,
-    targetPosition,
+    sourceX: fromX,
+    sourceY: fromY,
+    sourcePosition: fromPosition,
+    targetX: toX,
+    targetY: toY,
+    targetPosition: toPosition,
     waypoints: effectiveWaypoints,
     autoRouted,
     enableSegments: editingEnabled,
@@ -178,8 +203,9 @@ export const CanvasEdge = memo(function CanvasEdge({
     target,
     sourceHandleId,
     targetHandleId,
-    sourcePosition,
-    targetPosition,
+    // The sides the line is drawn from, which a routed end may change.
+    sourcePosition: fromPosition,
+    targetPosition: toPosition,
   });
 
   const showEditingChrome = editingEnabled && (isHovered || selected || editor.isDragging);
@@ -187,7 +213,7 @@ export const CanvasEdge = memo(function CanvasEdge({
 
   // Held stable so the memoized arrow survives re-renders that move nothing but
   // the stroke, such as a line jump forming somewhere along the path.
-  const arrowTarget = useMemo(() => ({ x: targetX, y: targetY }), [targetX, targetY]);
+  const arrowTarget = useMemo(() => ({ x: toX, y: toY }), [toX, toY]);
 
   return (
     <>
@@ -273,3 +299,18 @@ export const CanvasEdge = memo(function CanvasEdge({
     </>
   );
 }, areEdgePropsEqual);
+
+/**
+ * Which ends get node-face clearance: none at an end the router placed, and `handleClearance` at
+ * an end drawn from its handle.
+ */
+function endClearance(
+  handleClearance: boolean,
+  sourceRouted: boolean,
+  targetRouted: boolean
+): boolean | 'source' | 'target' {
+  if (!handleClearance || (sourceRouted && targetRouted)) return false;
+  if (sourceRouted) return 'target';
+  if (targetRouted) return 'source';
+  return true;
+}

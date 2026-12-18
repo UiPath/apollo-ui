@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { toolbarConfigurationSchema } from '../toolbar';
 import { handleGroupManifestSchema } from './handle';
 import {
+  nodeEdgeAttachmentSchema,
   nodeHeightSchema,
   nodeIconSizeSchema,
   nodeLabelLinesSchema,
@@ -106,6 +107,14 @@ export const nodeDisplayManifestSchema = z.object({
    * Ignored when `shadow` is `false`.
    */
   shadowType: nodeShadowTypeSchema.optional(),
+
+  /**
+   * Where the node's lines attach: `'handle'` (the default) at its handles, or `'border'` anywhere
+   * on its border. With `'border'`, a graph router that supports it (through `useGraphRouter`)
+   * picks each line's own point on the node's facing side. Lines still connect through the
+   * handles; only where they are drawn changes. Without such a router the option does nothing.
+   */
+  edgeAttachment: nodeEdgeAttachmentSchema.optional(),
 
   /**
    * Node height in px, replacing the 96px default: 64 to 160 in 32px steps, which keep a single

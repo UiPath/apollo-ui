@@ -247,8 +247,9 @@ export function buildPathVertices(
   targetY: number,
   targetPosition: Position,
   waypoints: Waypoint[] = [],
-  // Router waypoints get face-clearance (clearNodeFace); manual ones render as-is.
-  autoRouted = false
+  // Router waypoints get face-clearance (clearNodeFace); manual ones render as-is. `'source'` or
+  // `'target'` clears that end only.
+  autoRouted: boolean | 'source' | 'target' = false
 ): PathVertex[] {
   const sourceOffset = ARROW_OFFSETS[sourcePosition];
   const targetOffset = ARROW_OFFSETS[targetPosition];
@@ -273,15 +274,15 @@ export function buildPathVertices(
   const startVertex = derived(start);
   const endVertex = derived(end);
 
-  // Clear both faces for auto-routed bends; leave manual waypoints as placed.
-  const routed = autoRouted
-    ? clearNodeFace(
-        clearNodeFace(waypoints, start, sourcePosition, 'first'),
-        end,
-        targetPosition,
-        'last'
-      )
+  // Clear the faces for auto-routed bends; leave manual waypoints as placed.
+  const clearSource = autoRouted === true || autoRouted === 'source';
+  const clearTarget = autoRouted === true || autoRouted === 'target';
+  const sourceCleared = clearSource
+    ? clearNodeFace(waypoints, start, sourcePosition, 'first')
     : waypoints;
+  const routed = clearTarget
+    ? clearNodeFace(sourceCleared, end, targetPosition, 'last')
+    : sourceCleared;
 
   // `path` carries the start anchor only as orientation context for the
   // interior-elbow heuristic; it is sliced off before consolidation. The
