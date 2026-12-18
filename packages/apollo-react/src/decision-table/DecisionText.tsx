@@ -5,7 +5,7 @@ import { AddRuleFooter } from './AddRuleFooter';
 import { bandsOf } from './bandColumns';
 import type { InputSuggestions } from './BandList';
 import { ColumnEditorOverlay } from './ColumnEditorOverlay';
-import { readersOf } from './columnReaders';
+import { readersOf, settersOf } from './columnReaders';
 import { type ColumnTypeOption, glyphOf } from './columnTypes';
 import { DecisionTextHeader, type DecisionTextHeaderProps } from './DecisionTextHeader';
 import { type DecisionTextDiff, diffColumnsOf, diffRowsOf } from './decisionTextDiff';
@@ -397,11 +397,13 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
   });
   const citationKeysHinted = !selectable && citedRows.length > 0;
   const readers = useMemo(() => readersOf(rules), [rules]);
+  const setters = useMemo(() => settersOf(rules), [rules]);
   const columnEditing = useColumnEditing({
     column: mode.kind === 'edit' ? mode.edit.column : undefined,
     bands,
     container: ruleWindow.container,
     readers,
+    setters,
   });
   const columnEditorId = `${idPrefix}-column-editor`;
   const onExpandFold = useCallback(

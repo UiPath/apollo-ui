@@ -12,6 +12,7 @@ export interface ColumnCardLabels {
   columnCardValues: string;
   columnCardValuesAny: string;
   columnCardReadBy: string;
+  columnCardSetBy: string;
   columnCardRuleCount: (count: number) => string;
   columnCardEdit: string;
   columnCardRemoveInput: string;
@@ -22,14 +23,14 @@ export interface ColumnCardProps<Type> {
   column: SentenceBand['columns'][number];
   field: ColumnFieldData<Type>;
   types: readonly ColumnTypeOption<Type>[];
-  /** How many rules read the column; an output has none. */
-  readBy: number;
+  /** How many rules read an input or set an output. */
+  ruleCount: number;
   title: string;
   onRename: () => void;
   /** Without it the card offers no Remove. */
   onRemove: (() => void) | undefined;
   labels: ColumnCardLabels;
-  /** Derived ids: `-rename`, `-remove`. */
+  /** Derived ids: `-rule-count`, `-rename`, `-remove`. */
   dataTestId: string;
 }
 
@@ -42,12 +43,12 @@ const ACTION_CLASS = 'w-full justify-start px-1';
 const REMOVE_ACTION_CLASS =
   'text-error-text hover:text-error-text future:text-error-text future:hover:text-error-text';
 
-/** What a click on a band chip opens first: the column's type, its values and how many rules read it, with Rename and Remove. */
+/** What a click on a band chip opens first: the column's type, its values and how many rules read or set it, with Edit and Remove. */
 export const ColumnCard = <Type,>({
   column,
   field,
   types,
-  readBy,
+  ruleCount,
   title,
   onRename,
   onRemove,
@@ -69,14 +70,12 @@ export const ColumnCard = <Type,>({
           <dt className={TERM_CLASS}>{labels.columnCardValues}</dt>
           <dd className={DEFINITION_CLASS}>{values}</dd>
         </div>
-        {input && (
-          <div className={DEFINITION_ROW_CLASS}>
-            <dt className={TERM_CLASS}>{labels.columnCardReadBy}</dt>
-            <dd className={DEFINITION_CLASS} data-testid={`${dataTestId}-read-by`}>
-              {labels.columnCardRuleCount(readBy)}
-            </dd>
-          </div>
-        )}
+        <div className={DEFINITION_ROW_CLASS}>
+          <dt className={TERM_CLASS}>{input ? labels.columnCardReadBy : labels.columnCardSetBy}</dt>
+          <dd className={DEFINITION_CLASS} data-testid={`${dataTestId}-rule-count`}>
+            {labels.columnCardRuleCount(ruleCount)}
+          </dd>
+        </div>
       </dl>
       <div className={ACTIONS_CLASS}>
         <Button

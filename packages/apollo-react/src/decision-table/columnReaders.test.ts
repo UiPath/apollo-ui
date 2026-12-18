@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readersOf } from './columnReaders';
-import type { SentenceRule } from './sentenceTypes';
+import { readersOf, settersOf } from './columnReaders';
+import type { SentencePart, SentenceRule } from './sentenceTypes';
 
 const input = (columnId: string) => ({ kind: 'input' as const, columnId, text: columnId });
 
@@ -40,5 +40,81 @@ describe('readersOf', () => {
       },
     ];
     expect(readersOf(rules).get('age')).toBe(1);
+  });
+});
+
+const outcome = (columnId: string, text: string): SentencePart[] => [
+  { kind: 'output', columnId, text: columnId },
+  ' is ',
+  { kind: 'value', columnId, index: 0, text },
+];
+
+describe('settersOf', () => {
+  it('counts the rules whose heading words a value for each output', () => {
+    const rules: SentenceRule[] = [
+      {
+        rowId: 'r1',
+        heading: [...outcome('risk', '"high"'), ' · ', ...outcome('limit', '5000')],
+        lead: ['when ', input('age')],
+        lines: [],
+      },
+      { rowId: 'r2', heading: outcome('risk', '"low"'), lead: ['in every case'], lines: [] },
+    ];
+    expect(settersOf(rules)).toEqual(
+      new Map([
+        ['risk', 2],
+        ['limit', 1],
+      ])
+    );
+  });
+
+  it('does not count a rule whose outcome for the output is empty', () => {
+    const rules: SentenceRule[] = [
+      { rowId: 'r1', heading: outcome('risk', '"high"'), lead: ['in every case'], lines: [] },
+      { rowId: 'r2', heading: outcome('risk', ''), lead: ['in every case'], lines: [] },
+    ];
+    expect(settersOf(rules).get('risk')).toBe(1);
+  });
+
+  it('counts a rule once for an output however many values its outcome has', () => {
+    const rules: SentenceRule[] = [
+      {
+        rowId: 'r1',
+        heading: [
+          ...outcome('risk', '"high"'),
+          ', ',
+          { kind: 'value', columnId: 'risk', index: 1, text: '"low"' },
+        ],
+        lead: ['in every case'],
+        lines: [],
+      },
+    ];
+    expect(settersOf(rules).get('risk')).toBe(1);
+  });
+
+  it('has no entry for an output no rule sets, and none for a table with no rules', () => {
+    expect(
+      settersOf([
+        { rowId: 'r1', heading: outcome('risk', ''), lead: ['in every case'], lines: [] },
+      ]).get('risk')
+    ).toBeUndefined();
+    expect(settersOf([]).size).toBe(0);
+  });
+
+  it('does not count a value the rule words for an input', () => {
+    const rules: SentenceRule[] = [
+      {
+        rowId: 'r1',
+        heading: outcome('risk', '"high"'),
+        lead: [
+          'when ',
+          input('age'),
+          ' is ',
+          { kind: 'value', columnId: 'age', index: 0, text: '25' },
+        ],
+        lines: [],
+      },
+    ];
+    expect(settersOf(rules).get('age')).toBeUndefined();
   });
 });

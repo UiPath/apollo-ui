@@ -12,6 +12,8 @@ export interface ColumnEditingParams<Type> {
   container: RuleWindow['container'];
   /** How many rules read each input, by column id; an input with none is read by none. */
   readers: ReadonlyMap<string, number>;
+  /** How many rules set each output, by column id. */
+  setters: ReadonlyMap<string, number>;
 }
 
 /** The open pill's column and the actions that settle its popover. */
@@ -22,7 +24,7 @@ export interface OpenColumnEditor<Type>
   > {
   /** The card a click on the pill opens first, or the form its Rename opens. */
   stage: 'card' | 'form';
-  readBy: number;
+  ruleCount: number;
   onRename: () => void;
   onRemove: (() => void) | undefined;
   anchor: EditorAnchor;
@@ -49,6 +51,7 @@ export const useColumnEditing = <Type>({
   bands,
   container,
   readers,
+  setters,
 }: ColumnEditingParams<Type>): ColumnEditing<Type> => {
   const [opened, setOpened] = useState<{ id: string; stage: 'card' | 'form' } | null>(null);
   const openId = opened?.id ?? null;
@@ -95,7 +98,7 @@ export const useColumnEditing = <Type>({
     const { onRemove } = edit;
     return {
       stage: opened?.stage ?? 'card',
-      readBy: readers.get(shown.id) ?? 0,
+      ruleCount: (shownField.kind === 'input' ? readers : setters).get(shown.id) ?? 0,
       onRename: () => setOpened({ id: shown.id, stage: 'form' }),
       onRemove:
         onRemove &&
