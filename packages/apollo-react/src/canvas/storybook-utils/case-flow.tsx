@@ -11,11 +11,16 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { createContext, memo, useCallback, useContext, useRef, useState } from 'react';
 import {
+  CaseStageNode,
+  type CaseStageNodeData,
+  CaseStageNodeHostProvider,
+  type UseCaseStageNodeHostProps,
+} from '../components/CaseFlow/CaseStageNode';
+import {
   caseManagementStageManifest,
   caseManagementTriggerManifest,
 } from '../components/CaseFlow/case-flow.manifest';
 import { StageEdge } from '../components/StageNode/StageEdge';
-import { StageNode } from '../components/StageNode/StageNode';
 import type {
   StageNodeBaseProps,
   StageTaskContextMenuArgs,
@@ -305,8 +310,8 @@ const useDebuggableStage = (
   };
 };
 
-// Maps a manifest-shaped stage onto StageNode, as a consumer canvas does.
-const CaseStageNode = memo(({ id, selected, dragging, width, data }: NodeProps) => {
+// The stories' host: the content and interactions each stage renders, kept in local state.
+const useStoryStageHostProps: UseCaseStageNodeHostProps = ({ id, data }) => {
   const stage = data as CaseStageData;
   const sectionStates = useSectionStates(stage.collapsibleSections);
   const loading = useLoadingTasks();
@@ -314,34 +319,35 @@ const CaseStageNode = memo(({ id, selected, dragging, width, data }: NodeProps) 
   const isInteractive = stage.editable || stage.debuggable;
   const editing = useEditableStage(id, stage, loading, breakpoints);
   const debugging = useDebuggableStage(stage, editing.tasks, loading, breakpoints);
-  return (
-    <StageNode
-      id={id}
-      selected={selected}
-      dragging={dragging}
-      width={width}
-      execution={
-        isInteractive
-          ? { stageStatus: stage.execution?.stageStatus ?? {}, taskStatus: breakpoints.taskStatus }
-          : stage.execution
-      }
-      {...(isInteractive && { loadingTaskIds: loading.loadingTaskIds })}
-      {...editing.stageProps}
-      {...debugging}
-      stageDetails={{
-        ...stage.details,
-        tasks: editing.tasks,
-        selectedTaskId: editing.selectedTaskId ?? stage.details?.selectedTaskId,
-        headerChips: editing.headerChips ?? stage.details?.headerChips,
-        label: editing.label,
-        isException: stage.inputs?.stageType === 'secondary',
-        sectionStates,
-      }}
-    />
-  );
-}, areNodePropsEqualIgnoringPosition);
+  return {
+    execution: isInteractive
+      ? { stageStatus: stage.execution?.stageStatus ?? {}, taskStatus: breakpoints.taskStatus }
+      : stage.execution,
+    ...(isInteractive && { loadingTaskIds: loading.loadingTaskIds }),
+    ...editing.stageProps,
+    ...debugging,
+    stageDetails: {
+      ...stage.details,
+      tasks: editing.tasks,
+      selectedTaskId: editing.selectedTaskId ?? stage.details?.selectedTaskId,
+      headerChips: editing.headerChips ?? stage.details?.headerChips,
+      label: editing.label,
+      sectionStates,
+    },
+  };
+};
 
-export const caseStageNodeTypes = { [STAGE_NODE_TYPE]: CaseStageNode };
+// Renders the public CaseStageNode with the stories' host, as a consumer canvas does.
+const StoryCaseStageNode = memo(
+  (props: NodeProps<Node<CaseStageNodeData>>) => (
+    <CaseStageNodeHostProvider value={useStoryStageHostProps}>
+      <CaseStageNode {...props} />
+    </CaseStageNodeHostProvider>
+  ),
+  areNodePropsEqualIgnoringPosition
+);
+
+export const caseStageNodeTypes = { [STAGE_NODE_TYPE]: StoryCaseStageNode };
 
 export const caseStageEdgeTypes: EdgeTypes = { stage: StageEdge };
 
