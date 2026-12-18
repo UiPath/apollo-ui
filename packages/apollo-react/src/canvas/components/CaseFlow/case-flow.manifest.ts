@@ -125,8 +125,15 @@ export const caseManagementStageManifest: NodeManifest = {
           id: 'input',
           type: 'target',
           handleType: 'input',
+          // Matched by node type, not category: categories match exactly, and each connector
+          // trigger's category names its package, so no category list covers them all.
           constraints: {
-            allowedSourceCategories: ['case-management-trigger', 'case-stage'],
+            allowedSources: [
+              { nodeType: 'uipath.case.trigger' },
+              { nodeType: 'uipath.case.stage' },
+              { nodeType: 'core.trigger.*' },
+              { nodeType: 'uipath.connector.trigger.*' },
+            ],
           },
         },
       ],
