@@ -86,6 +86,32 @@ describe('caseManagementStageManifest', () => {
     expect(connects(caseManagementStageManifest, caseManagementStageManifest)).toBe(true);
   });
 
+  const fromNode = (type: string, category: string) =>
+    validateConnection({
+      sourceNode: { type, category },
+      sourceHandle: { id: 'output', handleType: 'output' },
+      targetNode: node(caseManagementStageManifest),
+      targetHandle: handle(caseManagementStageManifest, 'input'),
+    }).valid;
+
+  it.each([
+    ['core.trigger.manual', 'trigger'],
+    ['core.trigger.scheduled', 'trigger'],
+    [
+      'uipath.connector.trigger.uipath-salesforce-sfdc.record-created',
+      'trigger.uipath-salesforce-sfdc',
+    ],
+  ])('accepts a connection from the flow trigger %s', (type, category) => {
+    expect(fromNode(type, category)).toBe(true);
+  });
+
+  it.each([
+    ['core.action.http', 'data-operations'],
+    ['uipath.connector.uipath-salesforce-sfdc.create-record', 'connector.uipath-salesforce-sfdc'],
+  ])('refuses a connection from the flow node %s', (type, category) => {
+    expect(fromNode(type, category)).toBe(false);
+  });
+
   it('refuses a connection into a trigger', () => {
     expect(
       validateConnection({
