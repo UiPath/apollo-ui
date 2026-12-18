@@ -19,20 +19,13 @@ export type CaseStageNodeHostProps = Omit<StageNodeBaseProps, 'stageDetails'> & 
   stageDetails?: Partial<Omit<StageNodeBaseProps['stageDetails'], 'isException'>>;
 };
 
+const CaseStageNodeHostContext = createContext<CaseStageNodeHostProps | undefined>(undefined);
+
 /**
- * Returns the host props for one stage. `CaseStageNode` calls it on every render, so it may call
- * hooks: provide one function for the life of the canvas, defined outside any component.
+ * Supplies one stage's host props. A host registers its own node component that works the props out
+ * for its stage and renders `CaseStageNode` inside this provider, as `BaseNodeOverrideConfigProvider`
+ * does for `BaseNode`.
  */
-export type UseCaseStageNodeHostProps = (stage: {
-  id: string;
-  data: CaseStageNodeData;
-}) => CaseStageNodeHostProps | undefined;
-
-const useNoHostProps: UseCaseStageNodeHostProps = () => undefined;
-
-const CaseStageNodeHostContext = createContext<UseCaseStageNodeHostProps>(useNoHostProps);
-
-/** Supplies the hook `CaseStageNode` uses to read a stage's host props. */
 export const CaseStageNodeHostProvider = CaseStageNodeHostContext.Provider;
 
 function CaseStageNodeComponent({
@@ -42,8 +35,7 @@ function CaseStageNodeComponent({
   dragging,
   width,
 }: NodeProps<Node<CaseStageNodeData>>) {
-  const useHostProps = useContext(CaseStageNodeHostContext);
-  const { stageDetails, ...hostProps } = useHostProps({ id, data }) ?? {};
+  const { stageDetails, ...hostProps } = useContext(CaseStageNodeHostContext) ?? {};
 
   return (
     <StageNode
@@ -70,5 +62,8 @@ function CaseStageNodeComponent({
  */
 export const CaseStageNode = memo(CaseStageNodeComponent, areNodePropsEqualIgnoringPosition);
 
-/** Registers `CaseStageNode` for the stage manifest's node type, for a canvas's `nodeTypes`. */
+/**
+ * Registers `CaseStageNode` for the stage manifest's node type, for a canvas's `nodeTypes`. With no
+ * host props, stages draw their stored title and type with no tasks or interactions.
+ */
 export const caseStageNodeTypes = { [caseManagementStageManifest.nodeType]: CaseStageNode };

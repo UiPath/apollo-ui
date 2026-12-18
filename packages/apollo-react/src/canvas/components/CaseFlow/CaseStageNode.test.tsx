@@ -7,24 +7,31 @@ import type { StageNodeProps } from '../StageNode/StageNode.types';
 import {
   CaseStageNode,
   type CaseStageNodeData,
+  type CaseStageNodeHostProps,
   CaseStageNodeHostProvider,
   caseStageNodeTypes,
-  type UseCaseStageNodeHostProps,
 } from './CaseStageNode';
 
 vi.mock('../StageNode/StageNode', () => ({ StageNode: vi.fn(() => null) }));
 
 const renderedProps = () => vi.mocked(StageNode).mock.lastCall?.[0] as StageNodeProps;
 
-const nodeProps = (data: CaseStageNodeData) =>
+const nodeProps = (data: CaseStageNodeData, id = 'stage-1') =>
   ({
-    id: 'stage-1',
+    id,
     type: 'uipath.case.stage',
     data,
     selected: true,
     dragging: false,
     width: 336,
   }) as unknown as NodeProps<Node<CaseStageNodeData>>;
+
+const renderWithHost = (hostProps: CaseStageNodeHostProps, data: CaseStageNodeData = {}) =>
+  render(
+    <CaseStageNodeHostProvider value={hostProps}>
+      <CaseStageNode {...nodeProps(data)} />
+    </CaseStageNodeHostProvider>
+  );
 
 describe('CaseStageNode', () => {
   beforeEach(() => {
@@ -35,7 +42,7 @@ describe('CaseStageNode', () => {
     expect(caseStageNodeTypes).toEqual({ 'uipath.case.stage': CaseStageNode });
   });
 
-  it('draws the stored title and the node props, with no tasks when no host is provided', () => {
+  it('draws the stored title and the node props, with no tasks when no host props are provided', () => {
     render(<CaseStageNode {...nodeProps({ display: { label: 'Intake' } })} />);
 
     expect(renderedProps()).toMatchObject({
@@ -62,60 +69,44 @@ describe('CaseStageNode', () => {
   it("passes the host's content and handlers through, with the stored stage type winning", () => {
     const onStageClick = vi.fn();
     const tasks = [[{ id: 'task-1', label: 'Review' }]];
-    const useHostProps: UseCaseStageNodeHostProps = ({ id }) => ({
-      onStageClick,
-      stageDetails: { tasks, selectedTaskId: `${id}-selected` },
-    });
 
-    render(
-      <CaseStageNodeHostProvider value={useHostProps}>
-        <CaseStageNode
-          {...nodeProps({ display: { label: 'Intake' }, inputs: { stageType: 'primary' } })}
-        />
-      </CaseStageNodeHostProvider>
+    renderWithHost(
+      { onStageClick, stageDetails: { tasks, selectedTaskId: 'task-1' } },
+      { display: { label: 'Intake' }, inputs: { stageType: 'primary' } }
     );
 
     expect(renderedProps()).toMatchObject({
       onStageClick,
-      stageDetails: {
-        label: 'Intake',
-        tasks,
-        selectedTaskId: 'stage-1-selected',
-        isException: false,
-      },
+      stageDetails: { label: 'Intake', tasks, selectedTaskId: 'task-1', isException: false },
     });
   });
 
   it("lets the host's label override the stored one", () => {
-    const useHostProps: UseCaseStageNodeHostProps = () => ({
-      stageDetails: { label: 'Renamed' },
-    });
-
-    render(
-      <CaseStageNodeHostProvider value={useHostProps}>
-        <CaseStageNode {...nodeProps({ display: { label: 'Intake' } })} />
-      </CaseStageNodeHostProvider>
-    );
+    renderWithHost({ stageDetails: { label: 'Renamed' } }, { display: { label: 'Intake' } });
 
     expect(renderedProps().stageDetails.label).toBe('Renamed');
   });
 
-  it('keeps an empty task list when the host returns no tasks yet', () => {
-    const useHostProps: UseCaseStageNodeHostProps = () => ({ stageDetails: { tasks: undefined } });
-
-    render(
-      <CaseStageNodeHostProvider value={useHostProps}>
-        <CaseStageNode {...nodeProps({})} />
-      </CaseStageNodeHostProvider>
-    );
+  it('keeps an empty task list when the host has no tasks yet', () => {
+    renderWithHost({ stageDetails: { tasks: undefined } });
 
     expect(renderedProps().stageDetails.tasks).toEqual([]);
   });
 
-  it("updates the host hook's state independently for each stage", () => {
-    const useHostProps: UseCaseStageNodeHostProps = ({ id }) => {
-      const [label, setLabel] = useState(`${id} from state`);
-      return { stageDetails: { label }, onStageClick: () => setLabel(`${id} renamed`) };
+  it('redraws each stage from its own host wrapper when that wrapper updates', () => {
+    // A host registers a wrapper like this one: it works out its stage's props and provides them.
+    const HostStage = (props: NodeProps<Node<CaseStageNodeData>>) => {
+      const [label, setLabel] = useState(`${props.id} from state`);
+      return (
+        <CaseStageNodeHostProvider
+          value={{
+            stageDetails: { label },
+            onStageClick: () => setLabel(`${props.id} renamed`),
+          }}
+        >
+          <CaseStageNode {...props} />
+        </CaseStageNodeHostProvider>
+      );
     };
     const propsFor = (id: string) =>
       vi
@@ -124,10 +115,10 @@ describe('CaseStageNode', () => {
         .at(-1)?.[0] as StageNodeProps;
 
     render(
-      <CaseStageNodeHostProvider value={useHostProps}>
-        <CaseStageNode {...nodeProps({})} />
-        <CaseStageNode {...nodeProps({})} id="stage-2" />
-      </CaseStageNodeHostProvider>
+      <>
+        <HostStage {...nodeProps({})} />
+        <HostStage {...nodeProps({}, 'stage-2')} />
+      </>
     );
 
     expect(propsFor('stage-1').stageDetails.label).toBe('stage-1 from state');
