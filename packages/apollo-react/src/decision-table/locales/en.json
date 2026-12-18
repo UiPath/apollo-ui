@@ -76,6 +76,7 @@
   "decision-text.column_card_remove_input": "Remove input",
   "decision-text.column_card_remove_output": "Remove output",
   "decision-text.column_card_rule_count": "{count, plural, =0 {No rules} one {# rule} other {# rules}}",
+  "decision-text.column_card_set_by": "Set by",
   "decision-text.column_card_type": "Type",
   "decision-text.column_card_values": "Values",
   "decision-text.column_card_values_any": "Any",

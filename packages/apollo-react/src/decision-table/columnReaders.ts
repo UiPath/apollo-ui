@@ -17,3 +17,17 @@ export const readersOf = (rules: readonly SentenceRule[]): ReadonlyMap<string, n
   }
   return counts;
 };
+
+/** How many rules set each output, by the output's column id. A rule sets an output when its heading words a value for it; an empty value is an outcome the rule has not set yet. */
+export const settersOf = (rules: readonly SentenceRule[]): ReadonlyMap<string, number> => {
+  const counts = new Map<string, number>();
+  for (const rule of rules) {
+    const set = new Set<string>();
+    for (const part of rule.heading) {
+      if (typeof part !== 'string' && part.kind === 'value' && part.text !== '')
+        set.add(part.columnId);
+    }
+    for (const columnId of set) counts.set(columnId, (counts.get(columnId) ?? 0) + 1);
+  }
+  return counts;
+};

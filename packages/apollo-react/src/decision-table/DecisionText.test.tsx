@@ -4931,12 +4931,30 @@ describe('DecisionText', () => {
       expect(document.activeElement).toBe(field('Label'));
     });
 
-    it("shows an output's card with its allowed values and no readers", () => {
+    it("shows an output's card with its allowed values and the rules that set it, not readers", () => {
       renderColumns({ onRemove: vi.fn() });
       fireEvent.click(pill('risk'));
       expect(inPopover().getByText('"high", "low"')).toBeInTheDocument();
-      expect(inPopover().queryByText(/Read by/)).toBeNull();
+      expect(inPopover().queryByText('Read by')).toBeNull();
+      expect(inPopover().getByText('Set by')).toBeInTheDocument();
+      expect(inPopover().getByText('3 rules')).toBeInTheDocument();
       expect(action('Remove output')).toBeInTheDocument();
+    });
+
+    it('counts only the rules that set an output on its card, leaving out a rule with an empty outcome', () => {
+      const rules = GRID_SENTENCE_RULES.map((rule, index) =>
+        index < GRID_SENTENCE_RULES.length - 1
+          ? rule
+          : {
+              ...rule,
+              heading: rule.heading.map((part) =>
+                typeof part !== 'string' && part.kind === 'value' ? { ...part, text: '' } : part
+              ),
+            }
+      );
+      renderEditing({ column: columnEdit(), rules });
+      fireEvent.click(pill('risk'));
+      expect(inPopover().getByText('2 rules')).toBeInTheDocument();
     });
 
     it("offers Remove only with the host's onRemove, which removes the column and closes the card", () => {

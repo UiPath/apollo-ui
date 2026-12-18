@@ -250,6 +250,7 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
       columnCardValues: _({ id: 'decision-text.column_card_values', message: 'Values' }),
       columnCardValuesAny: _({ id: 'decision-text.column_card_values_any', message: 'Any' }),
       columnCardReadBy: _({ id: 'decision-text.column_card_read_by', message: 'Read by' }),
+      columnCardSetBy: _({ id: 'decision-text.column_card_set_by', message: 'Set by' }),
       columnCardRuleCount: (count) =>
         _({
           id: 'decision-text.column_card_rule_count',

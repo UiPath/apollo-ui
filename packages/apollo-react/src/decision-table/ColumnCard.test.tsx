@@ -11,6 +11,7 @@ const labels: ColumnCardLabels = {
   columnCardValues: 'Values',
   columnCardValuesAny: 'Any',
   columnCardReadBy: 'Read by',
+  columnCardSetBy: 'Set by',
   columnCardRuleCount: (count) => (count === 1 ? '1 rule' : `${count} rules`),
   columnCardEdit: 'Edit',
   columnCardRemoveInput: 'Remove input',
@@ -24,7 +25,7 @@ const renderCard = (overrides: Partial<ColumnCardProps<string>> = {}) => {
     column: { id: 'age', name: 'age', icon: null },
     field: { kind: 'input', label: 'age', expression: 'Member.age', type: 'number' },
     types: TYPES,
-    readBy: 3,
+    ruleCount: 3,
     title: 'Input · age',
     onRename: vi.fn(),
     onRemove: vi.fn(),
@@ -65,8 +66,9 @@ describe('ColumnCard', () => {
     expect(screen.getAllByRole('definition')[1]).toHaveTextContent('1, 2');
   });
 
-  it("shows an output's allowed values, and no readers", () => {
+  it("shows an output's allowed values and how many rules set it, not how many read it", () => {
     renderCard({
+      ruleCount: 2,
       field: {
         kind: 'output',
         label: 'risk',
@@ -76,12 +78,23 @@ describe('ColumnCard', () => {
         allowedValues: '"high", "low"',
       },
     });
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Type',
+      'Values',
+      'Set by',
+    ]);
     expect(screen.getAllByRole('definition').map((definition) => definition.textContent)).toEqual([
       'Number',
       '"high", "low"',
+      '2 rules',
     ]);
-    expect(screen.queryByText(/Read by/)).toBeNull();
+    expect(screen.queryByText('Read by')).toBeNull();
     expect(screen.getByRole('button', { name: 'Remove output' })).toBeInTheDocument();
+  });
+
+  it("shows no 'Set by' on an input's card", () => {
+    renderCard();
+    expect(screen.queryByText('Set by')).toBeNull();
   });
 
   it('calls onRename from Rename', () => {
