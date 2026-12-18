@@ -1,8 +1,4 @@
-export type {
-  CaseStageNodeData,
-  CaseStageNodeHostProps,
-  UseCaseStageNodeHostProps,
-} from './CaseStageNode';
+export type { CaseStageNodeData, CaseStageNodeHostProps } from './CaseStageNode';
 export { CaseStageNode, CaseStageNodeHostProvider, caseStageNodeTypes } from './CaseStageNode';
 export {
   caseFlowCategories,

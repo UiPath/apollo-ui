@@ -13,8 +13,8 @@ import { createContext, memo, useCallback, useContext, useRef, useState } from '
 import {
   CaseStageNode,
   type CaseStageNodeData,
+  type CaseStageNodeHostProps,
   CaseStageNodeHostProvider,
-  type UseCaseStageNodeHostProps,
 } from '../components/CaseFlow/CaseStageNode';
 import {
   caseManagementStageManifest,
@@ -311,7 +311,7 @@ const useDebuggableStage = (
 };
 
 // The stories' host: the content and interactions each stage renders, kept in local state.
-const useStoryStageHostProps: UseCaseStageNodeHostProps = ({ id, data }) => {
+const useStoryStageHostProps = (id: string, data: CaseStageNodeData): CaseStageNodeHostProps => {
   const stage = data as CaseStageData;
   const sectionStates = useSectionStates(stage.collapsibleSections);
   const loading = useLoadingTasks();
@@ -337,15 +337,15 @@ const useStoryStageHostProps: UseCaseStageNodeHostProps = ({ id, data }) => {
   };
 };
 
-// Renders the public CaseStageNode with the stories' host, as a consumer canvas does.
-const StoryCaseStageNode = memo(
-  (props: NodeProps<Node<CaseStageNodeData>>) => (
-    <CaseStageNodeHostProvider value={useStoryStageHostProps}>
+// Renders the public CaseStageNode with the stories' host props, as a consumer canvas does.
+const StoryCaseStageNode = memo((props: NodeProps<Node<CaseStageNodeData>>) => {
+  const hostProps = useStoryStageHostProps(props.id, props.data);
+  return (
+    <CaseStageNodeHostProvider value={hostProps}>
       <CaseStageNode {...props} />
     </CaseStageNodeHostProvider>
-  ),
-  areNodePropsEqualIgnoringPosition
-);
+  );
+}, areNodePropsEqualIgnoringPosition);
 
 export const caseStageNodeTypes = { [STAGE_NODE_TYPE]: StoryCaseStageNode };
 
