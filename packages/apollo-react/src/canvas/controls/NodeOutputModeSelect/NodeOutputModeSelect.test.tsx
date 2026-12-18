@@ -19,7 +19,7 @@ describe('NodeOutputModeSelect', () => {
     const onChange = vi.fn();
     render(<NodeOutputModeSelect value="live" onChange={onChange} />);
     await userEvent.click(screen.getByRole('button', { name: 'Node output mode' }));
-    await userEvent.click(screen.getByRole('menuitemradio', { name: /Simulated/ }));
+    await userEvent.click(screen.getByRole('menuitemradio', { name: /Generated/ }));
     expect(onChange).toHaveBeenCalledWith('simulated');
   });
 
@@ -44,7 +44,7 @@ describe('NodeOutputModeSelect', () => {
     // (e.g. file-sparkles-corner) are not LucideIcons, so a name is the only way
     // a consumer can select one here.
     it('renders a registry icon name through CanvasIcon, in the trigger and the item', async () => {
-      const options = [{ value: 'simulated', label: 'Simulated', icon: 'file-sparkles-corner' }];
+      const options = [{ value: 'simulated', label: 'Generated', icon: 'file-sparkles-corner' }];
       const { container } = render(
         <NodeOutputModeSelect value="simulated" onChange={vi.fn()} options={options} />
       );
@@ -53,18 +53,18 @@ describe('NodeOutputModeSelect', () => {
       expect(container.querySelector('svg.file-sparkles-corner-icon')).toBeTruthy();
 
       await userEvent.click(screen.getByRole('button', { name: 'Node output mode' }));
-      const item = screen.getByRole('menuitemradio', { name: /Simulated/ });
+      const item = screen.getByRole('menuitemradio', { name: /Generated/ });
       expect(item.querySelector('svg.file-sparkles-corner-icon')).toBeTruthy();
     });
 
-    // The default Simulated mode uses the registry glyph, matching the canvas
+    // The default Generated mode uses the registry glyph, matching the canvas
     // node adornment for the same state.
-    it('gives the default Simulated mode the file-sparkles-corner glyph', async () => {
+    it('gives the default Generated mode the file-sparkles-corner glyph', async () => {
       const { container } = render(<NodeOutputModeSelect value="simulated" onChange={vi.fn()} />);
       expect(container.querySelector('svg.file-sparkles-corner-icon')).toBeTruthy();
 
       await userEvent.click(screen.getByRole('button', { name: 'Node output mode' }));
-      const item = screen.getByRole('menuitemradio', { name: /Simulated/ });
+      const item = screen.getByRole('menuitemradio', { name: /Generated/ });
       expect(item.querySelector('svg.file-sparkles-corner-icon')).toBeTruthy();
     });
 
@@ -77,7 +77,7 @@ describe('NodeOutputModeSelect', () => {
     });
 
     it('carries the colour class for a name, which the registry icon inherits', () => {
-      const options = [{ value: 'simulated', label: 'Simulated', icon: 'file-sparkles-corner' }];
+      const options = [{ value: 'simulated', label: 'Generated', icon: 'file-sparkles-corner' }];
       const { container } = render(
         <NodeOutputModeSelect value="simulated" onChange={vi.fn()} options={options} />
       );

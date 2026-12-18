@@ -67,7 +67,7 @@ const MODE_DEFS = [
     label: { id: 'canvas.node_mode_select.live_label', message: 'Live' },
     description: {
       id: 'canvas.node_mode_select.live_description',
-      message: 'Use the real response from this node',
+      message: 'Output the real execution result',
     },
   },
   {
@@ -76,7 +76,7 @@ const MODE_DEFS = [
     label: { id: 'canvas.node_mode_select.static_label', message: 'Static mock' },
     description: {
       id: 'canvas.node_mode_select.static_description',
-      message: 'Always return a value you define',
+      message: 'Output the result defined here',
     },
   },
   {
@@ -86,10 +86,10 @@ const MODE_DEFS = [
     // which are typo-proof.
     value: 'simulated',
     icon: 'file-sparkles-corner',
-    label: { id: 'canvas.node_mode_select.simulated_label', message: 'Simulated' },
+    label: { id: 'canvas.node_mode_select.simulated_label', message: 'Generated' },
     description: {
       id: 'canvas.node_mode_select.simulated_description',
-      message: 'Generate a response dynamically using an LLM',
+      message: 'Output an LLM-generated result',
     },
   },
 ] as const;
