@@ -20,7 +20,6 @@ interface AiSummaryBodyProps {
   statusMessage: React.ReactNode;
   footnote: React.ReactNode;
   attentionRef: React.Ref<HTMLHeadingElement>;
-  onReveal?: (item: AiSummaryItem) => void;
   onDismiss?: (item: AiSummaryItem) => void;
   onCheckAgain?: () => void;
   isRefreshingItems: boolean;
@@ -36,7 +35,6 @@ export function AiSummaryBody({
   statusMessage,
   footnote,
   attentionRef,
-  onReveal,
   onDismiss,
   onCheckAgain,
   isRefreshingItems,
@@ -112,13 +110,7 @@ export function AiSummaryBody({
           ) : items.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {items.map((item) => (
-                <AiSummaryItemCard
-                  key={item.id}
-                  item={item}
-                  onReveal={onReveal}
-                  onDismiss={onDismiss}
-                  labels={s}
-                />
+                <AiSummaryItemCard key={item.id} item={item} onDismiss={onDismiss} labels={s} />
               ))}
             </ul>
           ) : (
