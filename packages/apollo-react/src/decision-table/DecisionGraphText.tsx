@@ -51,6 +51,7 @@ import { cellOf } from './sentenceTargets';
 import { useDecisionGraphActions } from './useDecisionGraphActions';
 import { useDecisionGraphLabels } from './useDecisionGraphStrings';
 import { useDecisionTextLabels } from './useDecisionTextStrings';
+import type { UndoChanges } from './UndoChangesButton';
 import { useTextAnnouncements } from './useTextAnnouncements';
 
 const NO_CITATIONS: DecisionGraphCitations = { kind: 'none' };
@@ -406,6 +407,34 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   };
   const tableTextOf = (body: DecisionGraphBody<Op, Policy, Total, Type, TextRefusal> | null) =>
     body?.kind === 'table' ? body.text : null;
+  /** The table's undo and redo keys, for a control of the card that sits outside its body. */
+  const historyKeysOf =
+    (textMode: { onUndo: () => void; onRedo: () => void }) => (event: React.KeyboardEvent) => {
+      if (event.defaultPrevented || isComposing(event)) return;
+      const step = isRedoKey(event) ? textMode.onRedo : isUndoKey(event) ? textMode.onUndo : null;
+      if (!step) return;
+      event.preventDefault();
+      step();
+    };
+  const undoChangesOf = (
+    node: DecisionGraphDecisionNode,
+    text: ReturnType<typeof tableTextOf>
+  ): UndoChanges | null => {
+    const name = node.label;
+    const fromNode = mode.kind === 'edit' ? node.onUndoChanges : undefined;
+    const onUndoChanges =
+      (text?.mode.kind === 'edit' ? text.mode.onUndoChanges : undefined) ?? fromNode;
+    if (!onUndoChanges) return null;
+    return {
+      label: textLabels.undoChanges,
+      name: textLabels.undoChangesOf(name),
+      onKeyDown: text?.mode.kind === 'edit' ? historyKeysOf(text.mode) : undefined,
+      onUndo: () => {
+        onUndoChanges();
+        announce(textLabels.changesUndone(name));
+      },
+    };
+  };
   const policyOf = (
     decisionId: string,
     text: ReturnType<typeof tableTextOf>,
@@ -431,20 +460,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     );
     if (textMode.kind !== 'edit') return chip;
     return (
-      <span
-        className="contents"
-        onKeyDown={(event) => {
-          if (event.defaultPrevented || isComposing(event)) return;
-          const step = isRedoKey(event)
-            ? textMode.onRedo
-            : isUndoKey(event)
-              ? textMode.onUndo
-              : null;
-          if (!step) return;
-          event.preventDefault();
-          step();
-        }}
-      >
+      <span className="contents" onKeyDown={historyKeysOf(textMode)}>
         {chip}
       </span>
     );
@@ -563,6 +579,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
                   : null))
               : null
           }
+          undoChanges={undoChangesOf(node, text)}
           cardRef={cardRef(node.id)}
           dataTestId={dataTestId}
         />

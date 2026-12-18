@@ -228,6 +228,23 @@ export const storyTableOf = (table: EditableTable): StoryTable => ({
   hitPolicy: { kind: 'policy', policy: 'unique' },
 });
 
+/** Whether a host would offer "Undo changes": any edit since `baseline`, a delete, a move, a rename or a policy change included. */
+export const storyTableChanged = (baseline: StoryTable, state: StoryTable): boolean =>
+  JSON.stringify(state) !== JSON.stringify(baseline);
+
+/** The row ids of the rules a host would call changed against `baseline`: each new rule, and each whose conditions or outcomes differ. */
+export const changedRulesOf = (
+  baseline: EditableTable,
+  current: EditableTable
+): ReadonlySet<string> => {
+  const words = (rule: EditableTable['rules'][number]) =>
+    JSON.stringify([rule.conditions, rule.outcomes]);
+  const before = new Map(baseline.rules.map((rule) => [rule.rowId, words(rule)]));
+  return new Set(
+    current.rules.filter((rule) => before.get(rule.rowId) !== words(rule)).map((rule) => rule.rowId)
+  );
+};
+
 /** What a graph heading shows of a story table as it stands: its hit policy and rule count. */
 export const storyHeadingOf = (state: StoryTable): Pick<DecisionGraphDecisionNode, 'logic'> => ({
   logic: {
