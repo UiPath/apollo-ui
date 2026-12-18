@@ -36,7 +36,7 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   headline?: React.ReactNode;
   /** The "Where it stands" rows: a label, a value and optional detail beside the value. */
   facts?: AiSummaryFact[];
-  /** The "Needs attention" cards. Each carries a severity, a title and optional body, action and steps. */
+  /** The "Needs attention" cards. Each carries a severity, a title and an optional body. */
   attentionItems?: AiSummaryItem[];
   /** Replaces the default copy of the `empty` and `error` states. */
   statusMessage?: React.ReactNode;
@@ -58,8 +58,6 @@ export interface AiSummaryProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   onRegenerate?: () => void;
   /** Spins the regenerate icon and disables the button while a regeneration runs. Defaults to `false`. */
   isRegenerating?: boolean;
-  /** Called with the item when its reveal button is clicked, e.g. to jump to it in a trail. */
-  onReveal?: (item: AiSummaryItem) => void;
   /** Ids of dismissed items. Omit to let the component keep them itself. */
   dismissedIds?: string[];
   /**
@@ -111,7 +109,6 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
     onClose,
     onRegenerate,
     isRegenerating = false,
-    onReveal,
     dismissedIds,
     dismissible = false,
     onDismiss,
@@ -327,7 +324,6 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
             statusMessage={statusMessage}
             footnote={footnote}
             attentionRef={attentionRef}
-            onReveal={onReveal}
             onDismiss={
               dismissible && (onDismiss != null || dismissedIds == null) ? dismiss : undefined
             }
