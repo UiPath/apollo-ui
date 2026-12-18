@@ -135,7 +135,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { NodeOutputModeSelect } from '../../controls';
+import { DEFAULT_NODE_OUTPUT_MODES, NodeOutputModeSelect } from '../../controls';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { CanvasTooltip } from '../CanvasTooltip';
 import type {
@@ -1591,6 +1591,7 @@ function InputOutputStory() {
             <NodeOutputModeSelect
               value={mode}
               onChange={(m) => setMode(m as (typeof APOLLO_MODES)[number])}
+              tooltip={modeDescription(mode)}
             />
           }
           schema={OUTPUT_SCHEMA}
@@ -5267,6 +5268,11 @@ const IOPanelFill = ({ children }: { children: ReactNode }) => (
 
 const APOLLO_MODES = ['live', 'static', 'simulated'] as const;
 
+/** The selected mode's description, which the mode select shows as its tooltip. */
+function modeDescription(mode: string) {
+  return DEFAULT_NODE_OUTPUT_MODES.find((option) => option.value === mode)?.description;
+}
+
 function InputPanel({
   schema,
   initialValue,
@@ -5363,6 +5369,7 @@ function OutputPanel({
                 value={mode}
                 onChange={(m) => setMode(m as (typeof APOLLO_MODES)[number])}
                 disabled={readOnly}
+                tooltip={readOnly ? 'Read-only while the node runs' : modeDescription(mode)}
               />
             }
             schema={OUTPUT_SCHEMA}
