@@ -1,3 +1,13 @@
+## [@uipath/apollo-vertex-v4.4.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.3.1...@uipath/apollo-vertex@4.4.0) (2026-12-18)
+
+### Features
+
+* **apollo-vertex:** let the AgentHub adapter send extra headers ([55899cf](https://github.com/UiPath/apollo-ui/commit/55899cf385a485ff0d5878ddd8f12d2e7803562c))
+
+### Bug Fixes
+
+* **apollo-vertex:** drop a trailing slash from the AgentHub base URL ([275ddd0](https://github.com/UiPath/apollo-ui/commit/275ddd0b199cba83423b635afff3b993085607a1))
+
 ## [@uipath/apollo-vertex-v4.3.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-vertex@4.3.0...@uipath/apollo-vertex@4.3.1) (2026-12-18)
 
 ### Bug Fixes
