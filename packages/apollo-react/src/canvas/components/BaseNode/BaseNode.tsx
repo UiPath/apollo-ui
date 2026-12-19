@@ -41,12 +41,12 @@ import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
 import { useSelectionState } from '../BaseCanvas/SelectionStateContext';
 import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
 import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
-import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
 import { InitialsBadge } from '../shared/InitialsBadge';
 import type { NodeToolbarConfig } from '../Toolbar';
 import { NodeToolbar } from '../Toolbar';
+import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { hideToolbarActions, lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
 import type {
   BaseNodeData,
@@ -243,6 +243,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         showButton: h.showButton,
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
+        tone: h.tone,
         constraints: h.constraints,
       })),
       visible: group.visible,
@@ -648,6 +649,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             nodeHeight={computedHeight}
             label={handle.label}
             labelWrap={handle.labelWrap}
+            tone={handle.tone}
             showButton={shouldShowButton}
             selected={selected}
             showNotches={showNotches}

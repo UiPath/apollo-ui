@@ -18,6 +18,7 @@ import {
   useState,
 } from 'react';
 import { useBatchedUpdateNodeInternals } from '../../hooks/useBatchedUpdateNodeInternals';
+import type { HandleTone } from '../../schema/node-definition/handle';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { cx } from '../../utils/CssUtil';
 import { calculateGridAlignedHandlePositions } from '../../utils/handle-positioning';
@@ -55,6 +56,8 @@ export interface SmartHandleProps extends Omit<HandleProps, 'position'> {
   labelBackgroundColor?: string;
   /** Break a label drawn beside the handle at its spaces */
   labelWrap?: boolean;
+  /** Draws a start, complete or exit rule marker in place of the notch. */
+  tone?: HandleTone;
   /** Whether to show the add button (for source handles) */
   showButton?: boolean;
   /** Whether the node is selected */
@@ -558,6 +561,7 @@ export function SmartHandle({
   labelIcon,
   labelBackgroundColor,
   labelWrap = false,
+  tone,
   showButton = false,
   selected = false,
   showNotches = true,
@@ -748,6 +752,7 @@ export function SmartHandle({
             selected={selected}
             hovered={isHovered}
             showNotch={showNotches}
+            tone={tone}
           />
         </>
       )}
