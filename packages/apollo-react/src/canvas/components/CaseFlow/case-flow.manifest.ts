@@ -125,16 +125,8 @@ export const caseManagementStageManifest: NodeManifest = {
           id: 'input',
           type: 'target',
           handleType: 'input',
-          // Matched by node type, not category: categories match exactly, and each connector
-          // trigger's category names its package, so no category list covers them all.
-          constraints: {
-            allowedSources: [
-              { nodeType: 'uipath.case.trigger' },
-              { nodeType: 'uipath.case.stage' },
-              { nodeType: 'core.trigger.*' },
-              { nodeType: 'uipath.connector.trigger.*' },
-            ],
-          },
+          // Any node may lead into a stage: a case trigger, another stage, or, in a flow, a flow
+          // trigger or any flow node, so a stage can sit in the middle of a flow.
         },
       ],
     },
@@ -146,8 +138,15 @@ export const caseManagementStageManifest: NodeManifest = {
           type: 'source',
           handleType: 'output',
           showButton: true,
+          // Leads to another stage or, in a flow, to any flow node, but never into a trigger.
+          // Matched by node type, not category: each connector trigger's category names its
+          // package, so no category list covers them all.
           constraints: {
-            allowedTargetCategories: ['case-stage'],
+            forbiddenTargets: [
+              { nodeType: 'uipath.case.trigger' },
+              { nodeType: 'core.trigger.*' },
+              { nodeType: 'uipath.connector.trigger.*' },
+            ],
             forbiddenTargetCategories: ['case-management-trigger'],
           },
         },

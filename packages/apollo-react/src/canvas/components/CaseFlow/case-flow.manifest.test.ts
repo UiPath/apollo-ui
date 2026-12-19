@@ -107,9 +107,36 @@ describe('caseManagementStageManifest', () => {
 
   it.each([
     ['core.action.http', 'data-operations'],
+    ['core.logic.decision', 'control-flow'],
     ['uipath.connector.uipath-salesforce-sfdc.create-record', 'connector.uipath-salesforce-sfdc'],
-  ])('refuses a connection from the flow node %s', (type, category) => {
-    expect(fromNode(type, category)).toBe(false);
+  ])('accepts a connection from the flow node %s', (type, category) => {
+    expect(fromNode(type, category)).toBe(true);
+  });
+
+  const toNode = (type: string, category: string) =>
+    validateConnection({
+      sourceNode: node(caseManagementStageManifest),
+      sourceHandle: handle(caseManagementStageManifest, 'output'),
+      targetNode: { type, category },
+      targetHandle: { id: 'input', handleType: 'input' },
+    }).valid;
+
+  it.each([
+    ['core.action.http', 'data-operations'],
+    ['core.logic.decision', 'control-flow'],
+    ['core.control.end', 'control-flow'],
+  ])('leads to the flow node %s', (type, category) => {
+    expect(toNode(type, category)).toBe(true);
+  });
+
+  it.each([
+    ['core.trigger.manual', 'trigger'],
+    [
+      'uipath.connector.trigger.uipath-salesforce-sfdc.record-created',
+      'trigger.uipath-salesforce-sfdc',
+    ],
+  ])('never leads into the flow trigger %s', (type, category) => {
+    expect(toNode(type, category)).toBe(false);
   });
 
   it('refuses a connection into a trigger', () => {
