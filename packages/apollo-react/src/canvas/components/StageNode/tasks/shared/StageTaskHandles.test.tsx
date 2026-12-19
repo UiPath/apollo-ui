@@ -54,8 +54,8 @@ const renderStage = (extra: Partial<StageNodeProps> = {}) =>
     </ReactFlowProvider>
   );
 
-const taskHandle = (taskId: string, side: 'input' | 'output') =>
-  screen.queryByTestId(`stage-task-handle-${getStageTaskHandleId(taskId, side)}`);
+const taskHandle = (taskId: string) =>
+  screen.queryByTestId(`stage-task-handle-${getStageTaskHandleId(taskId)}`);
 
 describe('StageNode task handles', () => {
   beforeEach(() => {
@@ -65,36 +65,36 @@ describe('StageNode task handles', () => {
 
   it('draws no task handles by default', () => {
     renderStage();
-    expect(taskHandle('task-a', 'input')).not.toBeInTheDocument();
+    expect(taskHandle('task-a')).not.toBeInTheDocument();
   });
 
-  it('draws a target on the left and a source on the right of every task', () => {
-    renderStage({ taskHandles: true });
+  it('draws only a source on the right of every task, never a target', () => {
+    const { container } = renderStage({ taskHandles: true });
     for (const taskId of ['task-a', 'task-b']) {
-      expect(taskHandle(taskId, 'input')).toHaveClass('target', 'react-flow__handle-left');
-      expect(taskHandle(taskId, 'output')).toHaveClass('source', 'react-flow__handle-right');
-      expect(taskHandle(taskId, 'input')).toHaveAttribute('data-handleid', `${taskId}:input`);
+      expect(taskHandle(taskId)).toHaveClass('source', 'react-flow__handle-right');
+      expect(taskHandle(taskId)).toHaveAttribute('data-handleid', `${taskId}:output`);
     }
+    expect(container.querySelector('[data-handleid$=":input"]')).toBeNull();
   });
 
-  it('shows a handle only on hover until it is connected or a connection is drawn', () => {
-    mockState.connectedHandleIds = new Set(['task-a:input']);
+  it('shows a handle only on hover until it is connected', () => {
+    mockState.connectedHandleIds = new Set(['task-a:output']);
     renderStage({ taskHandles: true });
-    expect(taskHandle('task-a', 'input')).toHaveClass('opacity-100');
-    expect(taskHandle('task-a', 'output')).toHaveClass('opacity-0', '!pointer-events-none');
-    expect(taskHandle('task-a', 'input')).not.toHaveClass('!pointer-events-none');
+    expect(taskHandle('task-a')).toHaveClass('opacity-100');
+    expect(taskHandle('task-a')).not.toHaveClass('!pointer-events-none');
+    expect(taskHandle('task-b')).toHaveClass('opacity-0', '!pointer-events-none');
   });
 
   it('shows every task handle while a connection is drawn', () => {
     mockState.isConnecting = true;
     renderStage({ taskHandles: true });
-    expect(taskHandle('task-b', 'output')).toHaveClass('opacity-100');
+    expect(taskHandle('task-b')).toHaveClass('opacity-100');
   });
 
   it('keeps task handles on a read-only stage but makes them unconnectable', () => {
-    mockState.connectedHandleIds = new Set(['task-a:input']);
+    mockState.connectedHandleIds = new Set(['task-a:output']);
     renderStage({ taskHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
-    expect(taskHandle('task-a', 'input')).toHaveAttribute('data-connectable', 'false');
-    expect(taskHandle('task-a', 'input')).toHaveClass('opacity-0', '!pointer-events-none');
+    expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
+    expect(taskHandle('task-a')).toHaveClass('opacity-0', '!pointer-events-none');
   });
 });
