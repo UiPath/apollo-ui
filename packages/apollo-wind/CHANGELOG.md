@@ -1,3 +1,28 @@
+## [@uipath/apollo-wind-v2.105.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.104.1...@uipath/apollo-wind@2.105.0) (2026-12-19)
+
+### Features
+
+* **apollo-wind:** add a done state with Undo to AiSummary items ([3267bd7](https://github.com/UiPath/apollo-ui/commit/3267bd747b485f6ea310c39a8048c2433b825b16))
+* **apollo-wind:** add a resize handle to AiSummary ([0f1fd34](https://github.com/UiPath/apollo-ui/commit/0f1fd3493d8cf8077327337000034ebc99c7bcc0))
+* **apollo-wind:** add AiSummary component ([46c3eb3](https://github.com/UiPath/apollo-ui/commit/46c3eb3c2256ecfb7f34f3def2d5c64bc7bec90e))
+* **apollo-wind:** add TooltipButton and use it in AiSummary ([17d9e21](https://github.com/UiPath/apollo-ui/commit/17d9e218d03ab1987d46dd03bb600065d32ce5b3))
+* **apollo-wind:** drop the all-dismissed message and add a loading state to AiSummary items ([4e41aa6](https://github.com/UiPath/apollo-ui/commit/4e41aa6e647f92c5be9490a28eb2a5116f32184c))
+
+### Bug Fixes
+
+* **apollo-wind:** address AiSummary review feedback ([83390e1](https://github.com/UiPath/apollo-ui/commit/83390e1409697a4fb31d81204531073c9959582a))
+* **apollo-wind:** forward AiSummary refs, keep Regenerate focusable and the live region mounted ([b7c257d](https://github.com/UiPath/apollo-ui/commit/b7c257df1948282b028c15020a8f23fb3a02bd15))
+* **apollo-wind:** hide AiSummary dismiss when dismissedIds is controlled without onDismiss ([f67f986](https://github.com/UiPath/apollo-ui/commit/f67f9866900a085df42581f387de99cb660856b7))
+* **apollo-wind:** keep AiSummary focus, announcements and markup valid ([bdd80de](https://github.com/UiPath/apollo-ui/commit/bdd80deb84ce9aa138dfc3420da0d5a55490b2dd))
+* **apollo-wind:** keep focus when an AiSummary item has no button to take it ([7caa06f](https://github.com/UiPath/apollo-ui/commit/7caa06f88031199be4e6f7dda2587362cb052fbd))
+* **apollo-wind:** keep the AiSummary focus handoff when dismissedIds is re-passed ([13a6238](https://github.com/UiPath/apollo-ui/commit/13a6238e712a2d662475684324f932ef9ea42be0))
+* **apollo-wind:** keep the AiSummary resize handle range consistent with a content-sized card ([6b68de4](https://github.com/UiPath/apollo-ui/commit/6b68de44324ceabbf6116314eb9fae291694581f))
+* **apollo-wind:** render the AiSummary collapsed chip's gradient border ([9f83fd3](https://github.com/UiPath/apollo-ui/commit/9f83fd3abc1aaed02330a0a639f3975ebceb7fc2))
+* **apollo-wind:** report the rendered height on a content-sized AiSummary handle ([c842cc8](https://github.com/UiPath/apollo-ui/commit/c842cc8e5bdc3d6bb39755ad433c7863740767a7))
+* **apollo-wind:** stop a stale Check again request from taking AiSummary focus ([cdfd3a5](https://github.com/UiPath/apollo-ui/commit/cdfd3a5659e33fdea1523d2b6053b4987b83a14a))
+* **apollo-wind:** treat empty fragments and arrays as no headline in AiSummary ([f063ca8](https://github.com/UiPath/apollo-ui/commit/f063ca80bb850cfa25bdf3db1f2ab8da871aa9f0))
+* **apollo-wind:** use the agent gradient tokens for the AiSummary card border and tint ([e35dc34](https://github.com/UiPath/apollo-ui/commit/e35dc3446f7e8dc9733ace8b7ef0861658dff6c6))
+
 ## [@uipath/apollo-wind-v2.104.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.104.0...@uipath/apollo-wind@2.104.1) (2026-12-19)
 
 ### Bug Fixes

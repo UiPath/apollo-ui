@@ -1,3 +1,19 @@
+## [@uipath/apollo-react-v7.92.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.91.1...@uipath/apollo-react@7.92.0) (2026-12-19)
+
+### Features
+
+* **apollo-react:** optional handles on each StageNode task ([e25153d](https://github.com/UiPath/apollo-ui/commit/e25153deac9af6dd4d7a83308b4af176d1683255))
+* **apollo-react:** stage tasks get a source handle only ([4923683](https://github.com/UiPath/apollo-ui/commit/4923683a9ecad7051ae75b6a85fe3814ee702195))
+
+### Bug Fixes
+
+* **apollo-react:** lock task handles on read-only stages, re-measure on change ([adcbec1](https://github.com/UiPath/apollo-ui/commit/adcbec17d0f50a37080d9c5c83058011921c189d))
+* **apollo-react:** name CaseStageNode's handles with the stage manifest's ids ([f7f74ad](https://github.com/UiPath/apollo-ui/commit/f7f74adcdaafd94102a502cdc9e1c68a912f95ee))
+* **apollo-react:** re-measure stage handles when the exception state changes ([ef5bc3b](https://github.com/UiPath/apollo-ui/commit/ef5bc3bcfa844da793e97596fe05cb23b2a37760))
+* **apollo-react:** task handles follow canvas mode, node connectable, exception and collapsed tasks ([53d99bd](https://github.com/UiPath/apollo-ui/commit/53d99bda0d481d639f89bae727d81a915e692256))
+* **apollo-react:** task handles on event-driven and adhoc tasks, no pointer events while hidden ([3d21b95](https://github.com/UiPath/apollo-ui/commit/3d21b95cf960ce4b5f7c5a583702380735c436a7))
+* **apollo-react:** use Tailwind 4 important suffix on task handle classes ([6c22c4f](https://github.com/UiPath/apollo-ui/commit/6c22c4fd49544dcff6059117b1f316c5fe9c7988))
+
 ## [@uipath/apollo-react-v7.91.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.91.0...@uipath/apollo-react@7.91.1) (2026-12-19)
 
 ### Bug Fixes
