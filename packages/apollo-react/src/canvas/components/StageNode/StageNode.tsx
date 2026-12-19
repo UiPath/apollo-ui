@@ -36,7 +36,7 @@ const StageNodeInner = (props: StageNodeProps) => {
     onHandleMouseLeave,
     handleAddButtonTitle,
     handleIds,
-    taskHandles = false,
+    taskSourceHandles = false,
     onTaskBreakpointToggle,
     getTaskContextMenuItems,
     onTaskPlay,
@@ -56,10 +56,10 @@ const StageNodeInner = (props: StageNodeProps) => {
   const handleLayoutKey = JSON.stringify([
     handleIds,
     !!stageDetails?.isException,
-    taskHandles && allTasks.map((group) => group.map((task) => task.id)),
-    taskHandles && stageDetails?.sectionStates,
+    taskSourceHandles && allTasks.map((group) => group.map((task) => task.id)),
+    taskSourceHandles && stageDetails?.sectionStates,
   ]);
-  const measuredOnce = useRef(taskHandles);
+  const measuredOnce = useRef(taskSourceHandles);
   // biome-ignore lint/correctness/useExhaustiveDependencies: handleLayoutKey is the re-measure trigger.
   useEffect(() => {
     if (measuredOnce.current) updateNodeInternals(id);
@@ -72,8 +72,8 @@ const StageNodeInner = (props: StageNodeProps) => {
   const selectedTaskId = stageDetails?.selectedTaskId;
   // Read-only stages keep task handles so their edges stay anchored, but nothing can connect to them.
   const taskHandlesContext = useMemo(
-    () => ({ enabled: taskHandles, connectable: !isReadOnly }),
-    [taskHandles, isReadOnly]
+    () => ({ enabled: taskSourceHandles, connectable: !isReadOnly }),
+    [taskSourceHandles, isReadOnly]
   );
 
   const [isHovered, setIsHovered] = useState(false);
