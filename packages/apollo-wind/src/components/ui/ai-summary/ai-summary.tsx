@@ -5,8 +5,7 @@ import * as React from 'react';
 
 import { cn } from '@/lib/index';
 import { badgeVariants } from '../badge';
-import { TooltipProvider } from '../tooltip';
-import { TooltipButton } from '../tooltip-button';
+import { Button } from '../button';
 import { AiSummaryBody } from './ai-summary-body';
 import { AiSummaryResizeHandle } from './ai-summary-resize-handle';
 import { AI_PALETTE, ICON_BUTTON_CLASS, SparkleIcon } from './ai-summary-shared';
@@ -223,7 +222,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
 
   if (isCollapsed) {
     return (
-      <TooltipProvider>
+      <>
         {progressStatus}
         <button
           {...(props as React.ButtonHTMLAttributes<HTMLButtonElement>)}
@@ -248,12 +247,12 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
           <SparkleIcon className="size-3" />
           {s.title}
         </button>
-      </TooltipProvider>
+      </>
     );
   }
 
   return (
-    <TooltipProvider>
+    <>
       {/* Outside the aria-busy section, which would hold this announcement back until it ends. */}
       {progressStatus}
       <section
@@ -281,8 +280,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
             {s.aiGenerated}
           </span>
           <span className="ml-auto truncate text-xs text-muted-foreground">{updatedLabel}</span>
-          <TooltipButton
-            tooltip={s.collapseTooltip}
+          <Button
             ref={toggleRef}
             type="button"
             size="2xs"
@@ -294,10 +292,9 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
             onClick={() => setCollapsed(true)}
           >
             <ChevronUp aria-hidden />
-          </TooltipButton>
+          </Button>
           {onClose != null && (
-            <TooltipButton
-              tooltip={s.closeTooltip}
+            <Button
               type="button"
               size="2xs"
               icon
@@ -307,7 +304,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
               onClick={onClose}
             >
               <X aria-hidden />
-            </TooltipButton>
+            </Button>
           )}
         </header>
 
@@ -336,8 +333,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
         <footer className="flex items-center gap-2 border-t border-border-subtle px-4 py-2">
           <div className="flex-1 text-xs text-muted-foreground">{disclaimer ?? s.disclaimer}</div>
           {onRegenerate != null && (
-            <TooltipButton
-              tooltip={s.regenerateTooltip}
+            <Button
               type="button"
               size="3xs"
               icon
@@ -353,7 +349,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
               }}
             >
               <RefreshCw aria-hidden className={cn(isRegenerating && 'motion-safe:animate-spin')} />
-            </TooltipButton>
+            </Button>
           )}
         </footer>
         {resizable && (
@@ -370,7 +366,7 @@ const AiSummary = React.forwardRef<HTMLElement, AiSummaryProps>(function AiSumma
           />
         )}
       </section>
-    </TooltipProvider>
+    </>
   );
 });
 

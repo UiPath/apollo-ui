@@ -128,25 +128,6 @@ describe('AiSummary', () => {
     expect(screen.getByRole('button', { name: 'Résumé IA' })).toBeInTheDocument();
   });
 
-  it('labels the icon buttons with a tooltip on focus', async () => {
-    render(
-      <AiSummary
-        status="ready"
-        onClose={() => undefined}
-        onRegenerate={() => undefined}
-        labels={{ closeTooltip: 'Hide summary, turn it back on in Display' }}
-      />
-    );
-
-    fireEvent.focus(screen.getByRole('button', { name: S.closeLabel }));
-
-    const tooltip = await screen.findByRole('tooltip', {
-      name: 'Hide summary, turn it back on in Display',
-    });
-    expect(tooltip).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: S.title })).not.toContainElement(tooltip);
-  });
-
   it('calls the close and regenerate handlers', () => {
     const onClose = vi.fn();
     const onRegenerate = vi.fn();
