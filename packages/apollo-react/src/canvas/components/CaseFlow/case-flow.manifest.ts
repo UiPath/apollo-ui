@@ -139,15 +139,15 @@ export const caseManagementStageManifest: NodeManifest = {
           handleType: 'output',
           showButton: true,
           // Leads to another stage or, in a flow, to any flow node, but never into a trigger.
-          // Matched by node type, not category: each connector trigger's category names its
-          // package, so no category list covers them all.
+          // Matched by node type and by the generic `trigger` category: each connector trigger's
+          // category names its package, so no category list alone covers them all.
           constraints: {
             forbiddenTargets: [
               { nodeType: 'uipath.case.trigger' },
               { nodeType: 'core.trigger.*' },
               { nodeType: 'uipath.connector.trigger.*' },
             ],
-            forbiddenTargetCategories: ['case-management-trigger'],
+            forbiddenTargetCategories: ['case-management-trigger', 'trigger'],
           },
         },
       ],
