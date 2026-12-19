@@ -81,8 +81,8 @@ describe('StageNode task handles', () => {
     mockState.connectedHandleIds = new Set(['task-a:output']);
     renderStage({ taskHandles: true });
     expect(taskHandle('task-a')).toHaveClass('opacity-100');
-    expect(taskHandle('task-a')).not.toHaveClass('!pointer-events-none');
-    expect(taskHandle('task-b')).toHaveClass('opacity-0', '!pointer-events-none');
+    expect(taskHandle('task-a')).not.toHaveClass('pointer-events-none!');
+    expect(taskHandle('task-b')).toHaveClass('opacity-0', 'pointer-events-none!');
   });
 
   it('shows every task handle while a connection is drawn', () => {
@@ -95,6 +95,6 @@ describe('StageNode task handles', () => {
     mockState.connectedHandleIds = new Set(['task-a:output']);
     renderStage({ taskHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
     expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
-    expect(taskHandle('task-a')).toHaveClass('opacity-0', '!pointer-events-none');
+    expect(taskHandle('task-a')).toHaveClass('opacity-0', 'pointer-events-none!');
   });
 });

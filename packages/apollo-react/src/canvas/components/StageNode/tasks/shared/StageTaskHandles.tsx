@@ -12,7 +12,7 @@ export function getStageTaskHandleId(taskId: string): string {
 export const StageTaskHandlesContext = createContext({ enabled: false, connectable: true });
 
 const HANDLE_CLASS =
-  '!size-2 !min-w-0 !min-h-0 !rounded-full !border !border-border !bg-surface transition-opacity';
+  'size-2! min-w-0! min-h-0! rounded-full! border! border-border! bg-surface! transition-opacity';
 
 /**
  * A source handle on the task's right wall, so edges can start at the task itself. Edges never end
@@ -31,12 +31,12 @@ function TaskSourceHandle({ taskId, connectable }: { taskId: string; connectable
   const connected = useConnectedHandles(nodeId);
 
   const handleId = getStageTaskHandleId(taskId);
-  let visibility = 'opacity-0 !pointer-events-none';
+  let visibility = 'opacity-0 pointer-events-none!';
   if (connectable) {
     visibility =
       isConnecting || connected.has(handleId)
         ? 'opacity-100'
-        : 'opacity-0 !pointer-events-none group-hover/task:opacity-100 group-hover/task:!pointer-events-auto';
+        : 'opacity-0 pointer-events-none! group-hover/task:opacity-100 group-hover/task:pointer-events-auto!';
   }
 
   return (
