@@ -34,6 +34,7 @@ const ERROR_HANDLER_TYPE = 'story.container.error-handler';
 const GROUP_TYPE = 'story.container.group';
 const SCOPE_TYPE = 'story.container.scope';
 const ACTIVITY_TYPE = 'uipath.blank-node';
+const RULES_TYPE = 'story.container.rules';
 
 const outerHandles: NodeManifest['handleConfiguration'] = [
   { position: 'left', handles: [{ id: 'input', type: 'target', handleType: 'input' }] },
@@ -58,7 +59,52 @@ const innerSequenceHandles: NodeManifest['handleConfiguration'] = [
   },
 ];
 
+/**
+ * One start, complete and exit rule, each an outer + inner handle pair with a `tone`. The outer
+ * handle takes edges from other nodes; the inner one takes edges from the children.
+ */
+const ruleHandles: NodeManifest['handleConfiguration'] = [
+  {
+    position: 'left',
+    handles: [{ id: 'start-in', type: 'target', handleType: 'input', tone: 'start' }],
+  },
+  {
+    position: 'left',
+    boundary: 'inner',
+    handles: [{ id: 'start', label: 'Start', type: 'source', handleType: 'output', tone: 'start' }],
+  },
+  {
+    position: 'right',
+    handles: [
+      { id: 'complete-out', type: 'source', handleType: 'output', tone: 'complete' },
+      { id: 'exit-out', type: 'source', handleType: 'output', tone: 'exit' },
+    ],
+  },
+  {
+    position: 'right',
+    boundary: 'inner',
+    handles: [
+      { id: 'complete', label: 'Complete', type: 'target', handleType: 'input', tone: 'complete' },
+      { id: 'exit', label: 'Exit', type: 'target', handleType: 'input', tone: 'exit' },
+    ],
+  },
+];
+
 const storyContainerManifests: NodeManifest[] = [
+  {
+    nodeType: RULES_TYPE,
+    version: '1',
+    category: 'control-flow',
+    tags: ['control-flow', 'stage'],
+    sortOrder: 93,
+    display: {
+      label: 'Review',
+      icon: 'layers',
+      shape: 'container',
+      container: { kind: 'stage', badge: false, bodyFrame: 'none' },
+    },
+    handleConfiguration: ruleHandles,
+  },
   {
     nodeType: ERROR_HANDLER_TYPE,
     version: '1',
@@ -328,6 +374,49 @@ function ErrorHandlerStory() {
 export const ErrorHandler: Story = {
   name: 'Error handler',
   render: () => <ErrorHandlerStory />,
+};
+
+function RuleHandlesStory() {
+  const initialNodes = useMemo<Node[]>(
+    () => [
+      createContainer('stage', RULES_TYPE, { x: 96, y: 160 }, { width: 720, height: 352 }),
+      createChild('stage-task', 'Assess damage', { x: 304, y: 128 }, 'stage'),
+    ],
+    []
+  );
+  const initialEdges = useMemo<Edge[]>(
+    () => [
+      {
+        id: 'e-start',
+        source: 'stage',
+        sourceHandle: 'start',
+        target: 'stage-task',
+        targetHandle: 'input',
+      },
+      {
+        id: 'e-complete',
+        source: 'stage-task',
+        sourceHandle: 'output',
+        target: 'stage',
+        targetHandle: 'complete',
+      },
+    ],
+    []
+  );
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      initialEdges={initialEdges}
+      title="Rule handles"
+      description="Handles with a tone draw a rule marker in place of the notch: start (muted dot), complete (green dot), exit (red cross). Each rule is an outer + inner pair, so other nodes connect outside and children inside."
+    />
+  );
+}
+
+export const RuleHandles: Story = {
+  name: 'Rule handles',
+  render: () => <RuleHandlesStory />,
 };
 
 function GroupStory() {
