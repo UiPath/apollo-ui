@@ -131,6 +131,7 @@ describe('caseManagementStageManifest', () => {
 
   it.each([
     ['core.trigger.manual', 'trigger'],
+    ['uipath.timer-trigger', 'trigger'],
     [
       'uipath.connector.trigger.uipath-salesforce-sfdc.record-created',
       'trigger.uipath-salesforce-sfdc',
