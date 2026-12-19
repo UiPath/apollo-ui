@@ -93,7 +93,10 @@ describe('StageNode task handles', () => {
 
   it('keeps task handles on a read-only stage but makes them unconnectable', () => {
     mockState.connectedHandleIds = new Set(['task-a:output']);
-    renderStage({ taskSourceHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
+    renderStage({
+      taskSourceHandles: true,
+      stageDetails: { ...props.stageDetails, isReadOnly: true },
+    });
     expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
     expect(taskHandle('task-a')).toHaveClass('opacity-0', 'pointer-events-none!');
   });
