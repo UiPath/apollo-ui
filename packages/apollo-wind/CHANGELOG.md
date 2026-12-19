@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.104.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.104.0...@uipath/apollo-wind@2.104.1) (2026-12-19)
+
+### Bug Fixes
+
+* **apollo-wind:** keep virtualized JsonTree rows apart after the tree is hidden [MST-20821] ([3ac7965](https://github.com/UiPath/apollo-ui/commit/3ac7965c708c49478747a2b47a4c0afa9c2afb39))
+
 ## [@uipath/apollo-wind-v2.104.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.103.0...@uipath/apollo-wind@2.104.0) (2026-12-18)
 
 ### Features

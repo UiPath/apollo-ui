@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.91.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.91.0...@uipath/apollo-react@7.91.1) (2026-12-19)
+
+### Bug Fixes
+
+* **apollo-react:** keep Wind feedback unrated until its pre-hook proceeds [MST-20892] ([c6bd5ac](https://github.com/UiPath/apollo-ui/commit/c6bd5ac06b1e876082f1c496bb3cbbdfea09618b))
+
 ## [@uipath/apollo-react-v7.91.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.90.0...@uipath/apollo-react@7.91.0) (2026-12-18)
 
 ### Features
