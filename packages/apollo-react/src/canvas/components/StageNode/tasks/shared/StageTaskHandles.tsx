@@ -1,5 +1,5 @@
 import { Handle, Position, useNodeId, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
-import { createContext, memo, useContext } from 'react';
+import { createContext, memo, type SyntheticEvent, useContext } from 'react';
 import { selectIsConnecting } from '../../../../utils/NodeUtils';
 import { useConnectedHandles } from '../../../BaseCanvas/ConnectedHandlesContext';
 
@@ -29,26 +29,36 @@ function TaskSourceHandle({ taskId, connectable }: { taskId: string; connectable
   const nodeId = useNodeId() ?? '';
   const isConnecting = useStore(selectIsConnecting);
   const connected = useConnectedHandles(nodeId);
+  // Honour the host's own switches: a node's `connectable`, else the canvas `nodesConnectable`.
+  const nodeConnectable = useStore(
+    (state) => state.nodeLookup.get(nodeId)?.connectable ?? state.nodesConnectable
+  );
+  const canConnect = connectable && nodeConnectable;
 
   const handleId = getStageTaskHandleId(taskId);
   let visibility = 'opacity-0 pointer-events-none!';
-  if (connectable) {
+  if (canConnect) {
     visibility =
       isConnecting || connected.has(handleId)
         ? 'opacity-100'
         : 'opacity-0 pointer-events-none! group-hover/task:opacity-100 group-hover/task:pointer-events-auto!';
   }
 
+  // The handle sits inside a clickable, sortable task row: keep its clicks and drags to itself.
   return (
-    <Handle
-      type="source"
-      position={Position.Right}
-      id={handleId}
-      isConnectable={connectable}
-      data-testid={`stage-task-handle-${handleId}`}
-      className={`${HANDLE_CLASS} ${visibility}`}
-    />
+    <div className="contents" onClick={stopPropagation} onPointerDown={stopPropagation}>
+      <Handle
+        type="source"
+        position={Position.Right}
+        id={handleId}
+        isConnectable={canConnect}
+        data-testid={`stage-task-handle-${handleId}`}
+        className={`${HANDLE_CLASS} ${visibility}`}
+      />
+    </div>
   );
 }
+
+const stopPropagation = (event: SyntheticEvent) => event.stopPropagation();
 
 export const StageTaskHandles = memo(StageTaskHandlesComponent);

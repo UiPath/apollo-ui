@@ -1,6 +1,7 @@
 import { useUpdateNodeInternals } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { areNodePropsEqualIgnoringPosition } from '../../utils/nodePropsEqual';
+import { useBaseCanvasModeOr } from '../BaseCanvas/BaseCanvasModeProvider';
 import { useIsNodeReadOnly } from '../BaseCanvas/ReadOnlyNodesContext';
 import type { HandleActionEvent } from '../ButtonHandle';
 import { useSetNodeSelection } from '../NodePropertiesPanel/hooks';
@@ -10,7 +11,9 @@ import { StageNodeReplaceTaskToolbox } from './menus/StageNodeReplaceTaskToolbox
 import type { StageNodeProps, TaskStateReference } from './StageNode.types';
 import { StageNodeContentContainer } from './StageNodeContentContainer';
 import { StageNodeHandles } from './StageNodeHandles';
-import { StageTaskHandlesContext } from './tasks/shared/StageTaskHandles';
+import { StageTaskHandles, StageTaskHandlesContext } from './tasks/shared/StageTaskHandles';
+
+const COLLAPSED_TASK_HANDLES = { enabled: true, connectable: false };
 
 const StageNodeInner = (props: StageNodeProps) => {
   const {
@@ -56,7 +59,8 @@ const StageNodeInner = (props: StageNodeProps) => {
   const handleLayoutKey = JSON.stringify([
     handleIds,
     !!stageDetails?.isException,
-    taskSourceHandles && allTasks.map((group) => group.map((task) => task.id)),
+    taskSourceHandles &&
+      allTasks.map((group) => group.map((task) => [task.id, task.taskGroupType, task.isAdhoc])),
     taskSourceHandles && stageDetails?.sectionStates,
   ]);
   const measuredOnce = useRef(taskSourceHandles);
@@ -71,10 +75,18 @@ const StageNodeInner = (props: StageNodeProps) => {
   const isReadOnly = useIsNodeReadOnly(id) || !!stageDetails?.isReadOnly;
   const selectedTaskId = stageDetails?.selectedTaskId;
   // Read-only stages keep task handles so their edges stay anchored, but nothing can connect to them.
+  // Exception stages draw no handles at all, like their stage-level handles.
+  const mode = useBaseCanvasModeOr('design');
   const taskHandlesContext = useMemo(
-    () => ({ enabled: taskSourceHandles, connectable: !isReadOnly }),
-    [taskSourceHandles, isReadOnly]
+    () => ({
+      enabled: taskSourceHandles && !isException,
+      connectable: mode === 'design' && !isReadOnly,
+    }),
+    [taskSourceHandles, isException, mode, isReadOnly]
   );
+  // A collapsed Tasks section unmounts the task rows, so their edges anchor to the stage instead.
+  const tasksCollapsed =
+    taskHandlesContext.enabled && !!stageDetails?.sectionStates?.tasks?.isCollapsed;
 
   const [isHovered, setIsHovered] = useState(false);
   const handleMouseEnter = useCallback(() => setIsHovered(true), []);
@@ -154,6 +166,13 @@ const StageNodeInner = (props: StageNodeProps) => {
       onMouseLeave={handleMouseLeave}
     >
       <StageTaskHandlesContext.Provider value={taskHandlesContext}>
+        {tasksCollapsed && (
+          <StageTaskHandlesContext.Provider value={COLLAPSED_TASK_HANDLES}>
+            {allTasks.flat().map((task) => (
+              <StageTaskHandles key={task.id} taskId={task.id} />
+            ))}
+          </StageTaskHandlesContext.Provider>
+        )}
         <StageNodeContentContainer
           id={id}
           width={width}

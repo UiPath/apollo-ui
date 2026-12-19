@@ -154,4 +154,9 @@ describe('CaseStageNode', () => {
     renderWithHost({ handleIds: { targetLeft: 'in' } });
     expect(renderedProps().handleIds).toEqual({ targetLeft: 'in', sourceRight: 'output' });
   });
+
+  it("keeps the manifest's id when the host passes undefined for a handle", () => {
+    renderWithHost({ handleIds: { targetLeft: undefined, sourceRight: 'out' } });
+    expect(renderedProps().handleIds).toEqual({ targetLeft: 'input', sourceRight: 'out' });
+  });
 });
