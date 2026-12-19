@@ -5,7 +5,6 @@ import {
   MessageActionFeedback,
   type MessageActionItem,
   MessageActions,
-  type MessageFeedbackValue,
 } from '@uipath/apollo-wind';
 import React from 'react';
 
@@ -42,10 +41,9 @@ export function MessageActionBar({
   const defaults = useDefaultMessageActions(message, { allowFeedbackChange });
   const runAction = useMessageActionHandler(message);
   const { isStreaming } = useIsStreamingMessage(message);
-  // The rating clicked while its pre-hook runs. Shown as chosen so a locked pair hides the other
-  // thumb at once, rather than once Feedback writes it onto the message; cleared when the action
-  // settles, so a declined pre-hook reverts it.
-  const [pendingRating, setPendingRating] = React.useState<MessageFeedbackValue>(null);
+  // Set while a rating's pre-hook runs, often a form the host shows, so further clicks cannot
+  // publish a second rating. Nothing shows as chosen until Feedback writes it onto the message.
+  const ratingInFlight = React.useRef(false);
 
   if (isStreaming) {
     return null;
@@ -98,16 +96,15 @@ export function MessageActionBar({
       )}
       {(good || bad) && (
         <MessageActionFeedback
-          value={
-            pendingRating ??
-            (message.feedback ? (message.feedback.isPositive ? 'up' : 'down') : null)
-          }
+          value={message.feedback ? (message.feedback.isPositive ? 'up' : 'down') : null}
           locked={!allowFeedbackChange}
           onChange={(rating) => {
             const action = rating === 'up' ? good : bad;
-            if (action) {
-              setPendingRating(rating);
-              runAction(action).finally(() => setPendingRating(null));
+            if (action && !ratingInFlight.current) {
+              ratingInFlight.current = true;
+              runAction(action).finally(() => {
+                ratingInFlight.current = false;
+              });
             }
           }}
           strings={{

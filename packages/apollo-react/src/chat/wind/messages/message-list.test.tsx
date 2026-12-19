@@ -394,16 +394,19 @@ describe('Wind message list', () => {
 describe('feedback while its pre-hook runs', () => {
   function setup() {
     let settle: (proceed: boolean) => void = () => {};
+    let preHookCalls = 0;
     const service = AutopilotChatService.Instantiate({
       instanceName: `wind-message-list-${++instanceCounter}`,
       config: {
         mode: AutopilotChatMode.FullScreen,
         renderer: 'wind',
         preHooks: {
-          feedback: () =>
-            new Promise<boolean>((resolve) => {
+          feedback: () => {
+            preHookCalls++;
+            return new Promise<boolean>((resolve) => {
               settle = resolve;
-            }),
+            });
+          },
         },
       },
     });
@@ -412,34 +415,59 @@ describe('feedback while its pre-hook runs', () => {
     render(<ApChat chatServiceInstance={service} />);
     act(() => service.sendResponse(reply({ id: 'h1', content: 'Answer' })));
     const current = () => document.querySelector('[data-chat-message-id="h1"]') as HTMLElement;
-    return { service, published, current, settle: (proceed: boolean) => settle(proceed) };
+    return {
+      service,
+      published,
+      current,
+      settle: (proceed: boolean) => settle(proceed),
+      preHookCalls: () => preHookCalls,
+    };
   }
 
-  it('locks on the first click, so a quick second rating cannot publish too', async () => {
+  it('shows no rating until the pre-hook proceeds, then locks it', async () => {
     const { service, published, current, settle } = setup();
 
     await userEvent.click(within(current()).getByRole('button', { name: 'Love this' }));
-    // The pre-hook is still pending, but the other thumb is already gone.
-    expect(
-      within(current()).queryByRole('button', { name: 'Needs improvement' })
-    ).not.toBeInTheDocument();
+    // The pre-hook (the host's feedback form) is still pending: both thumbs stay unrated.
     expect(within(current()).getByRole('button', { name: 'Love this' })).toHaveAttribute(
       'aria-pressed',
-      'true'
+      'false'
     );
-    await userEvent.click(within(current()).getByRole('button', { name: 'Love this' }));
+    expect(within(current()).getByRole('button', { name: 'Needs improvement' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
 
     await act(async () => settle(true));
     await waitFor(() =>
       expect(service.getConversation()[0]?.feedback).toEqual({ isPositive: true })
     );
     expect(published).toHaveLength(1);
+    expect(within(current()).getByRole('button', { name: 'Love this' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     expect(
       within(current()).queryByRole('button', { name: 'Needs improvement' })
     ).not.toBeInTheDocument();
   });
 
-  it('restores both thumbs when the pre-hook declines', async () => {
+  it('ignores further ratings while the pre-hook runs, so only one publishes', async () => {
+    const { service, published, current, settle, preHookCalls } = setup();
+
+    await userEvent.click(within(current()).getByRole('button', { name: 'Love this' }));
+    await userEvent.click(within(current()).getByRole('button', { name: 'Needs improvement' }));
+    await userEvent.click(within(current()).getByRole('button', { name: 'Love this' }));
+    expect(preHookCalls()).toBe(1);
+
+    await act(async () => settle(true));
+    await waitFor(() =>
+      expect(service.getConversation()[0]?.feedback).toEqual({ isPositive: true })
+    );
+    expect(published).toHaveLength(1);
+  });
+
+  it('leaves both thumbs unrated when the pre-hook declines, and accepts a new rating', async () => {
     const { service, published, current, settle } = setup();
 
     await userEvent.click(within(current()).getByRole('button', { name: 'Love this' }));
@@ -456,6 +484,14 @@ describe('feedback while its pre-hook runs', () => {
     );
     expect(published).toHaveLength(0);
     expect(service.getConversation()[0]?.feedback).toBeUndefined();
+
+    // The in-flight guard is released, so the dismissed form does not block a later rating.
+    await userEvent.click(within(current()).getByRole('button', { name: 'Needs improvement' }));
+    await act(async () => settle(true));
+    await waitFor(() =>
+      expect(service.getConversation()[0]?.feedback).toEqual({ isPositive: false })
+    );
+    expect(published).toHaveLength(1);
   });
 });
 
