@@ -129,7 +129,7 @@ export interface StageNodeBaseProps {
    * Draws a source handle on the right of every task, so edges can start at a task. Edges never end
    * at a task on a stage. Ids come from `getStageTaskHandleId`. The host decides where they may go.
    */
-  taskHandles?: boolean;
+  taskSourceHandles?: boolean;
 }
 
 /** Overrides for the ids of a stage's four handles. */

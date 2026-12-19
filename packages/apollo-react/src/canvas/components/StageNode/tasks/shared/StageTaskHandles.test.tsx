@@ -69,7 +69,7 @@ describe('StageNode task handles', () => {
   });
 
   it('draws only a source on the right of every task, never a target', () => {
-    const { container } = renderStage({ taskHandles: true });
+    const { container } = renderStage({ taskSourceHandles: true });
     for (const taskId of ['task-a', 'task-b']) {
       expect(taskHandle(taskId)).toHaveClass('source', 'react-flow__handle-right');
       expect(taskHandle(taskId)).toHaveAttribute('data-handleid', `${taskId}:output`);
@@ -79,7 +79,7 @@ describe('StageNode task handles', () => {
 
   it('shows a handle only on hover until it is connected', () => {
     mockState.connectedHandleIds = new Set(['task-a:output']);
-    renderStage({ taskHandles: true });
+    renderStage({ taskSourceHandles: true });
     expect(taskHandle('task-a')).toHaveClass('opacity-100');
     expect(taskHandle('task-a')).not.toHaveClass('pointer-events-none!');
     expect(taskHandle('task-b')).toHaveClass('opacity-0', 'pointer-events-none!');
@@ -87,13 +87,13 @@ describe('StageNode task handles', () => {
 
   it('shows every task handle while a connection is drawn', () => {
     mockState.isConnecting = true;
-    renderStage({ taskHandles: true });
+    renderStage({ taskSourceHandles: true });
     expect(taskHandle('task-b')).toHaveClass('opacity-100');
   });
 
   it('keeps task handles on a read-only stage but makes them unconnectable', () => {
     mockState.connectedHandleIds = new Set(['task-a:output']);
-    renderStage({ taskHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
+    renderStage({ taskSourceHandles: true, stageDetails: { ...props.stageDetails, isReadOnly: true } });
     expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
     expect(taskHandle('task-a')).toHaveClass('opacity-0', 'pointer-events-none!');
   });
