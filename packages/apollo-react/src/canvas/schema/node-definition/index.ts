@@ -9,6 +9,7 @@ export type {
   HandleGroupOverride,
   HandleManifest,
   HandlePosition,
+  HandleTone,
   HandleType,
 } from './handle';
 // Re-export schemas
@@ -18,6 +19,7 @@ export {
   handleGroupOverrideSchema,
   handleManifestSchema,
   handlePositionSchema,
+  handleToneSchema,
   handleTypeDisplaySchema,
   handleTypeSchema,
 } from './handle';

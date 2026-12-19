@@ -53,4 +53,27 @@ describe('HandleNotch', () => {
       'bg-brand'
     );
   });
+
+  it('draws a toned rule marker in place of the notch', () => {
+    const marker = (tone: 'start' | 'complete' | 'exit', showNotch = true) =>
+      render(<HandleNotch handleType="input" selected={false} showNotch={showNotch} tone={tone} />)
+        .container.firstElementChild as HTMLElement;
+
+    expect(marker('start')).toHaveClass('rounded-full', 'border-foreground-muted');
+    expect(marker('complete')).toHaveClass('border-success', 'text-success');
+    const exit = marker('exit');
+    expect(exit).toHaveAttribute('data-handle-tone', 'exit');
+    expect(exit).toHaveClass('border-error');
+    expect(exit.querySelector('svg')).not.toBeNull();
+    expect(marker('complete').querySelector('svg')).toBeNull();
+  });
+
+  it('hides a toned marker through its colours, like the notch', () => {
+    const hidden = render(
+      <HandleNotch handleType="input" selected={false} showNotch={false} tone="exit" />
+    ).container.firstElementChild as HTMLElement;
+
+    expect(hidden).toHaveClass('border-transparent', 'bg-transparent', 'text-transparent');
+    expect(hidden).not.toHaveClass('opacity-0');
+  });
 });
