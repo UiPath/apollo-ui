@@ -126,8 +126,8 @@ export interface StageNodeBaseProps {
    */
   handleIds?: StageNodeHandleIds;
   /**
-   * Draws a handle on each side of every task, so edges can start or end at a task. Ids come from
-   * `getStageTaskHandleId`. The host decides which connections are allowed.
+   * Draws a source handle on the right of every task, so edges can start at a task. Edges never end
+   * at a task on a stage. Ids come from `getStageTaskHandleId`. The host decides where they may go.
    */
   taskHandles?: boolean;
 }
