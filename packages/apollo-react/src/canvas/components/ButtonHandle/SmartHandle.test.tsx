@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { canvasEventBus } from '../../utils/CanvasEventBus';
 import {
   SmartHandle,
   SmartHandleProvider,
@@ -374,6 +375,28 @@ describe('SmartHandle', () => {
       const handle = screen.getByTestId('smart-handle');
       // Source is to the right and since there are no source handles on this node, target can use right
       expect(handle).toHaveAttribute('data-position', Position.Right);
+    });
+  });
+
+  describe('add button action', () => {
+    it("marks a source handle's action as a source on the callback and the canvas event bus", () => {
+      const onAction = vi.fn();
+      const busSpy = vi.fn();
+      const unsubscribe = canvasEventBus.on('handle:action', busSpy);
+      render(<SmartHandle type="source" id="output" onAction={onAction} showButton selected />);
+
+      fireEvent.click(screen.getByRole('button'));
+      unsubscribe();
+
+      const expected = {
+        handleId: 'output',
+        nodeId: 'test-node',
+        type: 'source',
+        handleType: 'output',
+        position: Position.Right,
+      };
+      expect(onAction).toHaveBeenCalledWith(expect.objectContaining(expected));
+      expect(busSpy).toHaveBeenCalledWith(expect.objectContaining(expected));
     });
   });
 

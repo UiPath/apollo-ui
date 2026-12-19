@@ -760,6 +760,81 @@ describe('BaseNode', () => {
       expect(opts.handleConfigurations[0]?.handles[0]?.labelWrap).toBe(true);
     });
 
+    it("keeps a manifest handle's incomingAddButton through to the handles", () => {
+      mockHandleConfigs.current = undefined;
+      mockManifest.current = {
+        ...DEFAULT_MANIFEST,
+        handleConfiguration: [
+          {
+            position: Position.Bottom,
+            handles: [{ id: 'in', type: 'target', handleType: 'input', incomingAddButton: true }],
+          },
+        ],
+      };
+      renderNode({ selected: true });
+
+      const opts = mockUseButtonHandles.mock.calls.at(-1)?.[0] as {
+        handleConfigurations: HandleGroupManifest[];
+      };
+      expect(opts.handleConfigurations[0]?.handles[0]?.incomingAddButton).toBe(true);
+    });
+
+    const targetWithButton: Handle = {
+      id: 'in',
+      type: 'target',
+      handleType: 'input',
+      incomingAddButton: true,
+    };
+
+    it('clears the add button of a target handle that opts in on the toolbar side', () => {
+      mockHandleConfigs.current = topHandles(targetWithButton);
+      renderNode({ selected: true });
+      expect(offset()).toBe('button');
+      expect(mockNodeToolbar.mock.calls.at(-1)?.[0]?.clearsAddButton).toBe(true);
+    });
+
+    it('lifts the label for a bottom target "+" only when one is drawn', () => {
+      const hasBottomHandles = (handle: Handle, data: BaseNodeData = {}) => {
+        cleanup();
+        mockHandleConfigs.current = [{ position: Position.Bottom, handles: [handle] }];
+        render(<BaseNode {...defaultProps} data={data} selected />);
+        return mockNodeLabel.mock.calls.at(-1)?.[0]?.hasBottomHandles;
+      };
+
+      expect(hasBottomHandles(targetWithButton)).toBe(true);
+      expect(hasBottomHandles({ ...targetWithButton, incomingAddButton: undefined })).toBe(false);
+      expect(hasBottomHandles({ ...targetWithButton, showButton: false })).toBe(false);
+      expect(hasBottomHandles({ ...targetWithButton, visible: false })).toBe(false);
+      expect(hasBottomHandles(targetWithButton, { useSmartHandles: true })).toBe(false);
+    });
+
+    it('lifts the label for a bottom target "+" on hover too, since the "+" shows then', () => {
+      mockHandleConfigs.current = [{ position: Position.Bottom, handles: [targetWithButton] }];
+      const { container } = render(<BaseNode {...defaultProps} />);
+      expect(mockNodeLabel.mock.calls.at(-1)?.[0]?.hasBottomHandles).toBe(false);
+
+      fireEvent.mouseEnter(container.firstChild as Element);
+
+      expect(mockNodeLabel.mock.calls.at(-1)?.[0]?.hasBottomHandles).toBe(true);
+    });
+
+    it('does not clear a target handle without incomingAddButton, or with showButton false', () => {
+      mockHandleConfigs.current = topHandles({ ...targetWithButton, incomingAddButton: undefined });
+      renderNode({ selected: true });
+      expect(offset()).toBe(false);
+
+      cleanup();
+      mockHandleConfigs.current = topHandles({ ...targetWithButton, showButton: false });
+      renderNode({ selected: true });
+      expect(offset()).toBe(false);
+    });
+
+    it('does not clear a target "+" under smart handles, which never draw one', () => {
+      mockHandleConfigs.current = topHandles({ ...targetWithButton, showButton: true });
+      renderNode({ selected: true, data: { useSmartHandles: true } });
+      expect(offset()).toBe(false);
+    });
+
     const wrappedTarget = (label: string): Handle => ({
       id: label,
       type: 'target',
