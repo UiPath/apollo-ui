@@ -1,8 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { Edge } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useMemo } from 'react';
+import {
+  type Connection,
+  type Edge,
+  type IsValidConnection,
+  type OnConnectEnd,
+  Panel,
+  useConnection,
+} from '@uipath/apollo-react/canvas/xyflow/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NodeRegistryProvider } from '../../core';
-import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
+import type { NodeManifest } from '../../schema/node-definition';
+import {
+  createNode,
+  StoryInfoPanel,
+  useCanvasStory,
+  withCanvasProviders,
+} from '../../storybook-utils';
 import { BaseCanvas } from '../BaseCanvas';
 import {
   DMN_ICON,
@@ -75,24 +88,23 @@ const EDGES: Edge[] = [
   requirement('policy', 'approval', 'authorityRequirement'),
 ];
 
+const toCanvasNodes = () =>
+  NODES.map((node) => ({
+    ...createNode({
+      id: node.id,
+      type: node.type,
+      position: { x: ORIGIN.x + node.x, y: ORIGIN.y + node.y },
+      data: {
+        nodeType: node.type,
+        version: '1.0.0',
+        display: { label: node.label, ...(node.icon ? { icon: node.icon } : {}) },
+      },
+    }),
+    ...(node.width ? { width: node.width } : {}),
+  }));
+
 const DmnFlowStory = () => {
-  const initialNodes = useMemo(
-    () =>
-      NODES.map((node) => ({
-        ...createNode({
-          id: node.id,
-          type: node.type,
-          position: { x: ORIGIN.x + node.x, y: ORIGIN.y + node.y },
-          data: {
-            nodeType: node.type,
-            version: '1.0.0',
-            display: { label: node.label, ...(node.icon ? { icon: node.icon } : {}) },
-          },
-        }),
-        ...(node.width ? { width: node.width } : {}),
-      })),
-    []
-  );
+  const initialNodes = useMemo(toCanvasNodes, []);
 
   const { canvasProps } = useCanvasStory({ initialNodes, initialEdges: EDGES });
 
@@ -121,4 +133,227 @@ export const Default: Story = {
     ),
   ],
   render: () => <DmnFlowStory />,
+};
+
+// ============================================================================
+// Connect anywhere
+// ============================================================================
+
+/** The one target handle every requirement lands on, whatever its kind. */
+const REQUIREMENT_TARGET = 'requirement-target';
+
+/**
+ * The DRD manifests with no dots: one target handle on the bottom instead of one per kind, and a
+ * "+" on top to drag lines from. Both connect anywhere, so a line dropped on any part of a card
+ * connects, and a line dragged from the bottom of a card can end on the card it needs.
+ */
+const connectAnywhereManifest = {
+  ...dmnFlowManifest,
+  nodes: dmnFlowManifest.nodes.map(
+    (manifest): NodeManifest => ({
+      ...manifest,
+      handleConfiguration: manifest.handleConfiguration.map((group) =>
+        group.position === 'top'
+          ? {
+              ...group,
+              handles: group.handles.map((handle) => ({
+                ...handle,
+                showButton: true,
+                connectAnywhere: true,
+              })),
+            }
+          : {
+              ...group,
+              handles: [
+                {
+                  id: REQUIREMENT_TARGET,
+                  type: 'target' as const,
+                  handleType: 'input' as const,
+                  connectAnywhere: true,
+                },
+              ],
+            }
+      ),
+    })
+  ),
+};
+
+/**
+ * Why `user` can't need `needed` under DMN's requirement rules, or null when it can: what a host
+ * such as the DMN editor works out from the two node types. Input data needs nothing, so it has
+ * no target handle and never takes a drop as the user.
+ */
+const whyNot = (user: string | undefined, needed: string | undefined): string | null => {
+  if (
+    user === 'dmn:businessKnowledgeModel' &&
+    needed !== user &&
+    needed !== 'dmn:knowledgeSource'
+  ) {
+    return 'Knowledge models only use models and sources';
+  }
+  if (user === 'dmn:knowledgeSource' && needed === 'dmn:businessKnowledgeModel') {
+    return 'Sources can\u2019t use knowledge models';
+  }
+  return null;
+};
+
+/** Whether following `edges` from `from` reaches `to`, so a line from `to` to `from` closes a loop. */
+const reaches = (edges: Edge[], from: string, to: string): boolean => {
+  const seen = new Set<string>();
+  const next = [from];
+  while (next.length) {
+    const id = next.pop() as string;
+    if (id === to) return true;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const edge of edges) if (edge.source === id) next.push(edge.target);
+  }
+  return false;
+};
+
+/** The requirement edges to start from; the rest are left to connect. */
+const CONNECT_ANYWHERE_EDGES: Edge[] = [
+  { id: 'grade-approval', source: 'grade', target: 'approval' },
+  { id: 'income-grade', source: 'income', target: 'grade' },
+].map((edge) => ({
+  ...edge,
+  sourceHandle: DMN_REQUIREMENT_SOURCE_HANDLE,
+  targetHandle: REQUIREMENT_TARGET,
+}));
+
+/** The connection a line makes: dragged from a target handle, the card it ends on is the source. */
+const endpoints = (
+  from: { node: string; handle: string | null; type: 'source' | 'target' },
+  to: { node: string; handle: string | null }
+): Connection =>
+  from.type === 'source'
+    ? { source: from.node, sourceHandle: from.handle, target: to.node, targetHandle: to.handle }
+    : { source: to.node, sourceHandle: to.handle, target: from.node, targetHandle: from.handle };
+
+type ReasonFor = (connection: Connection) => string | null;
+
+/** Why a line is refused: live while it is over a card, then for a moment after the drop. */
+const Refusal = ({ reasonFor, afterDrop }: { reasonFor: ReasonFor; afterDrop: string | null }) => {
+  const live = useConnection((connection) => {
+    // Refused is anything but `true`: xyflow leaves it `null` away from the handle itself.
+    if (!connection.inProgress || !connection.toNode || connection.isValid === true) return null;
+    return reasonFor(
+      endpoints(
+        {
+          node: connection.fromNode.id,
+          handle: connection.fromHandle.id ?? null,
+          type: connection.fromHandle.type,
+        },
+        { node: connection.toNode.id, handle: connection.toHandle?.id ?? null }
+      )
+    );
+  });
+  const dragging = useConnection((connection) => connection.inProgress);
+  const text = dragging ? live : afterDrop;
+  if (!text) return null;
+  return (
+    <Panel position="top-center">
+      <output className="block rounded-md border border-border bg-surface-overlay px-3 py-1.5 text-sm text-foreground shadow-md">
+        {text}
+      </output>
+    </Panel>
+  );
+};
+
+const ConnectAnywhereStory = () => {
+  const initialNodes = useMemo(toCanvasNodes, []);
+  const { canvasProps } = useCanvasStory({
+    initialNodes,
+    initialEdges: CONNECT_ANYWHERE_EDGES,
+  });
+  const { nodes, edges } = canvasProps;
+
+  const reasonFor = useCallback<ReasonFor>(
+    (connection) => {
+      // In Loose mode a line can also end on another card's top +, joining two sources.
+      if (
+        connection.sourceHandle !== DMN_REQUIREMENT_SOURCE_HANDLE ||
+        connection.targetHandle !== REQUIREMENT_TARGET
+      ) {
+        return 'Drop on the card itself';
+      }
+      const typeOf = (id: string) => nodes.find((node) => node.id === id)?.type;
+      const rule = whyNot(typeOf(connection.target), typeOf(connection.source));
+      if (rule) return rule;
+      if (reaches(edges, connection.target, connection.source)) return 'Would make a loop';
+      return null;
+    },
+    [nodes, edges]
+  );
+
+  const isValidConnection = useCallback<IsValidConnection>(
+    (connection) =>
+      reasonFor({
+        source: connection.source,
+        target: connection.target,
+        sourceHandle: connection.sourceHandle ?? null,
+        targetHandle: connection.targetHandle ?? null,
+      }) === null,
+    [reasonFor]
+  );
+
+  const [refused, setRefused] = useState<string | null>(null);
+  useEffect(() => {
+    if (!refused) return;
+    const timer = setTimeout(() => setRefused(null), 2500);
+    return () => clearTimeout(timer);
+  }, [refused]);
+  const onConnectEnd = useCallback<OnConnectEnd>(
+    (_event, state) => {
+      if (state.isValid === true || !state.toNode || !state.fromNode || !state.fromHandle) {
+        setRefused(null);
+        return;
+      }
+      setRefused(
+        reasonFor(
+          endpoints(
+            {
+              node: state.fromNode.id,
+              handle: state.fromHandle.id ?? null,
+              type: state.fromHandle.type,
+            },
+            { node: state.toNode.id, handle: state.toHandle?.id ?? null }
+          )
+        )
+      );
+    },
+    [reasonFor]
+  );
+
+  return (
+    <BaseCanvas
+      {...canvasProps}
+      mode="design"
+      isValidConnection={isValidConnection}
+      onConnectEnd={onConnectEnd}
+    >
+      <StoryInfoPanel
+        title="Connect anywhere"
+        position="bottom-left"
+        description="No dots on the cards. Drag a card's top + onto any part of another card to add what it uses, or drag up from a card's bottom edge to what it needs. A pair DMN doesn't allow, or a line that would make a loop, is refused with the reason."
+      />
+      <Refusal reasonFor={reasonFor} afterDrop={refused} />
+    </BaseCanvas>
+  );
+};
+
+/**
+ * A DRD whose cards have no dots: each handle sets `connectAnywhere`, so a line dropped anywhere
+ * on a card connects to its one bottom handle (or, dragged from a bottom handle, its top one).
+ * The host refuses pairs DMN doesn't allow, and loops, through `isValidConnection` and says why.
+ */
+export const ConnectAnywhere: Story = {
+  decorators: [
+    (Story) => (
+      <NodeRegistryProvider manifest={connectAnywhereManifest}>
+        <Story />
+      </NodeRegistryProvider>
+    ),
+  ],
+  render: () => <ConnectAnywhereStory />,
 };

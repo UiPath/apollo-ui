@@ -241,6 +241,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         label: h.label,
         visible: h.visible,
         showButton: h.showButton,
+        connectAnywhere: h.connectAnywhere,
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
         constraints: h.constraints,
