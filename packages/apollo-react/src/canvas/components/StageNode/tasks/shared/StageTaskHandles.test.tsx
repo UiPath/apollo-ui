@@ -1,6 +1,7 @@
 import { ReactFlowProvider } from '@uipath/apollo-react/canvas/xyflow/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '../../../../utils/testing';
+import { BaseCanvasModeProvider } from '../../../BaseCanvas/BaseCanvasModeProvider';
 import { StageNode } from '../../StageNode';
 import type { StageNodeProps } from '../../StageNode.types';
 import { getStageTaskHandleId } from './StageTaskHandles';
@@ -11,6 +12,7 @@ const { mockState } = vi.hoisted(() => ({
     connectedHandleIds: new Set<string>(),
     nodesConnectable: true,
     nodeConnectable: undefined as boolean | undefined,
+    updateNodeInternals: vi.fn(),
   },
 }));
 
@@ -30,6 +32,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
     />
   ),
   useNodeId: () => 'stage-1',
+  useUpdateNodeInternals: () => mockState.updateNodeInternals,
   useStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       transform: [0, 0, 1],
@@ -70,6 +73,7 @@ describe('StageNode task handles', () => {
     mockState.connectedHandleIds = new Set();
     mockState.nodesConnectable = true;
     mockState.nodeConnectable = undefined;
+    mockState.updateNodeInternals.mockClear();
   });
 
   it('draws no task handles by default', () => {
@@ -143,10 +147,53 @@ describe('StageNode task handles', () => {
 
   it('keeps clicks and pointer-downs on the handle from reaching the task row', () => {
     const onTaskClick = vi.fn();
-    renderStage({ taskSourceHandles: true, onTaskClick });
+    const onPointerDown = vi.fn();
+    render(
+      <div onPointerDown={onPointerDown}>
+        <ReactFlowProvider>
+          <StageNode {...props} taskSourceHandles onTaskClick={onTaskClick} />
+        </ReactFlowProvider>
+      </div>
+    );
     const handle = taskHandle('task-a')!;
     fireEvent.click(handle);
     fireEvent.pointerDown(handle);
     expect(onTaskClick).not.toHaveBeenCalled();
+    expect(onPointerDown).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'view',
+    'readonly',
+  ] as const)('keeps task handles mounted but unconnectable in %s canvas mode', (mode) => {
+    render(
+      <ReactFlowProvider>
+        <BaseCanvasModeProvider mode={mode}>
+          <StageNode {...props} taskSourceHandles />
+        </BaseCanvasModeProvider>
+      </ReactFlowProvider>
+    );
+    expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
+  });
+
+  it.each([
+    ['taskGroupType', { taskGroupType: 'event-driven' as const }],
+    ['isAdhoc', { isAdhoc: true }],
+  ])('re-measures task handles when a task changes %s', (_field, change) => {
+    const stage = (tasks: typeof props.stageDetails.tasks) => (
+      <ReactFlowProvider>
+        <StageNode {...props} taskSourceHandles stageDetails={{ ...props.stageDetails, tasks }} />
+      </ReactFlowProvider>
+    );
+    const { rerender } = render(stage(props.stageDetails.tasks));
+    mockState.updateNodeInternals.mockClear();
+    rerender(
+      stage(
+        props.stageDetails.tasks.map((group) =>
+          group.map((t) => (t.id === 'task-a' ? { ...t, ...change } : t))
+        )
+      )
+    );
+    expect(mockState.updateNodeInternals).toHaveBeenCalledWith('stage-1');
   });
 });
