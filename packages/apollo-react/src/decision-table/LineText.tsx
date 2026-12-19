@@ -4,13 +4,14 @@ import { Fragment } from 'react';
 import { type ConditionGroup, conditionGroupsOf } from './conditionGroups';
 import { EMPTY_VALUE_DASH } from './constants';
 import type { DiffLabels, StruckValue, TokenDiff } from './decisionTextDiff';
-import type { LineLeadLabels } from './LineLead';
+import { LineLead, type LineLeadLabels } from './LineLead';
 import type { RowMark } from './marks';
 import { RemoveConditionButton, type RemoveConditionButtonProps } from './RemoveConditionButton';
 import { boundedParts, partsText, SENTENCE_LINE_VALUE_LIMIT } from './sentenceParts';
 import {
   CLAMPED_LINE_CLASS,
   CONDITION_CLASS,
+  CONDITION_MATCHED_CLASS,
   HEADING_TEXT_CLASS,
   LINE_TEXT_CLASS,
   MORE_VALUES_CLASS,
@@ -37,6 +38,8 @@ const hiddenTitle = (hidden: readonly SentencePart[], after: readonly SentencePa
 const testsInput = (parts: readonly SentencePart[]): boolean =>
   parts.some((part) => typeof part !== 'string' && part.kind === 'input');
 
+/** Keeps a line from breaking between a verdict glyph and the condition it marks. */
+const WORD_JOINER = '\u2060';
 export interface LineTextLabels
   extends LineLeadLabels,
     Pick<DiffLabels, 'changeStatus' | 'previousValue' | 'currentValue'> {
@@ -108,19 +111,11 @@ export const LineText: React.FC<LineTextProps> = ({
   );
   const textClass = cn(heading ? HEADING_TEXT_CLASS : LINE_TEXT_CLASS, 'flex-1');
   const wordClass = testsInput(parts) ? MUTED_TEXT_CLASS : undefined;
-  const verdictOf = (token: SentenceToken) => {
-    const matched =
-      verdicts && token.kind === 'input' ? cells?.[token.columnId]?.matched : undefined;
-    return matched === undefined ? null : (
-      <span className="sr-only">{labels.conditionVerdict(matched)}</span>
-    );
-  };
   const token = (part: SentenceToken, key: number) => {
     const diff = diffOf(part);
     const status = changeText(diff, labels);
     return (
       <Fragment key={key}>
-        {verdictOf(part)}
         {diff?.before.map((struck, index) => (
           <StruckText key={index} struck={struck} className="me-1" labels={labels} />
         ))}
@@ -153,11 +148,26 @@ export const LineText: React.FC<LineTextProps> = ({
     ) : (
       token(part, key)
     );
+  const matchedOf = (columnId: string | undefined) =>
+    verdicts && columnId !== undefined ? cells?.[columnId]?.matched : undefined;
   const condition = (group: ConditionGroup, key: number) => {
     const removal = removalOf?.(group.columnId);
+    const matched = matchedOf(group.columnId);
     return (
       <Fragment key={key}>
-        <span className={CONDITION_CLASS} data-condition={group.columnId}>
+        {matched !== undefined && (
+          <>
+            <span className="me-1 inline-flex h-[var(--sentence-line)] items-center align-top [&_svg]:mt-0">
+              <LineLead matched={matched} labels={labels} />
+            </span>
+            {WORD_JOINER}
+          </>
+        )}
+        <span
+          className={cn(CONDITION_CLASS, matched !== undefined && CONDITION_MATCHED_CLASS)}
+          data-condition={group.columnId}
+          data-matched={matched}
+        >
           {group.parts.map((part, offset) => piece(part, key + offset))}
           {removal && (
             <RemoveConditionButton {...removal} shown={group.columnId === selectedColumnId} />
@@ -188,7 +198,12 @@ export const LineText: React.FC<LineTextProps> = ({
         <Fragment key={index}>
           <span className={LINE_TEXT_CLASS}>{text(cuts[index - 1] ?? 0, cuts[index])}</span>
           <span
-            className={cn(MORE_VALUES_CLASS, SELECTED_CHIP_CLASS)}
+            className={cn(
+              MORE_VALUES_CLASS,
+              SELECTED_CHIP_CLASS,
+              matchedOf(runColumnId(hidden)) !== undefined && CONDITION_MATCHED_CLASS
+            )}
+            data-matched={matchedOf(runColumnId(hidden))}
             data-selected={runColumnId(hidden) === selectedColumnId || undefined}
             data-more-values={hiddenValues}
             data-column-id={runColumnId(hidden)}
