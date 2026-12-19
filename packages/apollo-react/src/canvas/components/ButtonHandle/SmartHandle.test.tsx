@@ -91,6 +91,12 @@ describe('SmartHandle', () => {
   });
 
   describe('Basic rendering', () => {
+    it('draws a toned rule marker in place of the notch', () => {
+      const { container } = render(<SmartHandle type="target" id="input" tone="exit" />);
+
+      expect(container.querySelector('[data-handle-tone="exit"]')).not.toBeNull();
+    });
+
     it('renders a source handle with default position', () => {
       render(<SmartHandle type="source" id="output" />);
 
