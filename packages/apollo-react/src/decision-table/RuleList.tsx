@@ -25,6 +25,8 @@ export interface RuleListProps {
   /** The host's hints by row id; a diff shows none. */
   hints: ReadonlyMap<string, SentenceRuleHint>;
   selectedRow: number | null;
+  /** The rule to make the view's one Tab stop while none is selected: the first one in view. The first mounted rule stands in while it is not mounted. */
+  entryRow: number | null;
   /** The selected row's cell, or null for its rule. */
   selectedColumnId: string | null;
   selectable: boolean;
@@ -63,6 +65,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
       marks,
       hints,
       selectedRow,
+      entryRow,
       selectedColumnId,
       selectable,
       decisionLinks,
@@ -76,6 +79,20 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
     ref
   ) => {
     let nextRuleIndex = 0;
+    const mountedRows = segments.flatMap((segment) =>
+      segment.type === 'items'
+        ? Array.from(
+            { length: segment.to - segment.from },
+            (_slot, offset) => segment.from + offset
+          )
+        : []
+    );
+    const entryIndex =
+      !selectable || selectedRow !== null
+        ? null
+        : entryRow !== null && mountedRows.includes(entryRow)
+          ? entryRow
+          : (mountedRows[0] ?? null);
     const drag = mode.kind === 'edit' ? mode.reorder?.drag : null;
     const cardModeOf = (rowId: string, ruleDiff: RuleDiff | undefined): RuleCardMode => {
       if (ruleDiff) return { kind: 'diff', diff: ruleDiff };
@@ -124,6 +141,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
             return (
               <RuleCard
                 key={rule.rowId}
+                entry={segment.from + offset === entryIndex}
                 rule={rule}
                 position={segment.from + offset + 1}
                 setSize={rules.length}

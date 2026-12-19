@@ -128,6 +128,12 @@ const view = (props: ViewProps = {}) => (
 const renderView = (props: ViewProps = {}) => render(view(props));
 
 const card = (rowId: string) => screen.getByTestId(`nl-row-${rowId}`);
+
+/** The Tab stops inside a rule card, the card itself left out. */
+const innerTabStops = (rowId: string) => [...card(rowId).querySelectorAll('[tabindex="0"]')];
+
+/** The rule cards that are Tab stops. */
+const tabbableCards = () => [...document.querySelectorAll('li[data-row-id][tabindex="0"]')];
 const ruleLine = (rowId: string, index: 0 | 1) =>
   card(rowId).querySelector('[data-sentence]')?.firstElementChild?.firstElementChild?.children[
     index
@@ -428,8 +434,8 @@ describe('DecisionText', () => {
         const condition = card('m1').querySelector('[data-condition="debt"]');
         expect(condition?.querySelector('[data-selected="true"]')).not.toBeNull();
         expect(condition).toHaveClass(
-          'has-[[data-selected=true]]:outline-2',
-          '[&_[data-selected=true]]:outline-none!'
+          'has-[[data-stop]:focus-visible]:outline-2',
+          '[&_[data-stop]]:outline-none!'
         );
       });
 
@@ -1891,6 +1897,14 @@ describe('DecisionText', () => {
       expect(mountedRows().map((row) => row.dataset.rowId)).not.toContain(`row-${first - 1}`);
     });
 
+    it('makes the first rule in view, not the first mounted one, the Tab stop while nothing is selected', () => {
+      const rules = manySentenceRules(2000);
+      renderView({ rules, selected: null, onSelect: vi.fn() });
+      act(() => scrollTo(sentenceRuleOffsets(rules)[500] ?? 0));
+      expect(mountedRows()[0]?.dataset.rowId).not.toBe('row-500');
+      expect(tabbableCards()).toEqual([card('row-500')]);
+    });
+
     it('keeps the mounted rules when the leading spacer appears', () => {
       const rules = manySentenceRules(2000);
       renderView({ rules });
@@ -2004,6 +2018,131 @@ describe('DecisionText', () => {
     });
   });
 
+  describe('focus and measured heights', () => {
+    it('scrolls a focused Add rule back into view when measured rules move it, until the user scrolls', () => {
+      const observers: ResizeObserverCallback[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            observers.push(callback);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const rules = manySentenceRules(50);
+      renderView({ rules, edit: editWith(), selected: null, onSelect: vi.fn() });
+      const addRule = screen.getByRole('button', { name: 'Add rule' });
+      const reveal = vi.fn();
+      addRule.scrollIntoView = reveal;
+      const estimateOf = (index: number) =>
+        (sentenceRuleOffsets(rules)[index + 1] ?? 0) - (sentenceRuleOffsets(rules)[index] ?? 0);
+      const grow = (rowId: string, index: number, extra: number) => {
+        const target = card(rowId);
+        Object.defineProperty(target, 'offsetHeight', {
+          value: estimateOf(index) + extra,
+          configurable: true,
+        });
+        act(() => {
+          for (const callback of observers) {
+            callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+          }
+        });
+      };
+      fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+      act(() => addRule.focus());
+      reveal.mockClear();
+      grow('row-1', 1, 24);
+      expect(reveal).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+      reveal.mockClear();
+      fireEvent.wheel(screen.getByTestId('nl'));
+      grow('row-2', 2, 24);
+      expect(reveal).not.toHaveBeenCalled();
+    });
+
+    it('scrolls a focused Add rule back into view in a shadow root too', () => {
+      const observers: ResizeObserverCallback[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            observers.push(callback);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+      const host = document.body.appendChild(document.createElement('div'));
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+        host.remove();
+      });
+      const shadow = host.attachShadow({ mode: 'open' });
+      const rules = manySentenceRules(50);
+      render(view({ rules, edit: editWith(), selected: null, onSelect: vi.fn() }), {
+        container: shadow.appendChild(document.createElement('div')),
+      });
+      const addRule = [...shadow.querySelectorAll<HTMLElement>('button')].find(
+        (button) => button.textContent?.trim() === 'Add rule'
+      );
+      const grown = shadow.querySelector<HTMLElement>('[data-testid="nl-row-row-1"]');
+      if (!addRule || !grown) throw new Error('fixture');
+      const reveal = vi.fn();
+      addRule.scrollIntoView = reveal;
+      fireEvent.keyDown(document.body, { key: 'Tab', shiftKey: true });
+      act(() => addRule.focus());
+      reveal.mockClear();
+      const estimate = (sentenceRuleOffsets(rules)[2] ?? 0) - (sentenceRuleOffsets(rules)[1] ?? 0);
+      Object.defineProperty(grown, 'offsetHeight', { value: estimate + 24 });
+      act(() => {
+        for (const callback of observers) {
+          callback([{ target: grown } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+        }
+      });
+      expect(reveal).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    });
+
+    it('leaves a focus a click moved where it is when measured rules move it', () => {
+      const observers: ResizeObserverCallback[] = [];
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: ResizeObserverCallback) {
+            observers.push(callback);
+          }
+          observe() {}
+          unobserve() {}
+          disconnect() {}
+        }
+      );
+      onTestFinished(() => {
+        vi.unstubAllGlobals();
+      });
+      const rules = manySentenceRules(50);
+      renderView({ rules, edit: editWith(), selected: null, onSelect: vi.fn() });
+      const addRule = screen.getByRole('button', { name: 'Add rule' });
+      const reveal = vi.fn();
+      addRule.scrollIntoView = reveal;
+      fireEvent.pointerDown(addRule);
+      act(() => addRule.focus());
+      const target = card('row-1');
+      const estimate = (sentenceRuleOffsets(rules)[2] ?? 0) - (sentenceRuleOffsets(rules)[1] ?? 0);
+      Object.defineProperty(target, 'offsetHeight', { value: estimate + 24 });
+      act(() => {
+        for (const callback of observers) {
+          callback([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+        }
+      });
+      expect(reveal).not.toHaveBeenCalled();
+    });
+  });
+
   describe('at scale', () => {
     it('clamps each run of one column to its first 20 values and a count outside the clamp, keeping the words after it on the line and in its title', () => {
       const [first] = MULTI_SENTENCE_RULES;
@@ -2105,7 +2244,7 @@ describe('DecisionText', () => {
         expect(value.className).not.toContain('hover:bg-background-hover');
         expect(value.closest('[data-condition]')).toHaveClass(
           'group-data-[editable=true]/row:cursor-pointer',
-          'group-data-[editable=true]/row:hover:bg-background-hover'
+          'in-data-[row-selected=true]:hover:bg-background-hover'
         );
         expect(value.closest('[data-editable="true"]')).not.toBeNull();
       }
@@ -2450,10 +2589,12 @@ describe('DecisionText', () => {
       expect(more).not.toHaveAttribute('tabindex');
     });
 
-    it("paints and tab-stops the host's selection without taking focus", () => {
+    it("paints the host's selection and tab-stops its rule's stops, without taking focus", () => {
       renderSelectable({ initial: { kind: 'cell', rowId: 'r2', columnId: 'age' } });
-      const stops = document.querySelectorAll('li[data-row-id][tabindex="0"], li [tabindex="0"]');
-      expect([...stops]).toEqual([valueChip('r2', 'age')]);
+      expect(tabbableCards()).toEqual([]);
+      expect(innerTabStops('r2')).toContain(valueChip('r2', 'age'));
+      expect(innerTabStops('r1')).toEqual([]);
+      expect(innerTabStops('r3')).toEqual([]);
       expect(document.activeElement).toBe(document.body);
     });
 
@@ -2465,11 +2606,13 @@ describe('DecisionText', () => {
         'r3',
       ],
       ['a row that is gone, as nothing', { kind: 'rule', rowId: 'gone' }, null],
-    ])('paints and tab-stops the selection of %s', (_, initial, rowId) => {
+    ])("paints the selection of %s, and tab-stops only its rule, else the first, and that rule's stops", (_, initial, rowId) => {
       renderSelectable({ initial });
       const rows = rowId === null ? [] : [card(rowId)];
-      const stops = document.querySelectorAll('li[data-row-id][tabindex="0"], li [tabindex="0"]');
-      expect([...stops]).toEqual(rows);
+      expect(tabbableCards()).toEqual(rowId === null ? [card('r1')] : rows);
+      for (const other of ['r1', 'r2', 'r3'].filter((candidate) => candidate !== rowId)) {
+        expect(innerTabStops(other)).toEqual([]);
+      }
       expect([...document.querySelectorAll('[data-selected]')]).toEqual(
         rows.map((row) => row.firstElementChild)
       );
@@ -2487,7 +2630,7 @@ describe('DecisionText', () => {
           onSelect,
         })
       );
-      expect(card('r1')).toHaveAttribute('tabindex', '-1');
+      expect(innerTabStops('r1')).toEqual([]);
       expect(valueChip('r3', 'risk')).toHaveAttribute('tabindex', '0');
     });
 
@@ -2804,20 +2947,74 @@ describe('DecisionText', () => {
       return focused;
     };
 
-    it.each<[string, SentenceSelection, string]>([
-      ['a rule', { kind: 'rule', rowId: 'r2' }, 'r2'],
-      ['a cell', { kind: 'cell', rowId: 'r2', columnId: 'age' }, 'r2:age'],
-    ])('lands Tab into the view on the selected stop with %s selected, and Tab or Shift+Tab from it leaves the view', async (_, initial, stop) => {
-      const { onSelect } = renderSelectable({ initial, ...NO_COLUMNS });
+    it('lands Tab into the view on the selected rule, then tabs through its stops and out of the view', async () => {
+      renderSelectable({ initial: { kind: 'rule', rowId: 'r1' }, ...NO_COLUMNS });
       const { before, after } = aroundView();
       act(() => before.focus());
-      await tabs(1);
-      expect(focusedStop()).toBe(stop);
+      expect(await tabs(1)).toEqual([card('r1')]);
+      const stops = innerTabStops('r1');
+      expect(stops.length).toBeGreaterThan(0);
+      expect(await tabs(stops.length)).toEqual(stops);
       expect(await tabs(1)).toEqual([after]);
+      expect(await tabs(1, true)).toEqual([stops.at(-1)]);
+    });
+
+    it('tabs onto the first rule with nothing selected and selects it, then the arrow keys move on from it', async () => {
+      const { onSelect } = renderSelectable({ ...NO_COLUMNS });
+      const { before } = aroundView();
+      act(() => before.focus());
+      expect(await tabs(1)).toEqual([card('r1')]);
+      expect(onSelect.mock.calls).toEqual([[{ kind: 'rule', rowId: 'r1' }]]);
+      fireEvent.keyDown(card('r1'), { key: 'ArrowDown' });
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r2' });
+    });
+
+    it('selects and focuses the last rule with Shift+Tab from after the view while nothing is selected', async () => {
+      const { onSelect } = renderSelectable({ ...NO_COLUMNS });
+      const { after } = aroundView();
+      act(() => after.focus());
       await tabs(1, true);
-      expect(focusedStop()).toBe(stop);
-      expect(await tabs(1, true)).toEqual([before]);
-      expect(onSelect).not.toHaveBeenCalled();
+      expect(onSelect.mock.calls).toEqual([[{ kind: 'rule', rowId: 'r3' }]]);
+      expect(document.activeElement).toBe(card('r3'));
+    });
+
+    it('brings the last rule of a long, scrolled list in with Shift+Tab from after the view', async () => {
+      const rules = manySentenceRules(2000);
+      const { onSelect } = renderSelectable({ rules, ...NO_COLUMNS });
+      act(() => scrollTo(sentenceRuleOffsets(rules)[500] ?? 0));
+      const { after } = aroundView();
+      act(() => after.focus());
+      await tabs(1, true);
+      expect(onSelect.mock.calls).toEqual([[{ kind: 'rule', rowId: 'row-1999' }]]);
+      expect(document.activeElement).toBe(card('row-1999'));
+    });
+
+    it('selects the rule Tab lands on when the view renders in another document', () => {
+      // A document with no window: user-event's focus patch cannot dispatch there, so focus arrives as a raw focusin.
+      const page = document.implementation.createHTMLDocument('host');
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});
+      onTestFinished(() => focus.mockRestore());
+      const onSelect = vi.fn();
+      const { unmount } = render(<Selectable onSelect={onSelect} {...NO_COLUMNS} />, {
+        container: page.body.appendChild(page.createElement('div')),
+      });
+      onTestFinished(unmount);
+      const entry = page.querySelector<HTMLElement>('li[data-row-id][tabindex="0"]');
+      if (!entry) throw new Error('fixture');
+      page.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      act(() => {
+        entry.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      });
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: entry.dataset.rowId });
+    });
+
+    it('selects the cell Tab lands on, so the arrow keys move on from it', async () => {
+      const { onSelect } = renderSelectable({ initial: { kind: 'rule', rowId: 'r2' } });
+      const age = valueChip('r2', 'age');
+      act(() => card('r2').focus());
+      while (document.activeElement !== age) await tabs(1);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'cell', rowId: 'r2', columnId: 'age' });
+      expect(focusedStop()).toBe('r2:age');
     });
 
     it('shows the decision name as text with no collapse control when the host offers no action on it', () => {
@@ -2975,12 +3172,17 @@ describe('DecisionText', () => {
       expect(onSelect).not.toHaveBeenCalled();
     });
 
-    it('lands Tab into the view on the view itself with nothing selected', async () => {
-      const { onSelect } = renderSelectable({ ...NO_COLUMNS });
+    it('leaves the view itself out of the Tab order while it has rules, with only the first rule a Tab stop', () => {
+      renderSelectable({ ...NO_COLUMNS });
+      expect(screen.getByTestId('nl')).toHaveAttribute('tabindex', '-1');
+      expect(tabbableCards()).toEqual([card('r1')]);
+    });
+
+    it('keeps the view itself in the Tab order while it has no rules', async () => {
+      const { onSelect } = renderSelectable({ rules: [], ...NO_COLUMNS });
       const { before, after } = aroundView();
       act(() => before.focus());
       expect(await tabs(2)).toEqual([screen.getByTestId('nl'), after]);
-      expect(await tabs(2, true)).toEqual([screen.getByTestId('nl'), before]);
       expect(onSelect).not.toHaveBeenCalled();
     });
 
@@ -5806,22 +6008,37 @@ describe('DecisionText', () => {
     const removeIn = (rowId: string, columnId: string) =>
       condition(rowId, columnId).querySelector<HTMLElement>(':scope > [data-rule-action="clear"]');
 
-    it('ends each condition with its remove button, shown at rest only on the selected one and else on hover', () => {
+    it('ends each condition of the selected rule with its remove button, shown at rest only on the selected one and else on hover', () => {
       renderConditions();
-      const onHover = 'group-hover/condition:inline-flex';
-      expect(removes('m3')).toHaveLength(2);
-      expect(removeIn('m3', 'score')).toHaveClass('hidden', onHover);
-      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      const onHover = 'group-hover/condition:max-w-none';
+      expect(removes('m3')).toHaveLength(0);
       fireEvent.click(condition('m3', 'score'));
-      expect(removeIn('m3', 'score')).not.toHaveClass('hidden');
-      expect(removeIn('m3', 'channel')).toHaveClass('hidden', onHover);
+      expect(removes('m3')).toHaveLength(2);
+      expect(removeIn('m3', 'score')).not.toHaveClass('max-w-0');
+      expect(removeIn('m3', 'channel')).toHaveClass('max-w-0', onHover);
       expect(removeIn('m3', 'score')?.closest('[data-line-end]')).toBeNull();
       expect(condition('m3', 'score')).toHaveClass('group/condition');
+    });
+
+    it("tab-stops each remove button of the selected rule right after its condition's values, and none of other rules", () => {
+      renderConditions();
+      fireEvent.click(condition('m3', 'score'));
+      const stops = innerTabStops('m3');
+      for (const columnId of ['score', 'channel']) {
+        const remove = removeIn('m3', columnId);
+        const values = [...condition('m3', columnId).querySelectorAll('[data-stop][tabindex="0"]')];
+        expect(remove).toHaveAttribute('tabindex', '0');
+        expect(stops.indexOf(remove as HTMLElement)).toBe(
+          stops.indexOf(values.at(-1) as Element) + 1
+        );
+      }
+      expect(card('m1').querySelector('[data-rule-action="clear"][tabindex="0"]')).toBeNull();
     });
 
     it('clears an unselected condition from its hover remove button without opening the editor', () => {
       const onClearCell = vi.fn();
       renderConditions(onClearCell);
+      fireEvent.click(condition('m3', 'score'));
       const remove = removeIn('m3', 'channel');
       if (!remove) throw new Error('no remove button');
       fireEvent.click(remove);
@@ -5838,7 +6055,7 @@ describe('DecisionText', () => {
         const inLine = line.querySelectorAll<HTMLElement>('[data-rule-action="clear"]');
         expect(inLine).toHaveLength(1);
         for (const remove of inLine) {
-          expect(remove.classList.contains('hidden')).toBe(line.dataset.columnId !== 'debt');
+          expect(remove.classList.contains('max-w-0')).toBe(line.dataset.columnId !== 'debt');
           expect(remove).toHaveClass('text-foreground-de-emp');
         }
       }
@@ -6554,7 +6771,46 @@ describe('DecisionText', () => {
       expect(document.activeElement).toBe(screen.getByTestId('nl'));
     });
 
-    it("tabs from the selected stop to its rule's + to ⋯ to Add rule and then out of the view, leaving their keys to the browser", () => {
+    it.each<[string, (rowId: string) => HTMLElement | null]>([
+      [
+        '+ Condition',
+        (rowId) => within(card(rowId)).queryByRole('button', { name: /Add condition to rule/ }),
+      ],
+      ['⋯', (rowId) => actions(rowId)],
+      ['a remove ×', (rowId) => card(rowId).querySelector('[data-rule-action="clear"]')],
+    ])('moves to the next or previous rule from %s with the down and up arrows, and opens nothing', (_, control) => {
+      const { onSelect } = renderSelectable({
+        initial: { kind: 'rule', rowId: 'r2' },
+        edit: editWith(),
+      });
+      const down = control('r2');
+      if (!down) throw new Error('no control');
+      act(() => down.focus());
+      fireEvent.keyDown(down, { key: 'ArrowDown' });
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r3' });
+      expect(document.activeElement).toBe(card('r3'));
+      expect(screen.queryByRole('menu')).toBeNull();
+      const up = control('r3');
+      if (!up) throw new Error('no control');
+      act(() => up.focus());
+      fireEvent.keyDown(up, { key: 'ArrowUp' });
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r2' });
+      expect(document.activeElement).toBe(card('r2'));
+    });
+
+    it('leaves the down arrow with a modifier to a rule action', () => {
+      const { onSelect } = renderSelectable({
+        initial: { kind: 'rule', rowId: 'r2' },
+        edit: editWith(),
+      });
+      const more = actions('r2');
+      act(() => more.focus());
+      onSelect.mockClear();
+      fireEvent.keyDown(more, { key: 'ArrowDown', altKey: true });
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it("tabs from the selected stop through its rule's condition and its remove, + and ⋯ to Add rule, leaving their keys to the browser", () => {
       const { onSelect } = renderSelectable({
         initial: { kind: 'cell', rowId: 'r3', columnId: 'risk' } satisfies SentenceSelection,
         edit: editWith(),
@@ -6572,7 +6828,8 @@ describe('DecisionText', () => {
             (chip.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
       );
       const addRule = screen.getByRole('button', { name: 'Add rule' });
-      expect(tabbable).toEqual([chip, add, actions('r3'), addRule]);
+      const remove = card('r3').querySelector<HTMLElement>('[data-rule-action="clear"]');
+      expect(tabbable).toEqual([chip, valueChip('r3', 'age'), remove, add, actions('r3'), addRule]);
       expect(
         within(card('r2')).queryByRole('button', { name: 'Add condition to rule 2' })
       ).toBeNull();
@@ -6740,6 +6997,58 @@ describe('DecisionText', () => {
       expect(nameField('r3')).toBeNull();
     });
 
+    it('renames a rule and moves to the next or previous rule from its name field with the down and up arrows', () => {
+      const onRenameRule = vi.fn();
+      const { onSelect } = renderSelectable({
+        rules: named,
+        initial: { kind: 'rule', rowId: 'r2' },
+        edit: editWith({ onRenameRule }),
+      });
+      const field = nameField('r2') as HTMLElement;
+      act(() => field.focus());
+      fireEvent.change(field, { target: { value: 'Middle' } });
+      fireEvent.keyDown(field, { key: 'ArrowDown' });
+      expect(onRenameRule.mock.calls).toEqual([['r2', 'Middle']]);
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r3' });
+      expect(document.activeElement).toBe(card('r3'));
+      act(() => nameField('r3')?.focus());
+      fireEvent.keyDown(nameField('r3') as HTMLElement, { key: 'ArrowUp' });
+      expect(onSelect).toHaveBeenLastCalledWith({ kind: 'rule', rowId: 'r2' });
+      expect(document.activeElement).toBe(card('r2'));
+    });
+
+    it('leaves the up and down arrows with a modifier to the name field', () => {
+      const { onSelect } = renderSelectable({
+        rules: named,
+        initial: { kind: 'rule', rowId: 'r2' },
+        edit: editWith({ onRenameRule: vi.fn() }),
+      });
+      const field = nameField('r2') as HTMLElement;
+      act(() => field.focus());
+      onSelect.mockClear();
+      fireEvent.keyDown(field, { key: 'ArrowDown', shiftKey: true });
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(field);
+    });
+
+    it('restores the name and returns focus to the rule card on Escape in its name field', () => {
+      const onRenameRule = vi.fn();
+      const { onSelect } = renderSelectable({
+        rules: named,
+        initial: { kind: 'rule', rowId: 'r2' },
+        edit: editWith({ onRenameRule }),
+      });
+      const field = nameField('r2') as HTMLElement;
+      act(() => field.focus());
+      onSelect.mockClear();
+      fireEvent.change(field, { target: { value: 'Middle' } });
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(document.activeElement).toBe(card('r2'));
+      expect(onRenameRule).not.toHaveBeenCalled();
+      expect(nameField('r2')).toHaveValue('');
+      expect(onSelect).not.toHaveBeenCalled();
+    });
+
     it('shows no name row for an unnamed rule outside edit mode', () => {
       render(view({ rules: named, selected: null, onSelect: vi.fn() }));
       expect(card('r1').querySelector('[data-rule-title]')).toHaveTextContent('Young');
@@ -6814,7 +7123,7 @@ describe('DecisionText', () => {
       expect(onSelect).toHaveBeenCalledWith({ kind: 'rule', rowId: 'r1' });
       expect(document.activeElement).toBe(field);
       onSelect.mockClear();
-      fireEvent.keyDown(field, { key: 'ArrowDown' });
+      fireEvent.keyDown(field, { key: 'ArrowLeft' });
       fireEvent.keyDown(field, { key: 'Delete' });
       expect(onSelect).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(field);
@@ -7150,7 +7459,7 @@ describe('DecisionText', () => {
         />
       );
       const controls = document.querySelectorAll<HTMLElement>(
-        'li[data-row-id], li[data-row-id] [tabindex], li[data-row-id] button'
+        'li[data-row-id] [tabindex], li[data-row-id] button'
       );
       expect(screen.getAllByRole('button', { name: "Open income's decision" })).toHaveLength(2);
       expect([...controls].filter((control) => control.tabIndex >= 0)).toEqual([]);
