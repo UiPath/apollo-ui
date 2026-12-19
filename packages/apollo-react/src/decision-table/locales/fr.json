@@ -5,7 +5,7 @@
   "decision-graph.add_decision": "Ajouter une décision",
   "decision-graph.add_decision_after": "Ajouter une décision après",
   "decision-graph.add_decision_before": "Ajouter une décision avant",
-  "decision-graph.add_required_input": "Ajouter une entrée requise",
+  "decision-graph.add_required_decision": "Ajouter une décision requise",
   "decision-graph.cancel": "Annuler",
   "decision-graph.change_logic_to": "Remplacer la logique par {logic}",
   "decision-graph.choose_inputs": "Choisir les entrées",
