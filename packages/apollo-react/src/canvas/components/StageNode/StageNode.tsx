@@ -49,11 +49,13 @@ const StageNodeInner = (props: StageNodeProps) => {
 
   const allTasks = useMemo(() => stageDetails?.tasks || [], [stageDetails?.tasks]);
 
-  // Handles move with their task rows and can be renamed or switched off, so React Flow re-measures
-  // them whenever that set changes. A stage that never had task handles skips the first measure.
+  // Handles move with their task rows, can be renamed or switched off, and vanish on exception
+  // stages, so React Flow re-measures them whenever that set changes. Skipped on first render
+  // unless the stage draws task handles.
   const updateNodeInternals = useUpdateNodeInternals();
   const handleLayoutKey = JSON.stringify([
     handleIds,
+    !!stageDetails?.isException,
     taskHandles && allTasks.map((group) => group.map((task) => task.id)),
     taskHandles && stageDetails?.sectionStates,
   ]);
