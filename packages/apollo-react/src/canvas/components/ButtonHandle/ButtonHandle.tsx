@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type {
   HandleConfigurationSpecificPosition,
   HandleLabelVisibility,
+  HandleTone,
 } from '../../schema/node-definition/handle';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { cx } from '../../utils/CssUtil';
@@ -83,6 +84,8 @@ type ButtonHandleProps = {
   showNotches?: boolean;
   /** `compact` draws a 10px notch, 12px while hovered or about to take a connection. */
   notchSize?: 'default' | 'compact';
+  /** Draws a start, complete or exit rule marker in place of the notch. */
+  tone?: HandleTone;
   customPositionAndOffsets?: HandleConfigurationSpecificPosition;
   nodeWidth?: number;
   nodeHeight?: number;
@@ -175,6 +178,7 @@ const ButtonHandleBase = ({
   emitCanvasEvents = true,
   showNotches = true,
   notchSize,
+  tone,
   customPositionAndOffsets,
   nodeWidth,
   nodeHeight,
@@ -382,6 +386,7 @@ const ButtonHandleBase = ({
           labelVisible={resolvedLabelVisible}
           labelWrap={labelWrap}
           layout={layout}
+          tone={tone}
         />
         <Handle
           {...hostHandleProps}
@@ -449,6 +454,7 @@ const ButtonHandleBase = ({
       hovered={isHovered || highlighted}
       showNotch={notchShown}
       size={notchSize}
+      tone={tone}
     />
   );
   const actionOrLabel = (
@@ -611,6 +617,7 @@ function InwardHandleContent({
   labelVisible = true,
   labelWrap = false,
   layout,
+  tone,
 }: {
   handleType: HandleType;
   isVertical: boolean;
@@ -623,6 +630,7 @@ function InwardHandleContent({
   labelVisible?: boolean;
   labelWrap?: boolean;
   layout: InwardHandleLayout;
+  tone?: HandleTone;
 }) {
   const labelElement = label ? (
     <div
@@ -651,6 +659,7 @@ function InwardHandleContent({
         selected={selected}
         hovered={hovered}
         showNotch={showNotch}
+        tone={tone}
       />
     </span>
   );
@@ -676,6 +685,8 @@ export interface ButtonHandleConfig {
   labelVisibility?: HandleLabelVisibility;
   /** Break a label drawn beside the handle at its spaces. */
   labelWrap?: boolean;
+  /** Draws a start, complete or exit rule marker in place of the notch. */
+  tone?: HandleTone;
   /** Config-level visibility — controls whether the handle is rendered at all. */
   visible?: boolean;
   /** Runtime visibility — controls opacity (e.g. connected handles stay visible). */
@@ -780,6 +791,7 @@ const ButtonHandlesBase = ({
             labelBackgroundColor={handle.labelBackgroundColor}
             labelVisibility={handle.labelVisibility}
             labelWrap={handle.labelWrap}
+            tone={handle.tone}
             index={index}
             total={visibleHandles.length}
             selected={selected}

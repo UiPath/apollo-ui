@@ -77,6 +77,33 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
+  it('passes a tone to outward and inward handles', () => {
+    const handles: ButtonHandleConfig[] = [
+      { id: 'complete', type: 'target', handleType: 'input', label: 'Complete', tone: 'complete' },
+      { id: 'exit', type: 'target', handleType: 'input', label: 'Exit', tone: 'exit' },
+      { id: 'plain', type: 'target', handleType: 'input' },
+    ];
+    const { container, rerender } = render(
+      <ButtonHandles handles={handles} nodeId="n" position={Position.Right} />
+    );
+    const tones = () =>
+      [...container.querySelectorAll('[data-handle-tone]')].map((el) =>
+        el.getAttribute('data-handle-tone')
+      );
+    expect(tones()).toEqual(['complete', 'exit']);
+
+    // Inner container handles: drawn on the right, connecting on the left.
+    rerender(
+      <ButtonHandles
+        handles={handles}
+        nodeId="n"
+        position={Position.Right}
+        connectionPosition={Position.Left}
+      />
+    );
+    expect(tones()).toEqual(['complete', 'exit']);
+  });
+
   it('renders multiple handles', () => {
     const handles: ButtonHandleConfig[] = [
       { id: 'handle1', type: 'source', handleType: 'output' },

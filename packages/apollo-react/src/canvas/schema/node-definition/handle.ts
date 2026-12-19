@@ -32,6 +32,15 @@ export const handleTypeDisplaySchema = z.enum(['artifact', 'input', 'output']);
  */
 export const handleLabelVisibilitySchema = z.enum(['always', 'hover']);
 
+/**
+ * Semantic look of a handle's notch, for handles that stand for a rule rather than a plain port.
+ * - `start`: a ring with a dot, in the muted foreground colour.
+ * - `complete`: a ring with a dot, in the success colour.
+ * - `exit`: a ring with a cross, in the error colour.
+ * Omit it for the default notch. It changes only the look: ids, constraints and edges are as before.
+ */
+export const handleToneSchema = z.enum(['start', 'complete', 'exit']);
+
 export const handleConfigurationSpecificPositionSchema = z.object({
   /** The height of the area where the handles will be located in the node. Has no effect if no top or bottom is set. */
   height: z.number().optional(),
@@ -122,6 +131,9 @@ export const handleManifestSchema = z.object({
    */
   labelWrap: z.boolean().optional(),
 
+  /** Semantic look of the notch. See `handleToneSchema`. */
+  tone: handleToneSchema.optional(),
+
   /** Connection constraints for this handle */
   constraints: connectionConstraintSchema.optional(),
 
@@ -173,6 +185,7 @@ export type HandleBoundary = z.infer<typeof handleBoundarySchema>;
 export type HandleType = z.infer<typeof handleTypeSchema>;
 export type HandleCategory = z.infer<typeof handleTypeDisplaySchema>;
 export type HandleLabelVisibility = z.infer<typeof handleLabelVisibilitySchema>;
+export type HandleTone = z.infer<typeof handleToneSchema>;
 export type HandleManifest = z.infer<typeof handleManifestSchema>;
 export type HandleGroupManifest = z.infer<typeof handleGroupManifestSchema>;
 export type HandleGroupOverride = z.infer<typeof handleGroupOverrideSchema>;
