@@ -1237,8 +1237,6 @@ export {
   TooltipProvider,
   TooltipTrigger,
 } from './components/ui/tooltip';
-export type { TooltipButtonProps } from './components/ui/tooltip-button';
-export { TooltipButton } from './components/ui/tooltip-button';
 export type {
   FileTreeViewIconMap,
   FileTreeViewItem,
