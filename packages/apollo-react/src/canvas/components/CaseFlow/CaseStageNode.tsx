@@ -44,7 +44,14 @@ function CaseStageNodeComponent({
   const { stageDetails, ...hostProps } = useContext(CaseStageNodeHostContext) ?? {};
   const hostHandleIds = hostProps.handleIds;
   const handleIds = useMemo(
-    () => (hostHandleIds ? { ...CASE_STAGE_HANDLE_IDS, ...hostHandleIds } : CASE_STAGE_HANDLE_IDS),
+    () =>
+      hostHandleIds
+        ? {
+            ...hostHandleIds,
+            targetLeft: hostHandleIds.targetLeft ?? CASE_STAGE_HANDLE_IDS.targetLeft,
+            sourceRight: hostHandleIds.sourceRight ?? CASE_STAGE_HANDLE_IDS.sourceRight,
+          }
+        : CASE_STAGE_HANDLE_IDS,
     [hostHandleIds]
   );
 

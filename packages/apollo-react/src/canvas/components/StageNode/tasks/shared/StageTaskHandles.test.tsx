@@ -1,12 +1,17 @@
 import { ReactFlowProvider } from '@uipath/apollo-react/canvas/xyflow/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '../../../../utils/testing';
+import { fireEvent, render, screen } from '../../../../utils/testing';
 import { StageNode } from '../../StageNode';
 import type { StageNodeProps } from '../../StageNode.types';
 import { getStageTaskHandleId } from './StageTaskHandles';
 
 const { mockState } = vi.hoisted(() => ({
-  mockState: { isConnecting: false, connectedHandleIds: new Set<string>() },
+  mockState: {
+    isConnecting: false,
+    connectedHandleIds: new Set<string>(),
+    nodesConnectable: true,
+    nodeConnectable: undefined as boolean | undefined,
+  },
 }));
 
 vi.mock('../../../BaseCanvas/ConnectedHandlesContext', () => ({
@@ -28,6 +33,8 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
   useStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
       transform: [0, 0, 1],
+      nodesConnectable: mockState.nodesConnectable,
+      nodeLookup: new Map([['stage-1', { connectable: mockState.nodeConnectable }]]),
       connection: { inProgress: mockState.isConnecting },
       connectionClickStartHandle: null,
     }),
@@ -61,6 +68,8 @@ describe('StageNode task handles', () => {
   beforeEach(() => {
     mockState.isConnecting = false;
     mockState.connectedHandleIds = new Set();
+    mockState.nodesConnectable = true;
+    mockState.nodeConnectable = undefined;
   });
 
   it('draws no task handles by default', () => {
@@ -99,5 +108,45 @@ describe('StageNode task handles', () => {
     });
     expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
     expect(taskHandle('task-a')).toHaveClass('opacity-0', 'pointer-events-none!');
+  });
+
+  it.each([
+    'canvas',
+    'node',
+  ] as const)('keeps task handles unconnectable when the %s disables connections', (scope) => {
+    if (scope === 'canvas') mockState.nodesConnectable = false;
+    else mockState.nodeConnectable = false;
+    renderStage({ taskSourceHandles: true });
+    expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
+  });
+
+  it('draws no task handles on an exception stage', () => {
+    renderStage({
+      taskSourceHandles: true,
+      stageDetails: { ...props.stageDetails, isException: true },
+    });
+    expect(taskHandle('task-a')).not.toBeInTheDocument();
+  });
+
+  it('keeps unconnectable anchors on the stage when the Tasks section is collapsed', () => {
+    renderStage({
+      taskSourceHandles: true,
+      stageDetails: {
+        ...props.stageDetails,
+        sectionStates: { tasks: { isCollapsed: true, onCollapsedToggle: vi.fn() } },
+      },
+    });
+    expect(screen.queryByTestId('stage-task-card-task-a')).not.toBeInTheDocument();
+    expect(taskHandle('task-a')).toHaveAttribute('data-connectable', 'false');
+    expect(taskHandle('task-b')).toHaveAttribute('data-connectable', 'false');
+  });
+
+  it('keeps clicks and pointer-downs on the handle from reaching the task row', () => {
+    const onTaskClick = vi.fn();
+    renderStage({ taskSourceHandles: true, onTaskClick });
+    const handle = taskHandle('task-a')!;
+    fireEvent.click(handle);
+    fireEvent.pointerDown(handle);
+    expect(onTaskClick).not.toHaveBeenCalled();
   });
 });
