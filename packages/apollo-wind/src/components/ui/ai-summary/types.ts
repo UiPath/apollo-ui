@@ -35,9 +35,6 @@ export interface AiSummaryLabels {
   collapseLabel: string;
   closeLabel: string;
   regenerateLabel: string;
-  collapseTooltip: string;
-  closeTooltip: string;
-  regenerateTooltip: string;
   loading: string;
   generating: string;
   error: string;
@@ -59,9 +56,6 @@ export const DEFAULT_AI_SUMMARY_LABELS: AiSummaryLabels = {
   collapseLabel: 'Collapse AI summary',
   closeLabel: 'Close AI summary',
   regenerateLabel: 'Regenerate summary',
-  collapseTooltip: 'Collapse',
-  closeTooltip: 'Hide summary',
-  regenerateTooltip: 'Regenerate',
   loading: 'Loading details…',
   generating: 'Generating summary…',
   error: 'The summary could not be generated.',
