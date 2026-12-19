@@ -9,8 +9,9 @@ import {
 } from '@uipath/apollo-wind';
 import type { LucideIcon } from 'lucide-react';
 import { ChevronDown, CircleDot, FileBracesCorner } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useSafeLingui } from '../../../i18n';
+import { CanvasTooltip, isEmptyTooltipContent } from '../../components/CanvasTooltip';
 import { CanvasIcon } from '../../utils/icon-registry';
 
 /**
@@ -67,7 +68,7 @@ const MODE_DEFS = [
     label: { id: 'canvas.node_mode_select.live_label', message: 'Live' },
     description: {
       id: 'canvas.node_mode_select.live_description',
-      message: 'Use the real response from this node',
+      message: 'Output the real execution result',
     },
   },
   {
@@ -76,7 +77,7 @@ const MODE_DEFS = [
     label: { id: 'canvas.node_mode_select.static_label', message: 'Static mock' },
     description: {
       id: 'canvas.node_mode_select.static_description',
-      message: 'Always return a value you define',
+      message: 'Output the result defined here',
     },
   },
   {
@@ -86,10 +87,10 @@ const MODE_DEFS = [
     // which are typo-proof.
     value: 'simulated',
     icon: 'file-sparkles-corner',
-    label: { id: 'canvas.node_mode_select.simulated_label', message: 'Simulated' },
+    label: { id: 'canvas.node_mode_select.simulated_label', message: 'Generated' },
     description: {
       id: 'canvas.node_mode_select.simulated_description',
-      message: 'Generate a response dynamically using an LLM',
+      message: 'Output an LLM-generated result',
     },
   },
 ] as const;
@@ -128,6 +129,11 @@ export interface NodeOutputModeSelectProps {
   /** Selectable modes. Defaults to the localized `useDefaultNodeOutputModes()` options. */
   options?: NodeOutputModeOption[];
   disabled?: boolean;
+  /**
+   * Shown on hover and keyboard focus, such as the selected mode's description, or why the
+   * control is disabled. Hidden while the menu is open.
+   */
+  tooltip?: ReactNode;
   className?: string;
 }
 
@@ -137,6 +143,7 @@ export function NodeOutputModeSelect({
   onChange,
   options,
   disabled = false,
+  tooltip,
   className,
 }: NodeOutputModeSelectProps) {
   const { _ } = useSafeLingui();
@@ -148,30 +155,52 @@ export function NodeOutputModeSelect({
   // the radio group and highlight track that same resolved value; otherwise an
   // unknown `value` would leave no item checked while the trigger shows one.
   const selectedValue = current?.value ?? value;
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Disabling the control closes a menu that was already open.
+  if (disabled && menuOpen) setMenuOpen(false);
+  const hasTooltip = !isEmptyTooltipContent(tooltip);
+  // With a tooltip to say why, a disabled control stays focusable and hoverable (aria-disabled),
+  // so keyboard and pointer users can both reach the explanation. The menu is held shut instead.
+  const explainsDisabled = disabled && hasTooltip;
+  const nativeDisabled = disabled && !explainsDisabled;
+
+  const trigger = (
+    <DropdownMenuTrigger asChild disabled={nativeDisabled}>
+      <Button
+        variant="ghost"
+        size="3xs"
+        disabled={nativeDisabled}
+        aria-disabled={explainsDisabled || undefined}
+        aria-label={_({
+          id: 'canvas.node_mode_select.node_mode',
+          message: 'Node output mode',
+        })}
+        className={cn(
+          'min-w-12 gap-1.5 rounded-full border border-border px-2 text-[11px] font-medium text-foreground-muted hover:bg-surface-overlay hover:text-foreground [&_svg]:size-2.5',
+          'aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-foreground-muted',
+          className
+        )}
+      >
+        {CurrentIcon && (
+          <ModeIcon icon={CurrentIcon} className="text-foreground-subtle" size={10} />
+        )}
+        <span className="min-w-0 truncate">{current?.label}</span>
+        <ChevronDown className="text-foreground-subtle" />
+      </Button>
+    </DropdownMenuTrigger>
+  );
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild disabled={disabled}>
-        <Button
-          variant="ghost"
-          size="3xs"
-          disabled={disabled}
-          aria-label={_({
-            id: 'canvas.node_mode_select.node_mode',
-            message: 'Node output mode',
-          })}
-          className={cn(
-            'min-w-12 gap-1.5 rounded-full border border-border px-2 text-[11px] font-medium text-foreground-muted hover:bg-surface-overlay hover:text-foreground [&_svg]:size-2.5',
-            className
-          )}
-        >
-          {CurrentIcon && (
-            <ModeIcon icon={CurrentIcon} className="text-foreground-subtle" size={10} />
-          )}
-          <span className="min-w-0 truncate">{current?.label}</span>
-          <ChevronDown className="text-foreground-subtle" />
-        </Button>
-      </DropdownMenuTrigger>
+    <DropdownMenu open={menuOpen} onOpenChange={(open) => setMenuOpen(open && !disabled)}>
+      {hasTooltip ? (
+        // Wraps only the trigger: the menu is a sibling, so its pointer and focus events never
+        // reach the tooltip. Escape on a focus-opened tooltip stops there, short of canvas handlers.
+        <CanvasTooltip content={tooltip} hide={menuOpen} stopEscapePropagation>
+          {trigger}
+        </CanvasTooltip>
+      ) : (
+        trigger
+      )}
       <DropdownMenuContent align="end">
         {/* Radio semantics so AT announces the selected mode (menuitemradio +
             aria-checked); the built-in left indicator marks the selected row
