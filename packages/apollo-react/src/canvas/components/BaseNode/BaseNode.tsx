@@ -635,7 +635,9 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         // Determine if the handle visuals should be visible
         // Always render the handle for registration, but control visibility of visual elements
         const isVisible =
-          hasConnection || !!handle.alwaysVisible || (shouldShowHandles && configVisible);
+          hasConnection ||
+          (!!handle.alwaysVisible && handle.visible !== false) ||
+          (shouldShowHandles && configVisible);
 
         // Determine if add button should be shown (hide when multiple nodes selected)
         const shouldShowButton = canEdit && selected && handle.showButton && !multipleNodesSelected;
