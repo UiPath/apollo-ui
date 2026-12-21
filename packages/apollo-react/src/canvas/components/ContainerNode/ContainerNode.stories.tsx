@@ -5,6 +5,7 @@ import {
   type NodeProps,
   type NodeTypes,
   Panel,
+  type Position,
   useReactFlow,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useMemo } from 'react';
