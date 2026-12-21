@@ -1,4 +1,9 @@
-import type { HandleNotchColor, HandleNotchStyle } from '../../schema/node-definition/handle';
+import { Circle, type LucideIcon, X } from 'lucide-react';
+import type {
+  HandleNotchColor,
+  HandleNotchIcon,
+  HandleNotchStyle,
+} from '../../schema/node-definition/handle';
 import { cx } from '../../utils/CssUtil';
 
 export type HandleType = 'artifact' | 'input' | 'output';
@@ -26,9 +31,18 @@ const NOTCH_COLOR_CLASSES: Record<HandleNotchColor, string> = {
   success: 'border-success text-success',
 };
 
+const NOTCH_ICONS: Record<
+  HandleNotchIcon,
+  { Icon: LucideIcon; className: string; filled?: boolean }
+> = {
+  dot: { Icon: Circle, className: 'size-1.5', filled: true },
+  cross: { Icon: X, className: 'size-2' },
+};
+
 /** A ring with a dot or a cross, drawn instead of the default notch. */
 const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?: boolean }) => {
   const color = notch.color ?? 'default';
+  const { Icon, className, filled } = NOTCH_ICONS[notch.icon];
   return (
     <div
       data-handle-notch={notch.icon}
@@ -41,19 +55,12 @@ const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?
           : 'border-transparent bg-transparent text-transparent'
       )}
     >
-      {notch.icon === 'cross' ? (
-        <svg
-          aria-hidden
-          viewBox="0 0 6 6"
-          className="size-1.5"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path d="M0.5 0.5 L5.5 5.5 M5.5 0.5 L0.5 5.5" strokeLinecap="round" />
-        </svg>
-      ) : (
-        <span className="size-1 rounded-full bg-current" />
-      )}
+      <Icon
+        aria-hidden
+        className={className}
+        strokeWidth={3}
+        fill={filled ? 'currentColor' : 'none'}
+      />
     </div>
   );
 };

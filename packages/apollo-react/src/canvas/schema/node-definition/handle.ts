@@ -195,6 +195,7 @@ export type HandleCategory = z.infer<typeof handleTypeDisplaySchema>;
 export type HandleLabelVisibility = z.infer<typeof handleLabelVisibilitySchema>;
 export type HandleNotchStyle = z.infer<typeof handleNotchStyleSchema>;
 export type HandleNotchColor = z.infer<typeof handleNotchColorSchema>;
+export type HandleNotchIcon = z.infer<typeof handleNotchIconSchema>;
 export type HandleManifest = z.infer<typeof handleManifestSchema>;
 export type HandleGroupManifest = z.infer<typeof handleGroupManifestSchema>;
 export type HandleGroupOverride = z.infer<typeof handleGroupOverrideSchema>;

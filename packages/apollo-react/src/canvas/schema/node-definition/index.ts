@@ -9,6 +9,7 @@ export type {
   HandleGroupOverride,
   HandleManifest,
   HandleNotchColor,
+  HandleNotchIcon,
   HandleNotchStyle,
   HandlePosition,
   HandleType,
