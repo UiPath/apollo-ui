@@ -34,8 +34,8 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async () => ({
 // The size the mocked label reports, as the real one measures itself.
 let labelSize: { width: number; height: number } | undefined;
 let constrainLabel: ((position: { x: number; y: number }) => { x: number; y: number }) | undefined;
-vi.mock('./BpmnEdgeLabel', () => ({
-  BpmnEdgeLabel: ({
+vi.mock('../Edges/shared/EditableEdgeLabel', () => ({
+  EditableEdgeLabel: ({
     x,
     y,
     offset,

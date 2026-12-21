@@ -6,12 +6,17 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { cn } from '@uipath/apollo-wind';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
-import { CanvasTooltip } from '../CanvasTooltip';
-import type { Point } from '../Edges/shared/types';
-import { LABEL_HALO, useEditorRef, useFocusBackOnClose } from './BpmnLabel';
-import { useLabelEditorRegistration } from './bpmn.labelEditing';
-import { useBpmnStrings } from './bpmn.model';
+import { useSafeLingui } from '../../../../i18n';
+import { useInlineLabelEditing } from '../../BaseNode/useInlineLabelEditing';
+import { CanvasTooltip } from '../../CanvasTooltip';
+import {
+  LABEL_HALO,
+  useEditorRef,
+  useFocusBackOnClose,
+  useLabelEditorRegistration,
+} from '../../shared/labelEditing';
+import { clickEdgeLabel } from '../../shared/selection';
+import type { Point } from './types';
 
 /**
  * `origin` is the label center shown when the drag began, which can be ahead of the host's.
@@ -19,7 +24,7 @@ import { useBpmnStrings } from './bpmn.model';
  */
 type Drag = { pointerId: number; start: Point; origin: Point; moved: boolean };
 /**
- * Where the gesture is: `pressed` until it passes the drag threshold, `cancelled` once the flow is
+ * Where the gesture is: `pressed` until it passes the drag threshold, `cancelled` once the edge is
  * deselected mid-gesture, which stays spent until its release.
  */
 type DragPhase = 'idle' | 'pressed' | 'dragging' | 'cancelled';
@@ -27,13 +32,13 @@ type DragPhase = 'idle' | 'pressed' | 'dragging' | 'cancelled';
 type Dropped = { from: Point; at: Point };
 
 // As BPMN labels its flows today: bare muted text, kept readable over the path by the label
-// halo, in a box that only shows while the flow is selected. BPMN caps the padded text at 160px
+// halo, in a box that only shows while the edge is selected. BPMN caps the padded text at 160px
 // inside the box's 1.5px border, so this one box is capped 3px wider.
 const LABEL_CLASS =
   'react-flow__edge-label nodrag nopan absolute top-0 left-0 max-w-[163px] wrap-break-word ' +
   'text-center pointer-events-auto cursor-pointer px-1 py-0.5 rounded-lg ' +
   'border-[1.5px] border-transparent text-xs/tight font-normal ' +
-  'text-(--canvas-foreground-de-emp) duration-150 ease-out [translate:var(--bpmn-label-offset)] ' +
+  'text-(--canvas-foreground-de-emp) duration-150 ease-out [translate:var(--edge-label-offset)] ' +
   'transition-[background-color,border-color,translate] motion-reduce:transition-[background-color,border-color]';
 const LABEL_SET_CLASS = 'whitespace-pre-wrap';
 // Nothing to read yet, so it recedes, on one line and without the halo.
@@ -49,17 +54,25 @@ const LABEL_MOVED_CLASS = 'transition-[background-color,border-color]';
 // Screen pixels a press must travel before it drags the label.
 const DRAG_THRESHOLD_PX = 3;
 
+const edgeElement = (flow: HTMLElement | null | undefined, edgeId: string) =>
+  flow?.querySelector<SVGElement>(`.react-flow__edge[data-id="${CSS.escape(edgeId)}"]`);
 /** xyflow listens on the focused edge for Escape to deselect it. */
 const focusEdge = (flow: HTMLElement | null, edgeId: string) =>
-  flow
-    ?.querySelector<SVGElement>(`.react-flow__edge[data-id="${CSS.escape(edgeId)}"]`)
-    ?.focus({ preventScroll: true });
+  edgeElement(flow, edgeId)?.focus({ preventScroll: true });
+
+export type EditableEdgeLabelStrings = {
+  /** The editor's accessible name. */
+  editLabel: string;
+  /** Shown while a selected edge that can be renamed has no label. */
+  edgeLabelPlaceholder: string;
+};
 
 /**
- * apollo's `EdgeLabel` styled as BPMN's flow label, with what a BPMN host can opt into: inline renaming
- * on double-click, a placeholder for a flow with no label, and dragging the label off the path.
+ * An edge label styled as BPMN's flow label, with what a host can opt into: inline renaming on
+ * double-click or through `useCanvasLabelEditing`, a placeholder for an edge with no label, and
+ * dragging the label off the path. Shared by BPMN flows and Case edges.
  */
-export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
+export const EditableEdgeLabel = memo(function EditableEdgeLabel({
   edgeId,
   x,
   y,
@@ -74,6 +87,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   onRename,
   onMove,
   constrain,
+  strings,
 }: {
   edgeId: string;
   x: number;
@@ -81,12 +95,12 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   /** Eased away from `x`/`y`, for a spot that changes with selection rather than the path. */
   offset?: Point;
   text?: string;
-  /** Overrides the muted text color, for a flow whose status colors it. */
+  /** Overrides the muted text color, for an edge whose status colors it. */
   color?: string;
   selected?: boolean;
   /**
    * For a canvas that stacks nodes and edges together. The label then leaves xyflow's label
-   * layer, whose own z-index would cap it below a lifted flow, and takes this one.
+   * layer, whose own z-index would cap it below a lifted edge, and takes this one.
    */
   zIndex?: number;
   /** Fades the label and takes it off the pointer. */
@@ -100,16 +114,21 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   onMove?: (edgeId: string, position: Point) => void;
   /** Holds a dragged center in bounds, during the drag as well as at its end. */
   constrain?: (position: Point) => Point;
+  /** In place of the canvas's translated copy, say from a host's own strings. */
+  strings?: EditableEdgeLabelStrings;
 }) {
-  const strings = useBpmnStrings();
   const { screenToFlowPosition } = useReactFlow();
   const store = useStoreApi();
+  const { _ } = useSafeLingui();
+  const editLabel = strings?.editLabel ?? _({ id: 'edge-label.edit-label', message: 'Edit label' });
+  const placeholder =
+    strings?.edgeLabelPlaceholder ?? _({ id: 'edge-label.add-label', message: 'Add label' });
 
   const onChange = useCallback(
     (values: { label: string }) => onRename?.(edgeId, values.label),
     [edgeId, onRename]
   );
-  // Blur ends the edit, so deselecting the flow does not have to. Losing `onRename` mid-edit
+  // Blur ends the edit, so deselecting the edge does not have to. Losing `onRename` mid-edit
   // (leaving design mode) cancels it, since there is nowhere left to store the draft.
   const edit = useInlineLabelEditing({
     label: text,
@@ -128,9 +147,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   });
   const editorRef = useEditorRef(inputRef);
   const markClose = useFocusBackOnClose(edit.isEditing, () =>
-    store
-      .getState()
-      .domNode?.querySelector<HTMLElement>(`.react-flow__edge[data-id="${CSS.escape(edgeId)}"]`)
+    edgeElement(store.getState().domNode, edgeId)
   );
   // The hook reads focus leaving for nowhere as a move to its sub-label input, which is not
   // mounted here. Name the document so the blur commits.
@@ -145,7 +162,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
     [handleBlur]
   );
 
-  // An edit that ends with focus nowhere hands it back to the flow, so Escape still deselects.
+  // An edit that ends with focus nowhere hands it back to the edge, so Escape still deselects.
   const wasEditing = useRef(false);
   useEffect(() => {
     const ended = wasEditing.current && !edit.isEditing;
@@ -156,12 +173,12 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
     if (!active || active === domNode?.ownerDocument.body) focusEdge(domNode, edgeId);
   }, [edit.isEditing, selected, store, edgeId]);
 
-  // The label sits outside the edge's own element, so a click selects the flow here. It also
+  // The label sits outside the edge's own element, so a click selects the edge here. It also
   // takes focus to the edge, where xyflow listens for Escape to deselect. React still bubbles the
   // portalled click to the edge's own handler, which would select it again.
   const { isEditing, handleDoubleClick, labelInputRef } = edit;
   // The click a finished drag fires is not a selection: with the multi-selection key held, it
-  // would take the flow out of the selection.
+  // would take the edge out of the selection.
   const dragClick = useRef(false);
   const onClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -172,25 +189,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
       }
       // A click in the editor places the caret; taking focus to the edge would commit.
       if (isEditing) return;
-      const {
-        addSelectedEdges,
-        domNode,
-        edgeLookup,
-        elementsSelectable,
-        multiSelectionActive,
-        unselectNodesAndEdges,
-      } = store.getState();
-      const edge = edgeLookup.get(edgeId);
-      // A flow's own setting wins over the canvas's, as for a click on the flow itself.
-      if (!(edge?.selectable ?? elementsSelectable)) return;
-      store.setState({ nodesSelectionActive: false });
-      // As a click on the path: a modifier-click takes a selected flow out of the selection.
-      if (edge?.selected && multiSelectionActive) {
-        unselectNodesAndEdges({ nodes: [], edges: [edge] });
-        return;
-      }
-      addSelectedEdges([edgeId]);
-      focusEdge(domNode, edgeId);
+      if (clickEdgeLabel(store, edgeId)) focusEdge(store.getState().domNode, edgeId);
     },
     [isEditing, store, edgeId]
   );
@@ -239,7 +238,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
   const at = { x: base.x + shift.x, y: base.y + shift.y };
   const draggable = !!onMove && !!selected && !edit.isEditing;
   // Deselected mid-gesture: the label goes back to where the drag began, and reselecting the
-  // flow before the release cannot resume it.
+  // edge before the release cannot resume it.
   if ((phase === 'pressed' || dragging) && !draggable) {
     setPhase('cancelled');
     if (dragging) setDropped(null);
@@ -307,7 +306,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
       >
         <div
           ref={setLabelElement}
-          data-bpmn-edge-label={edgeId}
+          data-edge-label={edgeId}
           data-id={edgeId}
           data-placeholder={unset || undefined}
           data-dimmed={dimmed || undefined}
@@ -328,7 +327,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
           style={
             {
               transform: `translate(-50%, -50%) translate(${base.x}px, ${base.y}px)`,
-              '--bpmn-label-offset': `${shift.x}px ${shift.y}px`,
+              '--edge-label-offset': `${shift.x}px ${shift.y}px`,
               ...(unset ? undefined : LABEL_HALO),
               color,
               zIndex,
@@ -358,7 +357,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
               ref={editorRef}
               value={edit.localLabel}
               rows={1}
-              aria-label={strings.editLabel}
+              aria-label={editLabel}
               onChange={(event) => edit.setLocalLabel(event.target.value)}
               onKeyDown={(event) => {
                 markClose(event);
@@ -370,7 +369,7 @@ export const BpmnEdgeLabel = memo(function BpmnEdgeLabel({
               className="nowheel field-sizing-content block max-w-full min-w-8 resize-none border-none bg-transparent p-0 font-[inherit] text-inherit [text-align:inherit] outline-none"
             />
           ) : (
-            text || strings.edgeLabelPlaceholder
+            text || placeholder
           )}
         </div>
       </CanvasTooltip>

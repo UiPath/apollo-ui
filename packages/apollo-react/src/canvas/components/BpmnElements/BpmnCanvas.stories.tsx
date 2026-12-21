@@ -31,6 +31,7 @@ import { StoryInfoPanel, withCanvasProviders } from '../../storybook-utils';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { BaseCanvas } from '../BaseCanvas';
 import type { Point } from '../Edges/shared/types';
+import { useCanvasLabelEditing as useBpmnLabelEditing } from '../shared/labelEditing';
 import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 import type { ToolbarAction, ToolbarActionItem } from '../Toolbar/shared/toolbar.types';
 import { bpmnEdgeTypes } from './BpmnEdge';
@@ -45,7 +46,6 @@ import {
 } from './bpmn.diagram';
 import { useBpmnFocus } from './bpmn.focus';
 import { BPMN_ACTIVITY_TYPES, BPMN_GATEWAY_TYPES, BPMN_TASK_TYPES } from './bpmn.glyphs';
-import { useBpmnLabelEditing } from './bpmn.labelEditing';
 import {
   type BpmnActions,
   BpmnActionsProvider,

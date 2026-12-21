@@ -4,6 +4,7 @@ import type { SuggestionType } from '../../types';
 import type { ElementStatusValues } from '../../types/execution';
 import type { ValidationErrorSeverity } from '../../types/validation';
 import type { NodeAdornments } from '../BaseNode/BaseNode.types';
+import type { HostEdgeData, HostToolbarElement } from '../Edges/shared/hostEdge';
 import type { Point } from '../Edges/shared/types';
 import type { EdgeToolbarActionItem } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
@@ -99,8 +100,7 @@ export interface BpmnNodeData extends Record<string, unknown> {
 
 export type BpmnNode = Node<BpmnNodeData>;
 
-export interface BpmnEdgeData extends Record<string, unknown> {
-  label?: string;
+export interface BpmnEdgeData extends HostEdgeData, Record<string, unknown> {
   /** Center of the label in flow coordinates, as BPMN DI stores it. Defaults to the path's midpoint. */
   labelPosition?: Point;
   /**
@@ -112,24 +112,12 @@ export interface BpmnEdgeData extends Record<string, unknown> {
   associationDirection?: 'none' | 'one' | 'both';
   defaultFlow?: boolean;
   conditionExpression?: string;
-  modification?: SuggestionType;
-  /** Fades the flow and its label and takes them off the pointer, say while a connection runs. */
-  dimmed?: boolean;
-  /**
-   * Draws nothing, label, toolbar and controls included, say for the flow being reconnected. Unlike
-   * xyflow's own `hidden`, the flow stays mounted, so a gesture it started carries on.
-   */
-  hidden?: boolean;
   /**
    * A flow to a preview element, say an annotation or quick-add preview, or a drafted flow: dashed,
    * though an association or data flow stays dotted as its kind, in the primary color or its
    * modification's, off the pointer, with no toolbar, controls or label editing.
    */
   preview?: boolean;
-  /** Colors the flow, as a node's status colors its border. A dot runs along it while in progress. */
-  executionStatus?: ElementStatusValues;
-  /** Colors the flow when it has no execution status. */
-  validationStatus?: ValidationErrorSeverity;
   /** The flow a dragged node would be inserted on: primary, with the selection halo. */
   insertTarget?: boolean;
   /** Draws the selected stroke width without selecting the flow, say for a debug run's path. */
@@ -190,13 +178,8 @@ export interface BpmnNodeBox {
   height: number;
 }
 
-/** The element a host-supplied toolbar is for. */
-export interface BpmnToolbarElement<Data> {
-  id: string;
-  /** The BPMN `$type`. */
-  type: string;
-  data: Data;
-}
+/** The element a host-supplied toolbar is for. Its `type` is the BPMN `$type`. */
+export type BpmnToolbarElement<Data> = HostToolbarElement<Data>;
 
 /**
  * What the host (its own store, story state here) does when a primitive fires.

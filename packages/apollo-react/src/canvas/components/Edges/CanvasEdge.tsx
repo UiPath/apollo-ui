@@ -2,6 +2,7 @@ import { Position, useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react'
 import { type MouseEvent, memo, useCallback, useMemo, useRef, useState } from 'react';
 import { isPreviewEdge } from '../../utils/createPreviewNode';
 import { useBaseCanvasMode } from '../BaseCanvas/BaseCanvasModeProvider';
+import { clickEdgeLabel } from '../shared/selection';
 import { EdgeToolbar, useEdgeToolbarState } from '../Toolbar';
 import { areEdgePropsEqual } from './shared/areEdgePropsEqual';
 import { EMPTY_WAYPOINTS } from './shared/constants';
@@ -62,23 +63,7 @@ export const CanvasEdge = memo(function CanvasEdge({
   const onLabelClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       event.stopPropagation();
-      const {
-        addSelectedEdges,
-        edgeLookup,
-        elementsSelectable,
-        multiSelectionActive,
-        unselectNodesAndEdges,
-      } = store.getState();
-      const edge = edgeLookup.get(id);
-
-      if (!edge || !(edge.selectable ?? elementsSelectable)) return;
-
-      store.setState({ nodesSelectionActive: false });
-      if (edge.selected && multiSelectionActive) {
-        unselectNodesAndEdges({ nodes: [], edges: [edge] });
-      } else {
-        addSelectedEdges([id]);
-      }
+      clickEdgeLabel(store, id);
     },
     [id, store]
   );

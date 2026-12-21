@@ -1,3 +1,5 @@
+/** `useCanvasLabelEditing`, under the name BPMN hosts already use. */
+export { useCanvasLabelEditing as useBpmnLabelEditing } from '../shared/labelEditing';
 export { BpmnActivityNode } from './BpmnActivityNode';
 export { BpmnDataNode } from './BpmnDataNode';
 export {
@@ -18,7 +20,6 @@ export { StatusBadge as BpmnStatusBadge } from './BpmnStatusBadge';
 export { BpmnSwimlaneNode } from './BpmnSwimlaneNode';
 export { BpmnTextAnnotationNode } from './BpmnTextAnnotationNode';
 export { useBpmnFocus } from './bpmn.focus';
-export { useBpmnLabelEditing } from './bpmn.labelEditing';
 export type {
   BpmnActions,
   BpmnAdornments,

@@ -9,6 +9,15 @@ export function snapPointToGrid(point: Point): Point {
   return { x: snapToGrid(point.x), y: snapToGrid(point.y) };
 }
 
+/**
+ * An end on a node's border, moved out to where a handle's anchor would be. The edge geometry
+ * insets each end by the arrow offset, so a line given this ends on the border.
+ */
+export function borderToAnchor(x: number, y: number, position: Position): Point {
+  const inset = ARROW_OFFSETS[position];
+  return { x: x - inset.x, y: y - inset.y };
+}
+
 function getDirection(position: Position): { dx: number; dy: number } {
   switch (position) {
     case 'left':

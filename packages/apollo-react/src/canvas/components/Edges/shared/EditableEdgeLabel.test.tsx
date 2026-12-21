@@ -1,8 +1,8 @@
 import { ReactFlowProvider, useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '../../utils/testing';
-import { BpmnStringsProvider, useBpmnLabelEditing } from '.';
-import { BpmnEdgeLabel } from './BpmnEdgeLabel';
+import { act, fireEvent, render, screen } from '../../../utils/testing';
+import { useCanvasLabelEditing } from '../../shared/labelEditing';
+import { EditableEdgeLabel, type EditableEdgeLabelStrings } from './EditableEdgeLabel';
 
 // The renderer portals into a container only a mounted ReactFlow provides.
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
@@ -15,32 +15,40 @@ let store: ReturnType<typeof useStoreApi>;
 let startLabelEdit: (elementId: string) => boolean;
 function StoreProbe() {
   store = useStoreApi();
-  startLabelEdit = useBpmnLabelEditing().startLabelEdit;
+  startLabelEdit = useCanvasLabelEditing().startLabelEdit;
   return null;
 }
 
-type LabelProps = Partial<React.ComponentProps<typeof BpmnEdgeLabel>>;
+type LabelProps = Partial<React.ComponentProps<typeof EditableEdgeLabel>>;
+
+const STRINGS: EditableEdgeLabelStrings = {
+  editLabel: 'Edit label',
+  edgeLabelPlaceholder: 'Add label',
+};
 
 /** Renders a selected label; `rerender` merges new props over the first ones. */
-const show = (
-  props: LabelProps = {},
-  strings?: React.ComponentProps<typeof BpmnStringsProvider>['strings']
-) => {
+const show = (props: LabelProps = {}) => {
   const ui = (next: LabelProps) => (
     <ReactFlowProvider>
       <StoreProbe />
-      <BpmnStringsProvider strings={strings}>
-        <BpmnEdgeLabel edgeId="flow" x={160} y={40} color="red" selected {...next} />
-      </BpmnStringsProvider>
+      <EditableEdgeLabel
+        edgeId="flow"
+        x={160}
+        y={40}
+        color="red"
+        selected
+        strings={STRINGS}
+        {...next}
+      />
     </ReactFlowProvider>
   );
   const result = render(ui(props));
   return { ...result, rerender: (next: LabelProps) => result.rerender(ui({ ...props, ...next })) };
 };
 
-const label = () => document.querySelector('[data-bpmn-edge-label="flow"]') as HTMLElement;
+const label = () => document.querySelector('[data-edge-label="flow"]') as HTMLElement;
 
-describe('BPMN edge label', () => {
+describe('Editable edge label', () => {
   it('fades and ignores the pointer only when dimmed', () => {
     const { rerender } = show({ text: 'Yes' });
     expect(label()).not.toHaveAttribute('data-dimmed');
@@ -77,7 +85,7 @@ describe('BPMN edge label', () => {
     show({ text: 'Yes', offset: { x: 0, y: 20 } });
 
     expect(label().style.transform).toContain('translate(160px, 40px)');
-    expect(label().style.getPropertyValue('--bpmn-label-offset')).toBe('0px 20px');
+    expect(label().style.getPropertyValue('--edge-label-offset')).toBe('0px 20px');
     expect(label().className).toContain('transition-[background-color,border-color,translate]');
   });
 
@@ -88,7 +96,7 @@ describe('BPMN edge label', () => {
     fireEvent.pointerDown(label(), { button: 0, clientX: 300, clientY: 200 });
     fireEvent.pointerMove(label(), { clientX: 325, clientY: 170 });
     expect(label().style.transform).toContain('translate(185px, 30px)');
-    expect(label().style.getPropertyValue('--bpmn-label-offset')).toBe('0px 0px');
+    expect(label().style.getPropertyValue('--edge-label-offset')).toBe('0px 0px');
     expect(label().className).not.toContain(',translate]');
     fireEvent.pointerUp(label(), { clientX: 325, clientY: 170 });
 
@@ -229,13 +237,20 @@ describe('BPMN edge label', () => {
 
     it('starts from a translatable placeholder when there is no label', () => {
       const onRename = vi.fn();
-      show({ onRename }, { edgeLabelPlaceholder: 'Beschriftung' });
+      show({ onRename, strings: { ...STRINGS, edgeLabelPlaceholder: 'Beschriftung' } });
 
       fireEvent.doubleClick(screen.getByText('Beschriftung'));
       fireEvent.change(screen.getByLabelText('Edit label'), { target: { value: 'New' } });
       fireEvent.keyDown(screen.getByLabelText('Edit label'), { key: 'Enter' });
 
       expect(onRename).toHaveBeenCalledWith('flow', 'New');
+    });
+
+    it("uses the canvas's own copy when the host passes none", () => {
+      show({ onRename: vi.fn(), strings: undefined });
+
+      fireEvent.doubleClick(screen.getByText('Add label'));
+      expect(screen.getByLabelText('Edit label')).toBeInTheDocument();
     });
 
     it('cancels an edit when renaming stops being available', () => {
@@ -296,7 +311,10 @@ describe('BPMN edge label', () => {
   describe('selecting', () => {
     const selectEdges = () => {
       const addSelectedEdges = vi.fn();
-      store.setState({ addSelectedEdges });
+      store.setState({
+        addSelectedEdges,
+        edgeLookup: new Map([['flow', { id: 'flow' }]]) as never,
+      });
       return addSelectedEdges;
     };
 
@@ -532,7 +550,7 @@ describe('BPMN edge label', () => {
       rerender({ offset: { x: 0, y: 20 } });
 
       expect(label().style.transform).toContain('translate(160px, 40px)');
-      expect(label().style.getPropertyValue('--bpmn-label-offset')).toBe('0px 20px');
+      expect(label().style.getPropertyValue('--edge-label-offset')).toBe('0px 20px');
     });
 
     it('ignores a press that never moves', () => {

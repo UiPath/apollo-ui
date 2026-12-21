@@ -232,7 +232,7 @@ describe('BPMN element family', () => {
       withHandle(node('start', 'bpmn:StartEvent', 0), 'source', Position.Right),
       withHandle(node('task', 'bpmn:UserTask', 200), 'target', Position.Left),
     ];
-    const flowLabel = () => document.querySelector('[data-bpmn-edge-label="flow"]') as HTMLElement;
+    const flowLabel = () => document.querySelector('[data-edge-label="flow"]') as HTMLElement;
 
     it('selects its flow once, and only as the label', () => {
       const onEdgeClick = vi.fn();

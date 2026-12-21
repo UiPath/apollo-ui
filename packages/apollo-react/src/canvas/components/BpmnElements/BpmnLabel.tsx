@@ -1,13 +1,18 @@
 import { useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
+import { memo, useCallback, useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from '../../utils/CssUtil';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
 import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
 import { useRecordNodeLabelOverflow } from '../BaseNode/useRecordNodeLabelOverflow';
+import {
+  LABEL_HALO,
+  useEditorRef,
+  useFocusBackOnClose,
+  useLabelEditorRegistration,
+} from '../shared/labelEditing';
 import { NodeOverlayContext } from './BpmnNodeOverlay';
 import { ELEMENT_FOREGROUND } from './bpmn.elementState';
-import { useLabelEditorRegistration } from './bpmn.labelEditing';
 import { useBpmnActions, useBpmnStrings } from './bpmn.model';
 
 const LABEL_PLACEMENT = {
@@ -28,56 +33,6 @@ const LABEL_PLACEMENT = {
 } as const;
 
 const OUTSIDE_PLACEMENTS: ReadonlySet<string> = new Set(['below', 'above', 'left', 'right']);
-// An outline in the canvas color, as BPMN labels carry today, keeps a label readable over a flow.
-export const LABEL_HALO = {
-  WebkitTextStroke: '4px var(--canvas-background, var(--color-background))',
-  paintOrder: 'stroke fill',
-} as const;
-
-/**
- * Puts focus back on the element once Enter or Escape closes its label editor, as a grid's cell
- * editor does; Tab still moves on to the next control. Returns a key handler for the editor.
- */
-export function useFocusBackOnClose(
-  isEditing: boolean,
-  element: () => HTMLElement | null | undefined
-) {
-  const closingByKey = useRef(false);
-  const elementRef = useRef(element);
-  useLayoutEffect(() => {
-    elementRef.current = element;
-  });
-  // After the editor unmounts, so moving focus is no blur that would commit an Escape.
-  useEffect(() => {
-    if (isEditing || !closingByKey.current) return;
-    closingByKey.current = false;
-    elementRef.current()?.focus({ preventScroll: true });
-  }, [isEditing]);
-  return useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // As the editing hook: Enter or Escape in an IME composition is the candidate's, not the edit's.
-    const { isComposing, keyCode } = event.nativeEvent;
-    if ((event.key === 'Enter' || event.key === 'Escape') && !isComposing && keyCode !== 229) {
-      closingByKey.current = true;
-    }
-  }, []);
-}
-
-/**
- * A ref for the editor's textarea that focuses it on mount, with the text selected. A lifted editor
- * mounts in the overlay after the edit starts, where the edit's own focusing would miss it.
- */
-export function useEditorRef(labelInputRef: React.RefObject<HTMLTextAreaElement | null>) {
-  return useCallback(
-    (element: HTMLTextAreaElement | null) => {
-      (labelInputRef as React.MutableRefObject<HTMLTextAreaElement | null>).current = element;
-      if (!element || element.ownerDocument.activeElement === element) return;
-      element.focus();
-      element.select();
-    },
-    [labelInputRef]
-  );
-}
-
 /**
  * BPMN label built on apollo's `useInlineLabelEditing`. `NodeLabel` itself only lays out as
  * "beside the icon" or "below at 150% of the node's width", neither of which fits a 100x80 task

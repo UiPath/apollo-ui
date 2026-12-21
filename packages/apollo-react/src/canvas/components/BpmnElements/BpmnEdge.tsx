@@ -8,12 +8,13 @@ import {
   ViewportPortal,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ElementStatusValues } from '../../types/execution';
-import { ValidationErrorSeverity } from '../../types/validation';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
-import { edgeTargetStatusToEdgeColor, getStatusAnimation } from '../Edges/EdgeUtils';
-import { EDGE_CONSTANTS, EMPTY_WAYPOINTS } from '../Edges/shared/constants';
+import { edgeTargetStatusToEdgeColor } from '../Edges/EdgeUtils';
+import { EMPTY_WAYPOINTS } from '../Edges/shared/constants';
+import { EditableEdgeLabel } from '../Edges/shared/EditableEdgeLabel';
+import { shownEdgeStatus, useRunningDot } from '../Edges/shared/edgeStatus';
 import {
+  borderToAnchor,
   buildPathVertices,
   getPathArcMidpoint,
   getPathArcPoint,
@@ -21,13 +22,16 @@ import {
   isSegmentPerpendicular,
 } from '../Edges/shared/geometry';
 import { useEdgeGeometry, useNodeDragRebalance, useWaypointEditor } from '../Edges/shared/hooks';
+import {
+  hostEdgeClass,
+  useHostEdgeInteraction,
+  useHostEdgeToolbar,
+} from '../Edges/shared/hostEdge';
 import { EdgePath, SegmentDragHandle, WaypointHandle } from '../Edges/shared/primitives';
 import { resolveEdgeColor } from '../Edges/shared/resolveEdgeColor';
 import type { Point, Waypoint } from '../Edges/shared/types';
 import { generateWaypointId } from '../Edges/shared/waypoints';
 import { EdgeToolbar } from '../Toolbar/EdgeToolbar';
-import type { EdgeToolbarConfig } from '../Toolbar/EdgeToolbar/EdgeToolbar.types';
-import { BpmnEdgeLabel } from './BpmnEdgeLabel';
 import { Arrowhead, HOLLOW_FILL, SourceMarker } from './BpmnEdgeMarkers';
 import {
   clampLabel,
@@ -37,13 +41,12 @@ import {
   segmentDirection,
   selectedLabelOffset,
 } from './bpmn.edgeGeometry';
-import { selectNotSeveral, selectSeveralSelected } from './bpmn.elementState';
 import {
-  type BpmnEdgeData,
   type BpmnEdge as BpmnEdgeModel,
   type BpmnWaypointsChange,
   useBpmnActions,
   useBpmnOverlay,
+  useBpmnStrings,
 } from './bpmn.model';
 
 type EdgeKind = 'sequence' | 'message' | 'association' | 'data';
@@ -55,9 +58,6 @@ const MESSAGE_DASH = '10,11';
 // the resting color matches the element borders.
 const REST_COLOR = 'var(--foreground-muted)';
 const STROKE = { strokeWidth: 2 };
-// Important, since the path and its handles set their own pointer events inline.
-const OFF_POINTER = '[&_*]:pointer-events-none!';
-const DIMMED = `opacity-30 transition-opacity duration-100 ${OFF_POINTER}`;
 const SELECTED_STROKE = { strokeWidth: 4 };
 const RECONNECT_HANDLE_RADIUS = 5;
 
@@ -84,14 +84,6 @@ function isMoving(state: ReactFlowState, nodeId: string) {
     node = node.parentId ? state.nodeLookup.get(node.parentId) : undefined;
   }
   return false;
-}
-
-/** The status a flow shows, as on nodes: `None` and an info validation are no status. */
-function shownStatus({ executionStatus, validationStatus }: BpmnEdgeData) {
-  if (executionStatus && executionStatus !== ElementStatusValues.None) return executionStatus;
-  if (validationStatus && validationStatus !== ValidationErrorSeverity.INFO)
-    return validationStatus;
-  return undefined;
 }
 
 const samePoints = (a: Point[], b: Point[]) =>
@@ -140,16 +132,10 @@ function BpmnEdgeBase({
   const canEdit = useBaseCanvasModeOr('design') === 'design' && !preview;
   const actions = useBpmnActions();
   const overlay = useBpmnOverlay();
-  const [isHovered, setIsHovered] = useState(false);
-  const onMouseEnter = useCallback(() => setIsHovered(true), []);
-  const onMouseLeave = useCallback(() => setIsHovered(false), []);
+  const { isHovered, onMouseEnter, onMouseLeave, soleSelected } = useHostEdgeInteraction(selected);
   const [labelSize, setLabelSize] = useState(UNMEASURED_LABEL);
   const pathRef = useRef<SVGPathElement | null>(null);
 
-  // In a multi-selection a flow keeps its selected stroke but leaves its edit mode: no toolbar,
-  // handles or selected label.
-  const severalSelected = useStore(selected ? selectSeveralSelected : selectNotSeveral);
-  const soleSelected = !!selected && !severalSelected;
   const orthogonal = kind === 'sequence' || kind === 'message';
   // A selected flow's bends follow a dragged end, whatever else is selected.
   const followsEnds = orthogonal && canEdit && !!selected;
@@ -205,12 +191,9 @@ function BpmnEdgeBase({
     [translate, bends, shiftX, shiftY]
   );
 
-  // apollo's edge geometry pulls each end in by the arrow offset, as for handles that sit
-  // outside the node. BPMN docks are on the border, so push them out by as much.
-  const sourceX = startX + DIRECTION[sourcePosition].x * EDGE_CONSTANTS.ARROW_OFFSET;
-  const sourceY = startY + DIRECTION[sourcePosition].y * EDGE_CONSTANTS.ARROW_OFFSET;
-  const targetX = endX + DIRECTION[targetPosition].x * EDGE_CONSTANTS.ARROW_OFFSET;
-  const targetY = endY + DIRECTION[targetPosition].y * EDGE_CONSTANTS.ARROW_OFFSET;
+  // BPMN docks are on the border, where no handle's anchor is.
+  const { x: sourceX, y: sourceY } = borderToAnchor(startX, startY, sourcePosition);
+  const { x: targetX, y: targetY } = borderToAnchor(endX, endY, targetPosition);
 
   // Controlled: every edit goes to the host's model, never to the xyflow store. What is written
   // is the route as apollo draws it for `next`, corners included, so drawing the stored polyline
@@ -345,33 +328,29 @@ function BpmnEdgeBase({
     buildPath: geometry.buildPath,
   });
 
-  const status = data && shownStatus(data);
+  const status = data && shownEdgeStatus(data);
   const insertTarget = data?.insertTarget === true;
   const color = resolveEdgeColor({
     // As a node keeps its status colors when selected or hovered; the halo still marks selection.
     selected: selected && !status,
     isHovered: isHovered && !status,
-    isInvalid: false,
-    isDiffAdded: false,
-    isDiffRemoved: false,
     suggestionType: data?.modification,
     previewEdge: insertTarget || preview,
     statusColor: status ? edgeTargetStatusToEdgeColor[status] : REST_COLOR,
   });
 
   const dimmed = data?.dimmed === true;
-  const { startReconnect, edgeToolbar } = actions;
-  const toolbarConfig = useMemo<EdgeToolbarConfig>(
-    () => ({ actions: edgeToolbar?.({ id, type: type ?? '', data: data ?? {} }) ?? [] }),
-    [edgeToolbar, id, type, data]
-  );
-  // The host's, so shown in any mode, but never on a preview, which takes no pointer.
-  const toolbarEnabled =
-    !preview &&
-    (selected ? soleSelected : isHovered) &&
-    !editor.isDragging &&
-    !dimmed &&
-    toolbarConfig.actions.length > 0;
+  const { startReconnect } = actions;
+  const { config: toolbarConfig, enabled: toolbarEnabled } = useHostEdgeToolbar({
+    edgeToolbar: actions.edgeToolbar,
+    id,
+    type,
+    data,
+    selected,
+    soleSelected,
+    isHovered,
+    paused: editor.isDragging,
+  });
 
   const pathPoints = geometry.pathPoints;
   // Without a stored route the ends are the anchors; with one, its docks.
@@ -407,6 +386,7 @@ function BpmnEdgeBase({
   const constrainLabel = useCallback((center: Point) => clampLabel(center, drawn), [drawn]);
   // The toolbar stays on the path; it only clears the label when the label sits there too.
   const { renameEdge, moveEdgeLabel } = actions;
+  const labelStrings = useBpmnStrings();
   const labelPlaceholder = canEdit && !!renameEdge && soleSelected && !data?.label;
   const hasLabel = !!data?.label || labelPlaceholder;
   const toolbarPlacement = useMemo(
@@ -438,12 +418,7 @@ function BpmnEdgeBase({
           : null;
 
   const d = orthogonal ? geometry.edgePath : straight;
-  // Only an in-progress flow rebuilds the dot, and only when its path changes.
-  const runningPath = status === ElementStatusValues.InProgress ? d : undefined;
-  const runningDot = useMemo(
-    () => runningPath && getStatusAnimation(ElementStatusValues.InProgress, runningPath),
-    [runningPath]
-  );
+  const runningDot = useRunningDot(status, d);
   const thick = selected || insertTarget || data?.emphasized === true;
 
   // After every hook, so the flow keeps its state while it draws nothing.
@@ -454,7 +429,7 @@ function BpmnEdgeBase({
       <g
         data-edge-hovered={isHovered || undefined}
         data-dimmed={dimmed || undefined}
-        className={dimmed ? DIMMED : preview ? OFF_POINTER : undefined}
+        className={hostEdgeClass({ dimmed, preview })}
         onMouseEnter={onMouseEnter}
         onMouseLeave={onMouseLeave}
       >
@@ -546,8 +521,9 @@ function BpmnEdgeBase({
           })}
 
         {hasLabel && (
-          <BpmnEdgeLabel
+          <EditableEdgeLabel
             edgeId={id}
+            strings={labelStrings}
             x={labelAnchor.x}
             y={labelAnchor.y}
             offset={labelOffset}
