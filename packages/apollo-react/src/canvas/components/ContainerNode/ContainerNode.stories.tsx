@@ -10,7 +10,7 @@ import {
 import { useCallback, useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { useAddNodeOnConnectEnd } from '../../hooks';
-import type { NodeManifest } from '../../schema/node-definition';
+import type { HandleNotchStyle, NodeManifest } from '../../schema/node-definition';
 import {
   createNode,
   StoryInfoPanel,
@@ -34,7 +34,7 @@ const ERROR_HANDLER_TYPE = 'story.container.error-handler';
 const GROUP_TYPE = 'story.container.group';
 const SCOPE_TYPE = 'story.container.scope';
 const ACTIVITY_TYPE = 'uipath.blank-node';
-const RULES_TYPE = 'story.container.rules';
+const CUSTOM_HANDLES_TYPE = 'story.container.custom-handles';
 
 const outerHandles: NodeManifest['handleConfiguration'] = [
   { position: 'left', handles: [{ id: 'input', type: 'target', handleType: 'input' }] },
@@ -59,81 +59,57 @@ const innerSequenceHandles: NodeManifest['handleConfiguration'] = [
   },
 ];
 
+const notchHandle = (
+  id: string,
+  type: 'source' | 'target',
+  notch: HandleNotchStyle,
+  label?: string
+) => ({ id, type, handleType: type === 'source' ? 'output' : 'input', label, notch }) as const;
+
 /**
- * One start, complete and exit rule, each an outer + inner handle pair with a `notch`. The outer
- * handle takes edges from other nodes; the inner one takes edges from the children.
+ * Handles with a styled `notch`: one per icon and colour. Each is an outer + inner pair, so other
+ * nodes connect outside and children connect inside.
  */
-const ruleHandles: NodeManifest['handleConfiguration'] = [
-  {
-    position: 'left',
-    handles: [{ id: 'start-in', type: 'target', handleType: 'input', notch: { icon: 'dot' } }],
-  },
+const customHandles: NodeManifest['handleConfiguration'] = [
+  { position: 'left', handles: [notchHandle('in', 'target', { icon: 'dot' })] },
   {
     position: 'left',
     boundary: 'inner',
-    handles: [
-      {
-        id: 'start',
-        label: 'Start',
-        type: 'source',
-        handleType: 'output',
-        notch: { icon: 'dot' },
-      },
-    ],
+    handles: [notchHandle('in-inner', 'source', { icon: 'dot' }, 'Default')],
   },
   {
     position: 'right',
     handles: [
-      {
-        id: 'complete-out',
-        type: 'source',
-        handleType: 'output',
-        notch: { icon: 'dot', color: 'success' },
-      },
-      {
-        id: 'exit-out',
-        type: 'source',
-        handleType: 'output',
-        notch: { icon: 'cross', color: 'error' },
-      },
+      notchHandle('success-out', 'source', { icon: 'dot', color: 'success' }),
+      notchHandle('warning-out', 'source', { icon: 'dot', color: 'warning' }),
+      notchHandle('error-out', 'source', { icon: 'cross', color: 'error' }),
     ],
   },
   {
     position: 'right',
     boundary: 'inner',
     handles: [
-      {
-        id: 'complete',
-        label: 'Complete',
-        type: 'target',
-        handleType: 'input',
-        notch: { icon: 'dot', color: 'success' },
-      },
-      {
-        id: 'exit',
-        label: 'Exit',
-        type: 'target',
-        handleType: 'input',
-        notch: { icon: 'cross', color: 'error' },
-      },
+      notchHandle('success', 'target', { icon: 'dot', color: 'success' }, 'Success'),
+      notchHandle('warning', 'target', { icon: 'dot', color: 'warning' }, 'Warning'),
+      notchHandle('error', 'target', { icon: 'cross', color: 'error' }, 'Error'),
     ],
   },
 ];
 
 const storyContainerManifests: NodeManifest[] = [
   {
-    nodeType: RULES_TYPE,
+    nodeType: CUSTOM_HANDLES_TYPE,
     version: '1',
     category: 'control-flow',
-    tags: ['control-flow', 'stage'],
+    tags: ['control-flow'],
     sortOrder: 93,
     display: {
-      label: 'Review',
+      label: 'Container',
       icon: 'layers',
       shape: 'container',
-      container: { kind: 'stage', badge: false, bodyFrame: 'none' },
+      container: { kind: 'group', badge: false, bodyFrame: 'none' },
     },
-    handleConfiguration: ruleHandles,
+    handleConfiguration: customHandles,
   },
   {
     nodeType: ERROR_HANDLER_TYPE,
@@ -406,29 +382,34 @@ export const ErrorHandler: Story = {
   render: () => <ErrorHandlerStory />,
 };
 
-function RuleHandlesStory() {
+function CustomHandlesStory() {
   const initialNodes = useMemo<Node[]>(
     () => [
-      createContainer('stage', RULES_TYPE, { x: 96, y: 160 }, { width: 720, height: 352 }),
-      createChild('stage-task', 'Assess damage', { x: 304, y: 128 }, 'stage'),
+      createContainer(
+        'container',
+        CUSTOM_HANDLES_TYPE,
+        { x: 96, y: 160 },
+        { width: 720, height: 352 }
+      ),
+      createChild('child', 'Activity', { x: 304, y: 128 }, 'container'),
     ],
     []
   );
   const initialEdges = useMemo<Edge[]>(
     () => [
       {
-        id: 'e-start',
-        source: 'stage',
-        sourceHandle: 'start',
-        target: 'stage-task',
+        id: 'e-in',
+        source: 'container',
+        sourceHandle: 'in-inner',
+        target: 'child',
         targetHandle: 'input',
       },
       {
-        id: 'e-complete',
-        source: 'stage-task',
+        id: 'e-success',
+        source: 'child',
         sourceHandle: 'output',
-        target: 'stage',
-        targetHandle: 'complete',
+        target: 'container',
+        targetHandle: 'success',
       },
     ],
     []
@@ -438,15 +419,15 @@ function RuleHandlesStory() {
     <ContainerCanvasStory
       initialNodes={initialNodes}
       initialEdges={initialEdges}
-      title="Rule handles"
-      description="Handles can style their notch. Here: start (dot), complete (green dot), exit (red cross). Each rule is an outer + inner pair, so other nodes connect outside and children inside."
+      title="Custom handles"
+      description="Handles can style their notch with an icon (dot or cross) and a colour. Each is an outer + inner pair, so other nodes connect outside and children inside."
     />
   );
 }
 
-export const RuleHandles: Story = {
-  name: 'Rule handles',
-  render: () => <RuleHandlesStory />,
+export const CustomHandles: Story = {
+  name: 'Custom handles',
+  render: () => <CustomHandlesStory />,
 };
 
 function GroupStory() {
