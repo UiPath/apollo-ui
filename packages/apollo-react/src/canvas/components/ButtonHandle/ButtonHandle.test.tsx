@@ -77,20 +77,32 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
-  it('passes a tone to outward and inward handles', () => {
+  it('passes a marker to outward and inward handles', () => {
     const handles: ButtonHandleConfig[] = [
-      { id: 'complete', type: 'target', handleType: 'input', label: 'Complete', tone: 'complete' },
-      { id: 'exit', type: 'target', handleType: 'input', label: 'Exit', tone: 'exit' },
+      {
+        id: 'complete',
+        type: 'target',
+        handleType: 'input',
+        label: 'Complete',
+        marker: { shape: 'dot', color: 'success' },
+      },
+      {
+        id: 'exit',
+        type: 'target',
+        handleType: 'input',
+        label: 'Exit',
+        marker: { shape: 'cross', color: 'error' },
+      },
       { id: 'plain', type: 'target', handleType: 'input' },
     ];
     const { container, rerender } = render(
       <ButtonHandles handles={handles} nodeId="n" position={Position.Right} />
     );
-    const tones = () =>
-      [...container.querySelectorAll('[data-handle-tone]')].map((el) =>
-        el.getAttribute('data-handle-tone')
+    const markers = () =>
+      [...container.querySelectorAll('[data-handle-marker]')].map((el) =>
+        el.getAttribute('data-handle-marker')
       );
-    expect(tones()).toEqual(['complete', 'exit']);
+    expect(markers()).toEqual(['dot', 'cross']);
 
     // Inner container handles: drawn on the right, connecting on the left.
     rerender(
@@ -101,7 +113,7 @@ describe('ButtonHandles', () => {
         connectionPosition={Position.Left}
       />
     );
-    expect(tones()).toEqual(['complete', 'exit']);
+    expect(markers()).toEqual(['dot', 'cross']);
   });
 
   it('renders multiple handles', () => {

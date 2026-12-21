@@ -243,7 +243,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         showButton: h.showButton,
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
-        tone: h.tone,
+        marker: h.marker,
         constraints: h.constraints,
       })),
       visible: group.visible,
@@ -649,7 +649,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             nodeHeight={computedHeight}
             label={handle.label}
             labelWrap={handle.labelWrap}
-            tone={handle.tone}
+            marker={handle.marker}
             showButton={shouldShowButton}
             selected={selected}
             showNotches={showNotches}

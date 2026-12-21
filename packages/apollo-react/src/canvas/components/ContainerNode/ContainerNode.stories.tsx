@@ -60,32 +60,62 @@ const innerSequenceHandles: NodeManifest['handleConfiguration'] = [
 ];
 
 /**
- * One start, complete and exit rule, each an outer + inner handle pair with a `tone`. The outer
+ * One start, complete and exit rule, each an outer + inner handle pair with a `marker`. The outer
  * handle takes edges from other nodes; the inner one takes edges from the children.
  */
 const ruleHandles: NodeManifest['handleConfiguration'] = [
   {
     position: 'left',
-    handles: [{ id: 'start-in', type: 'target', handleType: 'input', tone: 'start' }],
+    handles: [{ id: 'start-in', type: 'target', handleType: 'input', marker: { shape: 'dot' } }],
   },
   {
     position: 'left',
     boundary: 'inner',
-    handles: [{ id: 'start', label: 'Start', type: 'source', handleType: 'output', tone: 'start' }],
+    handles: [
+      {
+        id: 'start',
+        label: 'Start',
+        type: 'source',
+        handleType: 'output',
+        marker: { shape: 'dot' },
+      },
+    ],
   },
   {
     position: 'right',
     handles: [
-      { id: 'complete-out', type: 'source', handleType: 'output', tone: 'complete' },
-      { id: 'exit-out', type: 'source', handleType: 'output', tone: 'exit' },
+      {
+        id: 'complete-out',
+        type: 'source',
+        handleType: 'output',
+        marker: { shape: 'dot', color: 'success' },
+      },
+      {
+        id: 'exit-out',
+        type: 'source',
+        handleType: 'output',
+        marker: { shape: 'cross', color: 'error' },
+      },
     ],
   },
   {
     position: 'right',
     boundary: 'inner',
     handles: [
-      { id: 'complete', label: 'Complete', type: 'target', handleType: 'input', tone: 'complete' },
-      { id: 'exit', label: 'Exit', type: 'target', handleType: 'input', tone: 'exit' },
+      {
+        id: 'complete',
+        label: 'Complete',
+        type: 'target',
+        handleType: 'input',
+        marker: { shape: 'dot', color: 'success' },
+      },
+      {
+        id: 'exit',
+        label: 'Exit',
+        type: 'target',
+        handleType: 'input',
+        marker: { shape: 'cross', color: 'error' },
+      },
     ],
   },
 ];
@@ -409,7 +439,7 @@ function RuleHandlesStory() {
       initialNodes={initialNodes}
       initialEdges={initialEdges}
       title="Rule handles"
-      description="Handles with a tone draw a rule marker in place of the notch: start (muted dot), complete (green dot), exit (red cross). Each rule is an outer + inner pair, so other nodes connect outside and children inside."
+      description="Handles with a marker draw it in place of the notch. Here: start (dot), complete (green dot), exit (red cross). Each rule is an outer + inner pair, so other nodes connect outside and children inside."
     />
   );
 }
