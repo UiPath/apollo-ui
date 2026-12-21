@@ -99,6 +99,36 @@ describe('SmartHandle', () => {
       expect(container.querySelector('[data-handle-notch="cross"]')).not.toBeNull();
     });
 
+    it('hides the label with labelVisible while the handle stays visible', () => {
+      const { rerender } = render(
+        <SmartHandle
+          type="target"
+          id="input"
+          label="Kept"
+          visible
+          labelVisible={false}
+          notch={{ icon: 'dot' }}
+        />
+      );
+
+      const hidden = screen.getByText('Kept').closest('[aria-hidden]');
+      expect(hidden).toHaveAttribute('aria-hidden', 'true');
+      expect(hidden).toHaveClass('opacity-0');
+
+      rerender(
+        <SmartHandle
+          type="target"
+          id="input"
+          label="Kept"
+          visible
+          labelVisible
+          notch={{ icon: 'dot' }}
+        />
+      );
+
+      expect(screen.getByText('Kept').closest('.opacity-100')).not.toBeNull();
+    });
+
     it('renders a source handle with default position', () => {
       render(<SmartHandle type="source" id="output" />);
 
