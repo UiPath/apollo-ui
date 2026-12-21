@@ -139,7 +139,7 @@ export const handleManifestSchema = z.object({
    */
   labelWrap: z.boolean().optional(),
 
-  /** Notch style, in place of the default notch. See `handleNotchStyleSchema`. */
+  /** Notch style, in place of the default notch; outward handles only. See `handleNotchStyleSchema`. */
   notch: handleNotchStyleSchema.optional(),
 
   /** Connection constraints for this handle */

@@ -77,7 +77,7 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
-  it('passes a notch style to outward and inward handles', () => {
+  it('draws a notch style on outward handles only', () => {
     const handles: ButtonHandleConfig[] = [
       {
         id: 'complete',
@@ -113,7 +113,7 @@ describe('ButtonHandles', () => {
         connectionPosition={Position.Left}
       />
     );
-    expect(notches()).toEqual(['dot', 'cross']);
+    expect(notches()).toEqual([]);
   });
 
   it('renders multiple handles', () => {
