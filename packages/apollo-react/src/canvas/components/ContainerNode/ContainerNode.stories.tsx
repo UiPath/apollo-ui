@@ -9,7 +9,7 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
-import { useAddNodeOnConnectEnd } from '../../hooks';
+import { useAddNodeOnConnectEnd, useCanvasEvent } from '../../hooks';
 import type { HandleNotchStyle, NodeManifest } from '../../schema/node-definition';
 import {
   createNode,
@@ -21,7 +21,7 @@ import { defaultWorkflowManifest } from '../../storybook-utils/manifests';
 import { DefaultCanvasTranslations } from '../../types';
 import { removePreviewFromReactFlow } from '../../utils/createPreviewNode';
 import { CanvasIcon } from '../../utils/icon-registry';
-import { AddNodeManager } from '../AddNodePanel';
+import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
 import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
@@ -292,7 +292,27 @@ function ContainerCanvasStory({
 }: ContainerCanvasStoryProps) {
   const reactFlow = useReactFlow();
   const handleAddNodeOnConnectEnd = useAddNodeOnConnectEnd();
-  const { canvasProps } = useCanvasStory({ initialNodes, initialEdges, additionalNodeTypes });
+  const { canvasProps, nodeTypeRegistry } = useCanvasStory({
+    initialNodes,
+    initialEdges,
+    additionalNodeTypes,
+  });
+  // The "+" on a handle only emits `handle:action`; the host opens the add-node preview.
+  useCanvasEvent('handle:action', ({ handleId, nodeId, position, handleType }) => {
+    if (!handleId || !nodeId) return;
+    createAddNodePreview(
+      nodeId,
+      handleId,
+      reactFlow,
+      position as Position,
+      handleType === 'input' ? 'target' : 'source',
+      [],
+      {
+        getManifestForNode: (node) =>
+          node.type ? nodeTypeRegistry.getManifest(node.type) : undefined,
+      }
+    );
+  });
   const handlePaneClick = useCallback(() => removePreviewFromReactFlow(reactFlow), [reactFlow]);
 
   return (
