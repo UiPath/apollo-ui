@@ -32,8 +32,8 @@ export const handleTypeDisplaySchema = z.enum(['artifact', 'input', 'output']);
  */
 export const handleLabelVisibilitySchema = z.enum(['always', 'hover']);
 
-/** Shape of a handle notch: a ring with a dot, or a ring with a cross. */
-export const handleNotchShapeSchema = z.enum(['dot', 'cross']);
+/** Icon inside a handle notch's ring: a dot or a cross. */
+export const handleNotchIconSchema = z.enum(['dot', 'cross']);
 
 /** Colour of a handle notch, from the semantic status tokens. Matches container `accent`. */
 export const handleNotchColorSchema = z.enum(['default', 'info', 'warning', 'error', 'success']);
@@ -44,7 +44,7 @@ export const handleNotchColorSchema = z.enum(['default', 'info', 'warning', 'err
  * with the caller, in the handle's `label`. Ids, constraints and edges are unchanged.
  */
 export const handleNotchStyleSchema = z.object({
-  shape: handleNotchShapeSchema,
+  icon: handleNotchIconSchema,
   /** Defaults to `default` (the muted foreground colour). */
   color: handleNotchColorSchema.optional(),
 });

@@ -93,7 +93,7 @@ describe('SmartHandle', () => {
   describe('Basic rendering', () => {
     it('draws a styled notch', () => {
       const { container } = render(
-        <SmartHandle type="target" id="input" notch={{ shape: 'cross', color: 'error' }} />
+        <SmartHandle type="target" id="input" notch={{ icon: 'cross', color: 'error' }} />
       );
 
       expect(container.querySelector('[data-handle-notch="cross"]')).not.toBeNull();

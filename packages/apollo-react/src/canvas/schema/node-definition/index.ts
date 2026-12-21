@@ -20,7 +20,7 @@ export {
   handleGroupOverrideSchema,
   handleManifestSchema,
   handleNotchColorSchema,
-  handleNotchShapeSchema,
+  handleNotchIconSchema,
   handleNotchStyleSchema,
   handlePositionSchema,
   handleTypeDisplaySchema,

@@ -60,12 +60,12 @@ describe('HandleNotch', () => {
       render(<HandleNotch handleType="input" selected={false} showNotch notch={value} />).container
         .firstElementChild as HTMLElement;
 
-    expect(notch({ shape: 'dot' })).toHaveClass('rounded-full', 'border-foreground-muted');
-    const dot = notch({ shape: 'dot', color: 'success' });
+    expect(notch({ icon: 'dot' })).toHaveClass('rounded-full', 'border-foreground-muted');
+    const dot = notch({ icon: 'dot', color: 'success' });
     expect(dot).toHaveClass('border-success', 'text-success');
     expect(dot).toHaveAttribute('data-handle-notch', 'dot');
     expect(dot.querySelector('svg')).toBeNull();
-    const cross = notch({ shape: 'cross', color: 'error' });
+    const cross = notch({ icon: 'cross', color: 'error' });
     expect(cross).toHaveAttribute('data-handle-notch', 'cross');
     expect(cross).toHaveAttribute('data-handle-notch-color', 'error');
     expect(cross).toHaveClass('border-error');
@@ -78,7 +78,7 @@ describe('HandleNotch', () => {
         handleType="input"
         selected={false}
         showNotch={false}
-        notch={{ shape: 'cross', color: 'error' }}
+        notch={{ icon: 'cross', color: 'error' }}
       />
     ).container.firstElementChild as HTMLElement;
 
