@@ -48,8 +48,7 @@ const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?
       data-handle-notch={notch.icon}
       data-handle-notch-color={color}
       className={cx(
-        // Above the "+" button's stem, which is drawn after it.
-        'pointer-events-none relative z-10 flex size-3.5 items-center justify-center rounded-full border-2 bg-surface',
+        'pointer-events-none flex size-3.5 items-center justify-center rounded-full border-2 bg-surface',
         'transition-colors duration-250 ease-in-out',
         showNotch
           ? NOTCH_COLOR_CLASSES[color]
