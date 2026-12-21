@@ -1,4 +1,4 @@
-import type { HandleMarker, HandleMarkerColor } from '../../schema/node-definition/handle';
+import type { HandleNotchColor, HandleNotchStyle } from '../../schema/node-definition/handle';
 import { cx } from '../../utils/CssUtil';
 
 export type HandleType = 'artifact' | 'input' | 'output';
@@ -18,7 +18,7 @@ const getNotchHeight = (handleType: HandleType, isVertical?: boolean): string =>
 // The ring parts the dot from an edge or border running under it.
 const COMPACT_SHOWN = 'border-(--canvas-background) bg-brand';
 
-const MARKER_COLOR_CLASSES: Record<HandleMarkerColor, string> = {
+const NOTCH_COLOR_CLASSES: Record<HandleNotchColor, string> = {
   default: 'border-foreground-muted text-foreground-muted',
   info: 'border-info text-info',
   warning: 'border-warning text-warning',
@@ -26,22 +26,22 @@ const MARKER_COLOR_CLASSES: Record<HandleMarkerColor, string> = {
   success: 'border-success text-success',
 };
 
-/** A ring with a dot or a cross, drawn in place of the notch. */
-const MarkerNotch = ({ marker, showNotch }: { marker: HandleMarker; showNotch?: boolean }) => {
-  const color = marker.color ?? 'default';
+/** A ring with a dot or a cross, drawn instead of the default notch. */
+const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?: boolean }) => {
+  const color = notch.color ?? 'default';
   return (
     <div
-      data-handle-marker={marker.shape}
-      data-handle-marker-color={color}
+      data-handle-notch={notch.shape}
+      data-handle-notch-color={color}
       className={cx(
         'pointer-events-none flex size-3.5 items-center justify-center rounded-full border-2 bg-surface',
         'transition-colors duration-250 ease-in-out',
         showNotch
-          ? MARKER_COLOR_CLASSES[color]
+          ? NOTCH_COLOR_CLASSES[color]
           : 'border-transparent bg-transparent text-transparent'
       )}
     >
-      {marker.shape === 'cross' ? (
+      {notch.shape === 'cross' ? (
         <svg
           aria-hidden
           viewBox="0 0 6 6"
@@ -65,7 +65,7 @@ export const HandleNotch = ({
   hovered,
   showNotch,
   size = 'default',
-  marker,
+  notch,
 }: {
   handleType: HandleType;
   isVertical?: boolean;
@@ -77,10 +77,10 @@ export const HandleNotch = ({
    * while hovered, whatever `handleType`.
    */
   size?: 'default' | 'compact';
-  /** Draws a marker in place of the notch, whatever `handleType`, `size` or hover. */
-  marker?: HandleMarker;
+  /** Notch style, drawn instead of the default notch whatever `handleType`, `size` or hover. */
+  notch?: HandleNotchStyle;
 }) => {
-  if (marker) return <MarkerNotch marker={marker} showNotch={showNotch} />;
+  if (notch) return <StyledNotch notch={notch} showNotch={showNotch} />;
   const isActive = selected || hovered;
   const compact = size === 'compact';
   return (

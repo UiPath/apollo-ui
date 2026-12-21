@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { HandleMarker } from '../../schema/node-definition';
+import type { HandleNotchStyle } from '../../schema/node-definition';
 import { HandleNotch } from './HandleNotch';
 
 const renderNotch = (props: { showNotch: boolean; selected?: boolean }) =>
@@ -55,30 +55,30 @@ describe('HandleNotch', () => {
     );
   });
 
-  it('draws a marker in place of the notch', () => {
-    const marker = (value: HandleMarker) =>
-      render(<HandleNotch handleType="input" selected={false} showNotch marker={value} />).container
+  it('draws a styled notch', () => {
+    const notch = (value: HandleNotchStyle) =>
+      render(<HandleNotch handleType="input" selected={false} showNotch notch={value} />).container
         .firstElementChild as HTMLElement;
 
-    expect(marker({ shape: 'dot' })).toHaveClass('rounded-full', 'border-foreground-muted');
-    const dot = marker({ shape: 'dot', color: 'success' });
+    expect(notch({ shape: 'dot' })).toHaveClass('rounded-full', 'border-foreground-muted');
+    const dot = notch({ shape: 'dot', color: 'success' });
     expect(dot).toHaveClass('border-success', 'text-success');
-    expect(dot).toHaveAttribute('data-handle-marker', 'dot');
+    expect(dot).toHaveAttribute('data-handle-notch', 'dot');
     expect(dot.querySelector('svg')).toBeNull();
-    const cross = marker({ shape: 'cross', color: 'error' });
-    expect(cross).toHaveAttribute('data-handle-marker', 'cross');
-    expect(cross).toHaveAttribute('data-handle-marker-color', 'error');
+    const cross = notch({ shape: 'cross', color: 'error' });
+    expect(cross).toHaveAttribute('data-handle-notch', 'cross');
+    expect(cross).toHaveAttribute('data-handle-notch-color', 'error');
     expect(cross).toHaveClass('border-error');
     expect(cross.querySelector('svg')).not.toBeNull();
   });
 
-  it('hides a marker through its colours, like the notch', () => {
+  it('hides a styled notch through its colours, like the default', () => {
     const hidden = render(
       <HandleNotch
         handleType="input"
         selected={false}
         showNotch={false}
-        marker={{ shape: 'cross', color: 'error' }}
+        notch={{ shape: 'cross', color: 'error' }}
       />
     ).container.firstElementChild as HTMLElement;
 

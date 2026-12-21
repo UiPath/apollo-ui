@@ -32,21 +32,21 @@ export const handleTypeDisplaySchema = z.enum(['artifact', 'input', 'output']);
  */
 export const handleLabelVisibilitySchema = z.enum(['always', 'hover']);
 
-/** Shape of a handle marker: a ring with a dot, or a ring with a cross. */
-export const handleMarkerShapeSchema = z.enum(['dot', 'cross']);
+/** Shape of a handle notch: a ring with a dot, or a ring with a cross. */
+export const handleNotchShapeSchema = z.enum(['dot', 'cross']);
 
-/** Colour of a handle marker, from the semantic status tokens. Matches container `accent`. */
-export const handleMarkerColorSchema = z.enum(['default', 'info', 'warning', 'error', 'success']);
+/** Colour of a handle notch, from the semantic status tokens. Matches container `accent`. */
+export const handleNotchColorSchema = z.enum(['default', 'info', 'warning', 'error', 'success']);
 
 /**
- * A marker drawn in place of the handle's notch, for a handle that stands for something (a rule,
+ * A styled notch, drawn in place of the default one, for a handle that stands for something (a rule,
  * an exit) rather than a plain port. It describes only the look: the meaning and the text stay
  * with the caller, in the handle's `label`. Ids, constraints and edges are unchanged.
  */
-export const handleMarkerSchema = z.object({
-  shape: handleMarkerShapeSchema,
+export const handleNotchStyleSchema = z.object({
+  shape: handleNotchShapeSchema,
   /** Defaults to `default` (the muted foreground colour). */
-  color: handleMarkerColorSchema.optional(),
+  color: handleNotchColorSchema.optional(),
 });
 
 export const handleConfigurationSpecificPositionSchema = z.object({
@@ -139,8 +139,8 @@ export const handleManifestSchema = z.object({
    */
   labelWrap: z.boolean().optional(),
 
-  /** Marker drawn in place of the notch. See `handleMarkerSchema`. */
-  marker: handleMarkerSchema.optional(),
+  /** Notch style, in place of the default notch. See `handleNotchStyleSchema`. */
+  notch: handleNotchStyleSchema.optional(),
 
   /** Connection constraints for this handle */
   constraints: connectionConstraintSchema.optional(),
@@ -193,8 +193,8 @@ export type HandleBoundary = z.infer<typeof handleBoundarySchema>;
 export type HandleType = z.infer<typeof handleTypeSchema>;
 export type HandleCategory = z.infer<typeof handleTypeDisplaySchema>;
 export type HandleLabelVisibility = z.infer<typeof handleLabelVisibilitySchema>;
-export type HandleMarker = z.infer<typeof handleMarkerSchema>;
-export type HandleMarkerColor = z.infer<typeof handleMarkerColorSchema>;
+export type HandleNotchStyle = z.infer<typeof handleNotchStyleSchema>;
+export type HandleNotchColor = z.infer<typeof handleNotchColorSchema>;
 export type HandleManifest = z.infer<typeof handleManifestSchema>;
 export type HandleGroupManifest = z.infer<typeof handleGroupManifestSchema>;
 export type HandleGroupOverride = z.infer<typeof handleGroupOverrideSchema>;

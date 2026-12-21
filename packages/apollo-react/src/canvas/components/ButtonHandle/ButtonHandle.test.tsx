@@ -77,32 +77,32 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
-  it('passes a marker to outward and inward handles', () => {
+  it('passes a notch style to outward and inward handles', () => {
     const handles: ButtonHandleConfig[] = [
       {
         id: 'complete',
         type: 'target',
         handleType: 'input',
         label: 'Complete',
-        marker: { shape: 'dot', color: 'success' },
+        notch: { shape: 'dot', color: 'success' },
       },
       {
         id: 'exit',
         type: 'target',
         handleType: 'input',
         label: 'Exit',
-        marker: { shape: 'cross', color: 'error' },
+        notch: { shape: 'cross', color: 'error' },
       },
       { id: 'plain', type: 'target', handleType: 'input' },
     ];
     const { container, rerender } = render(
       <ButtonHandles handles={handles} nodeId="n" position={Position.Right} />
     );
-    const markers = () =>
-      [...container.querySelectorAll('[data-handle-marker]')].map((el) =>
-        el.getAttribute('data-handle-marker')
+    const notches = () =>
+      [...container.querySelectorAll('[data-handle-notch]')].map((el) =>
+        el.getAttribute('data-handle-notch')
       );
-    expect(markers()).toEqual(['dot', 'cross']);
+    expect(notches()).toEqual(['dot', 'cross']);
 
     // Inner container handles: drawn on the right, connecting on the left.
     rerender(
@@ -113,7 +113,7 @@ describe('ButtonHandles', () => {
         connectionPosition={Position.Left}
       />
     );
-    expect(markers()).toEqual(['dot', 'cross']);
+    expect(notches()).toEqual(['dot', 'cross']);
   });
 
   it('renders multiple handles', () => {
