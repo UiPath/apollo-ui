@@ -355,7 +355,7 @@ const ButtonHandleBase = ({
   });
 
   if (connectionPosition !== position) {
-    const layout = getInwardHandleLayout(position, handleType);
+    const layout = getInwardHandleLayout(position, handleType, notch !== undefined);
 
     return (
       <div
