@@ -94,6 +94,8 @@ describe('ButtonHandles', () => {
     const [kept, hidden] = [...container.querySelectorAll('[data-handle-notch]')];
     expect(kept).toHaveClass('border-success');
     expect(hidden).toHaveClass('border-transparent');
+    expect(kept.closest('.opacity-100, .opacity-0')).toHaveClass('opacity-100');
+    expect(hidden.closest('.opacity-100, .opacity-0')).toHaveClass('opacity-0');
   });
 
   it('draws a notch style on outward handles only', () => {

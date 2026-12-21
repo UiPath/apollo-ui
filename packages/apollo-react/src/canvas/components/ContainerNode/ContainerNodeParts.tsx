@@ -229,6 +229,8 @@ function HandleGroup({
         return {
           ...handle,
           showHandle,
+          // A hidden group keeps its handles hidden, `alwaysVisible` or not.
+          alwaysVisible: handle.alwaysVisible && (group.visible ?? true),
           showButton: handle.showButton,
           onAction: handle.onAction ?? onHandleAction,
         };
