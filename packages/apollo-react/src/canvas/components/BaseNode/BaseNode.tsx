@@ -632,14 +632,13 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         // Check if this handle has a connection - O(1) lookup from context
         const hasConnection = connectedHandleIds.has(handle.id);
 
-        // `handleVisibility: 'always'` shows this handle at rest; others wait for hover or selection.
-        const alwaysShown = handle.handleVisibility === 'always';
+        // `handleVisibility: 'always'` also shows this handle at rest, unless it is `visible: false`.
+        const alwaysShown = handle.handleVisibility === 'always' && handle.visible !== false;
         const shouldShowHandle = alwaysShown || shouldShowHandles;
 
         // Determine if the handle visuals should be visible
         // Always render the handle for registration, but control visibility of visual elements
-        const isVisible =
-          hasConnection || (handle.visible !== false && configVisible && shouldShowHandle);
+        const isVisible = hasConnection || (shouldShowHandle && configVisible);
 
         // Determine if add button should be shown (hide when multiple nodes selected)
         const shouldShowButton = canEdit && selected && handle.showButton && !multipleNodesSelected;
