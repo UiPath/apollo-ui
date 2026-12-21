@@ -84,7 +84,10 @@ type ButtonHandleProps = {
   showNotches?: boolean;
   /** `compact` draws a 10px notch, 12px while hovered or about to take a connection. */
   notchSize?: 'default' | 'compact';
-  /** Notch style: a ring with a dot or a cross, in place of the default notch. */
+  /**
+   * Notch style: a ring with a dot or a cross, in place of the default notch. Outward handles
+   * only: an inner (inward) handle keeps the default notch, so its label sits close to the edge.
+   */
   notch?: HandleNotchStyle;
   customPositionAndOffsets?: HandleConfigurationSpecificPosition;
   nodeWidth?: number;
@@ -355,7 +358,7 @@ const ButtonHandleBase = ({
   });
 
   if (connectionPosition !== position) {
-    const layout = getInwardHandleLayout(position, handleType, notch !== undefined);
+    const layout = getInwardHandleLayout(position, handleType);
 
     return (
       <div
@@ -386,7 +389,6 @@ const ButtonHandleBase = ({
           labelVisible={resolvedLabelVisible}
           labelWrap={labelWrap}
           layout={layout}
-          notch={notch}
         />
         <Handle
           {...hostHandleProps}
@@ -617,7 +619,6 @@ function InwardHandleContent({
   labelVisible = true,
   labelWrap = false,
   layout,
-  notch,
 }: {
   handleType: HandleType;
   isVertical: boolean;
@@ -630,7 +631,6 @@ function InwardHandleContent({
   labelVisible?: boolean;
   labelWrap?: boolean;
   layout: InwardHandleLayout;
-  notch?: HandleNotchStyle;
 }) {
   const labelElement = label ? (
     <div
@@ -659,7 +659,6 @@ function InwardHandleContent({
         selected={selected}
         hovered={hovered}
         showNotch={showNotch}
-        notch={notch}
       />
     </span>
   );
@@ -685,7 +684,10 @@ export interface ButtonHandleConfig {
   labelVisibility?: HandleLabelVisibility;
   /** Break a label drawn beside the handle at its spaces. */
   labelWrap?: boolean;
-  /** Notch style: a ring with a dot or a cross, in place of the default notch. */
+  /**
+   * Notch style: a ring with a dot or a cross, in place of the default notch. Outward handles
+   * only: an inner (inward) handle keeps the default notch, so its label sits close to the edge.
+   */
   notch?: HandleNotchStyle;
   /** Config-level visibility — controls whether the handle is rendered at all. */
   visible?: boolean;

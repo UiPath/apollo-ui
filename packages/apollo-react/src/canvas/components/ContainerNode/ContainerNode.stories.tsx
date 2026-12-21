@@ -59,23 +59,19 @@ const innerSequenceHandles: NodeManifest['handleConfiguration'] = [
   },
 ];
 
-const notchHandle = (
-  id: string,
-  type: 'source' | 'target',
-  notch: HandleNotchStyle,
-  label?: string
-) => ({ id, type, handleType: type === 'source' ? 'output' : 'input', label, notch }) as const;
+const notchHandle = (id: string, type: 'source' | 'target', notch: HandleNotchStyle) =>
+  ({ id, type, handleType: type === 'source' ? 'output' : 'input', notch }) as const;
 
 /**
- * Handles with a styled `notch`: one per icon and colour. Each is an outer + inner pair, so other
- * nodes connect outside and children connect inside.
+ * Outer handles with a styled `notch`, one per icon and colour, each paired with a labelled inner
+ * handle (default notch) so other nodes connect outside and children connect inside.
  */
 const customHandles: NodeManifest['handleConfiguration'] = [
   { position: 'left', handles: [notchHandle('in', 'target', { icon: 'dot' })] },
   {
     position: 'left',
     boundary: 'inner',
-    handles: [notchHandle('in-inner', 'source', { icon: 'dot' }, 'Default')],
+    handles: [{ id: 'in-inner', type: 'source', handleType: 'output', label: 'Default' }],
   },
   {
     position: 'right',
@@ -89,9 +85,9 @@ const customHandles: NodeManifest['handleConfiguration'] = [
     position: 'right',
     boundary: 'inner',
     handles: [
-      notchHandle('success', 'target', { icon: 'dot', color: 'success' }, 'Success'),
-      notchHandle('warning', 'target', { icon: 'dot', color: 'warning' }, 'Warning'),
-      notchHandle('error', 'target', { icon: 'cross', color: 'error' }, 'Error'),
+      { id: 'success', type: 'target', handleType: 'input', label: 'Success' },
+      { id: 'warning', type: 'target', handleType: 'input', label: 'Warning' },
+      { id: 'error', type: 'target', handleType: 'input', label: 'Error' },
     ],
   },
 ];
@@ -420,7 +416,7 @@ function CustomHandlesStory() {
       initialNodes={initialNodes}
       initialEdges={initialEdges}
       title="Custom handles"
-      description="Handles can style their notch with an icon (dot or cross) and a colour. Each is an outer + inner pair, so other nodes connect outside and children inside."
+      description="Outer handles can style their notch with an icon (dot or cross) and a colour. Each pairs with a labelled inner handle, so other nodes connect outside and children inside."
     />
   );
 }

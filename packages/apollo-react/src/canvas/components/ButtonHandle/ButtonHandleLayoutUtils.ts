@@ -12,8 +12,6 @@ const INWARD_NOTCH_OVERLAP_PX = {
   input: 4,
   output: 6,
 } as const;
-/** Half of a styled notch's 14px ring, so its centre sits on the label's edge like the default. */
-const INWARD_STYLED_NOTCH_OVERLAP_PX = 7;
 
 export interface HandleActionPortalOptions {
   nodeId: string;
@@ -91,12 +89,9 @@ export function getHandleActionPortal({
 
 export function getInwardHandleLayout(
   position: Position,
-  handleType: HandleType,
-  styledNotch = false
+  handleType: HandleType
 ): InwardHandleLayout {
-  const notchOverlap = -(styledNotch
-    ? INWARD_STYLED_NOTCH_OVERLAP_PX
-    : INWARD_NOTCH_OVERLAP_PX[handleType]);
+  const notchOverlap = -INWARD_NOTCH_OVERLAP_PX[handleType];
   const anchorSize = {
     width: INWARD_HANDLE_ANCHOR_SIZE_PX,
     height: INWARD_HANDLE_ANCHOR_SIZE_PX,
