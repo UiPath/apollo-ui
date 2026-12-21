@@ -57,7 +57,7 @@ describe('HandleNotch', () => {
 
   it('draws a styled notch', () => {
     const notch = (value: HandleNotchStyle) =>
-      render(<HandleNotch handleType="input" selected={false} showNotch notch={value} />).container
+      render(<HandleNotch handleType="input" selected={false} showNotch {...value} />).container
         .firstElementChild as HTMLElement;
 
     expect(notch({ icon: 'dot' })).toHaveClass('rounded-full', 'border-foreground-muted');
@@ -78,7 +78,8 @@ describe('HandleNotch', () => {
         handleType="input"
         selected={false}
         showNotch={false}
-        notch={{ icon: 'cross', color: 'error' }}
+        icon="cross"
+        color="error"
       />
     ).container.firstElementChild as HTMLElement;
 

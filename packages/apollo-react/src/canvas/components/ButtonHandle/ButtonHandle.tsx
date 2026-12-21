@@ -457,7 +457,7 @@ const ButtonHandleBase = ({
       hovered={isHovered || highlighted}
       showNotch={notchShown}
       size={notchSize}
-      notch={notch}
+      {...notch}
     />
   );
   const actionOrLabel = (

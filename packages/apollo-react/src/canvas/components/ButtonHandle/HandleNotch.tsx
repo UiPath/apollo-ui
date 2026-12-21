@@ -1,9 +1,5 @@
 import { Circle, type LucideIcon, X } from 'lucide-react';
-import type {
-  HandleNotchColor,
-  HandleNotchIcon,
-  HandleNotchStyle,
-} from '../../schema/node-definition/handle';
+import type { HandleNotchColor, HandleNotchIcon } from '../../schema/node-definition/handle';
 import { cx } from '../../utils/CssUtil';
 
 export type HandleType = 'artifact' | 'input' | 'output';
@@ -40,12 +36,19 @@ const NOTCH_ICONS: Record<
 };
 
 /** A ring with a dot or a cross, drawn instead of the default notch. */
-const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?: boolean }) => {
-  const color = notch.color ?? 'default';
-  const { Icon, className, filled } = NOTCH_ICONS[notch.icon];
+const StyledNotch = ({
+  icon,
+  color = 'default',
+  showNotch,
+}: {
+  icon: HandleNotchIcon;
+  color?: HandleNotchColor;
+  showNotch?: boolean;
+}) => {
+  const { Icon, className, filled } = NOTCH_ICONS[icon];
   return (
     <div
-      data-handle-notch={notch.icon}
+      data-handle-notch={icon}
       data-handle-notch-color={color}
       className={cx(
         'pointer-events-none flex size-3.5 items-center justify-center rounded-full border-2 bg-surface',
@@ -72,7 +75,8 @@ export const HandleNotch = ({
   hovered,
   showNotch,
   size = 'default',
-  notch,
+  icon,
+  color,
 }: {
   handleType: HandleType;
   isVertical?: boolean;
@@ -84,10 +88,15 @@ export const HandleNotch = ({
    * while hovered, whatever `handleType`.
    */
   size?: 'default' | 'compact';
-  /** Notch style, drawn instead of the default notch whatever `handleType`, `size` or hover. */
-  notch?: HandleNotchStyle;
+  /**
+   * Icon of a styled notch (a `HandleNotchStyle` spread in), drawn instead of the default notch
+   * whatever `handleType`, `size` or hover.
+   */
+  icon?: HandleNotchIcon;
+  /** Colour of a styled notch; needs `icon`. */
+  color?: HandleNotchColor;
 }) => {
-  if (notch) return <StyledNotch notch={notch} showNotch={showNotch} />;
+  if (icon) return <StyledNotch icon={icon} color={color} showNotch={showNotch} />;
   const isActive = selected || hovered;
   const compact = size === 'compact';
   return (

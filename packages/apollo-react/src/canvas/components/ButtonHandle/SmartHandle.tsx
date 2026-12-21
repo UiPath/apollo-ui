@@ -756,7 +756,7 @@ export function SmartHandle({
             selected={selected}
             hovered={isHovered}
             showNotch={showNotches}
-            notch={notch}
+            {...notch}
           />
         </>
       )}
