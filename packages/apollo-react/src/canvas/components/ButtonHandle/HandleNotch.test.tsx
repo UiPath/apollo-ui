@@ -64,12 +64,12 @@ describe('HandleNotch', () => {
     const dot = notch({ icon: 'dot', color: 'success' });
     expect(dot).toHaveClass('border-success', 'text-success');
     expect(dot).toHaveAttribute('data-handle-notch', 'dot');
-    expect(dot.querySelector('svg')).toBeNull();
+    expect(dot.querySelector('svg')).toHaveClass('lucide-circle');
     const cross = notch({ icon: 'cross', color: 'error' });
     expect(cross).toHaveAttribute('data-handle-notch', 'cross');
     expect(cross).toHaveAttribute('data-handle-notch-color', 'error');
     expect(cross).toHaveClass('border-error');
-    expect(cross.querySelector('svg')).not.toBeNull();
+    expect(cross.querySelector('svg')).toHaveClass('lucide-x');
   });
 
   it('hides a styled notch through its colours, like the default', () => {
