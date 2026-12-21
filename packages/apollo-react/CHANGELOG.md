@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.93.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.92.0...@uipath/apollo-react@7.93.0) (2026-12-21)
+
+### Features
+
+* **apollo-react:** add a tooltip to NodeOutputModeSelect [MST-19906] ([281c90d](https://github.com/UiPath/apollo-ui/commit/281c90dbc613fc637699b62e90b98d43b9bcab4b))
+
+### Bug Fixes
+
+* **apollo-react:** name the generated output mode and reword the mode descriptions [MST-19906] ([f9b5cbf](https://github.com/UiPath/apollo-ui/commit/f9b5cbffe17171d2bab4e727c2ddf906e0a4c746))
+
 ## [@uipath/apollo-react-v7.92.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.91.1...@uipath/apollo-react@7.92.0) (2026-12-19)
 
 ### Features
