@@ -653,9 +653,11 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             nodeWidth={containerWidth}
             nodeHeight={computedHeight}
             label={handle.label}
-            // Only an always-shown handle can be visible at rest; its hover-only label still waits.
+            // Only an always-shown handle can be visible at rest; its hover-only label still waits
+            // for node hover or selection, not for an unrelated connection drag.
             labelVisible={
-              isVisible && (!alwaysShown || handle.labelVisibility !== 'hover' || shouldShowHandles)
+              isVisible &&
+              (!alwaysShown || handle.labelVisibility !== 'hover' || selected || isHovered)
             }
             labelWrap={handle.labelWrap}
             notch={handle.notch}
@@ -679,6 +681,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     computedHeight,
     canEdit,
     selected,
+    isHovered,
     showNotches,
     handleAction,
     multipleNodesSelected,
