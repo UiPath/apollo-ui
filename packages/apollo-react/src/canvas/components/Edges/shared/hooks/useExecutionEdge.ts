@@ -1,12 +1,9 @@
-import { type ReactNode, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useEdgeExecutionState, useElementValidationStatus } from '../../../../hooks';
-import {
-  type ElementStatus,
-  ElementStatusValues,
-  type NodeExecutionStateWithDebug,
-} from '../../../../types/execution';
+import type { ElementStatus, NodeExecutionStateWithDebug } from '../../../../types/execution';
 import type { ValidationErrorSeverity } from '../../../../types/validation';
-import { edgeTargetStatusToEdgeColor, getStatusAnimation } from '../../EdgeUtils';
+import { edgeTargetStatusToEdgeColor } from '../../EdgeUtils';
+import { useRunningDot } from '../edgeStatus';
 
 export type UseExecutionEdgeArgs = {
   edgeId: string;
@@ -43,15 +40,7 @@ export function useExecutionEdge(args: UseExecutionEdgeArgs): ExecutionEdge {
 
   const status = enabled ? resolveStatus(executionState, validation) : undefined;
   const statusColor = status ? edgeTargetStatusToEdgeColor[status] : undefined;
-  // Non-animating edges should not recompute animation output on geometry-only updates.
-  const animationPath = status === ElementStatusValues.InProgress ? edgePath : undefined;
-  const animation = useMemo(() => {
-    if (animationPath == null) {
-      return null;
-    }
-
-    return getStatusAnimation(status, animationPath);
-  }, [status, animationPath]);
+  const animation = useRunningDot(status, edgePath);
 
   return { statusColor, animation };
 }
