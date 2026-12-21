@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import type {
   HandleConfigurationSpecificPosition,
   HandleLabelVisibility,
-  HandleMarker,
+  HandleNotchStyle,
 } from '../../schema/node-definition/handle';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { cx } from '../../utils/CssUtil';
@@ -84,8 +84,8 @@ type ButtonHandleProps = {
   showNotches?: boolean;
   /** `compact` draws a 10px notch, 12px while hovered or about to take a connection. */
   notchSize?: 'default' | 'compact';
-  /** Draws a marker (a ring with a dot or a cross) in place of the notch. */
-  marker?: HandleMarker;
+  /** Notch style: a ring with a dot or a cross, in place of the default notch. */
+  notch?: HandleNotchStyle;
   customPositionAndOffsets?: HandleConfigurationSpecificPosition;
   nodeWidth?: number;
   nodeHeight?: number;
@@ -178,7 +178,7 @@ const ButtonHandleBase = ({
   emitCanvasEvents = true,
   showNotches = true,
   notchSize,
-  marker,
+  notch,
   customPositionAndOffsets,
   nodeWidth,
   nodeHeight,
@@ -386,7 +386,7 @@ const ButtonHandleBase = ({
           labelVisible={resolvedLabelVisible}
           labelWrap={labelWrap}
           layout={layout}
-          marker={marker}
+          notch={notch}
         />
         <Handle
           {...hostHandleProps}
@@ -446,7 +446,7 @@ const ButtonHandleBase = ({
   // out visibly as the handle appears.
   const notchShown =
     showNotches && !(buttonIsHandle && showActionButton && (showButton || !visible));
-  const notch = (
+  const notchElement = (
     <HandleNotch
       handleType={handleType}
       isVertical={isVertical}
@@ -454,7 +454,7 @@ const ButtonHandleBase = ({
       hovered={isHovered || highlighted}
       showNotch={notchShown}
       size={notchSize}
-      marker={marker}
+      notch={notch}
     />
   );
   const actionOrLabel = (
@@ -551,7 +551,7 @@ const ButtonHandleBase = ({
                   notchGrabbable && [type, 'nodrag nopan pointer-events-auto cursor-crosshair']
                 )}
               >
-                {notch}
+                {notchElement}
               </div>
               {/* Keeps a press on the "+" from reading as a press on the handle. */}
               <span
@@ -597,7 +597,7 @@ const ButtonHandleBase = ({
         ...hostStyle,
       }}
     >
-      {notch}
+      {notchElement}
       {actionOrLabel}
     </Handle>
   );
@@ -617,7 +617,7 @@ function InwardHandleContent({
   labelVisible = true,
   labelWrap = false,
   layout,
-  marker,
+  notch,
 }: {
   handleType: HandleType;
   isVertical: boolean;
@@ -630,7 +630,7 @@ function InwardHandleContent({
   labelVisible?: boolean;
   labelWrap?: boolean;
   layout: InwardHandleLayout;
-  marker?: HandleMarker;
+  notch?: HandleNotchStyle;
 }) {
   const labelElement = label ? (
     <div
@@ -659,7 +659,7 @@ function InwardHandleContent({
         selected={selected}
         hovered={hovered}
         showNotch={showNotch}
-        marker={marker}
+        notch={notch}
       />
     </span>
   );
@@ -685,8 +685,8 @@ export interface ButtonHandleConfig {
   labelVisibility?: HandleLabelVisibility;
   /** Break a label drawn beside the handle at its spaces. */
   labelWrap?: boolean;
-  /** Draws a marker (a ring with a dot or a cross) in place of the notch. */
-  marker?: HandleMarker;
+  /** Notch style: a ring with a dot or a cross, in place of the default notch. */
+  notch?: HandleNotchStyle;
   /** Config-level visibility — controls whether the handle is rendered at all. */
   visible?: boolean;
   /** Runtime visibility — controls opacity (e.g. connected handles stay visible). */
@@ -791,7 +791,7 @@ const ButtonHandlesBase = ({
             labelBackgroundColor={handle.labelBackgroundColor}
             labelVisibility={handle.labelVisibility}
             labelWrap={handle.labelWrap}
-            marker={handle.marker}
+            notch={handle.notch}
             index={index}
             total={visibleHandles.length}
             selected={selected}

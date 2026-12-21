@@ -91,12 +91,12 @@ describe('SmartHandle', () => {
   });
 
   describe('Basic rendering', () => {
-    it('draws a marker in place of the notch', () => {
+    it('draws a styled notch', () => {
       const { container } = render(
-        <SmartHandle type="target" id="input" marker={{ shape: 'cross', color: 'error' }} />
+        <SmartHandle type="target" id="input" notch={{ shape: 'cross', color: 'error' }} />
       );
 
-      expect(container.querySelector('[data-handle-marker="cross"]')).not.toBeNull();
+      expect(container.querySelector('[data-handle-notch="cross"]')).not.toBeNull();
     });
 
     it('renders a source handle with default position', () => {
