@@ -77,12 +77,12 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
-  it('keeps an alwaysVisible handle and its notch showing at rest', () => {
+  it('keeps a handle with handleVisibility always and its notch showing at rest', () => {
     const notch = { icon: 'dot', color: 'success' } as const;
     const { container } = render(
       <ButtonHandles
         handles={[
-          { id: 'kept', type: 'source', handleType: 'output', notch, alwaysVisible: true },
+          { id: 'kept', type: 'source', handleType: 'output', notch, handleVisibility: 'always' },
           { id: 'hidden', type: 'source', handleType: 'output', notch },
         ]}
         nodeId="n"

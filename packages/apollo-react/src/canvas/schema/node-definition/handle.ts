@@ -32,6 +32,13 @@ export const handleTypeDisplaySchema = z.enum(['artifact', 'input', 'output']);
  */
 export const handleLabelVisibilitySchema = z.enum(['always', 'hover']);
 
+/**
+ * When a handle and its notch are shown. Same values as `labelVisibility`.
+ * - `hover` (default): only while the node is hovered or selected, or once connected.
+ * - `always`: also at rest. The add button still shows only on hover or selection.
+ */
+export const handleVisibilitySchema = z.enum(['always', 'hover']);
+
 /** Icon inside a handle notch's ring: a dot or a cross. */
 export const handleNotchIconSchema = z.enum(['dot', 'cross']);
 
@@ -142,11 +149,8 @@ export const handleManifestSchema = z.object({
   /** Notch style, in place of the default notch; outward handles only. See `handleNotchStyleSchema`. */
   notch: handleNotchStyleSchema.optional(),
 
-  /**
-   * Keep the handle and its notch showing at rest, not only on hover, selection or once connected.
-   * The add button still shows only on hover or selection.
-   */
-  alwaysVisible: z.boolean().optional(),
+  /** When the handle and its notch show. See `handleVisibilitySchema`. */
+  handleVisibility: handleVisibilitySchema.optional(),
 
   /** Connection constraints for this handle */
   constraints: connectionConstraintSchema.optional(),
@@ -199,6 +203,7 @@ export type HandleBoundary = z.infer<typeof handleBoundarySchema>;
 export type HandleType = z.infer<typeof handleTypeSchema>;
 export type HandleCategory = z.infer<typeof handleTypeDisplaySchema>;
 export type HandleLabelVisibility = z.infer<typeof handleLabelVisibilitySchema>;
+export type HandleVisibility = z.infer<typeof handleVisibilitySchema>;
 export type HandleNotchStyle = z.infer<typeof handleNotchStyleSchema>;
 export type HandleNotchColor = z.infer<typeof handleNotchColorSchema>;
 export type HandleNotchIcon = z.infer<typeof handleNotchIconSchema>;

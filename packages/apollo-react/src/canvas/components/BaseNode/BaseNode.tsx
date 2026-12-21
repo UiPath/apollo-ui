@@ -244,7 +244,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
         notch: h.notch,
-        alwaysVisible: h.alwaysVisible,
+        handleVisibility: h.handleVisibility,
         constraints: h.constraints,
       })),
       visible: group.visible,
@@ -638,7 +638,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
           hasConnection ||
           (handle.visible !== false &&
             configVisible &&
-            (!!handle.alwaysVisible || shouldShowHandles));
+            (handle.handleVisibility === 'always' || shouldShowHandles));
 
         // Determine if add button should be shown (hide when multiple nodes selected)
         const shouldShowButton = canEdit && selected && handle.showButton && !multipleNodesSelected;
@@ -660,7 +660,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             notch={handle.notch}
             showButton={shouldShowButton}
             selected={selected}
-            showNotches={showNotches || !!handle.alwaysVisible}
+            showNotches={showNotches || handle.handleVisibility === 'always'}
             onAction={handleAction}
             visible={isVisible}
             configOrder={currentIndex}

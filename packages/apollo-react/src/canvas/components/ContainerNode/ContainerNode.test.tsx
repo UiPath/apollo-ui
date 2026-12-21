@@ -796,12 +796,12 @@ describe('ContainerNode handle groups', () => {
     id,
     type: handleType === 'input' ? 'target' : 'source',
     handleType,
-    alwaysVisible: true,
+    handleVisibility: 'always' as const,
   });
 
   function renderedHandle(id: string) {
     const calls = mockButtonHandles.mock.calls as [
-      { handles: { id: string; alwaysVisible?: boolean }[] },
+      { handles: { id: string; handleVisibility?: string }[] },
     ][];
     return calls
       .flatMap(([props]) => props.handles)
@@ -809,7 +809,7 @@ describe('ContainerNode handle groups', () => {
       .at(-1);
   }
 
-  it('keeps alwaysVisible on handles of a visible group, outer and inner', () => {
+  it('keeps handleVisibility on handles of a visible group, outer and inner', () => {
     mockButtonHandles.mockClear();
     renderContainer({
       data: {
@@ -820,11 +820,11 @@ describe('ContainerNode handle groups', () => {
       },
     });
 
-    expect(renderedHandle('outer-in')?.alwaysVisible).toBe(true);
-    expect(renderedHandle('inner-in')?.alwaysVisible).toBe(true);
+    expect(renderedHandle('outer-in')?.handleVisibility).toBe('always');
+    expect(renderedHandle('inner-in')?.handleVisibility).toBe('always');
   });
 
-  it('drops alwaysVisible on handles of a hidden group, outer and inner', () => {
+  it('drops handleVisibility on handles of a hidden group, outer and inner', () => {
     mockButtonHandles.mockClear();
     renderContainer({
       data: {
@@ -840,7 +840,7 @@ describe('ContainerNode handle groups', () => {
       },
     });
 
-    expect(renderedHandle('outer-in')?.alwaysVisible).toBeFalsy();
-    expect(renderedHandle('inner-in')?.alwaysVisible).toBeFalsy();
+    expect(renderedHandle('outer-in')?.handleVisibility).toBeUndefined();
+    expect(renderedHandle('inner-in')?.handleVisibility).toBeUndefined();
   });
 });

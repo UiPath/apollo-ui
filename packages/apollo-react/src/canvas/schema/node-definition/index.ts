@@ -13,6 +13,7 @@ export type {
   HandleNotchStyle,
   HandlePosition,
   HandleType,
+  HandleVisibility,
 } from './handle';
 // Re-export schemas
 export {
@@ -26,6 +27,7 @@ export {
   handlePositionSchema,
   handleTypeDisplaySchema,
   handleTypeSchema,
+  handleVisibilitySchema,
 } from './handle';
 export type {
   NodeContainerDisplayManifest,

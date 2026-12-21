@@ -5,6 +5,7 @@ import type {
   HandleConfigurationSpecificPosition,
   HandleLabelVisibility,
   HandleNotchStyle,
+  HandleVisibility,
 } from '../../schema/node-definition/handle';
 import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { cx } from '../../utils/CssUtil';
@@ -691,8 +692,8 @@ export interface ButtonHandleConfig {
   notch?: HandleNotchStyle;
   /** Config-level visibility — controls whether the handle is rendered at all. */
   visible?: boolean;
-  /** Shows the handle and its notch at rest; the add button still waits for hover or selection. */
-  alwaysVisible?: boolean;
+  /** `always` shows the handle and its notch at rest; the add button still waits for hover or selection. */
+  handleVisibility?: HandleVisibility;
   /** Runtime visibility — controls opacity (e.g. connected handles stay visible). */
   showHandle?: boolean;
   onAction?: (event: HandleActionEvent) => void;
@@ -775,7 +776,8 @@ const ButtonHandlesBase = ({
         visible={hasSourceButtons && finalSelected}
       />
       {visibleHandles.map((handle, index) => {
-        const handleVisible = handle.alwaysVisible || (handle.showHandle ?? visible);
+        const alwaysShown = handle.handleVisibility === 'always';
+        const handleVisible = alwaysShown || (handle.showHandle ?? visible);
         // Hover-gated labels follow the node's hover/selection state; others
         // track the handle's own visibility (current always-on behavior).
         const labelVisible =
@@ -806,7 +808,7 @@ const ButtonHandlesBase = ({
             onAction={handle.onAction}
             onMouseEnter={handle.onMouseEnter}
             onMouseLeave={handle.onMouseLeave}
-            showNotches={showNotches || !!handle.alwaysVisible}
+            showNotches={showNotches || alwaysShown}
             customPositionAndOffsets={customPositionAndOffsets}
             nodeWidth={nodeWidth}
             nodeHeight={nodeHeight}
