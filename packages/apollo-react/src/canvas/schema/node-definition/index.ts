@@ -8,8 +8,9 @@ export type {
   HandleGroupManifest,
   HandleGroupOverride,
   HandleManifest,
+  HandleMarker,
+  HandleMarkerColor,
   HandlePosition,
-  HandleTone,
   HandleType,
 } from './handle';
 // Re-export schemas
@@ -18,8 +19,10 @@ export {
   handleGroupManifestSchema,
   handleGroupOverrideSchema,
   handleManifestSchema,
+  handleMarkerColorSchema,
+  handleMarkerSchema,
+  handleMarkerShapeSchema,
   handlePositionSchema,
-  handleToneSchema,
   handleTypeDisplaySchema,
   handleTypeSchema,
 } from './handle';
