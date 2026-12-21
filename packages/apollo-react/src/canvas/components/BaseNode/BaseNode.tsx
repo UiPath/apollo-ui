@@ -636,8 +636,9 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         // Always render the handle for registration, but control visibility of visual elements
         const isVisible =
           hasConnection ||
-          (!!handle.alwaysVisible && handle.visible !== false) ||
-          (shouldShowHandles && configVisible);
+          (handle.visible !== false &&
+            configVisible &&
+            (!!handle.alwaysVisible || shouldShowHandles));
 
         // Determine if add button should be shown (hide when multiple nodes selected)
         const shouldShowButton = canEdit && selected && handle.showButton && !multipleNodesSelected;
@@ -652,6 +653,9 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
             nodeWidth={containerWidth}
             nodeHeight={computedHeight}
             label={handle.label}
+            labelVisible={
+              isVisible && (handle.labelVisibility !== 'hover' || selected || isHovered)
+            }
             labelWrap={handle.labelWrap}
             notch={handle.notch}
             showButton={shouldShowButton}
@@ -674,6 +678,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     computedHeight,
     canEdit,
     selected,
+    isHovered,
     showNotches,
     handleAction,
     multipleNodesSelected,

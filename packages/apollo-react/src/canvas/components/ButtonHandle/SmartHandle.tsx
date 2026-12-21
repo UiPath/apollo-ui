@@ -72,6 +72,8 @@ export interface SmartHandleProps extends Omit<HandleProps, 'position'> {
    * @default true
    */
   visible?: boolean;
+  /** Whether the label shows. Defaults to `visible`. */
+  labelVisible?: boolean;
   /**
    * Explicit order for this handle from the original configuration.
    * Used to maintain consistent ordering when handles fall back to default positions.
@@ -567,6 +569,7 @@ export function SmartHandle({
   showNotches = true,
   onAction,
   visible = true,
+  labelVisible = visible,
   configOrder,
   ...rest
 }: SmartHandleProps) {
@@ -727,7 +730,7 @@ export function SmartHandle({
           {onAction && type === 'source' ? (
             <HandleButton
               visible={showButton}
-              labelVisible={visible}
+              labelVisible={labelVisible}
               position={computedPosition}
               onAction={handleButtonClick}
               handleRef={handleRef}
@@ -743,6 +746,7 @@ export function SmartHandle({
                 label={label}
                 labelIcon={labelIcon}
                 wrap={labelWrap}
+                visible={labelVisible}
               />
             )
           )}
