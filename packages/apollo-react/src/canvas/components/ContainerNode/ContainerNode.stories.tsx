@@ -66,11 +66,11 @@ const notchHandle = (id: string, type: 'source' | 'target', notch: HandleNotchSt
     type,
     handleType: type === 'source' ? 'output' : 'input',
     notch,
-    alwaysVisible: true,
+    handleVisibility: 'always',
   }) as const;
 
 /**
- * Outer handles with a styled `notch` (one per icon and colour) and `alwaysVisible`, each paired
+ * Outer handles with a styled `notch` (one per icon and colour) and `handleVisibility: 'always'`, each paired
  * with a labelled inner handle (default notch) so other nodes connect outside and children
  * connect inside.
  */
@@ -444,7 +444,7 @@ function CustomHandlesStory() {
       initialNodes={initialNodes}
       initialEdges={initialEdges}
       title="Custom handles"
-      description="Outer handles can style their notch with an icon (dot or cross) and a colour, and stay visible at rest with alwaysVisible. Each pairs with a labelled inner handle, so other nodes connect outside and children inside."
+      description="Outer handles can style their notch with an icon (dot or cross) and a colour, and stay visible at rest with handleVisibility set to always. Each pairs with a labelled inner handle, so other nodes connect outside and children inside."
     />
   );
 }
