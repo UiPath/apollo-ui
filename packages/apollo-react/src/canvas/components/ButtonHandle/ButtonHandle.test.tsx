@@ -84,14 +84,14 @@ describe('ButtonHandles', () => {
         type: 'target',
         handleType: 'input',
         label: 'Complete',
-        notch: { shape: 'dot', color: 'success' },
+        notch: { icon: 'dot', color: 'success' },
       },
       {
         id: 'exit',
         type: 'target',
         handleType: 'input',
         label: 'Exit',
-        notch: { shape: 'cross', color: 'error' },
+        notch: { icon: 'cross', color: 'error' },
       },
       { id: 'plain', type: 'target', handleType: 'input' },
     ];

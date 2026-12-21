@@ -31,7 +31,7 @@ const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?
   const color = notch.color ?? 'default';
   return (
     <div
-      data-handle-notch={notch.shape}
+      data-handle-notch={notch.icon}
       data-handle-notch-color={color}
       className={cx(
         'pointer-events-none flex size-3.5 items-center justify-center rounded-full border-2 bg-surface',
@@ -41,7 +41,7 @@ const StyledNotch = ({ notch, showNotch }: { notch: HandleNotchStyle; showNotch?
           : 'border-transparent bg-transparent text-transparent'
       )}
     >
-      {notch.shape === 'cross' ? (
+      {notch.icon === 'cross' ? (
         <svg
           aria-hidden
           viewBox="0 0 6 6"
