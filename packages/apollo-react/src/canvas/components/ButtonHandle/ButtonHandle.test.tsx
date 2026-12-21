@@ -77,6 +77,25 @@ describe('ButtonHandles', () => {
     expect(line('Knowledge source')).not.toHaveClass('block');
   });
 
+  it('keeps an alwaysVisible handle and its notch showing at rest', () => {
+    const notch = { icon: 'dot', color: 'success' } as const;
+    const { container } = render(
+      <ButtonHandles
+        handles={[
+          { id: 'kept', type: 'source', handleType: 'output', notch, alwaysVisible: true },
+          { id: 'hidden', type: 'source', handleType: 'output', notch },
+        ]}
+        nodeId="n"
+        position={Position.Right}
+        visible={false}
+        showNotches={false}
+      />
+    );
+    const [kept, hidden] = [...container.querySelectorAll('[data-handle-notch]')];
+    expect(kept).toHaveClass('border-success');
+    expect(hidden).toHaveClass('border-transparent');
+  });
+
   it('draws a notch style on outward handles only', () => {
     const handles: ButtonHandleConfig[] = [
       {

@@ -142,6 +142,12 @@ export const handleManifestSchema = z.object({
   /** Notch style, in place of the default notch; outward handles only. See `handleNotchStyleSchema`. */
   notch: handleNotchStyleSchema.optional(),
 
+  /**
+   * Keep the handle and its notch showing at rest, not only on hover, selection or once connected.
+   * The add button still shows only on hover or selection.
+   */
+  alwaysVisible: z.boolean().optional(),
+
   /** Connection constraints for this handle */
   constraints: connectionConstraintSchema.optional(),
 
