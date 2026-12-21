@@ -790,3 +790,57 @@ describe('ContainerNode inline label editing', () => {
     expect(screen.getByRole('textbox', { name: 'Edit container name' })).toBeTruthy();
   });
 });
+
+describe('ContainerNode handle groups', () => {
+  const notchHandle = (id: string, handleType: 'input' | 'output') => ({
+    id,
+    type: handleType === 'input' ? 'target' : 'source',
+    handleType,
+    alwaysVisible: true,
+  });
+
+  function renderedHandle(id: string) {
+    const calls = mockButtonHandles.mock.calls as [
+      { handles: { id: string; alwaysVisible?: boolean }[] },
+    ][];
+    return calls
+      .flatMap(([props]) => props.handles)
+      .filter((handle) => handle.id === id)
+      .at(-1);
+  }
+
+  it('keeps alwaysVisible on handles of a visible group, outer and inner', () => {
+    mockButtonHandles.mockClear();
+    renderContainer({
+      data: {
+        handleConfigurations: [
+          { position: 'left', handles: [notchHandle('outer-in', 'input')] },
+          { position: 'left', boundary: 'inner', handles: [notchHandle('inner-in', 'output')] },
+        ],
+      },
+    });
+
+    expect(renderedHandle('outer-in')?.alwaysVisible).toBe(true);
+    expect(renderedHandle('inner-in')?.alwaysVisible).toBe(true);
+  });
+
+  it('drops alwaysVisible on handles of a hidden group, outer and inner', () => {
+    mockButtonHandles.mockClear();
+    renderContainer({
+      data: {
+        handleConfigurations: [
+          { position: 'left', visible: false, handles: [notchHandle('outer-in', 'input')] },
+          {
+            position: 'left',
+            boundary: 'inner',
+            visible: false,
+            handles: [notchHandle('inner-in', 'output')],
+          },
+        ],
+      },
+    });
+
+    expect(renderedHandle('outer-in')?.alwaysVisible).toBeFalsy();
+    expect(renderedHandle('inner-in')?.alwaysVisible).toBeFalsy();
+  });
+});

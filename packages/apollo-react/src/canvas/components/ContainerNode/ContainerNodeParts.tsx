@@ -216,11 +216,14 @@ function HandleGroup({
     () =>
       group.handles.map((handle) => {
         const showHandle = connectedHandleIds.has(handle.id) || groupVisible;
+        // A hidden group keeps its handles hidden, `alwaysVisible` or not.
+        const alwaysVisible = handle.alwaysVisible && (group.visible ?? true);
 
         if (group.boundary === 'inner') {
           return {
             ...handle,
             showHandle,
+            alwaysVisible,
             showButton: false,
             onAction: undefined,
           };
@@ -229,13 +232,12 @@ function HandleGroup({
         return {
           ...handle,
           showHandle,
-          // A hidden group keeps its handles hidden, `alwaysVisible` or not.
-          alwaysVisible: handle.alwaysVisible && (group.visible ?? true),
+          alwaysVisible,
           showButton: handle.showButton,
           onAction: handle.onAction ?? onHandleAction,
         };
       }),
-    [group.boundary, group.handles, connectedHandleIds, groupVisible, onHandleAction]
+    [group.boundary, group.handles, group.visible, connectedHandleIds, groupVisible, onHandleAction]
   );
 
   return (
