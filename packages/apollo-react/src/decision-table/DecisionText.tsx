@@ -380,6 +380,9 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
     onOpenDecision,
     container: ruleWindow.container,
     stopTabbable: selectable && ruleWindow.selectedRow !== null,
+    entryTabbable: selectable && ruleWindow.selectedRow === null && listed.length > 0,
+    lastRowId: listed.at(-1)?.rowId,
+    firstVisibleRowId: () => listed[ruleWindow.firstVisibleRow()]?.rowId,
     focusRow: setFocusedRowId,
     history: mode.kind === 'edit' ? { onUndo: mode.onUndo, onRedo: mode.onRedo } : null,
     citationKeys: !selectable,
@@ -512,6 +515,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
             marks={rowMarks}
             hints={ruleHints}
             selectedRow={ruleWindow.selectedRow}
+            entryRow={ruleWindow.selectedRow === null ? ruleWindow.firstVisibleRow() : null}
             selectedColumnId={navigation.selectedColumnId}
             selectable={selectable}
             decisionLinks={onOpenDecision !== undefined}
