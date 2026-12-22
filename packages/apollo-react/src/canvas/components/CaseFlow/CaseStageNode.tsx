@@ -1,5 +1,5 @@
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
-import { createContext, memo, useContext, useMemo } from 'react';
+import { createContext, memo, useContext } from 'react';
 import { areNodePropsEqualIgnoringPosition } from '../../utils/nodePropsEqual';
 import { StageNode } from '../StageNode/StageNode';
 import type { StageNodeBaseProps, StageNodeHandleIds } from '../StageNode/StageNode.types';
@@ -14,8 +14,9 @@ export interface CaseStageNodeData extends Record<string, unknown> {
 /**
  * What the host renders on top of the stored data: tasks, rules, SLA, run state and the handlers.
  * `stageDetails.label` overrides `display.label`, for a host that edits the title before saving it.
+ * Handle ids are not host props: the stage always uses its manifest's ids, which connection rules name.
  */
-export type CaseStageNodeHostProps = Omit<StageNodeBaseProps, 'stageDetails'> & {
+export type CaseStageNodeHostProps = Omit<StageNodeBaseProps, 'stageDetails' | 'handleIds'> & {
   stageDetails?: Partial<Omit<StageNodeBaseProps['stageDetails'], 'isException'>>;
 };
 
@@ -42,19 +43,6 @@ function CaseStageNodeComponent({
   width,
 }: NodeProps<Node<CaseStageNodeData>>) {
   const { stageDetails, ...hostProps } = useContext(CaseStageNodeHostContext) ?? {};
-  const hostHandleIds = hostProps.handleIds;
-  const handleIds = useMemo(
-    () =>
-      hostHandleIds
-        ? {
-            ...hostHandleIds,
-            targetLeft: hostHandleIds.targetLeft ?? CASE_STAGE_HANDLE_IDS.targetLeft,
-            sourceRight: hostHandleIds.sourceRight ?? CASE_STAGE_HANDLE_IDS.sourceRight,
-          }
-        : CASE_STAGE_HANDLE_IDS,
-    [hostHandleIds]
-  );
-
   return (
     <StageNode
       id={id}
@@ -62,7 +50,7 @@ function CaseStageNodeComponent({
       dragging={dragging}
       width={width}
       {...hostProps}
-      handleIds={handleIds}
+      handleIds={CASE_STAGE_HANDLE_IDS}
       stageDetails={{
         ...stageDetails,
         tasks: stageDetails?.tasks ?? [],

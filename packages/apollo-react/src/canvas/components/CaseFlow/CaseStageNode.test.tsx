@@ -145,18 +145,10 @@ describe('CaseStageNode', () => {
     expect(renderedProps().handleIds).toBe(CASE_STAGE_HANDLE_IDS);
   });
 
-  it("lets the host's handle ids override the manifest's", () => {
-    renderWithHost({ handleIds: { targetLeft: 'in', sourceRight: 'out' } });
-    expect(renderedProps().handleIds).toEqual({ targetLeft: 'in', sourceRight: 'out' });
-  });
-
-  it("keeps the manifest's id for a handle the host does not override", () => {
-    renderWithHost({ handleIds: { targetLeft: 'in' } });
-    expect(renderedProps().handleIds).toEqual({ targetLeft: 'in', sourceRight: 'output' });
-  });
-
-  it("keeps the manifest's id when the host passes undefined for a handle", () => {
-    renderWithHost({ handleIds: { targetLeft: undefined, sourceRight: 'out' } });
-    expect(renderedProps().handleIds).toEqual({ targetLeft: 'input', sourceRight: 'out' });
+  it("keeps the manifest's handle ids even if a host passes its own", () => {
+    renderWithHost({
+      handleIds: { targetLeft: 'in', sourceRight: 'out' },
+    } as CaseStageNodeHostProps);
+    expect(renderedProps().handleIds).toBe(CASE_STAGE_HANDLE_IDS);
   });
 });
