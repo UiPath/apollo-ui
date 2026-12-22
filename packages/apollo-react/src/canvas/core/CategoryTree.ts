@@ -79,7 +79,11 @@ export class CategoryTree {
    */
   constructor(categories: CategoryManifest[], nodes: NodeManifest[]) {
     this.categoryMap = new Map<string, CategoryTreeNode>();
-    const { rootCategories, rootNodes } = this.buildTree(categories, nodes);
+    // A hidden node renders on the canvas but is never offered to add.
+    const { rootCategories, rootNodes } = this.buildTree(
+      categories,
+      nodes.filter((node) => !node.hidden)
+    );
     this.rootCategories = rootCategories;
     this.rootNodes = rootNodes;
   }

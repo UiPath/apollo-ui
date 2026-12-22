@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { NodeTypeRegistry } from '../../core';
 import type { NodeManifest } from '../../schema/node-definition';
 import { nodeManifestSchema } from '../../schema/node-definition';
 import { validateConnection } from '../../utils/constraint-validator';
-import { caseManagementStageManifest, caseManagementTriggerManifest } from './case-flow.manifest';
+import {
+  caseFlowCategories,
+  caseFlowManifest,
+  caseManagementStageManifest,
+  caseManagementTriggerManifest,
+} from './case-flow.manifest';
 import {
   caseStageChildManifests,
   caseStageEventManifest,
@@ -34,9 +40,18 @@ describe('caseStageChildManifests', () => {
     expect(() => nodeManifestSchema.parse(manifest)).not.toThrow();
   });
 
-  it('has no category, so the children never show in the add-node panel', () => {
+  it('keeps the children out of the add-node options', () => {
+    const registry = new NodeTypeRegistry();
+    registry.registerManifest(
+      [...caseFlowManifest.nodes, ...caseStageChildManifests],
+      caseFlowCategories
+    );
+
+    const offered = registry.getNodeOptions({ flattenAll: true }).map((item) => item.id);
+    expect(offered).toContain(caseManagementStageManifest.nodeType);
     for (const manifest of caseStageChildManifests) {
-      expect(manifest.category).toBeUndefined();
+      expect(offered).not.toContain(manifest.nodeType);
+      expect(registry.getManifest(manifest.nodeType)).toBeDefined();
     }
   });
 });

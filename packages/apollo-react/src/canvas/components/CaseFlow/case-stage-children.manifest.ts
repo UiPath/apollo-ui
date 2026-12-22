@@ -2,8 +2,8 @@
  * Child nodes of an expanded case stage.
  *
  * The host projects these from the stage's `inputs.tasks` and exit conditions while the stage is
- * expanded; they are never saved as nodes, and the case JSON is unchanged. They carry no category,
- * so they never show in the add-node panel or the toolbox.
+ * expanded; they are never saved as nodes, and the case JSON is unchanged. They are `hidden`, so
+ * they never show in the add-node panel or the toolbox.
  */
 
 import type { NodeManifest } from '../../schema/node-definition';
@@ -28,6 +28,7 @@ export const caseStageTaskManifest: NodeManifest = {
   description: 'A task inside an expanded case stage.',
   tags: ['task', 'stage', 'case'],
   sortOrder: 0,
+  hidden: true,
   display: {
     label: 'Task',
     icon: 'list-checks',
@@ -71,6 +72,7 @@ export const caseStageEventManifest: NodeManifest = {
   description: 'An event that exits an expanded case stage.',
   tags: ['event', 'stage', 'case'],
   sortOrder: 1,
+  hidden: true,
   display: {
     label: 'Event',
     icon: 'bell',
