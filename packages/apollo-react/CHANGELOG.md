@@ -1,3 +1,25 @@
+## [@uipath/apollo-react-v7.94.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.93.0...@uipath/apollo-react@7.94.0) (2026-12-22)
+
+### Features
+
+* **apollo-react:** alwaysVisible option for canvas handles ([027836f](https://github.com/UiPath/apollo-ui/commit/027836f558d468619a61adaa1df760c004257890))
+* **apollo-react:** forward handle tone through BaseNode and SmartHandle ([c809502](https://github.com/UiPath/apollo-ui/commit/c80950249e3617bba172b3ed68761e52d152061e))
+* **apollo-react:** let any node lead into a case stage and a stage lead to any non-trigger ([f2f079d](https://github.com/UiPath/apollo-ui/commit/f2f079dabcc6bbf308d3c8bf43ea087eeeb9b265))
+* **apollo-react:** replace handle tone with a generic marker ([45394e7](https://github.com/UiPath/apollo-ui/commit/45394e7952ef9dcf14865e019d0e2ac5395493e6))
+* **apollo-react:** start, complete and exit tones for canvas handles ([a2c50b6](https://github.com/UiPath/apollo-ui/commit/a2c50b6316c5860739fb3c17b05f59c1efeec50c))
+
+### Bug Fixes
+
+* **apollo-react:** alwaysVisible keeps per-handle visible:false in SmartHandle path ([70d4c20](https://github.com/UiPath/apollo-ui/commit/70d4c20afe23d4dba6248fbb48a893fbf1e96d3c))
+* **apollo-react:** alwaysVisible respects hidden groups and hover-only labels ([f97acb8](https://github.com/UiPath/apollo-ui/commit/f97acb855123d3bf05baf98176f5b921d37f9ee8))
+* **apollo-react:** centre a styled inward notch on its label edge ([1186af8](https://github.com/UiPath/apollo-ui/commit/1186af8749531006f91fca9b181ddefbd9c8d05f))
+* **apollo-react:** hidden container groups drop alwaysVisible on inner handles ([5885c1b](https://github.com/UiPath/apollo-ui/commit/5885c1b853984d7ca898ad87ded02d7e2c41bbf6))
+* **apollo-react:** hover-only labels of always-shown smart handles ignore connection drags ([4333706](https://github.com/UiPath/apollo-ui/commit/4333706919e61b2f050074709517a1d8329d86b6))
+* **apollo-react:** keep SmartHandle label logic unchanged for regular handles ([7a70dee](https://github.com/UiPath/apollo-ui/commit/7a70dee0c5d41964cc5e6e9f03da0b4b6f3a73ad))
+* **apollo-react:** keep SmartHandle visibility logic unchanged for regular handles ([b7a5242](https://github.com/UiPath/apollo-ui/commit/b7a5242b3344fe277cf22d8e1659afda1f0f3bdf))
+* **apollo-react:** stage output also refuses the generic trigger category ([af26aca](https://github.com/UiPath/apollo-ui/commit/af26aca660a4017cf3b094de0328163d2d3b37a3))
+* **apollo-react:** styled notch on outward handles only, above the + stem ([f90958b](https://github.com/UiPath/apollo-ui/commit/f90958b7e9d634b4a71ba7e5f4d3873f5857accf))
+
 ## [@uipath/apollo-react-v7.93.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.92.0...@uipath/apollo-react@7.93.0) (2026-12-21)
 
 ### Features
