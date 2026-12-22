@@ -225,6 +225,38 @@ describe('usePreviewNode', () => {
     );
   });
 
+  it('recomputes when the connected node sets its own handleConfigurations', () => {
+    const { result } = renderPreviewNodeHook({
+      nodes: [existingNode, previewNode],
+      edges: [{ ...previewEdge, sourceHandle: 'exit-output' }],
+    });
+
+    expect(result.current.preview.previewNodeConnectionInfo?.[0]?.existingHandleManifest).toBe(
+      undefined
+    );
+
+    act(() => {
+      result.current.store.getState().setNodes([
+        {
+          ...existingNode,
+          data: {
+            handleConfigurations: [
+              {
+                position: 'right',
+                handles: [{ id: 'exit-output', type: 'source', handleType: 'output' }],
+              },
+            ],
+          },
+        },
+        previewNode,
+      ]);
+    });
+
+    expect(result.current.preview.previewNodeConnectionInfo?.[0]?.existingHandleManifest?.id).toBe(
+      'exit-output'
+    );
+  });
+
   it('recomputes connection info when the preview connections change', () => {
     const { result } = renderPreviewNodeHook({
       nodes: [existingNode, previewNode],
