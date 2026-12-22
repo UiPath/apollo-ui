@@ -219,6 +219,38 @@ describe('caseStageContainerHandleConfiguration', () => {
     ]);
   });
 
+  it('leads from Start only into a task', () => {
+    const into = (target: { type: string; category?: string }) =>
+      validateConnection({
+        sourceNode: stageNode,
+        sourceHandle: containerHandle(IDS.start),
+        targetNode: target,
+        targetHandle: { id: 'input', handleType: 'input' },
+      }).valid;
+
+    expect(into(node(caseStageTaskManifest))).toBe(true);
+    expect(into({ type: 'core.action.http', category: 'data-operations' })).toBe(false);
+    expect(into(stageNode)).toBe(false);
+  });
+
+  it.each([
+    [IDS.complete, [true, false]],
+    [IDS.exit, [true, true]],
+  ])('takes into %s only tasks (and, for Exit, events)', (id, [fromTask, fromEvent]) => {
+    const from = (source: { type: string; category?: string }) =>
+      validateConnection({
+        sourceNode: source,
+        sourceHandle: { id: 'output', handleType: 'output' },
+        targetNode: stageNode,
+        targetHandle: containerHandle(id),
+      }).valid;
+
+    expect(from(node(caseStageTaskManifest))).toBe(fromTask);
+    expect(from(node(caseStageEventManifest))).toBe(fromEvent);
+    expect(from(node(caseManagementTriggerManifest))).toBe(false);
+    expect(from({ type: 'core.action.http', category: 'data-operations' })).toBe(false);
+  });
+
   it.each([IDS.completed, IDS.exited])('leads from %s to another stage, not a trigger', (id) => {
     const into = (target: NodeManifest) =>
       validateConnection({

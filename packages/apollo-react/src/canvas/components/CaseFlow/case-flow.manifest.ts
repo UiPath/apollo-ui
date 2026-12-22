@@ -225,10 +225,15 @@ export const CASE_STAGE_CONTAINER_HANDLE_IDS = {
 
 const IDS = CASE_STAGE_CONTAINER_HANDLE_IDS;
 
+export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
+export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
+
 /**
  * The expanded stage's handles: one Start, Complete and Exit, each an outer handle with a styled
- * notch plus a labelled inner handle. A host passes them as the stage's `data.handleConfigurations`,
- * which `CaseStageContainerNode` does, so the stage manifest keeps the collapsed `input` / `output`.
+ * notch plus a labelled inner handle. `CaseStageContainerNode` draws them in place of the stage
+ * manifest's collapsed `input` / `output`. A host that adds nodes from these handles, or checks
+ * connections against them, also sets them as the stage's `data.handleConfigurations` while it is
+ * expanded, which the add-node preview reads ahead of the manifest.
  */
 export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
   {
@@ -253,6 +258,9 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
         handleType: 'output',
         label: 'Start',
         handleVisibility: 'always',
+        constraints: {
+          allowedTargets: [{ nodeType: CASE_STAGE_TASK_NODE_TYPE, handleId: 'input' }],
+        },
       },
     ],
   },
@@ -287,6 +295,9 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
         handleType: 'input',
         label: 'Complete',
         handleVisibility: 'always',
+        constraints: {
+          allowedSources: [{ nodeType: CASE_STAGE_TASK_NODE_TYPE, handleId: 'output' }],
+        },
       },
       {
         id: IDS.exit,
@@ -294,6 +305,12 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
         handleType: 'input',
         label: 'Exit',
         handleVisibility: 'always',
+        constraints: {
+          allowedSources: [
+            { nodeType: CASE_STAGE_TASK_NODE_TYPE, handleId: 'output' },
+            { nodeType: CASE_STAGE_EVENT_NODE_TYPE, handleId: 'output' },
+          ],
+        },
       },
     ],
   },
@@ -313,9 +330,6 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
 // manifest is otherwise offered in the add-node panel. A task dropped from there onto an empty spot
 // has no stage, so nowhere to be saved. `hidden` keeps them out of the panel, its search and the
 // toolbox while they still render and connect.
-
-export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
-export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
 
 const STAGE = caseManagementStageManifest.nodeType;
 
