@@ -79,6 +79,8 @@ export interface DecisionGraphActionLabels {
   addRequiredDecision: string;
   chooseInputs: string;
   usedByMenu: string;
+  /** The used-by entry's line when nothing uses the decision, e.g. "Nothing uses it yet". */
+  usedByNothing: string;
   /** e.g. "Stop using in Eligibility". */
   stopUsingIn: (name: string) => string;
   moveUp: string;

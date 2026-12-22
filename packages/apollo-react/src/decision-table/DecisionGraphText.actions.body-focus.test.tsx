@@ -81,7 +81,6 @@ describe('focus when a focused rule in a graph body is deleted', () => {
       );
     };
     render(<Host />);
-    act(() => screen.getByTestId('graph-toggle-a').click());
     act(() => screen.getByTestId('graph-toggle-a').focus());
     act(() => screen.getByTestId('cell-r1').focus());
     expect(at()).toBe('cell-r1');
