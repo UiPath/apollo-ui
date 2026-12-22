@@ -7,15 +7,15 @@
  */
 
 import type { NodeManifest } from '../../schema/node-definition';
-import { caseManagementStageManifest, caseManagementTriggerManifest } from './case-flow.manifest';
+import { caseManagementStageManifest } from './case-flow.manifest';
 
 export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
 export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
 
-const NEVER_INTO_TRIGGERS = [
-  { nodeType: caseManagementTriggerManifest.nodeType },
-  { nodeType: 'core.trigger.*' },
-  { nodeType: 'uipath.connector.trigger.*' },
+// A task connects only to tasks and stages: the stage's Start, Complete or Exit, or another stage's Start.
+const TASK_OR_STAGE = [
+  { nodeType: CASE_STAGE_TASK_NODE_TYPE },
+  { nodeType: caseManagementStageManifest.nodeType },
 ];
 
 /**
@@ -41,10 +41,8 @@ export const caseStageTaskManifest: NodeManifest = {
           id: 'input',
           type: 'target',
           handleType: 'input',
-          // From the stage's Start or the task before it. Events only lead to the stage's Exit.
-          constraints: {
-            forbiddenSources: [{ nodeType: CASE_STAGE_EVENT_NODE_TYPE }],
-          },
+          // From the stage's Start or the task before it.
+          constraints: { allowedSources: TASK_OR_STAGE },
         },
       ],
     },
@@ -56,9 +54,7 @@ export const caseStageTaskManifest: NodeManifest = {
           type: 'source',
           handleType: 'output',
           // To the next task, the stage's Complete or Exit, or another stage's Start.
-          constraints: {
-            forbiddenTargets: [{ nodeType: CASE_STAGE_EVENT_NODE_TYPE }, ...NEVER_INTO_TRIGGERS],
-          },
+          constraints: { allowedTargets: TASK_OR_STAGE },
         },
       ],
     },

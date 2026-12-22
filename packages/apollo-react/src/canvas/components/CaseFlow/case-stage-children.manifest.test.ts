@@ -53,7 +53,23 @@ describe('caseStageTaskManifest', () => {
     expect(connects(caseStageTaskManifest, caseManagementStageManifest)).toBe(true);
   });
 
-  it('never leads into an event or a trigger', () => {
+  it('takes connections only from a stage or a task', () => {
+    const from = (type: string, category?: string) =>
+      validateConnection({
+        sourceNode: { type, category },
+        sourceHandle: { id: 'output', handleType: 'output' },
+        targetNode: node(caseStageTaskManifest),
+        targetHandle: handle(caseStageTaskManifest, 'input'),
+      }).valid;
+
+    expect(from(caseManagementStageManifest.nodeType, 'case-stage')).toBe(true);
+    expect(from(caseStageTaskManifest.nodeType)).toBe(true);
+    expect(from(caseStageEventManifest.nodeType)).toBe(false);
+    expect(from(caseManagementTriggerManifest.nodeType, 'case-management-trigger')).toBe(false);
+    expect(from('core.action.http', 'data-operations')).toBe(false);
+  });
+
+  it('never leads into an event, a trigger or a flow node', () => {
     const into = (type: string, category?: string) =>
       validateConnection({
         sourceNode: node(caseStageTaskManifest),
@@ -65,6 +81,7 @@ describe('caseStageTaskManifest', () => {
     expect(into(caseStageEventManifest.nodeType)).toBe(false);
     expect(into(caseManagementTriggerManifest.nodeType)).toBe(false);
     expect(into('core.trigger.manual', 'trigger')).toBe(false);
+    expect(into('uipath.timer-activity', 'control-flow')).toBe(false);
   });
 });
 
