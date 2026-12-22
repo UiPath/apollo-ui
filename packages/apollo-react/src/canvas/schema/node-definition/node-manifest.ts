@@ -239,6 +239,12 @@ export const nodeManifestSchema = z.object({
   deprecated: z.boolean().optional(),
 
   /**
+   * Keeps the node out of the add-node panel, its search and the toolbox. It still renders and
+   * connects, for nodes the host places itself.
+   */
+  hidden: z.boolean().optional(),
+
+  /**
    * Runtime constraints for the node. If omitted, the node is available in all runtimes.
    */
   runtimeConstraints: nodeRuntimeConstraintsManifestSchema.optional(),
