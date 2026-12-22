@@ -154,6 +154,7 @@ const STAGE_HANDLES: HandleGroupManifest[] = [
     handles: [
       {
         id: IDS.entry,
+        isDefaultForType: true,
         type: 'target',
         handleType: 'input',
         // Any node may lead into a stage: a case trigger, another stage, or, in a flow, a flow
@@ -184,6 +185,7 @@ const STAGE_HANDLES: HandleGroupManifest[] = [
     handles: [
       {
         id: IDS.completed,
+        isDefaultForType: true,
         type: 'source',
         handleType: 'output',
         showButton: true,

@@ -185,6 +185,17 @@ describe('caseManagementStageManifest handles', () => {
     expect(caseManagementStageManifest.display.container?.kind).toBe('case-stage');
   });
 
+  it('defaults to the outer input and output when a stage is inserted on an edge', () => {
+    const registry = new NodeTypeRegistry();
+    registry.registerManifest(caseFlowManifest.nodes, caseFlowManifest.categories);
+    expect(registry.getDefaultHandle(caseManagementStageManifest.nodeType, 'target')?.id).toBe(
+      IDS.entry
+    );
+    expect(registry.getDefaultHandle(caseManagementStageManifest.nodeType, 'source')?.id).toBe(
+      IDS.completed
+    );
+  });
+
   it('keeps the ids stage edges already use for entry and completion', () => {
     expect(IDS.entry).toBe('input');
     expect(IDS.completed).toBe('output');
