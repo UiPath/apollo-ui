@@ -120,93 +120,9 @@ const STAGE_OUTPUT_CONSTRAINTS = {
   forbiddenTargetCategories: ['case-management-trigger', 'trigger'],
 };
 
-export const caseManagementStageManifest: NodeManifest = {
-  nodeType: 'uipath.case.stage',
-  version: '1.0.0',
-  description: 'A phase of a case that groups the tasks run while the case is in it.',
-  category: 'case-stage',
-  tags: ['stage', 'case', 'phase'],
-  sortOrder: 0,
-  display: {
-    label: 'Stage',
-    description: 'Groups the tasks a case runs while it is in this phase',
-    icon: 'square-plus',
-    shape: 'rectangle',
-  },
-  handleConfiguration: [
-    {
-      position: 'left',
-      handles: [
-        {
-          id: 'input',
-          type: 'target',
-          handleType: 'input',
-          // Any node may lead into a stage: a case trigger, another stage, or, in a flow, a flow
-          // trigger or any flow node, so a stage can sit in the middle of a flow.
-        },
-      ],
-    },
-    {
-      position: 'right',
-      handles: [
-        {
-          id: 'output',
-          type: 'source',
-          handleType: 'output',
-          showButton: true,
-          constraints: STAGE_OUTPUT_CONSTRAINTS,
-        },
-      ],
-    },
-  ],
-  // Mirrors the case JSON stage `data.inputs`. The consumer's case schema validates the nested shapes.
-  inputDefinition: {
-    stageType: {
-      type: 'string',
-      enum: ['primary', 'secondary'],
-      default: 'primary',
-    },
-    instanceIdPrefix: {
-      type: 'string',
-      description: 'Prefix for the IDs of the stage instances a case run creates',
-    },
-    tasks: {
-      type: 'array',
-      description: 'Task groups, run in order. The tasks in one group run in parallel.',
-      items: { type: 'array', items: { type: 'object' } },
-      default: [],
-    },
-    entryConditions: {
-      type: 'array',
-      description: 'Rules that move the case into this stage',
-      items: { type: 'object' },
-    },
-    exitConditions: {
-      type: 'array',
-      description: 'Rules that move the case out of this stage',
-      items: { type: 'object' },
-    },
-    slaRules: {
-      type: 'array',
-      description: 'SLA targets and their escalations',
-      items: { type: 'object' },
-    },
-    milestones: {
-      type: 'array',
-      description: 'Milestones the case reaches in this stage',
-      items: { type: 'object' },
-    },
-  },
-};
-
-// ============================================================================
-// Expanded Stage Handles
-// ============================================================================
-
 /**
- * Handle ids of an expanded stage. Outer handles connect stages to each other; inner handles connect
- * the stage's rules to its tasks and events. `entry` and `completed` keep the collapsed stage's
- * `input` / `output` ids, so its edges stay attached when it expands.
+ * Stage handle ids. Outer handles connect stages to each other; inner handles connect the stage's
+ * rules to its tasks and events. `entry` and `completed` keep the ids stage edges already use.
  */
 export const CASE_STAGE_CONTAINER_HANDLE_IDS = {
   /** Outer, left: from the case trigger or another stage. */
@@ -229,13 +145,10 @@ export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
 export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
 
 /**
- * The expanded stage's handles: one Start, Complete and Exit, each an outer handle with a styled
- * notch plus a labelled inner handle. `CaseStageContainerNode` draws them in place of the stage
- * manifest's collapsed `input` / `output`. A host that adds nodes from these handles, or checks
- * connections against them, also sets them as the stage's `data.handleConfigurations` while it is
- * expanded, which the add-node preview reads ahead of the manifest.
+ * One Start, Complete and Exit, each an outer handle with a styled notch plus a labelled inner
+ * handle. Tasks and events sit inside the stage as child nodes and connect to the inner handles.
  */
-export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
+const STAGE_HANDLES: HandleGroupManifest[] = [
   {
     position: 'left',
     handles: [
@@ -243,6 +156,8 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
         id: IDS.entry,
         type: 'target',
         handleType: 'input',
+        // Any node may lead into a stage: a case trigger, another stage, or, in a flow, a flow
+        // trigger or any flow node, so a stage can sit in the middle of a flow.
         notch: { icon: 'dot' },
         handleVisibility: 'always',
       },
@@ -271,6 +186,7 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
         id: IDS.completed,
         type: 'source',
         handleType: 'output',
+        showButton: true,
         notch: { icon: 'dot', color: 'success' },
         handleVisibility: 'always',
         constraints: STAGE_OUTPUT_CONSTRAINTS,
@@ -315,6 +231,61 @@ export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
     ],
   },
 ];
+
+export const caseManagementStageManifest: NodeManifest = {
+  nodeType: 'uipath.case.stage',
+  version: '1.0.0',
+  description: 'A phase of a case that groups the tasks run while the case is in it.',
+  category: 'case-stage',
+  tags: ['stage', 'case', 'phase'],
+  sortOrder: 0,
+  display: {
+    label: 'Stage',
+    description: 'Groups the tasks a case runs while it is in this phase',
+    icon: 'square-plus',
+    shape: 'container',
+    container: { kind: 'case-stage', badge: false, bodyFrame: 'none' },
+  },
+  handleConfiguration: STAGE_HANDLES,
+  // Mirrors the case JSON stage `data.inputs`. The consumer's case schema validates the nested shapes.
+  inputDefinition: {
+    stageType: {
+      type: 'string',
+      enum: ['primary', 'secondary'],
+      default: 'primary',
+    },
+    instanceIdPrefix: {
+      type: 'string',
+      description: 'Prefix for the IDs of the stage instances a case run creates',
+    },
+    tasks: {
+      type: 'array',
+      description: 'Task groups, run in order. The tasks in one group run in parallel.',
+      items: { type: 'array', items: { type: 'object' } },
+      default: [],
+    },
+    entryConditions: {
+      type: 'array',
+      description: 'Rules that move the case into this stage',
+      items: { type: 'object' },
+    },
+    exitConditions: {
+      type: 'array',
+      description: 'Rules that move the case out of this stage',
+      items: { type: 'object' },
+    },
+    slaRules: {
+      type: 'array',
+      description: 'SLA targets and their escalations',
+      items: { type: 'object' },
+    },
+    milestones: {
+      type: 'array',
+      description: 'Milestones the case reaches in this stage',
+      items: { type: 'object' },
+    },
+  },
+};
 
 // ============================================================================
 // Stage Child Nodes

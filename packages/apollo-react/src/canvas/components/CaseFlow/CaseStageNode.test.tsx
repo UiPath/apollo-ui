@@ -138,10 +138,10 @@ describe('CaseStageNode', () => {
 
   it("names its handles with the stage manifest's handle ids", () => {
     render(<CaseStageNode {...nodeProps({})} />);
-    const [input, output] = caseManagementStageManifest.handleConfiguration.map(
-      (group) => group.handles[0]?.id
-    );
-    expect(CASE_STAGE_HANDLE_IDS).toEqual({ targetLeft: input, sourceRight: output });
+    const outerIds = caseManagementStageManifest.handleConfiguration
+      .filter((group) => group.boundary !== 'inner')
+      .map((group) => group.handles[0]?.id);
+    expect(outerIds).toEqual([CASE_STAGE_HANDLE_IDS.targetLeft, CASE_STAGE_HANDLE_IDS.sourceRight]);
     expect(renderedProps().handleIds).toBe(CASE_STAGE_HANDLE_IDS);
   });
 

@@ -3,7 +3,7 @@ import { createContext, memo, useContext, useMemo } from 'react';
 import { areNodePropsEqualIgnoringPosition } from '../../utils/nodePropsEqual';
 import { StageNode } from '../StageNode/StageNode';
 import type { StageNodeBaseProps, StageNodeHandleIds } from '../StageNode/StageNode.types';
-import { caseManagementStageManifest } from './case-flow.manifest';
+import { CASE_STAGE_CONTAINER_HANDLE_IDS, caseManagementStageManifest } from './case-flow.manifest';
 
 /** A `uipath.case.stage` node's data as a host stores it: the fields its manifest declares. */
 export interface CaseStageNodeData extends Record<string, unknown> {
@@ -19,10 +19,10 @@ export type CaseStageNodeHostProps = Omit<StageNodeBaseProps, 'stageDetails'> & 
   stageDetails?: Partial<Omit<StageNodeBaseProps['stageDetails'], 'isException'>>;
 };
 
-/** The stage manifest's handle ids, so edges and connection rules name the same handles. */
+/** The stage manifest's entry and completed handle ids, so edges and connection rules name the same handles. */
 export const CASE_STAGE_HANDLE_IDS: StageNodeHandleIds = {
-  targetLeft: 'input',
-  sourceRight: 'output',
+  targetLeft: CASE_STAGE_CONTAINER_HANDLE_IDS.entry,
+  sourceRight: CASE_STAGE_CONTAINER_HANDLE_IDS.completed,
 };
 
 const CaseStageNodeHostContext = createContext<CaseStageNodeHostProps | undefined>(undefined);
