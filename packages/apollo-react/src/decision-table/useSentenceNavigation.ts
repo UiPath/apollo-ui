@@ -111,6 +111,7 @@ const isOnStop = (event: React.KeyboardEvent): boolean =>
   event.target === event.currentTarget ||
   (event.target instanceof HTMLElement &&
     event.target.closest('li[data-row-id]') !== null &&
+    event.target.closest('[data-condition-editor], [data-condition-menu]') === null &&
     (event.target.closest('[data-rule-action]') === null ||
       event.target.dataset.selected === 'true'));
 

@@ -7,7 +7,12 @@ import { RuleCard, type RuleCardMode, type RuleCardProps } from './RuleCard';
 import type { SentenceListStyle } from './sentenceRuleHeights';
 import { RULE_LIST_CLASS } from './sentenceStyles';
 import type { RuleMenuKind } from './sentenceTargets';
-import type { SentenceRule, SentenceRuleHint, SentenceValueId } from './sentenceTypes';
+import type {
+  SentenceCellId,
+  SentenceRule,
+  SentenceRuleHint,
+  SentenceValueId,
+} from './sentenceTypes';
 import type { RuleDrag } from './useRuleDrag';
 import type { AxisSegment } from './useVirtualizedAxis';
 
@@ -45,6 +50,8 @@ export interface RuleListProps {
         reorder: { drag: RuleDrag | null } | null;
         openMenu: OpenRuleMenu | null;
         pending: SentenceValueId | null;
+        /** The condition whose editor is drawn in its sentence, or null. */
+        entered: SentenceCellId | null;
       }
     | {
         kind: 'diff';
@@ -107,6 +114,7 @@ export const RuleList = forwardRef<HTMLUListElement, RuleListProps>(
         draggable: mode.reorder !== null,
         openMenu: mode.openMenu?.rowId === rowId ? mode.openMenu.menu : undefined,
         pendingColumnId: mode.pending?.rowId === rowId ? mode.pending.columnId : undefined,
+        enteredColumnId: mode.entered?.rowId === rowId ? mode.entered.columnId : undefined,
       };
     };
     return (

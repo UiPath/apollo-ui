@@ -136,7 +136,6 @@
   "decision-text.open_rule_citation_source": "Open source{numbered, select, yes { {index}} other {}} of rule {position}, {source}, page {page}",
   "decision-text.open_table_citation": "Open source{numbered, select, yes { {index}} other {}} of this decision, page {page}",
   "decision-text.open_table_citation_source": "Open source{numbered, select, yes { {index}} other {}} of this decision, {source}, page {page}",
-  "decision-text.operator": "Operator",
   "decision-text.operator_is": "Operator: {label}",
   "decision-text.operator_not_offered": "{column} does not offer this operator",
   "decision-text.output_column": "Output · {name}",

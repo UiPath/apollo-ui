@@ -30,6 +30,16 @@ describe('conditionGroupsOf', () => {
     ]);
   });
 
+  it('takes the words right after an input with no value as its operator, leaving the next joiner out', () => {
+    const age = [input('age'), ' is empty'];
+    expect(conditionGroupsOf(['when ', ...age, ' and ', input('income')])).toEqual([
+      'when ',
+      { kind: 'condition', columnId: 'age', parts: age },
+      ' and ',
+      { kind: 'condition', columnId: 'income', parts: [input('income')] },
+    ]);
+  });
+
   it('keeps the joiners of a value list inside the group and the words after it outside', () => {
     const channel = [
       input('channel'),
@@ -52,5 +62,16 @@ describe('conditionGroupsOf', () => {
       value('risk', 0),
     ];
     expect(conditionGroupsOf(heading)).toEqual(heading);
+  });
+
+  it('leaves the words between an input with no value and the next input out of its group', () => {
+    const age = input('age');
+    const income = [input('income'), ' is ', value('income', 0)];
+    expect(conditionGroupsOf(['when ', age, ' and ', ...income])).toEqual([
+      'when ',
+      { kind: 'condition', columnId: 'age', parts: [age] },
+      ' and ',
+      { kind: 'condition', columnId: 'income', parts: income },
+    ]);
   });
 });

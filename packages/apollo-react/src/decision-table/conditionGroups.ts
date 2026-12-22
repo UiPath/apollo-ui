@@ -11,6 +11,7 @@ export type ConditionPiece = SentencePart | ConditionGroup;
 const isToken = (part: SentencePart | undefined): part is SentenceToken =>
   part !== undefined && typeof part !== 'string';
 
+/** A condition with no value, such as "is empty", takes the words right after its input as its operator, unless an input follows them: then they join two conditions. */
 const groupEnd = (parts: readonly SentencePart[], start: number, columnId: string): number => {
   let last = start;
   for (let index = start + 1; index < parts.length; index += 1) {
@@ -20,7 +21,9 @@ const groupEnd = (parts: readonly SentencePart[], start: number, columnId: strin
       last = index;
     }
   }
-  return last;
+  const following = parts[start + 2];
+  const joinsNext = isToken(following) && following.kind === 'input';
+  return last === start && typeof parts[start + 1] === 'string' && !joinsNext ? start + 1 : last;
 };
 
 export const conditionGroupsOf = (parts: readonly SentencePart[]): ConditionPiece[] => {

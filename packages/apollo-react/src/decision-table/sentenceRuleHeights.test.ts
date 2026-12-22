@@ -1,4 +1,20 @@
-import { MULTI_SENTENCE_RULES } from './__fixtures__/sentences.fixtures';
+import { cleanup, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach } from 'vitest';
+import {
+  type FixtureOperator,
+  type FixturePolicy,
+  type FixtureRefusal,
+  type FixtureTotal,
+  type FixtureType,
+  GRID_SENTENCE_POLICY,
+  MULTI_SENTENCE_RULES,
+  manySentenceRules,
+  offerOf,
+} from './__fixtures__/sentences.fixtures';
+import { DecisionText } from './DecisionText';
+import type { FixtureTextProps } from './__fixtures__/textMode';
+import { textPropsOf } from './__fixtures__/textMode';
 import {
   READ_RULE_ROWS,
   SENTENCE_LIST_STYLE,
@@ -154,5 +170,57 @@ describe('SENTENCE_LIST_STYLE', () => {
     expect(rowGap).toBe(SENTENCE_RULE_GAP_PX);
     expect(heightOf(ruleWith({}, 1))).toBe(SENTENCE_MIN_RULE_HEIGHT_PX + linesGap + line);
     expect(heightOf(ruleWith({ name: 'Prime' }))).toBe(SENTENCE_MIN_RULE_HEIGHT_PX + line);
+  });
+});
+
+describe('the row estimate with an entered cell', () => {
+  afterEach(cleanup);
+
+  const spacerHeights = (editing: boolean): string[] => {
+    const rules = manySentenceRules(300);
+    const first = rules[0]?.rowId ?? '';
+    const props: FixtureTextProps = textPropsOf({
+      rules,
+      inputs: [],
+      outputs: [],
+      hitPolicy: GRID_SENTENCE_POLICY,
+      scroll: 'self',
+      ariaLabel: 'Rules',
+      dataTestId: 'nl',
+      edit: {
+        editing: editing ? { rowId: first, columnId: 'score', index: 0 } : null,
+        onStartEdit: () => {},
+        onCancel: () => {},
+        onCommit: () => {},
+        onClearCell: () => {},
+        onDeleteRule: () => {},
+        wordRefusal: () => '',
+        valueField: () => ({
+          kind: 'condition',
+          allowedValues: [],
+          expression: '< 600',
+          operators: [offerOf('<', 'single')],
+          held: { shape: 'single', operator: '<', value: '600' },
+        }),
+      },
+    });
+    const { unmount } = render(
+      createElement(
+        DecisionText<FixtureOperator, FixturePolicy, FixtureTotal, FixtureType, FixtureRefusal>,
+        { name: 'Discount', ...props }
+      )
+    );
+    expect(document.querySelector('[data-condition-editor]') !== null).toBe(editing);
+    const heights = screen
+      .queryAllByTestId('nl-row-spacer')
+      .map((spacer) => (spacer as HTMLElement).style.height);
+    unmount();
+    return heights;
+  };
+
+  it('the row estimate is the same with an entered cell', () => {
+    const unentered = spacerHeights(false);
+    expect(unentered.length).toBeGreaterThan(0);
+    expect(spacerHeights(true)).toEqual(unentered);
   });
 });

@@ -367,6 +367,23 @@ export const EDITABLE_TABLE: EditableTable = {
   nextId: 1,
 };
 
+/** The editable table with a yes or no `member` input, which rule r3 reads. */
+export const DEFAULT_STORY_TABLE: EditableTable = {
+  ...EDITABLE_TABLE,
+  inputs: [...EDITABLE_TABLE.inputs, { id: 'member', name: 'member' }],
+  rules: EDITABLE_TABLE.rules.map((rule) =>
+    rule.rowId === 'r3'
+      ? {
+          ...rule,
+          conditions: [
+            ...rule.conditions,
+            { inputId: 'member', operator: 'is', values: ['yes'], joiner: ', ' },
+          ],
+        }
+      : rule
+  ),
+};
+
 /** The table with no rules, as a host starts a new one. */
 export const EMPTY_TABLE: EditableTable = { ...EDITABLE_TABLE, rules: [] };
 
