@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NodeTypeRegistry } from '../../core';
 import type { NodeManifest } from '../../schema/node-definition';
 import { categoryManifestSchema, nodeManifestSchema } from '../../schema/node-definition';
 import { validateConnection } from '../../utils/constraint-validator';
@@ -7,6 +8,8 @@ import {
   caseFlowManifest,
   caseManagementStageManifest,
   caseManagementTriggerManifest,
+  caseStageEventManifest,
+  caseStageTaskManifest,
 } from './case-flow.manifest';
 
 const handle = (manifest: NodeManifest, id: string) => {
@@ -40,10 +43,22 @@ describe('caseFlowManifest', () => {
     expect(() => categoryManifestSchema.parse(category)).not.toThrow();
   });
 
-  it('puts every node in a declared category', () => {
+  it('puts every node that is offered to add in a declared category', () => {
     const categoryIds = caseFlowCategories.map((category) => category.id);
-    for (const manifest of caseFlowManifest.nodes) {
+    for (const manifest of caseFlowManifest.nodes.filter((node) => !node.hidden)) {
       expect(categoryIds).toContain(manifest.category);
+    }
+  });
+
+  it('keeps the stage children out of the add-node options', () => {
+    const registry = new NodeTypeRegistry();
+    registry.registerManifest(caseFlowManifest.nodes, caseFlowCategories);
+
+    const offered = registry.getNodeOptions({ flattenAll: true }).map((item) => item.id);
+    expect(offered).toContain(caseManagementStageManifest.nodeType);
+    for (const manifest of [caseStageTaskManifest, caseStageEventManifest]) {
+      expect(offered).not.toContain(manifest.nodeType);
+      expect(registry.getManifest(manifest.nodeType)).toBeDefined();
     }
   });
 });
@@ -149,5 +164,63 @@ describe('caseManagementStageManifest', () => {
         targetHandle: { id: 'input', handleType: 'input' },
       }).valid
     ).toBe(false);
+  });
+});
+
+describe('caseStageTaskManifest', () => {
+  it('is a square with an input and an output', () => {
+    expect(caseStageTaskManifest.display.shape).toBe('square');
+    expect(handle(caseStageTaskManifest, 'input').type).toBe('target');
+    expect(handle(caseStageTaskManifest, 'output').type).toBe('source');
+  });
+
+  it('leads to the next task and to a stage', () => {
+    expect(connects(caseStageTaskManifest, caseStageTaskManifest)).toBe(true);
+    expect(connects(caseStageTaskManifest, caseManagementStageManifest)).toBe(true);
+  });
+
+  it('takes connections only from a stage or a task', () => {
+    const from = (type: string, category?: string) =>
+      validateConnection({
+        sourceNode: { type, category },
+        sourceHandle: { id: 'output', handleType: 'output' },
+        targetNode: node(caseStageTaskManifest),
+        targetHandle: handle(caseStageTaskManifest, 'input'),
+      }).valid;
+
+    expect(from(caseManagementStageManifest.nodeType, 'case-stage')).toBe(true);
+    expect(from(caseStageTaskManifest.nodeType)).toBe(true);
+    expect(from(caseStageEventManifest.nodeType)).toBe(false);
+    expect(from(caseManagementTriggerManifest.nodeType, 'case-management-trigger')).toBe(false);
+    expect(from('core.action.http', 'data-operations')).toBe(false);
+  });
+
+  it('never leads into an event, a trigger or a flow node', () => {
+    const into = (type: string, category?: string) =>
+      validateConnection({
+        sourceNode: node(caseStageTaskManifest),
+        sourceHandle: handle(caseStageTaskManifest, 'output'),
+        targetNode: { type, category },
+        targetHandle: { id: 'input', handleType: 'input' },
+      }).valid;
+
+    expect(into(caseStageEventManifest.nodeType)).toBe(false);
+    expect(into(caseManagementTriggerManifest.nodeType)).toBe(false);
+    expect(into('core.trigger.manual', 'trigger')).toBe(false);
+    expect(into('uipath.timer-activity', 'control-flow')).toBe(false);
+  });
+});
+
+describe('caseStageEventManifest', () => {
+  it('is a circle with an output only', () => {
+    expect(caseStageEventManifest.display.shape).toBe('circle');
+    expect(caseStageEventManifest.handleConfiguration.flatMap((group) => group.handles)).toEqual([
+      expect.objectContaining({ id: 'output', type: 'source' }),
+    ]);
+  });
+
+  it('leads only into a stage', () => {
+    expect(connects(caseStageEventManifest, caseManagementStageManifest)).toBe(true);
+    expect(connects(caseStageEventManifest, caseStageTaskManifest)).toBe(false);
   });
 });

@@ -4,8 +4,8 @@
  * Phase 1 manifests for case-management node types.
  * See: https://uipath.atlassian.net/wiki/spaces/~5d0b4d163e70300bc9758674/pages/90446398009/Case+Unified+schema+onboarding
  *
- * Scope (this file): trigger and stage nodes.
- * Exception stage, task, condition, and edge manifests are intentionally out of scope.
+ * Scope (this file): trigger and stage nodes, plus the hidden task and event child nodes of an
+ * expanded stage. Exception stage, condition, and edge manifests are intentionally out of scope.
  */
 
 import type { CategoryManifest, NodeManifest } from '../../schema/node-definition';
@@ -194,11 +194,118 @@ export const caseManagementStageManifest: NodeManifest = {
 };
 
 // ============================================================================
+// Stage Child Nodes
+// ============================================================================
+
+// How an expanded stage draws its tasks and exit events. The host projects one node per
+// `inputs.tasks` entry and exit event; they are never saved as nodes, and the case JSON is unchanged.
+// - Add a task: through the stage (its add-task control writes `inputs.tasks`), and the node appears.
+// - Draw task -> task, or task -> Complete / Exit: creates the matching rule.
+// - Delete the node: removes the task.
+//
+// Why `hidden`: BaseNode needs the manifest in the registry to render a node, and every registered
+// manifest is otherwise offered in the add-node panel. A task dropped from there onto an empty spot
+// has no stage, so nowhere to be saved. `hidden` keeps them out of the panel, its search and the
+// toolbox while they still render and connect.
+
+export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
+export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
+
+// A task connects only to tasks and stages: the stage's Start, Complete or Exit, or another stage's Start.
+const TASK_OR_STAGE = [
+  { nodeType: CASE_STAGE_TASK_NODE_TYPE },
+  { nodeType: caseManagementStageManifest.nodeType },
+];
+
+/**
+ * A stage task: square, icon and label below. The host sets the task's name and type icon through
+ * `data.display.label` / `data.display.icon`.
+ */
+export const caseStageTaskManifest: NodeManifest = {
+  nodeType: CASE_STAGE_TASK_NODE_TYPE,
+  version: '1.0.0',
+  description: 'A task inside an expanded case stage.',
+  tags: ['task', 'stage', 'case'],
+  sortOrder: 0,
+  hidden: true,
+  display: {
+    label: 'Task',
+    icon: 'list-checks',
+    shape: 'square',
+  },
+  handleConfiguration: [
+    {
+      position: 'left',
+      handles: [
+        {
+          id: 'input',
+          type: 'target',
+          handleType: 'input',
+          // From the stage's Start or the task before it.
+          constraints: { allowedSources: TASK_OR_STAGE },
+        },
+      ],
+    },
+    {
+      position: 'right',
+      handles: [
+        {
+          id: 'output',
+          type: 'source',
+          handleType: 'output',
+          // To the next task, the stage's Complete or Exit, or another stage's Start.
+          constraints: { allowedTargets: TASK_OR_STAGE },
+        },
+      ],
+    },
+  ],
+};
+
+/**
+ * An event that can exit a stage (an SLA change, an API event, a connector event): round, with a
+ * source handle only. The host sets its name and icon through `data.display`.
+ */
+export const caseStageEventManifest: NodeManifest = {
+  nodeType: CASE_STAGE_EVENT_NODE_TYPE,
+  version: '1.0.0',
+  description: 'An event that exits an expanded case stage.',
+  tags: ['event', 'stage', 'case'],
+  sortOrder: 1,
+  hidden: true,
+  display: {
+    label: 'Event',
+    icon: 'bell',
+    shape: 'circle',
+  },
+  handleConfiguration: [
+    {
+      position: 'right',
+      handles: [
+        {
+          id: 'output',
+          type: 'source',
+          handleType: 'output',
+          // Only into its stage's Exit.
+          constraints: {
+            allowedTargets: [{ nodeType: caseManagementStageManifest.nodeType }],
+          },
+        },
+      ],
+    },
+  ],
+};
+
+// ============================================================================
 // Combined Manifest
 // ============================================================================
 
 export const caseFlowManifest = {
   version: '1.0.0',
   categories: caseFlowCategories,
-  nodes: [caseManagementTriggerManifest, caseManagementStageManifest],
+  nodes: [
+    caseManagementTriggerManifest,
+    caseManagementStageManifest,
+    caseStageTaskManifest,
+    caseStageEventManifest,
+  ],
 };
