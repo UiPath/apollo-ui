@@ -8,7 +8,7 @@ import {
 import { useMemo } from 'react';
 import { PREVIEW_NODE_ID } from '../constants';
 import { useOptionalNodeTypeRegistry } from '../core';
-import type { HandleManifest, NodeManifest } from '../schema/node-definition';
+import type { HandleGroupManifest, HandleManifest, NodeManifest } from '../schema/node-definition';
 import { isPreviewEdge } from '../utils/createPreviewNode';
 
 /**
@@ -122,7 +122,8 @@ export const usePreviewNode = (): UsePreviewNodeResult => {
       const existingNodeId = sourceIsPreviewNode ? previewEdge.target : previewEdge.source;
 
       // Get the existing node's manifest.
-      const existingNodeType = reactFlowInstance.getNode(existingNodeId)?.type;
+      const existingNode = reactFlowInstance.getNode(existingNodeId);
+      const existingNodeType = existingNode?.type;
       const existingNodeManifest = existingNodeType
         ? registry?.getManifest(existingNodeType)
         : undefined;
@@ -132,9 +133,15 @@ export const usePreviewNode = (): UsePreviewNodeResult => {
         ? previewEdge.targetHandle || 'input'
         : previewEdge.sourceHandle || 'output';
 
+      // A node's own `data.handleConfigurations` wins over its manifest, as when it renders.
+      const dataHandleConfigurations = existingNode?.data?.handleConfigurations;
+      const existingHandleGroups = Array.isArray(dataHandleConfigurations)
+        ? (dataHandleConfigurations as HandleGroupManifest[])
+        : existingNodeManifest?.handleConfiguration;
+
       // Pre-compute the handle manifest here so consumers don't need to look it up repeatedly.
-      const existingHandleManifest = existingNodeManifest?.handleConfiguration
-        .flatMap((hg) => hg.handles)
+      const existingHandleManifest = existingHandleGroups
+        ?.flatMap((hg) => hg.handles)
         .find((h) => {
           if (h.id === existingHandleId) return true;
 

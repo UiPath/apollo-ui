@@ -201,6 +201,30 @@ describe('usePreviewNode', () => {
     ).toBe('other');
   });
 
+  it("finds the handle in the node's own handleConfigurations before its manifest", () => {
+    const { result } = renderPreviewNodeHook({
+      nodes: [
+        {
+          ...existingNode,
+          data: {
+            handleConfigurations: [
+              {
+                position: 'right',
+                handles: [{ id: 'exit-output', type: 'source', handleType: 'output' }],
+              },
+            ],
+          },
+        },
+        previewNode,
+      ],
+      edges: [{ ...previewEdge, sourceHandle: 'exit-output' }],
+    });
+
+    expect(result.current.preview.previewNodeConnectionInfo?.[0]?.existingHandleManifest?.id).toBe(
+      'exit-output'
+    );
+  });
+
   it('recomputes connection info when the preview connections change', () => {
     const { result } = renderPreviewNodeHook({
       nodes: [existingNode, previewNode],
