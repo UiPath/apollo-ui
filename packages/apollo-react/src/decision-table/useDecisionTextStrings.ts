@@ -262,6 +262,12 @@ export const useDecisionTextEditLabels = (ruleNameLabel?: string): DecisionTextE
         id: 'decision-text.every_input_read',
         message: 'Every input is already read',
       }),
+      outcomeOf: (decision) =>
+        _({
+          id: 'decision-text.condition_outcome_of',
+          message: 'The outcome of {decision}',
+          values: { decision },
+        }),
       newCondition: (column, position) =>
         _({
           id: 'decision-text.new_condition',

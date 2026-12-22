@@ -92,6 +92,7 @@
   "decision-text.condition_input": "{name}, input",
   "decision-text.condition_matched": "Matched",
   "decision-text.condition_not_matched": "Not matched",
+  "decision-text.condition_outcome_of": "The outcome of {decision}",
   "decision-text.condition_value": "Value",
   "decision-text.current_value": "now",
   "decision-text.data_type": "Data type",

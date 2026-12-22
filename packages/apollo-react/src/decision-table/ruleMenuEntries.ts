@@ -19,6 +19,8 @@ export interface RuleMenuLabels {
   addConditionOn: string;
   /** The add-condition menu's heading when the rule reads every input, e.g. "Every input is already read". */
   everyInputRead: string;
+  /** The line under an add-condition entry whose input another decision produces, e.g. "The outcome of Net income". */
+  outcomeOf: (decision: string) => string;
 }
 
 /** The host's actions the card menus offer; each one omitted leaves its entries out. */
@@ -118,6 +120,9 @@ export const conditionEntriesOf = (
     (column): GridMenuEntry => ({
       label: column.name,
       icon: column.icon,
+      ...(column.outcomeOf === undefined
+        ? {}
+        : { description: labels.outcomeOf(column.outcomeOf) }),
       focusesOwnSurface: true,
       onClick: () => startEdit({ rowId, columnId: column.id, index: 0 }),
     })

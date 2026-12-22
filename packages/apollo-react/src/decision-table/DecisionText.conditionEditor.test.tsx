@@ -556,7 +556,7 @@ describe('DecisionText condition editor', () => {
     render(<Host onCommit={onCommit} />);
     fireEvent.click(card('r3'));
     fireEvent.click(within(card('r3')).getByRole('button', { name: 'Add condition to rule 3' }));
-    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'income' }));
+    fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: /^income/ }));
     expect(screen.getByRole('group', { name: 'New income condition, rule 3' })).toBeInTheDocument();
     typeInto(field(), '40000');
     expect(onCommit).not.toHaveBeenCalled();

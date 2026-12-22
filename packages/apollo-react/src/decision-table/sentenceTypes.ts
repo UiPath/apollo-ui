@@ -45,6 +45,8 @@ export interface SentenceBandColumn<Type> {
   id: string;
   name: string;
   type: Type;
+  /** For an input another decision produces, that decision's name; the add-condition menu words it under the input. */
+  outcomeOf?: string;
 }
 
 /** A band column as the view draws it, with its type's glyph. */
