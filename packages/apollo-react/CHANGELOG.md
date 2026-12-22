@@ -1,3 +1,16 @@
+## [@uipath/apollo-react-v7.96.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.95.0...@uipath/apollo-react@7.96.0) (2026-12-22)
+
+### Features
+
+* **apollo-react:** expanded case stage on ContainerNode ([2580032](https://github.com/UiPath/apollo-ui/commit/2580032a9e9377c637039e9c4e61d11c080d955b))
+
+### Bug Fixes
+
+* **apollo-react:** case stage always uses its manifest's handle ids ([b1b05da](https://github.com/UiPath/apollo-ui/commit/b1b05da4fdaad2a82846d872432f229bfe7eece1))
+* **apollo-react:** constrain stage rule handles; preview reads per-node handles ([5248807](https://github.com/UiPath/apollo-ui/commit/5248807c05bccbaa81625078b7ac8eb8accc4c5c))
+* **apollo-react:** preview cache key tracks per-node handle overrides ([c722858](https://github.com/UiPath/apollo-ui/commit/c7228586bcc3dfdca56f8cb410910fc1eb3e9b9e))
+* **apollo-react:** stage defaults to outer input/output when inserted on an edge ([52c84b0](https://github.com/UiPath/apollo-ui/commit/52c84b017e69bf98794e7be57c78087f101e05b2))
+
 ## [@uipath/apollo-react-v7.95.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.94.0...@uipath/apollo-react@7.95.0) (2026-12-22)
 
 ### Features
