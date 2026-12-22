@@ -288,9 +288,13 @@ export const caseStageEventManifest: NodeManifest = {
           id: 'output',
           type: 'source',
           handleType: 'output',
-          // Only into its stage's Exit.
+          // Only into its stage's Exit, never a stage's entry `input`. The Exit handle comes with the
+          // stage preset, which also limits an event to its own stage.
           constraints: {
             allowedTargets: [{ nodeType: caseManagementStageManifest.nodeType }],
+            forbiddenTargets: [
+              { nodeType: caseManagementStageManifest.nodeType, handleId: 'input' },
+            ],
           },
         },
       ],
