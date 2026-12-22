@@ -1,7 +1,28 @@
+import {
+  type Announcements,
+  closestCenter,
+  type CollisionDetection,
+  DndContext,
+  type DragMoveEvent,
+  type DragStartEvent,
+  KeyboardCode,
+  KeyboardSensor,
+  PointerSensor,
+  pointerWithin,
+  type UniqueIdentifier,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import type { Coordinates } from '@dnd-kit/utilities';
 import { Button, cn } from '@uipath/apollo-wind';
 import { Plus } from 'lucide-react';
 import type React from 'react';
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  DecisionGraphDragCard,
+  DecisionGraphDragGhost,
+  useDropStore,
+} from './DecisionGraphDragCard';
 import {
   DecisionGraphCard,
   type DecisionGraphCardProps,
@@ -14,6 +35,16 @@ import {
 import { type DecisionTextProps, DecisionTextView, policyTitleOf } from './DecisionText';
 import { HitPolicyChip, showsPolicy } from './DecisionTextHeader';
 import type { DecisionGraphMode } from './decisionGraphActionTypes';
+import {
+  type DropPlace,
+  type DropState,
+  dropMoveOf,
+  pathOf,
+  pointerYOf,
+  refusesDrop,
+  requirementsOf,
+  zoneOf,
+} from './decisionGraphDrop';
 import {
   childPositionsOf,
   type DecisionGraphPosition,
@@ -30,6 +61,7 @@ import {
   GRAPH_NEST_CLASS,
   GRAPH_OUTPUT_HUE_CLASS,
   GRAPH_SCROLLER_CLASS,
+  GRAPH_COLUMN_DRAG_INSET,
   graphColumnInsetOf,
 } from './decisionGraphStyles';
 import type {
@@ -138,6 +170,12 @@ const flash = (element: HTMLElement) => {
     ],
     { duration: 1400, easing: 'ease-out' }
   );
+};
+
+const DRAG_KEYS = {
+  start: [KeyboardCode.Space],
+  cancel: [KeyboardCode.Esc],
+  end: [KeyboardCode.Space, KeyboardCode.Enter],
 };
 
 const NEAR_MARGIN = '100% 0px';
@@ -319,6 +357,151 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     dataTestId,
   });
 
+  const dropStore = useDropStore();
+  // A drag event's `delta` includes the scroll since the drag began, so it does not give the pointer's place in the viewport.
+  const pointerRef = useRef<Coordinates | null>(null);
+  const handleOffsetRef = useRef(0);
+  /**
+   * The card under the pointer, else the card nearest to it, so a gap between cards still has a target.
+   * A key drag has no pointer, so it is hit-tested at the handle centre, the point `trackDrag` takes its zone from.
+   * Neither test uses the centre of the overlay, which is as tall as the preview.
+   */
+  const collisionDetection = useCallback<CollisionDetection>((args) => {
+    pointerRef.current = args.pointerCoordinates;
+    const { collisionRect } = args;
+    const probe = args.pointerCoordinates ?? {
+      x: collisionRect.left + collisionRect.width / 2,
+      y: collisionRect.top + handleOffsetRef.current,
+    };
+    const within = pointerWithin({ ...args, pointerCoordinates: probe });
+    if (within.length > 0) return within;
+    const probeRect = {
+      top: probe.y,
+      bottom: probe.y,
+      left: probe.x,
+      right: probe.x,
+      width: 0,
+      height: 0,
+    };
+    return closestCenter({ ...args, collisionRect: probeRect });
+  }, []);
+  const getCard = useCallback((decisionId: string) => cardsRef.current.get(decisionId), []);
+  const heldNearRef = useRef<IntersectionObserverEntry[]>([]);
+  const places = useMemo(() => {
+    const map = new Map<string, DropPlace>();
+    const visit = (node: DecisionGraphNode, position: DecisionGraphPosition) => {
+      if (node.kind !== 'decision') return;
+      map.set(node.id, { node, position });
+      childPositionsOf(node, position).forEach((childPosition) => {
+        const childNode = node.children[childPosition.index];
+        if (childNode) visit(childNode, childPosition);
+      });
+    };
+    topPositionsOf(nodes).forEach((position) => {
+      const top = nodes[position.index];
+      if (top) visit(top, position);
+    });
+    return map;
+  }, [nodes]);
+  const movedRef = useRef(false);
+  const saidRef = useRef<string | undefined>(undefined);
+  const requirements = useMemo(() => requirementsOf(nodes), [nodes]);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { keyboardCodes: DRAG_KEYS })
+  );
+  const { drop } = actions;
+
+  const trackDrag = (event: DragMoveEvent) => {
+    const draggedId = String(event.active.id);
+    const targetId = event.over ? String(event.over.id) : null;
+    const target = targetId === null ? undefined : places.get(targetId);
+    const card = targetId === null ? undefined : cardsRef.current.get(targetId);
+    const heading = card?.firstElementChild;
+    const pointerY = pointerYOf(event, pointerRef.current, handleOffsetRef.current);
+    if (!target || !card || !heading || targetId === draggedId || pointerY === null) {
+      dropStore.setTarget(null);
+      return;
+    }
+    const rect = heading.getBoundingClientRect();
+    const zone = zoneOf(pointerY - rect.top, rect.height, card.hasAttribute('data-open'));
+    const parentId =
+      zone === 'nest'
+        ? target.node.id
+        : target.position.kind === 'under'
+          ? target.position.parent.id
+          : null;
+    dropStore.setTarget({
+      decisionId: card.dataset.decisionId ?? target.node.id,
+      zone,
+      refused: refusesDrop(requirements, draggedId, parentId),
+    });
+  };
+  const startDrag = (event: DragStartEvent) => {
+    const dragged = places.get(String(event.active.id));
+    if (!dragged) return;
+    saidRef.current = undefined;
+    const wrapper = cardsRef.current.get(dragged.node.id)?.parentElement;
+    const handle = wrapper?.querySelector('[data-graph-drag-handle]')?.getBoundingClientRect();
+    handleOffsetRef.current =
+      wrapper && handle ? handle.top + handle.height / 2 - wrapper.getBoundingClientRect().top : 0;
+    dropStore.begin({
+      decisionId: dragged.node.id,
+      name: dragged.node.label,
+      path: pathOf(dragged.position),
+    });
+  };
+  const releaseNear = () => {
+    const held = heldNearRef.current;
+    if (held.length === 0) return;
+    heldNearRef.current = [];
+    setNear((current) => nearAfter(current ?? NO_EXPANDED, held));
+  };
+  const cancelDrag = () => {
+    dropStore.end();
+    releaseNear();
+  };
+  const endDrag = () => {
+    const { dragged, target } = dropStore.state();
+    movedRef.current = false;
+    dropStore.end();
+    releaseNear();
+    if (!drop || !dragged || !target || target.refused) return;
+    const from = places.get(dragged.decisionId);
+    const to = places.get(target.decisionId);
+    const move = from && to && dropMoveOf(from, to, target.zone);
+    if (!move) return;
+    movedRef.current = drop(move);
+  };
+  const nameOf = (decisionId: UniqueIdentifier): string =>
+    places.get(String(decisionId))?.node.label ?? String(decisionId);
+  const sayTarget = ({ dragged, target }: DropState): string | undefined => {
+    if (!dragged || !target) return undefined;
+    const targetName = nameOf(target.decisionId);
+    if (target.refused) return labels.dragLoop(dragged.name);
+    if (target.zone === 'nest') return labels.dragWillUse(targetName, dragged.name);
+    return target.zone === 'before'
+      ? labels.dragBefore(dragged.name, targetName)
+      : labels.dragAfter(dragged.name, targetName);
+  };
+  const sayChange = () => {
+    const said = sayTarget(dropStore.state());
+    if (said === saidRef.current) return undefined;
+    saidRef.current = said;
+    return said;
+  };
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => labels.dragPickedUp(nameOf(active.id)),
+    onDragOver: sayChange,
+    onDragMove: sayChange,
+    onDragEnd: ({ active }) => {
+      const { target } = dropStore.settled();
+      if (target?.refused) return labels.dragLoop(nameOf(active.id));
+      return movedRef.current ? labels.dragDropped(nameOf(active.id)) : labels.dragMovedNothing;
+    },
+    onDragCancel: () => labels.dragMovedNothing,
+  };
+
   const cardRefsRef = useRef(new Map<string, (element: HTMLElement | null) => void>());
   const cardRef = useCallback((decisionId: string) => {
     const cached = cardRefsRef.current.get(decisionId);
@@ -353,7 +536,8 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
     const nearObserver = new IntersectionObserver(
       (entries) => {
         for (const { target } of entries) remember(target);
-        setNear((current) => nearAfter(current ?? NO_EXPANDED, entries));
+        if (dropStore.state().dragged) heldNearRef.current.push(...entries);
+        else setNear((current) => nearAfter(current ?? NO_EXPANDED, entries));
       },
       { root: scroller, rootMargin: NEAR_MARGIN }
     );
@@ -373,7 +557,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       sizeObserver?.disconnect();
       observersRef.current = null;
     };
-  }, [scroller]);
+  }, [scroller, dropStore]);
 
   const perRuleHeight = perRuleHeightOf(heightsRef.current, ruleCounts);
   const isMounted = (decisionId: string): boolean =>
@@ -548,41 +732,55 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       textMark && (!node.mark || markSeverity(textMark) > markSeverity(node.mark.mark))
         ? { ...node, mark: { kind: 'decision', mark: textMark } }
         : node;
+    const card = (
+      <DecisionGraphCard
+        node={shown}
+        depth={depth}
+        open={open}
+        active={activeCard === node.id}
+        usedBy={(users.get(node.id) ?? []).map((user) => user.label)}
+        bodyId={`${idPrefix}-${encodeURIComponent(node.id)}`}
+        body={open && scroller ? bodyOf(node.id, scroller, built) : null}
+        policy={node.logic.kind === 'table' ? policyOf(node.id, text, node.logic.hitPolicy) : null}
+        labels={labels}
+        onToggle={() => toggle(node.id)}
+        onShowProblem={(byKey) =>
+          reveal({
+            ...markTargetOf(shown),
+            mode: byKey ? { kind: 'navigate', focus: true, flash: true } : { kind: 'inPlace' },
+          })
+        }
+        onOpen={openOf(node.id)}
+        actions={actions.cardOf(node, position)}
+        citations={
+          isMounted(node.id)
+            ? (citationOf(citations, node.id) ??
+              (textCitations?.kind === 'cited' && textCitations.decision.length > 0
+                ? { citations: textCitations.decision, onOpen: textCitations.onOpenCitation }
+                : null))
+            : null
+        }
+        undoChanges={undoChangesOf(node, text)}
+        cardRef={cardRef(node.id)}
+        dataTestId={dataTestId}
+      />
+    );
     return (
       <>
-        <DecisionGraphCard
-          node={shown}
-          depth={depth}
-          open={open}
-          active={activeCard === node.id}
-          usedBy={(users.get(node.id) ?? []).map((user) => user.label)}
-          bodyId={`${idPrefix}-${encodeURIComponent(node.id)}`}
-          body={open && scroller ? bodyOf(node.id, scroller, built) : null}
-          policy={
-            node.logic.kind === 'table' ? policyOf(node.id, text, node.logic.hitPolicy) : null
-          }
-          labels={labels}
-          onToggle={() => toggle(node.id)}
-          onShowProblem={(byKey) =>
-            reveal({
-              ...markTargetOf(shown),
-              mode: byKey ? { kind: 'navigate', focus: true, flash: true } : { kind: 'inPlace' },
-            })
-          }
-          onOpen={openOf(node.id)}
-          actions={actions.cardOf(node, position)}
-          citations={
-            isMounted(node.id)
-              ? (citationOf(citations, node.id) ??
-                (textCitations?.kind === 'cited' && textCitations.decision.length > 0
-                  ? { citations: textCitations.decision, onOpen: textCitations.onOpenCitation }
-                  : null))
-              : null
-          }
-          undoChanges={undoChangesOf(node, text)}
-          cardRef={cardRef(node.id)}
-          dataTestId={dataTestId}
-        />
+        {drop ? (
+          <DecisionGraphDragCard
+            store={dropStore}
+            decisionId={node.id}
+            name={node.label}
+            path={pathOf(position)}
+            labels={labels}
+            dataTestId={dataTestId}
+          >
+            {card}
+          </DecisionGraphDragCard>
+        ) : (
+          card
+        )}
         {node.children.length > 0 && (
           <div className={GRAPH_NEST_CLASS} data-graph-nest-of={node.id}>
             {childPositionsOf(node, position).map((childPosition) => {
@@ -600,6 +798,35 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       </>
     );
   };
+
+  const column =
+    nodes.length > 0 || actions.addTop ? (
+      <div
+        className={GRAPH_COLUMN_CLASS}
+        style={{
+          paddingLeft: graphColumnInsetOf(launcherEnd, drop ? GRAPH_COLUMN_DRAG_INSET : undefined),
+        }}
+        onFocus={onFocus}
+      >
+        {topPositionsOf(nodes).map((position) => {
+          const node = nodes[position.index];
+          return node && <div key={node.id}>{branch(node, 0, position)}</div>;
+        })}
+        {actions.addTop && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className={ADD_RULE_LINK_CLASS}
+            onClick={actions.addTop}
+            data-graph-add
+            data-testid={`${dataTestId}-add-decision`}
+          >
+            <Plus aria-hidden />
+            {labels.addDecision}
+          </Button>
+        )}
+      </div>
+    ) : null;
 
   return (
     <div
@@ -632,30 +859,25 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
             {labels.empty}
           </p>
         )}
-        {(nodes.length > 0 || actions.addTop) && (
-          <div
-            className={GRAPH_COLUMN_CLASS}
-            style={{ paddingLeft: graphColumnInsetOf(launcherEnd) }}
-            onFocus={onFocus}
+        {drop && column ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={collisionDetection}
+            onDragStart={startDrag}
+            onDragMove={trackDrag}
+            onDragOver={trackDrag}
+            onDragEnd={endDrag}
+            onDragCancel={cancelDrag}
+            accessibility={{
+              announcements,
+              screenReaderInstructions: { draggable: labels.dragInstructions },
+            }}
           >
-            {topPositionsOf(nodes).map((position) => {
-              const node = nodes[position.index];
-              return node && <div key={node.id}>{branch(node, 0, position)}</div>;
-            })}
-            {actions.addTop && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className={ADD_RULE_LINK_CLASS}
-                onClick={actions.addTop}
-                data-graph-add
-                data-testid={`${dataTestId}-add-decision`}
-              >
-                <Plus aria-hidden />
-                {labels.addDecision}
-              </Button>
-            )}
-          </div>
+            {column}
+            <DecisionGraphDragGhost store={dropStore} cardOf={getCard} />
+          </DndContext>
+        ) : (
+          column
         )}
       </section>
       {actions.dialogs}
