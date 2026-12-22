@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // ── Playground custom values (were CSS variables in react-playground's custom-variables.css) ──
 export const COLOR_SECONDARY = '#764ba2';
@@ -145,4 +145,22 @@ export function useCopyToClipboard(timeoutMs = 1500) {
   );
 
   return { copied, copy };
+}
+
+/**
+ * The Storybook search sends this event before it scrolls to a result
+ * (apps/storybook/.storybook/search/preview.ts). Pages that filter their own
+ * content clear their filters so the result is on screen.
+ */
+export const SEARCH_REVEAL_EVENT = 'storybook-search:reveal';
+
+/** Calls `reset` whenever a search result is about to be revealed on this page. */
+export function useSearchReveal(reset: () => void) {
+  const resetRef = useRef(reset);
+  resetRef.current = reset;
+  useEffect(() => {
+    const onReveal = () => resetRef.current();
+    window.addEventListener(SEARCH_REVEAL_EVENT, onReveal);
+    return () => window.removeEventListener(SEARCH_REVEAL_EVENT, onReveal);
+  }, []);
 }
