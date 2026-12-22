@@ -5,7 +5,7 @@ import type { GridContextMenuProps, GridContextMenuState, GridMenuEntry } from '
 import { focusStays } from './gridEvents';
 import type { OpenRuleMenu } from './RuleList';
 import { renderedParentOf, scrollRootsOf } from './renderedTree';
-import { conditionEntriesOf, ruleEntriesOf } from './ruleMenuEntries';
+import { conditionEntriesOf, ruleEntriesOf, unusedInputsOf } from './ruleMenuEntries';
 import { clickedAction, type RuleAction } from './sentenceTargets';
 import type { SentenceBand, SentenceRule } from './sentenceTypes';
 
@@ -36,7 +36,8 @@ type FocusReturn = Pick<RuleMenuState, 'trigger' | 'openedOnRowId' | 'rowId'> & 
   deleted: boolean;
 };
 
-export interface RuleMenus extends Pick<GridContextMenuProps, 'label' | 'entries' | 'onClose'> {
+export interface RuleMenus
+  extends Pick<GridContextMenuProps, 'label' | 'entries' | 'heading' | 'onClose'> {
   state: RuleMenuState | null;
   /** Opens the menu of a clicked card button, and returns whether it did. */
   onClick: (event: React.MouseEvent<HTMLElement>) => boolean;
@@ -141,6 +142,18 @@ export const useRuleMenus = ({
     };
   }, [state]);
 
+  /** Whether the host lists an input the bands show; one they do not show is not an input the rule could read. */
+  const listsShownInput =
+    edit?.inputIds?.some((columnId) =>
+      bands.some((band) => band.columns.some((column) => column.id === columnId))
+    ) ?? false;
+
+  const conditionEntriesFor = (rowId: string): GridMenuEntry[] => {
+    if (!edit) return [];
+    const rule = rules.find((candidate) => candidate.rowId === rowId);
+    return conditionEntriesOf(edit, edit.labels, rule, bands, edit.onStartEdit);
+  };
+
   const entriesOf = (menu: OpenRuleMenu['menu'], rowId: string): GridMenuEntry[] => {
     if (!edit) return [];
     if (menu === 'rule') {
@@ -150,8 +163,10 @@ export const useRuleMenus = ({
       };
       return ruleEntriesOf({ ...edit, onDeleteRule }, edit.labels, rules, rowId);
     }
-    const rule = rules.find((candidate) => candidate.rowId === rowId);
-    return conditionEntriesOf(edit, edit.labels, rule, bands, edit.onStartEdit);
+    const conditions = conditionEntriesFor(rowId);
+    if (conditions.length > 0 || !listsShownInput) return conditions;
+    // A menu needs an item, so the reason there is nothing to add is one.
+    return [{ label: edit.labels.everyInputRead, onClick: () => {}, disabled: true }];
   };
 
   const entries = (): GridMenuEntry[] => (open ? entriesOf(open.menu, open.rowId) : []);
@@ -174,9 +189,19 @@ export const useRuleMenus = ({
   const onClick = (event: React.MouseEvent<HTMLElement>): boolean =>
     openFor(clickedAction(event.target));
 
+  const heading = (): string | undefined => {
+    if (!edit || open?.menu !== 'conditions') return undefined;
+    const rule = rules.find((candidate) => candidate.rowId === open.rowId);
+    if (rule && unusedInputsOf(edit, rule, bands).length > 0) return edit.labels.addConditionOn;
+    return listsShownInput && conditionEntriesFor(open.rowId).length > 0
+      ? edit.labels.everyInputRead
+      : undefined;
+  };
+
   return {
     state: open,
     label: menuLabel(edit, open, position),
+    heading: heading(),
     entries,
     onClose,
     onClick,
