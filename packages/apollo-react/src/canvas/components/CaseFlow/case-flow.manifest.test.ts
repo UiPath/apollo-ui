@@ -9,7 +9,6 @@ import {
   caseFlowManifest,
   caseManagementStageManifest,
   caseManagementTriggerManifest,
-  caseStageContainerHandleConfiguration,
   caseStageEventManifest,
   caseStageTaskManifest,
 } from './case-flow.manifest';
@@ -170,7 +169,7 @@ describe('caseManagementStageManifest', () => {
 });
 
 const containerHandle = (id: string) => {
-  const found = caseStageContainerHandleConfiguration
+  const found = caseManagementStageManifest.handleConfiguration
     .flatMap((group) => group.handles)
     .find((h) => h.id === id);
   if (!found) throw new Error(`The expanded stage has no handle ${id}`);
@@ -180,19 +179,15 @@ const containerHandle = (id: string) => {
 const IDS = CASE_STAGE_CONTAINER_HANDLE_IDS;
 const stageNode = node(caseManagementStageManifest);
 
-describe('caseStageContainerHandleConfiguration', () => {
-  it('parses as handle groups', () => {
-    expect(() =>
-      nodeManifestSchema.parse({
-        ...caseManagementStageManifest,
-        handleConfiguration: caseStageContainerHandleConfiguration,
-      })
-    ).not.toThrow();
+describe('caseManagementStageManifest handles', () => {
+  it('is a case-stage container', () => {
+    expect(caseManagementStageManifest.display.shape).toBe('container');
+    expect(caseManagementStageManifest.display.container?.kind).toBe('case-stage');
   });
 
-  it('keeps the collapsed stage ids for entry and completion', () => {
-    expect(IDS.entry).toBe(handle(caseManagementStageManifest, 'input').id);
-    expect(IDS.completed).toBe(handle(caseManagementStageManifest, 'output').id);
+  it('keeps the ids stage edges already use for entry and completion', () => {
+    expect(IDS.entry).toBe('input');
+    expect(IDS.completed).toBe('output');
   });
 
   it.each([
@@ -203,7 +198,7 @@ describe('caseStageContainerHandleConfiguration', () => {
     [IDS.complete, 'target', 'inner', undefined],
     [IDS.exit, 'target', 'inner', undefined],
   ])('draws %s as an always-visible %s %s handle', (id, type, boundary, notch) => {
-    const group = caseStageContainerHandleConfiguration.find((g) =>
+    const group = caseManagementStageManifest.handleConfiguration.find((g) =>
       g.handles.some((h) => h.id === id)
     );
     expect(group?.boundary ?? 'outer').toBe(boundary);

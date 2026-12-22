@@ -4,7 +4,6 @@ import { useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
 import { BaseCanvas } from '../BaseCanvas';
-import { CaseStageContainerNode } from './CaseStageContainerNode';
 import {
   CASE_STAGE_EVENT_NODE_TYPE,
   CASE_STAGE_TASK_NODE_TYPE,
@@ -93,8 +92,7 @@ const ExpandedStageStory = () => {
     []
   );
 
-  const additionalNodeTypes = useMemo(() => ({ [STAGE_TYPE]: CaseStageContainerNode }), []);
-  const { canvasProps } = useCanvasStory({ initialNodes, initialEdges, additionalNodeTypes });
+  const { canvasProps } = useCanvasStory({ initialNodes, initialEdges });
 
   return <BaseCanvas {...canvasProps} mode="design" />;
 };
@@ -108,7 +106,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A case stage drawn on ContainerNode. Outer handles connect stages: entry on the left, completed and exited on the right. Inner handles connect the rules to the stage tasks and events: Start leads to the first task, and tasks and events lead into Complete or Exit.',
+          'A case stage drawn on ContainerNode, from its manifest alone. Outer handles connect stages: entry on the left, completed and exited on the right. Inner handles connect the rules to the stage tasks and events: Start leads to the first task, and tasks and events lead into Complete or Exit.',
       },
     },
   },

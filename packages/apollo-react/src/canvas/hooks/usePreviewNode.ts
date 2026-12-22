@@ -8,7 +8,7 @@ import {
 import { useMemo } from 'react';
 import { PREVIEW_NODE_ID } from '../constants';
 import { useOptionalNodeTypeRegistry } from '../core';
-import type { HandleGroupManifest, HandleManifest, NodeManifest } from '../schema/node-definition';
+import type { HandleManifest, NodeManifest } from '../schema/node-definition';
 import { isPreviewEdge } from '../utils/createPreviewNode';
 
 /**
@@ -36,25 +36,11 @@ export interface PreviewNodeConnectionInfo {
 const previewNodeSelectedSelector = (state: ReactFlowState) =>
   state.nodeLookup.get(PREVIEW_NODE_ID)?.selected ?? false;
 
-// A stable id per `data.handleConfigurations` array, so the key below changes when a node's handle
-// override is set, replaced or removed, without serializing it.
-const handleConfigurationIds = new WeakMap<object, number>();
-let nextHandleConfigurationId = 1;
-const handleConfigurationKey = (handleConfigurations: unknown): string => {
-  if (!Array.isArray(handleConfigurations)) return '';
-  let key = handleConfigurationIds.get(handleConfigurations);
-  if (key === undefined) {
-    key = nextHandleConfigurationId++;
-    handleConfigurationIds.set(handleConfigurations, key);
-  }
-  return String(key);
-};
-
 /**
  * One key per preview connection, built from the same values `connectionInfo` derives below,
  * so the subscription invalidates exactly when the computed output would change. Notably the
- * handles are defaulted here the same way, and the node type and the node's own
- * `data.handleConfigurations` are included because the handle lookup hangs off them.
+ * handles are defaulted here the same way, and the node type is included because both manifest
+ * lookups hang off it.
  *
  * Order is deliberately preserved by the caller: consumers treat the first connection as the
  * primary one, so a reordering has to produce a new array rather than reuse the old order.
@@ -65,11 +51,9 @@ const previewConnectionKey = (edge: Edge, state: ReactFlowState): string => {
   const existingHandleId = sourceIsPreviewNode
     ? edge.targetHandle || 'input'
     : edge.sourceHandle || 'output';
-  const existingNode = state.nodeLookup.get(existingNodeId);
-  const existingNodeType = existingNode?.type ?? '';
-  const handleOverride = handleConfigurationKey(existingNode?.data?.handleConfigurations);
+  const existingNodeType = state.nodeLookup.get(existingNodeId)?.type ?? '';
 
-  return `${edge.id},${existingNodeId},${existingHandleId},${existingNodeType},${handleOverride},${sourceIsPreviewNode}`;
+  return `${edge.id},${existingNodeId},${existingHandleId},${existingNodeType},${sourceIsPreviewNode}`;
 };
 
 // Selector to track edges connected to the preview node.
@@ -138,8 +122,7 @@ export const usePreviewNode = (): UsePreviewNodeResult => {
       const existingNodeId = sourceIsPreviewNode ? previewEdge.target : previewEdge.source;
 
       // Get the existing node's manifest.
-      const existingNode = reactFlowInstance.getNode(existingNodeId);
-      const existingNodeType = existingNode?.type;
+      const existingNodeType = reactFlowInstance.getNode(existingNodeId)?.type;
       const existingNodeManifest = existingNodeType
         ? registry?.getManifest(existingNodeType)
         : undefined;
@@ -149,15 +132,9 @@ export const usePreviewNode = (): UsePreviewNodeResult => {
         ? previewEdge.targetHandle || 'input'
         : previewEdge.sourceHandle || 'output';
 
-      // A node's own `data.handleConfigurations` wins over its manifest, as when it renders.
-      const dataHandleConfigurations = existingNode?.data?.handleConfigurations;
-      const existingHandleGroups = Array.isArray(dataHandleConfigurations)
-        ? (dataHandleConfigurations as HandleGroupManifest[])
-        : existingNodeManifest?.handleConfiguration;
-
       // Pre-compute the handle manifest here so consumers don't need to look it up repeatedly.
-      const existingHandleManifest = existingHandleGroups
-        ?.flatMap((hg) => hg.handles)
+      const existingHandleManifest = existingNodeManifest?.handleConfiguration
+        .flatMap((hg) => hg.handles)
         .find((h) => {
           if (h.id === existingHandleId) return true;
 

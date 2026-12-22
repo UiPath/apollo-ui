@@ -1,4 +1,3 @@
-export { CaseStageContainerNode } from './CaseStageContainerNode';
 export type { CaseStageNodeData, CaseStageNodeHostProps } from './CaseStageNode';
 export { CaseStageNode, CaseStageNodeHostProvider, caseStageNodeTypes } from './CaseStageNode';
 export {
@@ -9,7 +8,6 @@ export {
   caseFlowManifest,
   caseManagementStageManifest,
   caseManagementTriggerManifest,
-  caseStageContainerHandleConfiguration,
   caseStageEventManifest,
   caseStageTaskManifest,
 } from './case-flow.manifest';
