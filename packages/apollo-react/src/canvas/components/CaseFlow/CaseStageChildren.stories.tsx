@@ -4,18 +4,11 @@ import { useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
 import { BaseCanvas } from '../BaseCanvas';
-import { caseFlowCategories } from './case-flow.manifest';
 import {
   CASE_STAGE_EVENT_NODE_TYPE,
   CASE_STAGE_TASK_NODE_TYPE,
-  caseStageChildManifests,
-} from './case-stage-children.manifest';
-
-const manifest = {
-  version: '1.0.0',
-  categories: caseFlowCategories,
-  nodes: caseStageChildManifests,
-};
+  caseFlowManifest,
+} from './case-flow.manifest';
 
 const TASKS = [
   { id: 'check-coverage', label: 'Check coverage', icon: 'shield-check' },
@@ -97,7 +90,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   decorators: [
     (Story) => (
-      <NodeRegistryProvider manifest={manifest}>
+      <NodeRegistryProvider manifest={caseFlowManifest}>
         <Story />
       </NodeRegistryProvider>
     ),

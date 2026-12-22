@@ -240,7 +240,9 @@ export const nodeManifestSchema = z.object({
 
   /**
    * Keeps the node out of the add-node panel, its search and the toolbox. It still renders and
-   * connects, for nodes the host places itself.
+   * connects, for nodes the host places itself. A node must be registered to render, and every
+   * registered node is otherwise offered to add. Use it for nodes that only make sense inside a
+   * parent that owns their data, such as the tasks of an expanded case stage.
    */
   hidden: z.boolean().optional(),
 
