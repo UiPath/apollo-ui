@@ -8,7 +8,11 @@
  * expanded stage. Exception stage, condition, and edge manifests are intentionally out of scope.
  */
 
-import type { CategoryManifest, NodeManifest } from '../../schema/node-definition';
+import type {
+  CategoryManifest,
+  HandleGroupManifest,
+  NodeManifest,
+} from '../../schema/node-definition';
 
 // ============================================================================
 // Categories
@@ -104,6 +108,18 @@ export const caseManagementTriggerManifest: NodeManifest = {
 // Stage Nodes
 // ============================================================================
 
+// A stage leads to another stage or, in a flow, to any flow node, but never into a trigger.
+// Matched by node type and by the generic `trigger` category: each connector trigger's category
+// names its package, so no category list alone covers them all.
+const STAGE_OUTPUT_CONSTRAINTS = {
+  forbiddenTargets: [
+    { nodeType: 'uipath.case.trigger' },
+    { nodeType: 'core.trigger.*' },
+    { nodeType: 'uipath.connector.trigger.*' },
+  ],
+  forbiddenTargetCategories: ['case-management-trigger', 'trigger'],
+};
+
 export const caseManagementStageManifest: NodeManifest = {
   nodeType: 'uipath.case.stage',
   version: '1.0.0',
@@ -138,17 +154,7 @@ export const caseManagementStageManifest: NodeManifest = {
           type: 'source',
           handleType: 'output',
           showButton: true,
-          // Leads to another stage or, in a flow, to any flow node, but never into a trigger.
-          // Matched by node type and by the generic `trigger` category: each connector trigger's
-          // category names its package, so no category list alone covers them all.
-          constraints: {
-            forbiddenTargets: [
-              { nodeType: 'uipath.case.trigger' },
-              { nodeType: 'core.trigger.*' },
-              { nodeType: 'uipath.connector.trigger.*' },
-            ],
-            forbiddenTargetCategories: ['case-management-trigger', 'trigger'],
-          },
+          constraints: STAGE_OUTPUT_CONSTRAINTS,
         },
       ],
     },
@@ -194,6 +200,106 @@ export const caseManagementStageManifest: NodeManifest = {
 };
 
 // ============================================================================
+// Expanded Stage Handles
+// ============================================================================
+
+/**
+ * Handle ids of an expanded stage. Outer handles connect stages to each other; inner handles connect
+ * the stage's rules to its tasks and events. `entry` and `completed` keep the collapsed stage's
+ * `input` / `output` ids, so its edges stay attached when it expands.
+ */
+export const CASE_STAGE_CONTAINER_HANDLE_IDS = {
+  /** Outer, left: from the case trigger or another stage. */
+  entry: 'input',
+  /** Outer, right: to the next stage once this one completes. */
+  completed: 'output',
+  /** Outer, right: to the next stage when this one exits early. */
+  exited: 'exit-output',
+  /** Inner, left: to the first task of each sequential chain. */
+  start: 'start',
+  /** Inner, right: from the tasks whose completion completes the stage. */
+  complete: 'complete',
+  /** Inner, right: from the tasks and events that exit the stage. */
+  exit: 'exit',
+} as const;
+
+const IDS = CASE_STAGE_CONTAINER_HANDLE_IDS;
+
+/**
+ * The expanded stage's handles: one Start, Complete and Exit, each an outer handle with a styled
+ * notch plus a labelled inner handle. A host passes them as the stage's `data.handleConfigurations`,
+ * which `CaseStageContainerNode` does, so the stage manifest keeps the collapsed `input` / `output`.
+ */
+export const caseStageContainerHandleConfiguration: HandleGroupManifest[] = [
+  {
+    position: 'left',
+    handles: [
+      {
+        id: IDS.entry,
+        type: 'target',
+        handleType: 'input',
+        notch: { icon: 'dot' },
+        handleVisibility: 'always',
+      },
+    ],
+  },
+  {
+    position: 'left',
+    boundary: 'inner',
+    handles: [
+      {
+        id: IDS.start,
+        type: 'source',
+        handleType: 'output',
+        label: 'Start',
+        handleVisibility: 'always',
+      },
+    ],
+  },
+  {
+    position: 'right',
+    handles: [
+      {
+        id: IDS.completed,
+        type: 'source',
+        handleType: 'output',
+        notch: { icon: 'dot', color: 'success' },
+        handleVisibility: 'always',
+        constraints: STAGE_OUTPUT_CONSTRAINTS,
+      },
+      {
+        id: IDS.exited,
+        type: 'source',
+        handleType: 'output',
+        notch: { icon: 'cross', color: 'error' },
+        handleVisibility: 'always',
+        constraints: STAGE_OUTPUT_CONSTRAINTS,
+      },
+    ],
+  },
+  {
+    position: 'right',
+    boundary: 'inner',
+    handles: [
+      {
+        id: IDS.complete,
+        type: 'target',
+        handleType: 'input',
+        label: 'Complete',
+        handleVisibility: 'always',
+      },
+      {
+        id: IDS.exit,
+        type: 'target',
+        handleType: 'input',
+        label: 'Exit',
+        handleVisibility: 'always',
+      },
+    ],
+  },
+];
+
+// ============================================================================
 // Stage Child Nodes
 // ============================================================================
 
@@ -211,11 +317,7 @@ export const caseManagementStageManifest: NodeManifest = {
 export const CASE_STAGE_TASK_NODE_TYPE = 'uipath.case.stage.task';
 export const CASE_STAGE_EVENT_NODE_TYPE = 'uipath.case.stage.event';
 
-// A task connects only to tasks and stages: the stage's Start, Complete or Exit, or another stage's Start.
-const TASK_OR_STAGE = [
-  { nodeType: CASE_STAGE_TASK_NODE_TYPE },
-  { nodeType: caseManagementStageManifest.nodeType },
-];
+const STAGE = caseManagementStageManifest.nodeType;
 
 /**
  * A stage task: square, icon and label below. The host sets the task's name and type icon through
@@ -244,7 +346,12 @@ export const caseStageTaskManifest: NodeManifest = {
           type: 'target',
           handleType: 'input',
           // From the stage's Start or the task before it.
-          constraints: { allowedSources: TASK_OR_STAGE },
+          constraints: {
+            allowedSources: [
+              { nodeType: CASE_STAGE_TASK_NODE_TYPE },
+              { nodeType: STAGE, handleId: IDS.start },
+            ],
+          },
         },
       ],
     },
@@ -255,8 +362,15 @@ export const caseStageTaskManifest: NodeManifest = {
           id: 'output',
           type: 'source',
           handleType: 'output',
-          // To the next task, the stage's Complete or Exit, or another stage's Start.
-          constraints: { allowedTargets: TASK_OR_STAGE },
+          // To the next task, the stage's Complete or Exit, or another stage's entry.
+          constraints: {
+            allowedTargets: [
+              { nodeType: CASE_STAGE_TASK_NODE_TYPE },
+              { nodeType: STAGE, handleId: IDS.complete },
+              { nodeType: STAGE, handleId: IDS.exit },
+              { nodeType: STAGE, handleId: IDS.entry },
+            ],
+          },
         },
       ],
     },
@@ -288,14 +402,9 @@ export const caseStageEventManifest: NodeManifest = {
           id: 'output',
           type: 'source',
           handleType: 'output',
-          // Only into its stage's Exit, never a stage's entry `input`. The Exit handle comes with the
-          // stage preset, which also limits an event to its own stage.
-          constraints: {
-            allowedTargets: [{ nodeType: caseManagementStageManifest.nodeType }],
-            forbiddenTargets: [
-              { nodeType: caseManagementStageManifest.nodeType, handleId: 'input' },
-            ],
-          },
+          // Only into a stage's Exit. That it is its own stage's Exit needs the parent id, so the
+          // host's connection check covers it.
+          constraints: { allowedTargets: [{ nodeType: STAGE, handleId: IDS.exit }] },
         },
       ],
     },
