@@ -1,10 +1,17 @@
-import type { Edge, Node, ReactFlowInstance } from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  type Edge,
+  type Node,
+  Position,
+  type ReactFlowInstance,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it } from 'vitest';
 import type { NodeManifest } from '../../schema/node-definition';
 import {
+  type ContainerHandleGroup,
   getInnerHandleContainerId,
   resolveContainerAddNodePreview,
   resolveContainerPreviewConnectionHandles,
+  stackCollapsedHandleGroups,
 } from './ContainerNode.helpers';
 
 type PreviewManifest = Pick<NodeManifest, 'display' | 'handleConfiguration'>;
@@ -194,6 +201,60 @@ describe('resolveContainerAddNodePreview', () => {
     };
     const reactFlowInstance = createReactFlowInstance({
       nodes: [loopNode, taskNode],
+    });
+
+    const previewOverrides = resolveContainerAddNodePreview({
+      source: { nodeId: taskNode.id, handleId: 'output' },
+      sourceHandleType: 'source',
+      reactFlowInstance,
+      getManifestForNode,
+    });
+
+    expect(previewOverrides).toBeNull();
+  });
+
+  it('does not append into a collapsed container', () => {
+    const collapsedLoop: Node = { ...loopNode, data: { collapsed: true } };
+    const taskNode: Node = {
+      id: 'task-1',
+      type: 'task',
+      parentId: collapsedLoop.id,
+      position: { x: 14, y: 71 },
+      measured: { width: 272, height: 36 },
+      data: { layout: 'row' },
+    };
+    const reactFlowInstance = createReactFlowInstance({
+      nodes: [collapsedLoop, taskNode],
+    });
+
+    const previewOverrides = resolveContainerAddNodePreview({
+      source: { nodeId: taskNode.id, handleId: 'output' },
+      sourceHandleType: 'source',
+      reactFlowInstance,
+      getManifestForNode,
+    });
+
+    expect(previewOverrides).toBeNull();
+  });
+
+  it('does not append into a container under a collapsed ancestor', () => {
+    const stageNode: Node = {
+      id: 'stage',
+      type: 'container',
+      position: { x: 0, y: 0 },
+      data: { collapsed: true },
+    };
+    const nestedLoop: Node = { ...loopNode, parentId: stageNode.id };
+    const taskNode: Node = {
+      id: 'task-1',
+      type: 'task',
+      parentId: nestedLoop.id,
+      position: { x: 240, y: 112 },
+      measured: { width: 96, height: 96 },
+      data: {},
+    };
+    const reactFlowInstance = createReactFlowInstance({
+      nodes: [stageNode, nestedLoop, taskNode],
     });
 
     const previewOverrides = resolveContainerAddNodePreview({
@@ -579,5 +640,66 @@ describe('resolveContainerPreviewConnectionHandles', () => {
     expect(resolveContainerPreviewConnectionHandles(targetOnlyManifest, { nodeId: 'sink' })).toBe(
       null
     );
+  });
+});
+
+describe('stackCollapsedHandleGroups', () => {
+  const group = (
+    position: Position,
+    ids: string[],
+    extra: Partial<ContainerHandleGroup> = {}
+  ): ContainerHandleGroup => ({
+    position,
+    boundary: 'outer',
+    connectionPosition: position,
+    handles: ids.map((id) => ({
+      id,
+      type: 'source',
+      handleType: 'output',
+      label: id,
+      notch: { icon: 'dot', color: 'success' },
+    })),
+    ...extra,
+  });
+
+  it('stacks each side into one shown handle centered on the header', () => {
+    const result = stackCollapsedHandleGroups(
+      [
+        group(Position.Left, ['input']),
+        group(Position.Right, ['output', 'exit-output']),
+        group(Position.Right, ['start'], { boundary: 'inner' }),
+        group(Position.Top, ['top']),
+      ],
+      30
+    );
+
+    expect(result.map((g) => g.handles[0]?.id)).toEqual([
+      'top',
+      'input',
+      'output',
+      'exit-output',
+      'start',
+    ]);
+    const inner = result.find((g) => g.boundary === 'inner');
+    expect(inner?.stackedHandleIds).toEqual([]);
+    expect(inner?.customPositionAndOffsets).toEqual({ top: 18, height: 24 });
+    const right = result.filter((g) => g.position === Position.Right && g.boundary === 'outer');
+    expect(right.map((g) => g.stackedHandleIds)).toEqual([['output', 'exit-output'], []]);
+    for (const g of right) {
+      expect(g.customPositionAndOffsets).toEqual({ top: 18, height: 24 });
+      expect(g.handles[0]?.label).toBeUndefined();
+      expect(g.handles[0]?.notch).toBeUndefined();
+    }
+  });
+
+  it('shows the first handle of a visible group and keeps hidden groups as anchors', () => {
+    const result = stackCollapsedHandleGroups(
+      [group(Position.Right, ['hidden'], { visible: false }), group(Position.Right, ['shown'])],
+      30
+    );
+    expect(result.map((g) => [g.handles[0]?.id, g.stackedHandleIds])).toEqual([
+      ['hidden', []],
+      ['shown', ['hidden', 'shown']],
+    ]);
   });
 });

@@ -376,3 +376,28 @@ export function getHandleIndex(
   const index = peers.findIndex((h) => h.id === handleId);
   return index === -1 ? null : index;
 }
+
+/**
+ * The container a node added inside `containerId` should go to. A collapsed
+ * container shows its children as a locked list of rows and hides deeper
+ * descendants, so nothing is added in or under one: this returns the parent of
+ * the outermost collapsed container among `containerId` and its ancestors, or
+ * `containerId` itself when none is collapsed. Reads `data.collapsed`, which
+ * `collapseContainer` sets.
+ */
+export function getAddNodeHostId(
+  containerId: string | undefined,
+  getNode: (id: string) => Node | undefined
+): string | undefined {
+  let host = containerId;
+  let id = containerId;
+  while (id) {
+    const node = getNode(id);
+    if (!node) break;
+    if ((node.data as { collapsed?: unknown } | undefined)?.collapsed === true) {
+      host = node.parentId;
+    }
+    id = node.parentId;
+  }
+  return host;
+}

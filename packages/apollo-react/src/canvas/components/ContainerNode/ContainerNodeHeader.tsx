@@ -26,6 +26,8 @@ export function Header({
   subtitle,
   badges,
   end,
+  collapseToggle,
+  collapsed,
   renderHeader,
   loading,
   radiusClassName,
@@ -47,6 +49,8 @@ export function Header({
   subtitle?: ReactNode;
   badges?: ReactNode;
   end?: ReactNode;
+  collapseToggle?: ReactNode;
+  collapsed: boolean;
   renderHeader?: (parts: ContainerHeaderParts) => ReactNode;
   loading: boolean;
   radiusClassName: string;
@@ -163,14 +167,19 @@ export function Header({
         {subtitle}
       </span>
     ) : null;
-  const hasTrailing = badges != null || end != null;
+  const hasTrailing = badges != null || end != null || collapseToggle != null;
 
   return (
     <div
       className={cn(
         'relative z-10 flex shrink-0 cursor-grab items-center justify-between gap-2.5',
         radiusClassName,
-        '-mb-2.5 bg-surface-overlay px-3.5 pb-2.5 pt-2.5 text-foreground',
+        // Expanded, the header tucks under the body frame's top edge. Collapsed, it is StageNode's
+        // header: a fixed height and a divider above the list.
+        collapsed
+          ? 'h-14 border-b border-(--canvas-border-de-emp) px-4'
+          : '-mb-2.5 bg-surface-overlay px-3.5 pb-2.5 pt-2.5',
+        'text-foreground',
         'active:cursor-grabbing'
       )}
       style={headerStyle}
@@ -184,6 +193,7 @@ export function Header({
           subtitle: subtitleContent ?? undefined,
           badges: badges ?? undefined,
           end,
+          collapseToggle: collapseToggle ?? undefined,
         })
       ) : (
         <>
@@ -202,6 +212,7 @@ export function Header({
             <div className="flex shrink-0 items-center gap-2">
               {end}
               {badges}
+              {collapseToggle}
             </div>
           ) : null}
         </>

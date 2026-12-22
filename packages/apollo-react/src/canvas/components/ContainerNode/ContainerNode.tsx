@@ -38,6 +38,7 @@ import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtil
 import { NodeToolbar } from '../Toolbar';
 import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
+import { COLLAPSED_CONTAINER_LAYOUT, COLLAPSED_HEADER_CENTER_Y } from './ContainerNode.collapse';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
 import {
   ACCENT_BORDER_CLASSES,
@@ -49,18 +50,20 @@ import {
   LOOP_KIND,
   RADIUS_CLASSES,
 } from './ContainerNode.constants';
-import { resolveContainerHandleGroups } from './ContainerNode.helpers';
+import { resolveContainerHandleGroups, stackCollapsedHandleGroups } from './ContainerNode.helpers';
 import {
   resolveContainerHandleConfigurations,
   resolveInteractionState,
   useContainerNodeInternalsRefresh,
   useContainerResizeMinimums,
   useHasChildNodes,
+  useStoredNodeHeight,
 } from './ContainerNode.hooks';
 import type { ContainerNodeProps } from './ContainerNode.types';
 import { Header, type HeaderLabelEditingStrings } from './ContainerNodeHeader';
 import {
   BodyFrame,
+  CollapseToggle,
   EmptyState,
   EmptyStateRender,
   HandleGroups,
@@ -87,6 +90,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     suggestionType: suggestionTypeProp,
     renderHeader,
     renderEmptyState,
+    collapsed: collapsedProp,
+    onToggleCollapsed,
     className,
     defaults,
   } = props;
@@ -97,6 +102,7 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
   const [isResizing, setIsResizing] = useState(false);
 
   const resolvedData = data ?? EMPTY_DATA;
+  const isCollapsed = collapsedProp ?? (resolvedData as { collapsed?: unknown }).collapsed === true;
   const isLoading = !!resolvedData.loading;
   const suggestionType =
     suggestionTypeProp ?? (resolvedData as { suggestionType?: SuggestionType }).suggestionType;
@@ -157,6 +163,9 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
   const emptyStateLabel =
     config.emptyStateLabel ??
     _({ id: 'container-node.add-node', message: 'Add node to container' });
+  const collapseToggleLabel = isCollapsed
+    ? _({ id: 'container-node.expand', message: 'Expand' })
+    : _({ id: 'container-node.collapse', message: 'Collapse' });
   const labelEditing = useMemo<HeaderLabelEditingStrings>(
     () => ({
       titlePlaceholder: _({ id: 'container-node.edit.title-placeholder', message: 'Name' }),
@@ -193,7 +202,9 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
   const isDropTarget = resolvedData.isDropTarget === true;
   const containerWidth = width || DEFAULT_CONTAINER_WIDTH;
   const containerHeight = height || DEFAULT_CONTAINER_HEIGHT;
-  const resizeControlsMounted = isDesignMode && !dragging;
+  // Collapsed, the node is as tall as the host makes it, or else as tall as its header.
+  const collapsedHeight = useStoredNodeHeight(id, isCollapsed);
+  const resizeControlsMounted = isDesignMode && !dragging && !isCollapsed;
   const resizeControlsVisible = resizeControlsMounted && (selected || isResizing);
   const resizeMinimumsEnabled = resizeControlsMounted && (selected || isHovered || isResizing);
   const resizeMinimums = useContainerResizeMinimums(
@@ -202,11 +213,13 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     containerHeight,
     resizeMinimumsEnabled
   );
+  // Collapsed, the card has a fixed width whatever the expanded width is.
+  const nodeBoxWidth = isCollapsed ? COLLAPSED_CONTAINER_LAYOUT.width : containerWidth;
   const nodeSizeStyle = {
-    width: containerWidth,
-    height: containerHeight,
-    minWidth: DEFAULT_CONTAINER_MIN_WIDTH,
-    minHeight: DEFAULT_CONTAINER_MIN_HEIGHT,
+    width: nodeBoxWidth,
+    height: isCollapsed ? collapsedHeight : containerHeight,
+    minWidth: isCollapsed ? undefined : DEFAULT_CONTAINER_MIN_WIDTH,
+    minHeight: isCollapsed ? undefined : DEFAULT_CONTAINER_MIN_HEIGHT,
   };
 
   // This node's own canvas store, so side-by-side canvases keep separate toolbars.
@@ -244,12 +257,17 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     );
     return resolveHandles(handleConfigurations, { ...resolvedData, nodeId: id });
   }, [manifest?.handleConfiguration, id, resolvedData]);
-  const containerHandleGroups = useMemo(
-    () => resolveContainerHandleGroups(resolvedHandleGroups),
-    [resolvedHandleGroups]
-  );
+  const containerHandleGroups = useMemo(() => {
+    const groups = resolveContainerHandleGroups(resolvedHandleGroups);
+    // Collapsed, each side's outer handles stack into one on the header; the rest, and the inner
+    // handles, stay mounted but hidden so their edges keep an anchor.
+    return isCollapsed ? stackCollapsedHandleGroups(groups, COLLAPSED_HEADER_CENTER_Y) : groups;
+  }, [resolvedHandleGroups, isCollapsed]);
+  // Not `height`: it falls back to the measured one, which can still be the expanded size. 0 makes
+  // the handles fall back to percentage positions along the collapsed side.
+  const handleGroupsHeight = isCollapsed ? (collapsedHeight ?? 0) : containerHeight;
 
-  useContainerNodeInternalsRefresh(id, containerHandleGroups, containerWidth, containerHeight);
+  useContainerNodeInternalsRefresh(id, containerHandleGroups, nodeBoxWidth, handleGroupsHeight);
 
   // Clears a wrapped outer label on the toolbar's side; inner labels sit inside the container. A
   // wrapped label grows away from the node, so it only pushes a toolbar above or below it.
@@ -313,7 +331,7 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     canEdit: canEditNode,
     multipleNodesSelected,
   });
-  const showEmptyState = canEditNode && !hasChildNodes && hasEmptyState;
+  const showEmptyState = canEditNode && !hasChildNodes && hasEmptyState && !isCollapsed;
 
   // Only once a wrapped label needs clearing, so the toolbar is otherwise as it was. A "+" shows on
   // the same condition its ButtonHandles use, and then the toolbar clears whichever reaches further.
@@ -367,15 +385,20 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
       data-validation-status={validationState?.validationStatus}
       aria-busy={resolvedData.loading || undefined}
       className={cn(
-        'group/loop-shell relative box-border flex h-full w-full flex-col overflow-visible border bg-transparent',
-        radiusClasses.root,
+        'group/loop-shell relative box-border flex w-full flex-col overflow-visible',
+        // Collapsed, the node is a list card like StageNode's, and its height comes from the
+        // stored node height or the header, not the wrapper.
+        isCollapsed
+          ? 'rounded-2xl border-2 border-(--canvas-border-de-emp) bg-(--canvas-background)'
+          : cn('h-full border bg-transparent', radiusClasses.root),
         'transition-[border-color,box-shadow,opacity] shadow-(--canvas-node-shadow-rest)',
         config.borderStyle === 'dashed' && 'border-dashed',
-        ACCENT_BORDER_CLASSES[config.accent],
+        !isCollapsed && ACCENT_BORDER_CLASSES[config.accent],
         statusBorder,
         isHovered && 'shadow-(--canvas-node-shadow-hover)',
         isHovered && !hasStatusBorder && !hasAccent && 'border-border-hover',
         selected && 'outline-2 outline-foreground-accent-muted',
+        selected && isCollapsed && !hasStatusBorder && 'border-(--canvas-primary)',
         isDropTarget && 'bg-surface-hover outline-2 outline-brand',
         interactionState === 'drag' && 'cursor-grabbing shadow-(--canvas-node-shadow-lifted)',
         className
@@ -390,7 +413,13 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
       {/* Clip the surface-overlay matte to the card's inner edge so it never overshoots or
           falls short at the corners. The clip radius is the container radius minus the 1px border. */}
       <div
-        className={cn('absolute inset-0 isolate flex flex-col overflow-hidden', radiusClasses.clip)}
+        className={cn(
+          'isolate flex flex-col overflow-hidden',
+          // Collapsed, the header gives the node its height when the host sets none.
+          isCollapsed
+            ? 'relative flex-1 rounded-[14px]'
+            : cn('absolute inset-0', radiusClasses.clip)
+        )}
       >
         <Header
           testId={isLoop ? 'loop-node-header' : 'container-node-header'}
@@ -400,6 +429,16 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           subtitle={config.subtitle}
           badges={config.headerBadges}
           end={config.headerEnd}
+          collapseToggle={
+            onToggleCollapsed ? (
+              <CollapseToggle
+                collapsed={isCollapsed}
+                label={collapseToggleLabel}
+                onToggle={onToggleCollapsed}
+              />
+            ) : undefined
+          }
+          collapsed={isCollapsed}
           renderHeader={renderHeader}
           loading={isLoading}
           editable={config.labelEditable && canEditNode && !isLoading}
@@ -410,17 +449,19 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           dragging={dragging}
           discardDraftOnReadonly={isNodeReadOnly}
           onLabelChange={handleLabelChange}
-          radiusClassName={radiusClasses.header}
+          radiusClassName={isCollapsed ? 'rounded-t-[14px]' : radiusClasses.header}
           hasTopLeftAdornment={hasTopLeftAdornment}
           hasTopRightAdornment={hasTopRightAdornment}
         />
-        <BodyFrame
-          testId={isLoop ? 'loop-body-frame' : 'container-body-frame'}
-          frame={config.bodyFrame}
-          radiusClassName={radiusClasses.body}
-          isEmpty={showEmptyState}
-          isLoading={isLoading}
-        />
+        {isCollapsed ? null : (
+          <BodyFrame
+            testId={isLoop ? 'loop-body-frame' : 'container-body-frame'}
+            frame={config.bodyFrame}
+            radiusClassName={radiusClasses.body}
+            isEmpty={showEmptyState}
+            isLoading={isLoading}
+          />
+        )}
       </div>
       {ADORNMENT_SLOT_POSITIONS.map((slot) =>
         adornments?.[slot] ? (
@@ -429,10 +470,12 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           </BaseBadgeSlot>
         ) : null
       )}
-      <ResizeCornerIndicators
-        testIdPrefix={isLoop ? 'loop' : 'container'}
-        visible={resizeControlsVisible}
-      />
+      {isCollapsed ? null : (
+        <ResizeCornerIndicators
+          testIdPrefix={isLoop ? 'loop' : 'container'}
+          visible={resizeControlsVisible}
+        />
+      )}
       {resizeControlsMounted ? (
         <ResizeControls
           minimums={resizeMinimums}
@@ -481,8 +524,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
         showAddButton={showHandleAddButtons}
         isLocked={!canEditNode}
         showNotches={shouldShowHandles}
-        nodeWidth={containerWidth}
-        nodeHeight={containerHeight}
+        nodeWidth={nodeBoxWidth}
+        nodeHeight={handleGroupsHeight}
         connectedHandleIds={connectedHandleIds}
         onHandleAction={handleHandleAction}
       />

@@ -55,6 +55,13 @@ export interface BaseNodeData extends Record<string, unknown> {
   isCollapsed?: boolean;
 
   /**
+   * `row` draws the node as a list row: icon and label in a 36px pill, like a StageNode task.
+   * `collapseContainer` sets it on a collapsed container's children. No toolbar, adornments or
+   * add buttons in this look.
+   */
+  layout?: 'row';
+
+  /**
    * When true, the icon area displays a skeleton shimmer placeholder.
    * Other node elements (labels, handles, adornments) render normally.
    * @default false

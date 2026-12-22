@@ -27,6 +27,27 @@ export function useHasChildNodes(id: string, enabled: boolean): boolean {
   );
 }
 
+/**
+ * The height the host stored on the node (`height`, else a numeric `style.height`). React Flow's
+ * `height` prop falls back to the measured height, which would pin a collapsed node at its
+ * expanded size, so a collapsed container reads the stored value instead.
+ */
+export function useStoredNodeHeight(id: string, enabled: boolean): number | undefined {
+  return useStore(
+    useCallback(
+      (state: ReactFlowState) => {
+        if (!enabled) return undefined;
+        const node = state.nodeLookup?.get(id);
+        if (!node) return undefined;
+        if (typeof node.height === 'number') return node.height;
+        const styleHeight = node.style?.height;
+        return typeof styleHeight === 'number' ? styleHeight : undefined;
+      },
+      [id, enabled]
+    )
+  );
+}
+
 export function useContainerResizeMinimums(
   id: string,
   width: number,

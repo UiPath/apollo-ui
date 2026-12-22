@@ -22,6 +22,40 @@ import {
 import type { ContainerHandleGroup } from './ContainerNode.helpers';
 import type { ContainerBodyFrame, ContainerEmptyStateContext } from './ContainerNode.types';
 
+export function CollapseToggle({
+  collapsed,
+  label,
+  onToggle,
+}: {
+  collapsed: boolean;
+  label: string;
+  onToggle: () => void;
+}) {
+  return (
+    <CanvasTooltip content={label} placement="top" stopEscapePropagation>
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={!collapsed}
+        data-testid="container-node-collapse-toggle"
+        onClick={(event) => {
+          // The click toggles the node; it should not also reach the canvas as a node click.
+          event.stopPropagation();
+          onToggle();
+        }}
+        className={cn(
+          'nodrag nopan',
+          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-muted',
+          'transition-colors hover:bg-surface-hover hover:text-foreground',
+          'focus-visible:outline-2 focus-visible:outline-brand'
+        )}
+      >
+        <CanvasIcon icon={collapsed ? 'maximize-2' : 'minimize-2'} size={16} />
+      </button>
+    </CanvasTooltip>
+  );
+}
+
 export function EmptyStateRender({
   render,
   ...ctx
@@ -37,7 +71,7 @@ export function EmptyState({
   onAddFirstChild: () => void;
 }) {
   return (
-    <CanvasTooltip content={label} placement="top">
+    <CanvasTooltip content={label} placement="top" stopEscapePropagation>
       <button
         type="button"
         onClick={onAddFirstChild}
@@ -215,7 +249,14 @@ function HandleGroup({
   const enhancedHandles = useMemo(
     () =>
       group.handles.map((handle) => {
-        const showHandle = connectedHandleIds.has(handle.id) || groupVisible;
+        const stacked = group.stackedHandleIds;
+        if (stacked && stacked.length === 0) {
+          // Hidden under a collapsed side's one handle: anchors its edges, never shows.
+          return { ...handle, showHandle: false, handleVisibility: undefined, showButton: false };
+        }
+        const showHandle =
+          (stacked ?? [handle.id]).some((stackedId) => connectedHandleIds.has(stackedId)) ||
+          groupVisible;
         // A hidden group keeps its handles hidden, whatever their `handleVisibility`.
         const handleVisibility = (group.visible ?? true) ? handle.handleVisibility : undefined;
 
@@ -237,7 +278,15 @@ function HandleGroup({
           onAction: handle.onAction ?? onHandleAction,
         };
       }),
-    [group.boundary, group.handles, group.visible, connectedHandleIds, groupVisible, onHandleAction]
+    [
+      group.boundary,
+      group.handles,
+      group.visible,
+      group.stackedHandleIds,
+      connectedHandleIds,
+      groupVisible,
+      onHandleAction,
+    ]
   );
 
   return (

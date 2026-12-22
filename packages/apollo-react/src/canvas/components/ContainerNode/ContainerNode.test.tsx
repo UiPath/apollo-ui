@@ -12,6 +12,7 @@ const {
   mockNodeToolbar,
   mockReadOnlyNodeIds,
   mockStoreApi,
+  mockStoredNodes,
   mockUpdateNodeInternals,
   mockValidationState,
 } = vi.hoisted(() => ({
@@ -35,6 +36,9 @@ const {
   mockNodeToolbar: vi.fn() as any,
   mockReadOnlyNodeIds: { current: new Set<string>() as ReadonlySet<string> },
   mockStoreApi: { getState: vi.fn() },
+  mockStoredNodes: {
+    current: new Map<string, { height?: number; style?: { height?: unknown } }>(),
+  },
   mockUpdateNodeInternals: vi.fn(),
   mockValidationState: { current: undefined as unknown },
 }));
@@ -76,6 +80,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
     const state = {
       connection: { inProgress: false },
       nodes: [],
+      nodeLookup: mockStoredNodes.current,
       parentLookup: new Map(),
     };
 
@@ -188,6 +193,7 @@ beforeEach(() => {
   mockUpdateNodeInternals.mockClear();
   mockExecutionState.current = undefined;
   mockReadOnlyNodeIds.current = new Set<string>();
+  mockStoredNodes.current = new Map();
   mockValidationState.current = undefined;
   setContainerDisplay(undefined);
 });
@@ -842,5 +848,117 @@ describe('ContainerNode handle groups', () => {
 
     expect(renderedHandle('outer-in')?.handleVisibility).toBeUndefined();
     expect(renderedHandle('inner-in')?.handleVisibility).toBeUndefined();
+  });
+});
+
+describe('ContainerNode collapsed', () => {
+  const handleGroups = [
+    { position: 'left', handles: [{ id: 'outer-in', type: 'target', handleType: 'input' }] },
+    {
+      position: 'left',
+      boundary: 'inner',
+      handles: [{ id: 'inner-start', type: 'source', handleType: 'output' }],
+    },
+  ];
+
+  it('renders the expanded look by default, with no toggle', () => {
+    renderContainer({ width: 300, height: 200 });
+
+    expect(screen.getByTestId('container-body-frame')).toBeTruthy();
+    expect(screen.queryByTestId('container-node-collapse-toggle')).toBeNull();
+    expect(getRoot().style.height).toBe('200px');
+  });
+
+  it('hides the body frame, inner handles, resize controls and empty state', () => {
+    mockButtonHandles.mockClear();
+    renderContainer({
+      collapsed: true,
+      selected: true,
+      onAddFirstChild: vi.fn(),
+      data: { handleConfigurations: handleGroups },
+    });
+
+    expect(screen.queryByTestId('container-body-frame')).toBeNull();
+    expect(screen.queryByTestId('node-resize-control-bottom-right')).toBeNull();
+    expect(screen.queryByTestId('container-resize-corner-indicator-bottom-right')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add node to container' })).toBeNull();
+    // Inner handles stay mounted for their edges, but never show.
+    const calls = mockButtonHandles.mock.calls as [
+      { handles: { id: string; showHandle?: boolean }[] },
+    ][];
+    const last = new Map(
+      calls.flatMap(([props]) => props.handles.map((handle) => [handle.id, handle] as const))
+    );
+    expect(last.has('outer-in')).toBe(true);
+    expect(last.get('inner-start')?.showHandle).toBe(false);
+  });
+
+  it('fits its header when the host stores no height, ignoring the measured one', () => {
+    // React Flow passes the measured height as `height` when the node stores none.
+    renderContainer({ collapsed: true, width: 300, height: 320 });
+    expect(getRoot().style.height).toBe('');
+    expect(getRoot().style.minHeight).toBe('');
+  });
+
+  it('places handles by the stored height, not the measured expanded one', () => {
+    const lastNodeHeight = () => {
+      const calls = mockButtonHandles.mock.calls as [{ nodeHeight?: number }][];
+      return calls.at(-1)?.[0].nodeHeight;
+    };
+    mockButtonHandles.mockClear();
+    renderContainer({ collapsed: true, height: 320, data: { handleConfigurations: handleGroups } });
+    expect(lastNodeHeight()).toBe(0);
+    cleanup();
+
+    mockStoredNodes.current = new Map([[defaultProps.id, { height: 120 }]]);
+    mockButtonHandles.mockClear();
+    renderContainer({ collapsed: true, height: 120, data: { handleConfigurations: handleGroups } });
+    expect(lastNodeHeight()).toBe(120);
+  });
+
+  it('keeps a height the host stores on the node or its style', () => {
+    mockStoredNodes.current = new Map([[defaultProps.id, { height: 120 }]]);
+    renderContainer({ collapsed: true, width: 300, height: 120 });
+    expect(getRoot().style.height).toBe('120px');
+    cleanup();
+
+    mockStoredNodes.current = new Map([[defaultProps.id, { style: { height: 96 } }]]);
+    renderContainer({ collapsed: true, width: 300, height: 96 });
+    expect(getRoot().style.height).toBe('96px');
+  });
+
+  it('reads data.collapsed when no prop is passed, and the prop wins over it', () => {
+    renderContainer({ data: { collapsed: true } });
+    expect(screen.queryByTestId('container-body-frame')).toBeNull();
+    cleanup();
+
+    renderContainer({ collapsed: false, data: { collapsed: true } });
+    expect(screen.getByTestId('container-body-frame')).toBeTruthy();
+  });
+
+  it('shows a button that calls onToggleCollapsed and reports its state', () => {
+    const onToggleCollapsed = vi.fn();
+    renderContainer({ onToggleCollapsed });
+
+    const toggle = screen.getByRole('button', { name: 'Collapse' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByTestId('canvas-icon-minimize-2')).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(onToggleCollapsed).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    renderContainer({ collapsed: true, onToggleCollapsed });
+    const expand = screen.getByRole('button', { name: 'Expand' });
+    expect(expand.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.getByTestId('canvas-icon-maximize-2')).toBeTruthy();
+  });
+
+  it('passes the toggle to renderHeader', () => {
+    const renderHeader = vi.fn(() => null);
+    renderContainer({ onToggleCollapsed: vi.fn(), renderHeader });
+
+    expect(renderHeader).toHaveBeenCalledWith(
+      expect.objectContaining({ collapseToggle: expect.anything() })
+    );
   });
 });
