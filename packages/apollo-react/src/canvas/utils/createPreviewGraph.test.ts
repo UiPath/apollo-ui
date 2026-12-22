@@ -152,6 +152,100 @@ describe('createPreviewGraph', () => {
     expect(preview?.node.position.x).toBeGreaterThan(childNode.position.x);
   });
 
+  it('places the preview outside a collapsed container when adding from one of its rows', () => {
+    const stageNode: Node = {
+      id: 'stage-node',
+      type: 'container',
+      position: { x: 100, y: 50 },
+      data: { collapsed: true },
+    };
+    const rowNode: Node = {
+      id: 'row-node',
+      type: 'activity',
+      parentId: stageNode.id,
+      position: { x: 14, y: 71 },
+      measured: { width: 272, height: 36 },
+      data: { layout: 'row' },
+    };
+    const reactFlowInstance = createReactFlowInstance({ nodes: [stageNode, rowNode] });
+
+    const preview = createPreviewGraph({
+      source: { nodeId: rowNode.id, handleId: 'output' },
+      reactFlowInstance,
+      position: { x: 600, y: 140 },
+      handlePosition: Position.Right,
+    });
+
+    expect(preview).not.toBeNull();
+    expect(preview?.node.parentId).toBeUndefined();
+    expect(preview?.node.extent).toBeUndefined();
+  });
+
+  it('places the preview in the nearest container that is not collapsed', () => {
+    const outerNode: Node = { id: 'outer', type: 'container', position: { x: 0, y: 0 }, data: {} };
+    const stageNode: Node = {
+      id: 'stage-node',
+      type: 'container',
+      parentId: outerNode.id,
+      position: { x: 100, y: 50 },
+      data: { collapsed: true },
+    };
+    const rowNode: Node = {
+      id: 'row-node',
+      type: 'activity',
+      parentId: stageNode.id,
+      position: { x: 14, y: 71 },
+      measured: { width: 272, height: 36 },
+      data: { layout: 'row' },
+    };
+    const reactFlowInstance = createReactFlowInstance({ nodes: [outerNode, stageNode, rowNode] });
+
+    const preview = createPreviewGraph({
+      source: { nodeId: rowNode.id, handleId: 'output' },
+      reactFlowInstance,
+      position: { x: 600, y: 140 },
+      handlePosition: Position.Right,
+    });
+
+    expect(preview?.node).toMatchObject({ parentId: outerNode.id, extent: 'parent' });
+  });
+
+  it('places the preview outside a collapsed ancestor of an expanded container', () => {
+    const stageNode: Node = {
+      id: 'stage-node',
+      type: 'container',
+      position: { x: 100, y: 50 },
+      data: { collapsed: true },
+    };
+    const innerNode: Node = {
+      id: 'inner',
+      type: 'container',
+      parentId: stageNode.id,
+      position: { x: 14, y: 71 },
+      data: {},
+    };
+    const childNode: Node = {
+      id: 'child',
+      type: 'activity',
+      parentId: innerNode.id,
+      position: { x: 20, y: 20 },
+      measured: { width: 96, height: 96 },
+      data: {},
+    };
+    const reactFlowInstance = createReactFlowInstance({
+      nodes: [stageNode, innerNode, childNode],
+    });
+
+    const preview = createPreviewGraph({
+      source: { nodeId: childNode.id, handleId: 'output' },
+      reactFlowInstance,
+      handlePosition: Position.Right,
+    });
+
+    expect(preview).not.toBeNull();
+    expect(preview?.node.parentId).toBeUndefined();
+  });
+
   it('keeps child attachment previews in the parent container on the clicked handle side', () => {
     const containerNode: Node = {
       id: 'loop-node',

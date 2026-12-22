@@ -15,6 +15,7 @@ import type { PreviewEndpoint, PreviewGraphOverrides } from './createPreviewGrap
 import {
   clamp,
   getAbsolutePosition,
+  getAddNodeHostId,
   getNonOverlappingPositionForDirection,
   snapToGrid,
   snapUpToGrid,
@@ -1024,7 +1025,7 @@ export function resolveContainerPreview({
   // Container previews handle two cases:
   // 1. insert: replace an existing edge inside/through a container
   // 2. append: continue from a child node to the container's inner target handle
-  return (
+  const overrides =
     resolveInsertPreview({
       source,
       sourceHandleType,
@@ -1036,8 +1037,16 @@ export function resolveContainerPreview({
       sourceHandleType,
       reactFlowInstance,
       ...options,
-    })
-  );
+    });
+  // Never insert into, or under, a collapsed container.
+  if (
+    overrides?.containerId &&
+    getAddNodeHostId(overrides.containerId, (id) => reactFlowInstance.getNode(id)) !==
+      overrides.containerId
+  ) {
+    return null;
+  }
+  return overrides;
 }
 
 // -----------------------------------------------------------------------------

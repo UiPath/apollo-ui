@@ -34,6 +34,8 @@ export interface ContainerHeaderParts {
   subtitle?: ReactNode;
   badges?: ReactNode;
   end?: ReactNode;
+  /** The expand or collapse button, when the node has `onToggleCollapsed`. */
+  collapseToggle?: ReactNode;
 }
 
 export interface ContainerEmptyStateContext {
@@ -96,6 +98,18 @@ export interface ContainerNodeConfig {
 
   /** Visual preset for the outer frame. Fields merge over `display.container`. */
   appearance?: ContainerNodeAppearance;
+  /**
+   * Shows the collapsed look, a list card like StageNode's: the header, a divider and the outer
+   * handles. Inner handles, the body frame, the empty state and the resize controls are hidden,
+   * and the height is the node's own `height` or else fits the header. Falls back to
+   * `data.collapsed`. `collapseContainer` and `expandContainer` lay the children out as rows
+   * and back. Graph helpers (such as add-node placement) read only `data.collapsed`, which
+   * `collapseContainer` sets, so a host passing this prop keeps the two in step.
+   */
+  collapsed?: boolean;
+  /** Adds an expand or collapse button to the header that calls this. The host flips `collapsed`. */
+  onToggleCollapsed?: () => void;
+
   /** Added to the root element. */
   className?: string;
   /** Set on the root as `data-container-kind`. */

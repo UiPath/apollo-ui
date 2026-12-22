@@ -21,7 +21,65 @@ export type ContainerHandleBoundary = 'outer' | 'inner';
 export type ContainerHandleGroup = ResolvedHandleGroup & {
   boundary: ContainerHandleBoundary;
   connectionPosition: Position;
+  /**
+   * Collapsed only. On the one handle a side shows: every handle id stacked under it, so it shows
+   * while any of them has an edge. On the others: `[]`, so they are never shown but still anchor
+   * their edges.
+   */
+  stackedHandleIds?: string[];
 };
+
+/** Size of the one handle a collapsed side shows, centered on the header. */
+const COLLAPSED_HANDLE_SIZE = 24;
+
+/**
+ * Collapsed, each side's outer handles stack into one handle centered on the header. The first
+ * handle shows, without its label or notch color; the rest, and the inner handles, stay at the
+ * same point, hidden, so their edges still attach. Top and bottom groups are unchanged.
+ */
+export function stackCollapsedHandleGroups(
+  groups: ContainerHandleGroup[],
+  headerCenterY: number
+): ContainerHandleGroup[] {
+  const offsets = { top: headerCenterY - COLLAPSED_HANDLE_SIZE / 2, height: COLLAPSED_HANDLE_SIZE };
+  const result: ContainerHandleGroup[] = [];
+  for (const side of [Position.Left, Position.Right]) {
+    const sideGroups = groups.filter(
+      (group) => group.boundary === 'outer' && group.position === side
+    );
+    const entries = sideGroups.flatMap((group) =>
+      group.handles
+        .filter((handle) => handle.visible !== false)
+        .map((handle) => ({ group, handle: { ...handle, label: undefined, notch: undefined } }))
+    );
+    const shown = entries.find(({ group }) => group.visible !== false);
+    for (const entry of entries) {
+      result.push({
+        ...entry.group,
+        visible: true,
+        handles: [entry.handle],
+        customPositionAndOffsets: offsets,
+        stackedHandleIds: entry === shown ? entries.map(({ handle }) => handle.id) : [],
+      });
+    }
+  }
+  // Inner handles stay mounted, hidden at the same point, so an edge that still names one keeps
+  // its anchor. `collapseContainer` hides the child edges into them.
+  const inner = groups
+    .filter((group) => group.boundary === 'inner')
+    .map((group) => ({
+      ...group,
+      handles: group.handles.map((handle) => ({ ...handle, label: undefined, notch: undefined })),
+      customPositionAndOffsets: offsets,
+      stackedHandleIds: [],
+    }));
+  const stacked = new Set<string>([Position.Left, Position.Right]);
+  return [
+    ...groups.filter((group) => group.boundary === 'outer' && !stacked.has(group.position)),
+    ...result,
+    ...inner,
+  ];
+}
 
 export interface ContainerPreviewConnectionHandles {
   sourceHandleId: string;

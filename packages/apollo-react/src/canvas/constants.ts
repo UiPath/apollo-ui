@@ -49,6 +49,10 @@ export const DEFAULT_RECTANGLE_NODE_WIDTH = 288;
 
 /** Node height variants (grid-aligned). */
 export const NODE_HEIGHT_DEFAULT = GRID_SPACING * 6; // 96px
+/** Height of a node in the row look (`data.layout: 'row'`), as a StageNode task row. */
+export const NODE_ROW_HEIGHT = 36;
+/** Width of a row-look node that has no width of its own, as a StageNode task row. */
+export const NODE_ROW_DEFAULT_WIDTH = 246;
 export const NODE_HEIGHT_FOOTER_BUTTON = GRID_SPACING * 9; // 144px
 export const NODE_HEIGHT_FOOTER_SINGLE = GRID_SPACING * 10; // 160px
 export const NODE_HEIGHT_FOOTER_DOUBLE = GRID_SPACING * 11; // 176px

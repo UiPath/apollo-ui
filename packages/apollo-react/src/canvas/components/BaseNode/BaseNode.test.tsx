@@ -222,6 +222,52 @@ describe('BaseNode', () => {
     mockIsConnecting.current = false;
   });
 
+  describe('Row layout', () => {
+    it('draws a 36px row with the icon and label, and no toolbar or label editor', () => {
+      mockResolvedToolbar.current = { actions: [] };
+      const { container } = render(
+        <BaseNode {...defaultProps} width={250} data={{ layout: 'row' }} />
+      );
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row).not.toBeNull();
+      expect(row.style.height).toBe('36px');
+      expect(row.style.width).toBe('250px');
+      expect(row.textContent).toContain('Test Node');
+      expect(mockNodeLabel).not.toHaveBeenCalled();
+      expect(mockNodeToolbar).not.toHaveBeenCalled();
+    });
+
+    it('stores the row height and hides add buttons', () => {
+      render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      expect(mockUpdateNode).toHaveBeenCalledWith('test-node', { height: 36 });
+      expect(mockUseButtonHandles.mock.lastCall?.[0]).toMatchObject({
+        showAddButton: false,
+        nodeHeight: 36,
+        nodeWidth: 246,
+      });
+    });
+
+    it('disables a custom add-button predicate on a selected row', () => {
+      mockOverrideConfig.current = {
+        shouldShowAddButtonFn: (opts: { showAddButton: boolean; selected: boolean }) =>
+          opts.showAddButton || opts.selected,
+      };
+      render(<BaseNode {...defaultProps} selected data={{ layout: 'row' }} />);
+      const options = mockUseButtonHandles.mock.lastCall?.[0];
+      expect(options?.shouldShowAddButtonFn?.({ showAddButton: false, selected: true })).toBe(
+        false
+      );
+    });
+
+    it('shows the selected border', () => {
+      const { container } = render(
+        <BaseNode {...defaultProps} selected data={{ layout: 'row' }} />
+      );
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).toContain('border-(--canvas-primary)');
+    });
+  });
+
   describe('Suggestion state', () => {
     it('renders the suggestion border from node data', () => {
       const { container } = render(<BaseNode {...defaultProps} data={{ suggestionType: 'add' }} />);

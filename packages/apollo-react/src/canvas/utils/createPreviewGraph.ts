@@ -12,7 +12,7 @@ import {
   PREVIEW_EDGE_STYLE,
   type PreviewNodePositionMode,
 } from './createPreviewNode';
-import { getAbsolutePosition, type HandleBoundaryResolver } from './NodeUtils';
+import { getAbsolutePosition, getAddNodeHostId, type HandleBoundaryResolver } from './NodeUtils';
 
 /** Preview node plus the temporary edges that should be rendered with it. */
 export interface PreviewGraph {
@@ -190,7 +190,10 @@ export function createPreviewGraph(options: CreatePreviewGraphOptions): PreviewG
 
   const sourceNode = reactFlowInstance.getNode(source.nodeId)!;
   const targetNode = target ? reactFlowInstance.getNode(target.nodeId) : undefined;
-  const resolvedContainerId = containerId ?? inferPreviewContainerId(sourceNode, targetNode);
+  const resolvedContainerId = getAddNodeHostId(
+    containerId ?? inferPreviewContainerId(sourceNode, targetNode),
+    (id) => reactFlowInstance.getNode(id)
+  );
   const finalPreviewNode = resolvedContainerId
     ? reparentPreviewNodeToContainer(preview.node, resolvedContainerId, reactFlowInstance)
     : preview.node;

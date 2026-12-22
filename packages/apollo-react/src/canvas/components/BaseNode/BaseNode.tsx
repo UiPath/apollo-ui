@@ -1,5 +1,6 @@
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
 import { Position, useReactFlow, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
+import { cn } from '@uipath/apollo-wind';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_NODE_SIZE,
@@ -17,6 +18,8 @@ import {
   NODE_INNER_ICON_RATIO,
   NODE_INNER_RADIUS_RATIO,
   NODE_INNER_SHAPE_RATIO,
+  NODE_ROW_DEFAULT_WIDTH,
+  NODE_ROW_HEIGHT,
 } from '../../constants';
 import { useNodeTypeRegistry } from '../../core';
 import {
@@ -298,17 +301,20 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   // else a wide shape's `display.height`, else the default). Pure (never reads the measured
   // `height`); written to node.height below as the authoritative size, so node content is
   // expected to fit within it.
+  const isRow = data.layout === 'row';
   const computedHeight = useMemo(
     () =>
-      Math.max(
-        getIntrinsicHeight(
-          !!footerComponent,
-          footerVariant,
-          isWideNodeShape(display.shape) ? display.height : undefined
-        ),
-        getSideHandleFloor(handleConfigurations)
-      ),
-    [handleConfigurations, footerComponent, footerVariant, display.shape, display.height]
+      isRow
+        ? NODE_ROW_HEIGHT
+        : Math.max(
+            getIntrinsicHeight(
+              !!footerComponent,
+              footerVariant,
+              isWideNodeShape(display.shape) ? display.height : undefined
+            ),
+            getSideHandleFloor(handleConfigurations)
+          ),
+    [isRow, handleConfigurations, footerComponent, footerVariant, display.shape, display.height]
   );
 
   // Write computedHeight to node.height and recalculate handle positions. Compare
@@ -356,7 +362,9 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   // having per-component inline style objects.
   // ---------------------------------------------------------------------------
   const hasFooter = !!displayFooter;
-  const containerWidth = getContainerWidth(displayShape, width);
+  const containerWidth = isRow
+    ? (width ?? NODE_ROW_DEFAULT_WIDTH)
+    : getContainerWidth(displayShape, width);
   const containerHeight = computedHeight;
 
   const nodeVars = useMemo((): React.CSSProperties => {
@@ -601,13 +609,14 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     nodeId: id,
     selected: selected ?? false,
     hovered: isHovered,
-    showAddButton,
+    showAddButton: showAddButton && !isRow,
     isLocked: !canEdit,
     showNotches,
     // Deterministic geometry (not the measured props) so handles are grid-aligned from first render.
     nodeWidth: containerWidth,
     nodeHeight: computedHeight,
-    shouldShowAddButtonFn,
+    // A row never shows add buttons, even under a predicate that ORs in `selected`.
+    shouldShowAddButtonFn: isRow ? NEVER_SHOW_ADD_BUTTON : shouldShowAddButtonFn,
     portalActions: !!parentId,
   });
 
@@ -641,7 +650,8 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         const isVisible = hasConnection || (shouldShowHandle && configVisible);
 
         // Determine if add button should be shown (hide when multiple nodes selected)
-        const shouldShowButton = canEdit && selected && handle.showButton && !multipleNodesSelected;
+        const shouldShowButton =
+          canEdit && selected && handle.showButton && !multipleNodesSelected && !isRow;
 
         return (
           <SmartHandle
@@ -686,6 +696,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     handleAction,
     multipleNodesSelected,
     connectedHandleIds,
+    isRow,
   ]);
 
   // Use SmartHandle elements if enabled, otherwise use ButtonHandle elements
@@ -713,7 +724,35 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     );
   }
 
-  const nodeContent = (
+  const nodeContent = isRow ? (
+    // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
+    <div
+      ref={containerRef}
+      data-node-layout="row"
+      className={cn(
+        'relative box-border flex items-center gap-2 rounded-lg border px-1.5 py-1',
+        'border-(--canvas-border-de-emp) bg-(--canvas-background) text-(--canvas-foreground)',
+        'transition-[border-color,outline-color]',
+        (selected || isHovered) && 'border-(--canvas-primary)',
+        selected && 'outline-4 outline-(--canvas-secondary-pressed)'
+      )}
+      style={{ ...nodeVars, width: containerWidth, height: NODE_ROW_HEIGHT }}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
+    >
+      <span
+        className="flex size-6 shrink-0 items-center justify-center [&_svg]:size-4"
+        style={displayColor ? { color: displayColor } : undefined}
+        aria-hidden
+      >
+        {Icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm">{displayLabel}</span>
+      {handleElements}
+    </div>
+  ) : (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
     <div
       ref={containerRef}

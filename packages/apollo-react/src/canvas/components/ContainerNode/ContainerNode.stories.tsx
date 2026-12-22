@@ -28,6 +28,7 @@ import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
+import { collapseContainer, expandContainer } from './ContainerNode.collapse';
 import type { ContainerNodeData } from './ContainerNode.types';
 
 const LOOP_TYPE = 'uipath.control-flow.foreach';
@@ -221,6 +222,24 @@ const editableManifest: NodeManifest = {
   handleConfiguration: entryOnlyInnerHandles,
 };
 
+const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+
+// Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
+const collapsibleManifest: NodeManifest = {
+  nodeType: COLLAPSIBLE_TYPE,
+  version: '1',
+  category: 'control-flow',
+  tags: ['story'],
+  sortOrder: 112,
+  display: {
+    label: 'Collapsible',
+    icon: 'layers',
+    shape: 'container',
+    container: { kind: 'group', badge: false, bodyFrame: 'none' },
+  },
+  handleConfiguration: customHandles,
+};
+
 const storyManifest = {
   ...defaultWorkflowManifest,
   nodes: [
@@ -228,6 +247,7 @@ const storyManifest = {
     ...storyContainerManifests,
     ...slotManifests,
     editableManifest,
+    collapsibleManifest,
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -642,4 +662,89 @@ function InlineEditingStory() {
 export const InlineEditing: Story = {
   name: 'Inline editing',
   render: () => <InlineEditingStory />,
+};
+
+/**
+ * The host's side of collapsing: `collapseContainer` lists the children as rows and saves the
+ * expanded layout in the container's data, and `expandContainer` puts it back.
+ */
+function CollapsibleContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
+  const { id, data } = props;
+  const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
+  const collapsed = (data as { collapsed?: boolean }).collapsed === true;
+  const handleToggle = useCallback(() => {
+    const graph = { nodes: getNodes(), edges: getEdges() };
+    const next = collapsed ? expandContainer(graph, id) : collapseContainer(graph, id);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+  }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
+
+  return <ContainerNode {...props} collapsed={collapsed} onToggleCollapsed={handleToggle} />;
+}
+
+const collapsibleNodeTypes: NodeTypes = { [COLLAPSIBLE_TYPE]: CollapsibleContainerNode };
+
+const COLLAPSIBLE_TASKS = [
+  { label: 'Review application', icon: 'user', color: 'var(--color-primary)', x: 64, y: 96 },
+  { label: 'Run credit check', icon: 'bot', color: 'var(--color-success-icon)', x: 224, y: 96 },
+  { label: 'Score risk', icon: 'sparkles', color: 'var(--color-warning-icon)', x: 64, y: 224 },
+  { label: 'Send decision', icon: 'mail', color: 'var(--color-info-icon)', x: 224, y: 224 },
+];
+
+function createTasks(parentId: string): Node[] {
+  return COLLAPSIBLE_TASKS.map(({ label, icon, color, x, y }, index) => ({
+    ...createNode({
+      id: `${parentId}-task-${index}`,
+      type: ACTIVITY_TYPE,
+      position: { x, y },
+      display: { label, icon, color },
+    }),
+    parentId,
+    extent: 'parent' as const,
+  }));
+}
+
+function CollapsedStory() {
+  const initialNodes = useMemo<Node[]>(
+    () =>
+      collapseContainer(
+        {
+          nodes: [
+            createContainer(
+              'expanded',
+              COLLAPSIBLE_TYPE,
+              { x: 96, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Starts expanded' } }
+            ),
+            ...createTasks('expanded'),
+            createContainer(
+              'collapsed',
+              COLLAPSIBLE_TYPE,
+              { x: 592, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Starts collapsed' } }
+            ),
+            ...createTasks('collapsed'),
+          ],
+          edges: [],
+        },
+        'collapsed'
+      ).nodes,
+    []
+  );
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={collapsibleNodeTypes}
+      title="Collapsed"
+      description="Click the button in the header to collapse or expand. Collapsed, a container is a list card like a stage: its children become rows, top to bottom. Expanding puts them back where they were."
+    />
+  );
+}
+
+export const Collapsed: Story = {
+  name: 'Collapsed',
+  render: () => <CollapsedStory />,
 };
