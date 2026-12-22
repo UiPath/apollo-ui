@@ -223,8 +223,17 @@ describe('caseStageEventManifest', () => {
     ]);
   });
 
-  it('leads only into a stage', () => {
-    expect(connects(caseStageEventManifest, caseManagementStageManifest)).toBe(true);
-    expect(connects(caseStageEventManifest, caseStageTaskManifest)).toBe(false);
+  it('leads only into a stage, and never into its entry input', () => {
+    const into = (target: NodeManifest, handleId: string) =>
+      validateConnection({
+        sourceNode: node(caseStageEventManifest),
+        sourceHandle: handle(caseStageEventManifest, 'output'),
+        targetNode: node(target),
+        targetHandle: { id: handleId, handleType: 'input' },
+      }).valid;
+
+    expect(into(caseManagementStageManifest, 'exit')).toBe(true);
+    expect(into(caseManagementStageManifest, 'input')).toBe(false);
+    expect(into(caseStageTaskManifest, 'input')).toBe(false);
   });
 });
