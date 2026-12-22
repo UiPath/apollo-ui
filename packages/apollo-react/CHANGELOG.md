@@ -1,3 +1,16 @@
+## [@uipath/apollo-react-v7.95.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.94.0...@uipath/apollo-react@7.95.0) (2026-12-22)
+
+### Features
+
+* **apollo-react:** case stage task and event child node manifests ([0f578b3](https://github.com/UiPath/apollo-ui/commit/0f578b32d0faacaead8b0fb0d0b241e808a86295))
+* **apollo-react:** hidden node manifests stay out of the add-node options ([4916953](https://github.com/UiPath/apollo-ui/commit/491695331df136023b2fc537ec9d8740b32801ee))
+
+### Bug Fixes
+
+* **apollo-react:** stage children carry the case-stage category so stage outputs accept them ([8f882ad](https://github.com/UiPath/apollo-ui/commit/8f882ad72fce9e1b4c910cd751195bc3cada16f9))
+* **apollo-react:** stage events never connect into a stage's entry input ([20abce2](https://github.com/UiPath/apollo-ui/commit/20abce261dadef7ebc029b3e8bc81a87bb4c2adb))
+* **apollo-react:** stage tasks connect only to tasks and stages ([2523f5f](https://github.com/UiPath/apollo-ui/commit/2523f5f947d4add4b4103005e787d799e60e8fc3))
+
 ## [@uipath/apollo-react-v7.94.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.93.0...@uipath/apollo-react@7.94.0) (2026-12-22)
 
 ### Features
