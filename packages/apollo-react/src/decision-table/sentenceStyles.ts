@@ -158,6 +158,12 @@ export const RULE_DROP_INDICATOR_CLASS = cn(
 export const ROW_NUMBER_CLASS =
   'relative flex h-[var(--sentence-line)] min-w-[var(--sentence-number-slot,1.5rem)] shrink-0 items-center justify-center rounded px-1 text-xs tabular-nums text-foreground-de-emp data-numbered:bg-[color-mix(in_srgb,var(--color-primary)_10%,var(--color-background))]';
 
+/** The pencil on a changed rule's number square, 4 px outside its top end corner. */
+export const ROW_CHANGED_BADGE_CLASS =
+  'absolute -end-1 -top-1 flex size-3 items-center justify-center rounded-full bg-background text-warning-text forced-colors:text-[CanvasText]';
+
+export const ROW_CHANGED_ICON_CLASS = 'size-[9px]';
+
 /** The number of a draggable row, which the grip covers while the row is hovered; it keeps its width so the sentence does not rewrap. */
 export const ROW_NUMBER_TEXT_CLASS = 'group-hover/row:invisible [@media(hover:none)]:hidden';
 
@@ -435,6 +441,10 @@ export const ROW_NUMBER_CHANGE_CLASS = cn(
 );
 
 export const CHANGE_SIGN_CLASS = 'font-mono';
+
+/** The decision header's "Undo changes" text button. It does not shrink or wrap, so the name truncates first. */
+export const UNDO_CHANGES_BUTTON_CLASS =
+  'inline-flex h-[22px] shrink-0 cursor-pointer items-center gap-1 rounded border-0 bg-transparent px-1.5 text-xs font-medium whitespace-nowrap text-warning-text hover:bg-background-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring forced-colors:text-[CanvasText] [&_svg]:size-3 [&_svg]:shrink-0';
 
 export const MOVED_ICON_CLASS = 'size-3';
 

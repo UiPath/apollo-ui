@@ -28,6 +28,7 @@ import { MarkTooltip } from './MarkTooltip';
 import { isLineMark } from './sentenceMarks';
 import type { OpenCitation, SentenceCitation } from './sentenceTypes';
 import type { DecisionGraphLabels } from './useDecisionGraphStrings';
+import { type UndoChanges, UndoChangesButton } from './UndoChangesButton';
 
 /** The open rename field: the host's last refusal of it, worded, and what it proposes. */
 export interface DecisionGraphRenameField {
@@ -77,6 +78,8 @@ export interface DecisionGraphCardProps {
   actions: DecisionGraphCardActions | null;
   /** Where the decision was read from, or null. */
   citations: { citations: readonly SentenceCitation[]; onOpen: OpenCitation } | null;
+  /** The button that undoes the decision's changes, or null when the host has none to undo. */
+  undoChanges: UndoChanges | null;
   cardRef: (element: HTMLElement | null) => void;
   dataTestId: string;
 }
@@ -214,6 +217,7 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
   onOpen,
   actions,
   citations,
+  undoChanges,
   cardRef,
   dataTestId,
 }) => {
@@ -287,6 +291,12 @@ export const DecisionGraphCard: React.FC<DecisionGraphCardProps> = ({
           >
             <MarkGlyph tone={mark.tone} className="size-3.5" />
           </button>
+        )}
+        {undoChanges && (
+          <UndoChangesButton
+            undoChanges={undoChanges}
+            dataTestId={`${dataTestId}-undo-changes-${node.id}`}
+          />
         )}
         {usedBy.length > 0 && <span className="sr-only">{labels.usedBy(usedBy.join(', '))}</span>}
         <span

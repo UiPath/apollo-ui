@@ -21,6 +21,8 @@ export interface DecisionGraphDecisionNode {
   logic: DecisionGraphLogic;
   /** An error or warning glyph also tones the card. */
   mark?: DecisionGraphMark;
+  /** Undoes the decision's changes in edit mode; a mounted edit body's own callback wins when it gives one; this keeps the button on a card far from the scrollport, or whose body cannot edit. */
+  onUndoChanges?: (() => void) | undefined;
   children: readonly DecisionGraphNode[];
 }
 

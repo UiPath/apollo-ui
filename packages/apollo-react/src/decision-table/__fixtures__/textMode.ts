@@ -62,7 +62,14 @@ export const outcomeField = (): ReturnType<FixtureEdit['valueField']> => ({
 export type ModeProps = Partial<
   Pick<
     EditMode,
-    'selected' | 'onSelect' | 'edit' | 'onAddRule' | 'onPolicyChange' | 'onUndo' | 'onRedo'
+    | 'selected'
+    | 'onSelect'
+    | 'edit'
+    | 'onAddRule'
+    | 'onPolicyChange'
+    | 'onUndo'
+    | 'onRedo'
+    | 'onUndoChanges'
   > &
     Pick<Extract<FixtureMode, { kind: 'diff' }>, 'diff'>
 >;
@@ -87,10 +94,11 @@ export const modeOf = ({
   onPolicyChange,
   onUndo,
   onRedo,
+  onUndoChanges,
   diff,
 }: ModeProps): FixtureMode => {
   if (diff) return { kind: 'diff', diff };
-  if (edit || onAddRule || onPolicyChange || onUndo || onRedo) {
+  if (edit || onAddRule || onPolicyChange || onUndo || onRedo || onUndoChanges) {
     return {
       kind: 'edit',
       selected,
@@ -106,6 +114,7 @@ export const modeOf = ({
       onAddRule: onAddRule ?? noop,
       onUndo: onUndo ?? noop,
       onRedo: onRedo ?? noop,
+      onUndoChanges,
     };
   }
   return onSelect ? { kind: 'select', selected, onSelect } : { kind: 'read', selected };
@@ -120,6 +129,7 @@ export const textPropsOf = ({
   onPolicyChange,
   onUndo,
   onRedo,
+  onUndoChanges,
   diff,
   hitPolicy,
   inputs,
@@ -133,5 +143,15 @@ export const textPropsOf = ({
   table: { hitPolicy, inputs, outputs, rules },
   hitPolicies,
   columnTypes,
-  mode: modeOf({ selected, onSelect, edit, onAddRule, onPolicyChange, onUndo, onRedo, diff }),
+  mode: modeOf({
+    selected,
+    onSelect,
+    edit,
+    onAddRule,
+    onPolicyChange,
+    onUndo,
+    onRedo,
+    onUndoChanges,
+    diff,
+  }),
 });
