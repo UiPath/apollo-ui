@@ -134,3 +134,87 @@ export const largeGraph = (decisions: number, rulesEach: number): GraphFixture =
   };
   return { nodes: [node(0)], bodies };
 };
+
+const VERY_LARGE_DECISIONS_PER_DEPTH = [1, 16, 52, 82, 36, 12, 8, 2] as const;
+const VERY_LARGE_REFERENCES_PER_DEPTH = [0, 2, 16, 44, 21, 2, 1, 0] as const;
+const VERY_LARGE_TABLES = 104;
+const VERY_LARGE_LARGEST_TABLE = { index: 41, rules: 26 } as const;
+
+interface GraphSlot {
+  isReference: boolean;
+  parent: number;
+}
+
+/**
+ * A graph with the shape of a large real DMN file: 295 rows over 8 levels, 209 decisions (104
+ * tables with 380 rules, the largest 26) and 86 references, each to an earlier decision that is
+ * not an ancestor, so the drawing has no loop.
+ */
+export const veryLargeGraph = (): GraphFixture => {
+  const levels: GraphSlot[][] = VERY_LARGE_DECISIONS_PER_DEPTH.map((decisions, depth) => {
+    const references = VERY_LARGE_REFERENCES_PER_DEPTH[depth] ?? 0;
+    const count = decisions + references;
+    const parents = VERY_LARGE_DECISIONS_PER_DEPTH[depth - 1] ?? 1;
+    return Array.from({ length: count }, (_, index) => ({
+      isReference:
+        Math.floor(((index + 1) * references) / count) > Math.floor((index * references) / count),
+      parent: Math.floor((index * parents) / count),
+    }));
+  });
+  const childSlots = (depth: number, parentIndex: number): GraphSlot[] =>
+    (levels[depth] ?? []).filter((slot) => slot.parent === parentIndex);
+
+  const bodies: Record<string, GraphBody> = {};
+  const decisionsSeen: { id: string; label: string }[] = [];
+  const nextIndexAtDepth: number[] = levels.map(() => 0);
+  let referenceCount = 0;
+
+  const build = (
+    depth: number,
+    label: string,
+    ancestors: readonly string[]
+  ): DecisionGraphDecisionNode => {
+    const decisionIndex = decisionsSeen.length;
+    const id = `d${decisionIndex + 1}`;
+    decisionsSeen.push({ id, label });
+    const isTable =
+      Math.floor(((decisionIndex + 1) * VERY_LARGE_TABLES) / 209) >
+      Math.floor((decisionIndex * VERY_LARGE_TABLES) / 209);
+    const tableIndex = Math.floor((decisionIndex * VERY_LARGE_TABLES) / 209);
+    const parentIndexAtDepth = nextIndexAtDepth[depth] ?? 0;
+    nextIndexAtDepth[depth] = parentIndexAtDepth + 1;
+    const children: DecisionGraphNode[] = [];
+    const targeted = new Set<string>();
+    const slots = childSlots(depth + 1, parentIndexAtDepth);
+    const path = [...ancestors, id];
+    slots.forEach((slot, slotIndex) => {
+      if (slot.isReference) {
+        const candidates = decisionsSeen.filter(
+          (seen) => !path.includes(seen.id) && !targeted.has(seen.id)
+        );
+        const target = candidates[(referenceCount * 37) % candidates.length];
+        if (!target) throw new Error(`No decision for a reference under ${id}`);
+        referenceCount += 1;
+        targeted.add(target.id);
+        children.push(reference(`ref${referenceCount}`, target.label, target.id));
+        return;
+      }
+      const child = build(depth + 1, `${label}.${slotIndex + 1}`, path);
+      targeted.add(child.id);
+      children.push(child);
+    });
+    if (!isTable) {
+      bodies[id] = `Literal expression of ${label}`;
+      return decision(id, label, children, { logic: { kind: 'other' } });
+    }
+    const ruleCount =
+      tableIndex === VERY_LARGE_LARGEST_TABLE.index
+        ? VERY_LARGE_LARGEST_TABLE.rules
+        : 1 + (tableIndex % 6);
+    bodies[id] = tableOf(ruleCount);
+    return decision(id, label, children, {
+      logic: { kind: 'table', hitPolicy: 'unique', ruleCount },
+    });
+  };
+  return { nodes: [build(0, 'Decision 1', [])], bodies };
+};
