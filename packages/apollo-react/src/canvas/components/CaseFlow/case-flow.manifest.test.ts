@@ -43,9 +43,9 @@ describe('caseFlowManifest', () => {
     expect(() => categoryManifestSchema.parse(category)).not.toThrow();
   });
 
-  it('puts every node that is offered to add in a declared category', () => {
+  it('puts every node in a declared category', () => {
     const categoryIds = caseFlowCategories.map((category) => category.id);
-    for (const manifest of caseFlowManifest.nodes.filter((node) => !node.hidden)) {
+    for (const manifest of caseFlowManifest.nodes) {
       expect(categoryIds).toContain(manifest.category);
     }
   });
@@ -172,6 +172,10 @@ describe('caseStageTaskManifest', () => {
     expect(caseStageTaskManifest.display.shape).toBe('square');
     expect(handle(caseStageTaskManifest, 'input').type).toBe('target');
     expect(handle(caseStageTaskManifest, 'output').type).toBe('source');
+  });
+
+  it('takes a connection from a stage output', () => {
+    expect(connects(caseManagementStageManifest, caseStageTaskManifest)).toBe(true);
   });
 
   it('leads to the next task and to a stage', () => {

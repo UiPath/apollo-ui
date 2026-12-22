@@ -225,6 +225,8 @@ export const caseStageTaskManifest: NodeManifest = {
   nodeType: CASE_STAGE_TASK_NODE_TYPE,
   version: '1.0.0',
   description: 'A task inside an expanded case stage.',
+  // A category, so stage handles that check target categories still accept it.
+  category: 'case-stage',
   tags: ['task', 'stage', 'case'],
   sortOrder: 0,
   hidden: true,
@@ -269,6 +271,7 @@ export const caseStageEventManifest: NodeManifest = {
   nodeType: CASE_STAGE_EVENT_NODE_TYPE,
   version: '1.0.0',
   description: 'An event that exits an expanded case stage.',
+  category: 'case-stage',
   tags: ['event', 'stage', 'case'],
   sortOrder: 1,
   hidden: true,
