@@ -10,6 +10,8 @@ export const GRAPH_COLUMN_CLASS = cn(TEXT_COLUMN_CLASS, 'flex flex-col gap-4 py-
 
 export const GRAPH_EMPTY_CLASS = 'm-0 px-8 py-8 text-sm text-foreground-de-emp';
 
+export const GRAPH_MINIMAP_EDGE_PX = 15;
+
 export const GRAPH_MINIMAP_SLOT_CLASS = 'absolute top-[15px] right-[15px] z-10';
 
 export const GRAPH_MINIMAP_GAP_PX = 12;
