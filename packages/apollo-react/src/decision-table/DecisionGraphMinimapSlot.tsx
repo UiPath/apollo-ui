@@ -15,8 +15,8 @@ export interface DecisionGraphMinimapSlotProps {
   /** The decision the reader is on, null when none. */
   selected: string | null;
   onPick: (target: DecisionGraphTarget) => void;
-  /** Where the floating launcher ends, in px from the frame's left edge. */
-  onLauncherEnd: (px: number) => void;
+  /** Where the floating launcher starts, in px from the frame's right edge. */
+  onLauncherInset: (px: number) => void;
   labels: DecisionGraphLabels;
   dataTestId: string;
 }
@@ -84,13 +84,13 @@ const ruleTotalOf = (nodes: readonly DecisionGraphNode[]): number =>
     0
   );
 
-/** The minimap of the graph's decisions and rules, floating top-left. */
+/** The minimap of the graph's decisions and rules, floating top-right. */
 export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> = ({
   nodes,
   rules,
   selected,
   onPick,
-  onLauncherEnd,
+  onLauncherInset,
   labels,
   dataTestId,
 }) => {
@@ -98,13 +98,13 @@ export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> =
   useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) return;
-    const measure = () => onLauncherEnd(slot.offsetLeft + slot.offsetWidth);
+    const measure = () => onLauncherInset((slot.parentElement?.clientWidth ?? 0) - slot.offsetLeft);
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(slot);
     return () => observer.disconnect();
-  }, [onLauncherEnd]);
+  }, [onLauncherInset]);
   const items = useCallback(() => minimapOf(nodes, rules, labels), [nodes, rules, labels]);
   const ruleTotal = useMemo(() => ruleTotalOf(nodes), [nodes]);
   return (

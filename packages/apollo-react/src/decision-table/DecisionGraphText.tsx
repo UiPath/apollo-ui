@@ -223,7 +223,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   const users = useMemo(() => usersOf(nodes), [nodes]);
   const drawn = useMemo(() => new Set(decisionsOf(nodes).map(({ id }) => id)), [nodes]);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  const [launcherEnd, setLauncherEnd] = useState(0);
+  const [launcherInset, setLauncherInset] = useState(0);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   const [pending, setPending] = useState<PendingReveal | null>(null);
   const [near, setNear] = useState<ReadonlySet<string> | null>(() =>
@@ -579,7 +579,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
           onPick={(target) =>
             reveal({ ...target, mode: { kind: 'navigate', focus: true, flash: true } })
           }
-          onLauncherEnd={setLauncherEnd}
+          onLauncherInset={setLauncherInset}
           labels={labels}
           dataTestId={`${dataTestId}-minimap`}
         />
@@ -588,7 +588,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         ref={setScroller}
         aria-label={labels.graph}
         className={GRAPH_SCROLLER_CLASS}
-        style={{ scrollPaddingInlineStart: launcherEnd + GRAPH_MINIMAP_GAP_PX }}
+        style={{ scrollPaddingInlineEnd: launcherInset + GRAPH_MINIMAP_GAP_PX }}
         data-testid={`${dataTestId}-scroller`}
       >
         {nodes.length === 0 && (
@@ -599,7 +599,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         {(nodes.length > 0 || actions.addTop) && (
           <div
             className={GRAPH_COLUMN_CLASS}
-            style={{ paddingLeft: graphColumnInsetOf(launcherEnd) }}
+            style={{ paddingRight: graphColumnInsetOf(launcherInset) }}
             onFocus={onFocus}
           >
             {topPositionsOf(nodes).map((position) => {

@@ -226,7 +226,7 @@ describe('DecisionGraphText', () => {
     else await press(link);
     expect(body('risk')).not.toBeNull();
     expect(onReveal).toHaveBeenCalledWith({ kind: 'decision', decisionId: 'risk' });
-    expect(scrollToSpy.mock.calls).toEqual([[{ top: 0, left: -12 }]]);
+    expect(scrollToSpy.mock.calls).toEqual([[{ top: 0, left: 0 }]]);
     expect(scrollToSpy.mock.contexts).toEqual([screen.getByTestId('graph-scroller')]);
     expect(scrollIntoViewSpy).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(link);
@@ -251,7 +251,7 @@ describe('DecisionGraphText', () => {
       DOMRect.fromRect({ x: 0, y: -400, width: 900, height: 1500 })
     );
     await userEvent.click(screen.getByTestId('graph-reference-link-pricing-risk'));
-    expect(scrollToSpy.mock.calls).toEqual([[{ top: -400, left: -12 }]]);
+    expect(scrollToSpy.mock.calls).toEqual([[{ top: -400, left: 0 }]]);
   });
 
   it('ends a cycle in a link back to its start', () => {
@@ -633,17 +633,17 @@ describe('DecisionGraphText', () => {
     host.remove();
   });
 
-  it('floats the minimap launcher over the scroller and keeps the cards clear of it', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(15);
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
+  it('floats the minimap launcher top-right over the scroller and keeps the cards clear of it', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(845);
     render(graph());
     const slot = screen.getByTestId('graph-minimap-trigger').parentElement?.parentElement;
     const scroller = screen.getByTestId('graph-scroller');
-    expect(slot?.className).toContain('absolute');
+    expect(slot).toHaveClass('absolute', 'right-[15px]');
     expect(slot?.parentElement).toBe(scroller.parentElement);
     expect(scroller.firstElementChild).toHaveClass('mx-auto', 'w-full', 'max-w-3xl');
     expect(scroller.firstElementChild).toHaveStyle({
-      paddingLeft: 'max(2rem, calc(167px - max(0px, (100% - 48rem) / 2)))',
+      paddingRight: 'max(2rem, calc(167px - max(0px, (100% - 48rem) / 2)))',
     });
     vi.restoreAllMocks();
   });
