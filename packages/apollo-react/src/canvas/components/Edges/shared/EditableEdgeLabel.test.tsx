@@ -68,6 +68,16 @@ describe('Editable edge label', () => {
     expect(label().className).not.toContain('opacity-30');
   });
 
+  it("draws Flow's bordered chip as the chip variant, its border in the given color", () => {
+    show({ text: 'Yes', variant: 'chip', color: 'red', selected: true });
+
+    expect(label().className).toContain('rounded');
+    expect(label().className).toContain('shadow-');
+    expect(label().style.borderColor).toBe('red');
+    expect(label().style.color).toBe('');
+    expect(label().style.getPropertyValue('-webkit-text-stroke')).toBe('');
+  });
+
   it('draws only haloed text at rest, and its box while the flow is selected', () => {
     const { rerender } = show({ text: 'Yes', selected: false });
     expect(label().className).toContain('border-transparent');

@@ -1,5 +1,5 @@
 import { Position, useReactFlow, type XYPosition } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { snapToGrid } from '../../../utils';
 import type { EdgeToolbarPositionData } from './EdgeToolbar.types';
 
@@ -12,6 +12,11 @@ export interface UseEdgeToolbarPositioningProps {
   pathElementRef: React.MutableRefObject<SVGPathElement | null>;
   isEnabled: boolean;
   targetPosition: Position;
+  /**
+   * While enabled with no pointer position yet, say for an edge selected from the keyboard or by
+   * the host, place the toolbar at the middle of the path. The pointer takes over once it moves.
+   */
+  startAtMidpoint?: boolean;
 }
 
 const MIN_MOUSE_FOLLOW_DISTANCE = 100;
@@ -126,6 +131,23 @@ function getPerpendicularOffsetPointAtPathLength(
   return { x: offsetX, y: offsetY };
 }
 
+/** The toolbar's spot for a point `length` along the path, as the pointer places it. */
+function positionAtLength(
+  pathElement: SVGPathElement,
+  length: number,
+  targetPosition: Position
+): EdgeToolbarPositionData {
+  const pathPosition = pathElement.getPointAtLength(length);
+  const offsetPosition =
+    pathElement.getTotalLength() < MIN_MOUSE_FOLLOW_DISTANCE
+      ? getOffsetPointFromPathBoundingBox(pathElement, targetPosition)
+      : getPerpendicularOffsetPointAtPathLength(pathElement, length);
+  return {
+    offsetPosition,
+    pathPosition: { x: snapToGrid(pathPosition.x), y: snapToGrid(pathPosition.y) },
+  };
+}
+
 /**
  * Hook to track mouse position along an edge path.
  * Returns the flow position, screen position, and percentage along the path.
@@ -134,6 +156,7 @@ export function useEdgeToolbarPositioning({
   pathElementRef,
   isEnabled,
   targetPosition,
+  startAtMidpoint = false,
 }: UseEdgeToolbarPositioningProps): EdgeToolbarPositioning {
   const reactFlow = useReactFlow();
   const [positionData, setPositionData] = useState<EdgeToolbarPositionData | null>(null);
@@ -160,6 +183,14 @@ export function useEdgeToolbarPositioning({
     };
   }, [isEnabled]);
 
+  // Before the first paint, so the toolbar never shows a frame late.
+  const seed = isEnabled && startAtMidpoint && positionData === null;
+  useLayoutEffect(() => {
+    const path = pathElementRef.current;
+    if (!seed || !path) return;
+    setPositionData(positionAtLength(path, path.getTotalLength() / 2, targetPosition));
+  }, [seed, pathElementRef, targetPosition]);
+
   const handleMouseMoveOnPath = useCallback(
     (event: React.MouseEvent) => {
       if (!isEnabled || !pathElementRef.current) {
@@ -184,27 +215,8 @@ export function useEdgeToolbarPositioning({
         });
 
         const nearestLength = getNearestLengthOnPath(pathElementRef.current, mouseFlowPosition);
-        const pathPosition = pathElementRef.current.getPointAtLength(nearestLength);
-        const snappedPathPosition = {
-          x: snapToGrid(pathPosition.x),
-          y: snapToGrid(pathPosition.y),
-        };
-
-        let offsetPosition: XYPosition;
-        // If the path is too short, the offset should be set generally above the path to avoid overlap.
-        if (pathElementRef.current.getTotalLength() < MIN_MOUSE_FOLLOW_DISTANCE) {
-          offsetPosition = getOffsetPointFromPathBoundingBox(
-            pathElementRef.current,
-            targetPosition
-          );
-        } else {
-          offsetPosition = getPerpendicularOffsetPointAtPathLength(
-            pathElementRef.current,
-            nearestLength
-          );
-        }
-
-        setPositionData({ offsetPosition, pathPosition: snappedPathPosition });
+        // A path too short to follow takes its toolbar generally above it, clear of the line.
+        setPositionData(positionAtLength(pathElementRef.current, nearestLength, targetPosition));
         rafIdRef.current = null;
       });
     },
