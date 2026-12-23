@@ -1,27 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaseCanvasModeProvider } from '../BaseCanvas/BaseCanvasModeProvider';
 import { CanvasEdge } from './CanvasEdge';
 import type { CanvasEdgeProps } from './shared/types';
 
-const {
-  addSelectedEdges,
-  capturedEdgePathProps,
-  edgeLookup,
-  getState,
-  setState,
-  unselectNodesAndEdges,
-  useEdgeGeometry,
-} = vi.hoisted(() => ({
-  addSelectedEdges: vi.fn(),
+const { capturedEdgePathProps, capturedLabelProps, useEdgeGeometry } = vi.hoisted(() => ({
   capturedEdgePathProps: {
     current: undefined as { color?: string; strokeStyle?: string } | undefined,
   },
-  edgeLookup: new Map(),
-  getState: vi.fn(),
-  setState: vi.fn(),
-  unselectNodesAndEdges: vi.fn(),
+  capturedLabelProps: { current: undefined as Record<string, unknown> | undefined },
   useEdgeGeometry: vi.fn((_args: { autoRouted: boolean }) => ({
     arrow: { angle: 0, offset: 0 },
     edgePath: 'M 0 0 L 100 0',
@@ -30,11 +18,6 @@ const {
     segments: [],
   })),
 }));
-
-vi.mock('@uipath/apollo-react/canvas/xyflow/react', async () => {
-  const actual = await vi.importActual('@uipath/apollo-react/canvas/xyflow/react');
-  return { ...actual, useStoreApi: () => ({ getState, setState }) };
-});
 
 vi.mock('./shared/hooks', () => ({
   useEdgeGeometry,
@@ -52,13 +35,16 @@ vi.mock('../Toolbar', () => ({
   useEdgeToolbarState: () => ({ showToolbar: false }),
 }));
 
+// Its selection, focus and drag guard are covered by its own tests.
+vi.mock('./shared/EditableEdgeLabel', () => ({
+  EditableEdgeLabel: (props: Record<string, unknown>) => {
+    capturedLabelProps.current = props;
+    return null;
+  },
+}));
+
 vi.mock('./shared/primitives', () => ({
   EdgeArrow: () => null,
-  EdgeLabel: ({ text, onClick }: { text: string; onClick?: () => void }) => (
-    <button type="button" onClick={onClick}>
-      {text}
-    </button>
-  ),
   EdgePath: (props: { color?: string; strokeStyle?: string }) => {
     capturedEdgePathProps.current = props;
     return null;
@@ -82,18 +68,9 @@ const baseProps = {
 
 function renderEdge(
   mode: 'design' | 'readonly' = 'design',
-  edge: { selected?: boolean; selectable?: boolean } = {},
+  edge: { selected?: boolean } = {},
   data: CanvasEdgeProps['data'] = baseProps.data
 ) {
-  edgeLookup.set('e1', { id: 'e1', ...edge });
-  getState.mockReturnValue({
-    addSelectedEdges,
-    edgeLookup,
-    elementsSelectable: true,
-    multiSelectionActive: false,
-    unselectNodesAndEdges,
-  });
-
   return render(
     <BaseCanvasModeProvider mode={mode}>
       <svg>
@@ -103,55 +80,52 @@ function renderEdge(
   );
 }
 
-describe('CanvasEdge label selection', () => {
+describe('CanvasEdge label', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    edgeLookup.clear();
+    capturedLabelProps.current = undefined;
   });
 
-  it('uses the xyflow selection action and closes an active node selection', () => {
-    renderEdge();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
-
-    expect(setState).toHaveBeenCalledWith({ nodesSelectionActive: false });
-    expect(addSelectedEdges).toHaveBeenCalledWith(['e1']);
-  });
-
-  it('toggles an already-selected edge when multi-selection is active', () => {
+  it("draws the shared chip at the path's label point in the edge color, with no renaming", () => {
     renderEdge('design', { selected: true });
 
-    getState.mockReturnValue({
-      addSelectedEdges,
-      edgeLookup,
-      elementsSelectable: true,
-      multiSelectionActive: true,
-      unselectNodesAndEdges,
+    expect(capturedLabelProps.current).toMatchObject({
+      variant: 'chip',
+      edgeId: 'e1',
+      x: 50,
+      y: 0,
+      text: 'Alpha',
+      color: capturedEdgePathProps.current?.color,
+      selected: true,
+      selectOnClick: true,
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
-
-    expect(unselectNodesAndEdges).toHaveBeenCalledWith({
-      nodes: [],
-      edges: [expect.objectContaining({ id: 'e1' })],
-    });
+    expect(capturedLabelProps.current).not.toHaveProperty('onRename');
+    expect(capturedLabelProps.current).not.toHaveProperty('onMove');
   });
 
-  it('does not select a label when the edge is not selectable', () => {
-    renderEdge('design', { selectable: false });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
-
-    expect(addSelectedEdges).not.toHaveBeenCalled();
-    expect(setState).not.toHaveBeenCalled();
-  });
-
-  it('does not attach label selection in read-only mode', () => {
+  it('leaves a label click to the edge in read-only mode', () => {
     renderEdge('readonly');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+    expect(capturedLabelProps.current?.selectOnClick).toBe(false);
+  });
 
-    expect(addSelectedEdges).not.toHaveBeenCalled();
-    expect(setState).not.toHaveBeenCalled();
+  // The label portals out of the edge's group, so its own hover handlers must reach the edge.
+  it('keeps the edge hovered while the pointer is on its label', () => {
+    const { container } = renderEdge();
+    const hover = (event: 'onMouseEnter' | 'onMouseLeave') =>
+      act(() => (capturedLabelProps.current?.[event] as () => void)());
+
+    hover('onMouseEnter');
+    expect(container.querySelector('g[data-edge-hovered]')).not.toBeNull();
+
+    hover('onMouseLeave');
+    expect(container.querySelector('g[data-edge-hovered]')).toBeNull();
+  });
+
+  it('draws no label for an empty one', () => {
+    renderEdge('design', {}, { label: '' });
+
+    expect(capturedLabelProps.current).toBeUndefined();
   });
 });
 
@@ -165,7 +139,6 @@ describe('CanvasEdge autoRouted', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    edgeLookup.clear();
   });
 
   it('treats a route arriving in routedWaypoints as auto-routed', () => {
@@ -196,7 +169,6 @@ describe('CanvasEdge autoRouted', () => {
 describe('CanvasEdge suggestionType', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    edgeLookup.clear();
     capturedEdgePathProps.current = undefined;
   });
 

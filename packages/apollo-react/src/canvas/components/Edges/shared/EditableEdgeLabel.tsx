@@ -16,7 +16,6 @@ import {
   useLabelEditorRegistration,
 } from '../../shared/labelEditing';
 import { clickEdgeLabel } from '../../shared/selection';
-import { EDGE_LABEL_BASE_CLASS } from './primitives/EdgeLabel';
 import type { Point } from './types';
 
 /**
@@ -50,8 +49,14 @@ const LABEL_DRAGGING_CLASS = 'bg-[color-mix(in_srgb,var(--canvas-primary),transp
 const NO_OFFSET: Point = { x: 0, y: 0 };
 const LABEL_DIMMED_CLASS = 'pointer-events-none opacity-30';
 // Flow's label chip, with its text cut to one line until it is edited. The edge's color is its
-// border; an unset label recedes as BPMN's does.
-const CHIP_CLASS = `${EDGE_LABEL_BASE_CLASS} [translate:var(--edge-label-offset)]`;
+// border; an unset label recedes as BPMN's does. Falls back to core color tokens for a host that
+// doesn't import canvas/styles/variables.css.
+const CHIP_CLASS =
+  'react-flow__edge-label nodrag nopan absolute top-0 left-0 max-w-48 overflow-hidden text-ellipsis ' +
+  'whitespace-nowrap pointer-events-auto cursor-default ' +
+  'px-2 py-1 rounded text-xs font-medium border shadow-[0_1px_3px_0_rgba(0,0,0,0.1)] ' +
+  'text-[var(--canvas-foreground,var(--color-foreground))] ' +
+  'bg-[var(--canvas-background,var(--color-background))] [translate:var(--edge-label-offset)]';
 const CHIP_UNSET_CLASS = 'italic text-(--canvas-foreground-de-emp)';
 // A dragged label carries its offset in its position, so dropping the offset must not ease.
 const LABEL_MOVED_CLASS = 'transition-[background-color,border-color]';
@@ -75,7 +80,7 @@ export type EditableEdgeLabelStrings = {
 /**
  * An edge label styled as BPMN's flow label or Flow's edge label, with what a host can opt into:
  * inline renaming on double-click or through `useCanvasLabelEditing`, a placeholder for an edge
- * with no label, and dragging the label off the path. Shared by BPMN flows and Case edges.
+ * with no label, and dragging the label off the path. Shared by Flow, BPMN and Case edges.
  */
 export const EditableEdgeLabel = memo(function EditableEdgeLabel({
   edgeId,
@@ -95,6 +100,9 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
   constrain,
   strings,
   variant = 'text',
+  selectOnClick = true,
+  onMouseEnter,
+  onMouseLeave,
 }: {
   edgeId: string;
   x: number;
@@ -130,6 +138,11 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
   strings?: EditableEdgeLabelStrings;
   /** `text` is BPMN's haloed flow label, `chip` Flow's bordered edge label. */
   variant?: 'text' | 'chip';
+  /** False leaves a click to the edge's own handler, as Flow does on a read-only canvas. */
+  selectOnClick?: boolean;
+  /** For an edge that tracks hover, so pointing at the label keeps the edge hovered. */
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }) {
   const { screenToFlowPosition } = useReactFlow();
   const store = useStoreApi();
@@ -349,7 +362,9 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
               zIndex,
             } as React.CSSProperties
           }
-          onClick={onClick}
+          onClick={selectOnClick ? onClick : undefined}
+          onMouseEnter={onMouseEnter}
+          onMouseLeave={onMouseLeave}
           onDoubleClick={onDoubleClick}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
