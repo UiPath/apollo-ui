@@ -420,6 +420,28 @@ export const MaskActionSaved: Story = {
 };
 
 /**
+ * showFailAndRetry offers the fail & retry action, which works only on tools. Picking it here
+ * disables the other scopes and warns that they lose their protection; another action brings them
+ * back.
+ */
+export const FailAndRetryAction: Story = {
+  args: { ...MaskAction.args, showMask: false, showFailAndRetry: true },
+};
+
+/** A saved fail & retry guardrail opens the same way without showFailAndRetry. */
+export const FailAndRetryActionSaved: Story = {
+  args: {
+    ...EditInline.args,
+    hideHeader: true,
+    guardrail: {
+      ...existingGuardrail,
+      selector: { scopes: ['Tool'], matchNames: ['Send email'] },
+      action: { $actionType: 'failAndRetry', maxFailedAttempts: 5 },
+    },
+  },
+};
+
+/**
  * Name and parameters only, for a host that runs the validator itself: hideAction drops the
  * action section, evalsTogglePlacement none drops the evaluations toggle, and the Llm scope
  * hides the scope selector. Save still hands back the full value with the default action.

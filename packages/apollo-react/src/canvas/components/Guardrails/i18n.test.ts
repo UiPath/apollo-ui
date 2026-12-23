@@ -65,6 +65,7 @@ const REUSED_IDS = [
   'guardrails.builder.action-filter-label',
   'guardrails.builder.action-log-label',
   'guardrails.builder.action-mask-label',
+  'guardrails.builder.action-fail-and-retry-label',
   'guardrails.list.provider',
   'guardrails.list.byo',
   'guardrails.list.status-unavailable',
@@ -482,6 +483,23 @@ describe('the other label sets still layer the same way', () => {
       'Masking checks text only. Set the detection scope to Text.',
     ]);
     expect(resolveGuardrailActionLabels(undefined, builderLabels).actionMaskLabel).toBe('Mask');
+  });
+
+  it('resolves the fail & retry keys for a complete label object written before them', () => {
+    const {
+      actionFailAndRetryLabel: _action,
+      maxFailedAttemptsLabel: _attempts,
+      maxFailedAttemptsHint: _attemptsHint,
+      maxFailedAttemptsError: _attemptsError,
+      failAndRetryOutputHint: _outputHint,
+      failAndRetryScopesHint: _scopesHint,
+      failAndRetryScopesWarning: _scopesWarning,
+      ...builderBefore
+    } = GUARDRAIL_BUILDER_EN_LABELS;
+    const builderLabels: GuardrailBuilderLabels = builderBefore;
+    expect(resolveGuardrailBuilderLabels(undefined, builderLabels)).toEqual(
+      GUARDRAIL_BUILDER_EN_LABELS
+    );
   });
 
   it('resolves the palette search and source keys for a label object written before them', () => {

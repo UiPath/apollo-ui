@@ -1,4 +1,5 @@
 import {
+  GUARDRAIL_MAX_FAILED_ATTEMPTS,
   type GuardrailAction,
   type GuardrailBuilderValue,
   type GuardrailDefinition,
@@ -37,6 +38,34 @@ export function generateGuardrailId(): string {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
 }
 
+/** The scopes an action supports, for the actions that do not support them all. */
+const ACTION_SCOPES: Partial<Record<GuardrailAction['$actionType'], readonly GuardrailScope[]>> = {
+  // LLM calls can be masked through the AI Trust Layer policy instead.
+  mask: ['Agent', 'Tool'],
+  failAndRetry: ['Tool'],
+};
+
+/** Whether a guardrail with this action can target the scope. */
+export function isGuardrailScopeSupported(
+  type: GuardrailAction['$actionType'],
+  scope: GuardrailScope
+): boolean {
+  return ACTION_SCOPES[type]?.includes(scope) ?? true;
+}
+
+/**
+ * The selector without the scopes the action does not support.
+ *
+ * @internal
+ */
+export function withSupportedScopes(
+  selector: GuardrailSelector,
+  type: GuardrailAction['$actionType']
+): GuardrailSelector {
+  const scopes = selector.scopes.filter((scope) => isGuardrailScopeSupported(type, scope));
+  return scopes.length === selector.scopes.length ? selector : { ...selector, scopes };
+}
+
 /** Default action payload for a freshly selected action type. */
 export function createDefaultGuardrailAction(
   type: GuardrailAction['$actionType']
@@ -54,12 +83,22 @@ export function createDefaultGuardrailAction(
       };
     case 'mask':
       return { $actionType: 'mask' };
+    case 'failAndRetry':
+      return {
+        $actionType: 'failAndRetry',
+        maxFailedAttempts: GUARDRAIL_MAX_FAILED_ATTEMPTS.default,
+      };
     default:
       return { $actionType: 'log', severityLevel: 'Info' };
   }
 }
 
-export type GuardrailActionErrorField = 'blockReason' | 'filterFields' | 'recipient' | 'actionApp';
+export type GuardrailActionErrorField =
+  | 'blockReason'
+  | 'maxFailedAttempts'
+  | 'filterFields'
+  | 'recipient'
+  | 'actionApp';
 
 /** Action fields whose current value fails required validation. Message text is caller-owned. */
 export function getGuardrailActionErrorFields(
@@ -70,6 +109,14 @@ export function getGuardrailActionErrorFields(
     case 'block':
       if (!action.reason.trim()) fields.push('blockReason');
       break;
+    case 'failAndRetry': {
+      const { maxFailedAttempts: attempts } = action;
+      const { min, max } = GUARDRAIL_MAX_FAILED_ATTEMPTS;
+      if (!Number.isInteger(attempts) || attempts < min || attempts > max) {
+        fields.push('maxFailedAttempts');
+      }
+      break;
+    }
     case 'filter':
       if (action.fields.length === 0) fields.push('filterFields');
       break;

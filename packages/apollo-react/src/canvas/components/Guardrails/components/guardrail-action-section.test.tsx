@@ -121,6 +121,79 @@ describe('GuardrailActionSection', () => {
     });
   });
 
+  describe('fail & retry', () => {
+    const failAndRetry: GuardrailAction = { $actionType: 'failAndRetry', maxFailedAttempts: 5 };
+    const attempts = () => screen.getByRole('spinbutton', { name: 'Block after failed attempts' });
+    const optionNames = async () => {
+      fireEvent.click(screen.getByRole('combobox', { name: /action type/i }));
+      await screen.findAllByRole('option');
+      return screen.getAllByRole('option').map((option) => option.textContent);
+    };
+
+    it('is offered only with showFailAndRetry, and starts at 3 attempts', async () => {
+      const onActionChange = vi.fn();
+      const { rerender } = render(
+        <GuardrailActionSection action={logAction} onActionChange={onActionChange} />
+      );
+      expect(await optionNames()).toEqual(['Log', 'Block', 'Escalate']);
+
+      rerender(
+        <GuardrailActionSection
+          action={logAction}
+          onActionChange={onActionChange}
+          showFailAndRetry
+        />
+      );
+      expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+        'Log',
+        'Block',
+        'Fail & retry',
+        'Escalate',
+      ]);
+      fireEvent.click(screen.getByRole('option', { name: 'Fail & retry' }));
+      expect(onActionChange).toHaveBeenCalledWith({
+        $actionType: 'failAndRetry',
+        maxFailedAttempts: 3,
+      });
+    });
+
+    it('shows a stored action without showFailAndRetry, and edits its number', async () => {
+      const onActionChange = vi.fn();
+      render(<GuardrailActionSection action={failAndRetry} onActionChange={onActionChange} />);
+
+      expect(screen.getByRole('combobox', { name: /action type/i })).toHaveTextContent(
+        'Fail & retry'
+      );
+      expect(attempts()).toHaveValue(5);
+      expect(
+        screen.getByText("If the tool's output is blocked, the run ends.")
+      ).toBeInTheDocument();
+
+      fireEvent.change(attempts(), { target: { value: '4' } });
+      expect(onActionChange).toHaveBeenLastCalledWith({ ...failAndRetry, maxFailedAttempts: 4 });
+      fireEvent.change(attempts(), { target: { value: '' } });
+      expect(onActionChange).toHaveBeenLastCalledWith({
+        ...failAndRetry,
+        maxFailedAttempts: Number.NaN,
+      });
+      expect(await optionNames()).toContain('Fail & retry');
+    });
+
+    it('marks an emptied field invalid and describes it with its help and error', () => {
+      render(
+        <GuardrailActionSection
+          action={{ ...failAndRetry, maxFailedAttempts: Number.NaN }}
+          onActionChange={vi.fn()}
+          errors={{ maxFailedAttempts: 'Enter a number' }}
+        />
+      );
+
+      expect(attempts()).toHaveValue(null);
+      expect(attempts()).toBeInvalid();
+      expect(attempts()).toHaveAccessibleDescription(/counted per tool.* Enter a number$/i);
+    });
+  });
+
   describe('allowedActionTypes', () => {
     const optionNames = async () => {
       fireEvent.click(screen.getByRole('combobox', { name: /action type/i }));

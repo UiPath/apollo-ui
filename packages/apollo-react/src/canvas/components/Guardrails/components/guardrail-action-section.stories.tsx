@@ -31,8 +31,8 @@ const meta = {
       description: {
         component: `
 The action half of a guardrail: an action-type select plus the field that type needs. Log takes
-a severity, Block a reason, Filter a host-supplied field picker, and Escalate expands into the
-full escalation layout.
+a severity, Block a reason, Fail & retry a number of attempts, Filter a host-supplied field
+picker, and Escalate expands into the full escalation layout.
 
 Rendered inside GuardrailBuilder, and usable on its own with action and onActionChange alone.
 The escalation target is slot-driven: the directory search, the static recipient editor and the
@@ -195,6 +195,17 @@ export const LogWithoutSeverity: Story = {
 export const Mask: Story = {
   args: { action: logAction, onActionChange: () => {} },
   render: () => <ActionSectionHost initial={{ $actionType: 'mask' }} showMask />,
+};
+
+/** Fail & retry appears only with showFailAndRetry, and takes a number of attempts. */
+export const FailAndRetry: Story = {
+  args: { action: logAction, onActionChange: () => {} },
+  render: () => (
+    <ActionSectionHost
+      initial={{ $actionType: 'failAndRetry', maxFailedAttempts: 3 }}
+      showFailAndRetry
+    />
+  ),
 };
 
 /** Filter appears only with showFilter, and its field picker is host content. */

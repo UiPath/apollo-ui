@@ -111,6 +111,13 @@ export interface GuardrailBuilderLabels {
    * resolves.
    */
   scopeLlmMaskDisabledHint?: string;
+  /**
+   * Shown under the scope chips while the action is fail & retry. Optional like
+   * `scopeLlmMaskDisabledHint`, as is the rest of its copy.
+   */
+  failAndRetryScopesHint?: string;
+  /** Warns that the edited guardrail loses the scopes in `{{scopes}}`. */
+  failAndRetryScopesWarning?: string;
   // Action section
   actionTypeLabel: string;
   actionLogLabel: string;
@@ -119,6 +126,12 @@ export interface GuardrailBuilderLabels {
   actionEscalateLabel: string;
   /** Optional like `scopeLlmMaskDisabledHint`. */
   actionMaskLabel?: string;
+  actionFailAndRetryLabel?: string;
+  /** Under the action type while it is fail & retry. */
+  failAndRetryOutputHint?: string;
+  /** `{{count}}` is where the number input goes. */
+  maxFailedAttemptsLabel?: string;
+  maxFailedAttemptsHint?: string;
   severityLabel: string;
   severityInfoLabel: string;
   severityWarningLabel: string;
@@ -160,6 +173,8 @@ export interface GuardrailBuilderLabels {
    */
   maskDetectionScopeTextOnlyError?: string;
   blockReasonRequiredError: string;
+  /** `{{min}}` and `{{max}}` are the bounds in `GUARDRAIL_MAX_FAILED_ATTEMPTS`. */
+  maxFailedAttemptsError?: string;
   filterFieldsRequiredError: string;
   recipientRequiredError: string;
   actionAppRequiredError: string;
@@ -196,12 +211,20 @@ export const GUARDRAIL_BUILDER_EN_LABELS: Required<GuardrailBuilderLabels> = {
   scopeToolLabel: 'Tools',
   scopeLlmMaskDisabledHint:
     'LLM calls can be masked through the AI Trust Layer policy, not agent-level guardrails.',
+  failAndRetryScopesHint: 'Fail & retry works only on tools.',
+  failAndRetryScopesWarning:
+    "Fail & retry works only on tools. Saving removes this guardrail's protection from: {{scopes}}.",
   actionTypeLabel: 'Action type',
   actionLogLabel: 'Log',
   actionBlockLabel: 'Block',
   actionFilterLabel: 'Filter',
   actionEscalateLabel: 'Escalate',
   actionMaskLabel: 'Mask',
+  actionFailAndRetryLabel: 'Fail & retry',
+  failAndRetryOutputHint: "If the tool's output is blocked, the run ends.",
+  maxFailedAttemptsLabel: 'Block after {{count}} failed attempts',
+  maxFailedAttemptsHint:
+    "Counted per tool within one run. A number above the agent's maximum number of model calls is never reached.",
   severityLabel: 'Severity level',
   severityInfoLabel: 'Info',
   severityWarningLabel: 'Warning',
@@ -231,6 +254,7 @@ export const GUARDRAIL_BUILDER_EN_LABELS: Required<GuardrailBuilderLabels> = {
   toolsRequiredError: 'At least one tool is required',
   maskDetectionScopeTextOnlyError: 'Masking checks text only. Set the detection scope to Text.',
   blockReasonRequiredError: 'Block reason is required',
+  maxFailedAttemptsError: 'Enter a whole number from {{min}} to {{max}}',
   filterFieldsRequiredError: 'Fields selection is required',
   recipientRequiredError: 'Recipient is required',
   actionAppRequiredError: 'Action app is required',
@@ -294,6 +318,10 @@ export const GUARDRAIL_ACTION_LABEL_KEYS = [
   'actionFilterLabel',
   'actionEscalateLabel',
   'actionMaskLabel',
+  'actionFailAndRetryLabel',
+  'failAndRetryOutputHint',
+  'maxFailedAttemptsLabel',
+  'maxFailedAttemptsHint',
   'severityLabel',
   'severityInfoLabel',
   'severityWarningLabel',
@@ -376,6 +404,7 @@ const TEMPLATE_TOKENS = {
   category: '{{category}}',
   subagentName: '{{subagentName}}',
   tools: '{{tools}}',
+  scopes: '{{scopes}}',
 };
 
 /** Localized chrome strings of the validator form; per-string `overrides` always win. */
@@ -666,6 +695,16 @@ export function useGuardrailBuilderLabels(
             message:
               'LLM calls can be masked through the AI Trust Layer policy, not agent-level guardrails.',
           }),
+          failAndRetryScopesHint: _({
+            id: 'guardrails.builder.fail-and-retry-scopes-hint',
+            message: 'Fail & retry works only on tools.',
+          }),
+          failAndRetryScopesWarning: _({
+            id: 'guardrails.builder.fail-and-retry-scopes-warning',
+            message:
+              "Fail & retry works only on tools. Saving removes this guardrail's protection from: {scopes}.",
+            values: TEMPLATE_TOKENS,
+          }),
           actionTypeLabel: _({
             id: 'guardrails.builder.action-type-label',
             message: 'Action type',
@@ -678,6 +717,24 @@ export function useGuardrailBuilderLabels(
             message: 'Escalate',
           }),
           actionMaskLabel: _({ id: 'guardrails.builder.action-mask-label', message: 'Mask' }),
+          actionFailAndRetryLabel: _({
+            id: 'guardrails.builder.action-fail-and-retry-label',
+            message: 'Fail & retry',
+          }),
+          failAndRetryOutputHint: _({
+            id: 'guardrails.builder.fail-and-retry-output-hint',
+            message: "If the tool's output is blocked, the run ends.",
+          }),
+          maxFailedAttemptsLabel: _({
+            id: 'guardrails.builder.max-failed-attempts-label',
+            message: 'Block after {count} failed attempts',
+            values: TEMPLATE_TOKENS,
+          }),
+          maxFailedAttemptsHint: _({
+            id: 'guardrails.builder.max-failed-attempts-hint',
+            message:
+              "Counted per tool within one run. A number above the agent's maximum number of model calls is never reached.",
+          }),
           severityLabel: _({ id: 'guardrails.builder.severity-label', message: 'Severity level' }),
           severityInfoLabel: _({ id: 'guardrails.builder.severity-info-label', message: 'Info' }),
           severityWarningLabel: _({
@@ -775,6 +832,11 @@ export function useGuardrailBuilderLabels(
           blockReasonRequiredError: _({
             id: 'guardrails.builder.block-reason-required-error',
             message: 'Block reason is required',
+          }),
+          maxFailedAttemptsError: _({
+            id: 'guardrails.builder.max-failed-attempts-error',
+            message: 'Enter a whole number from {min} to {max}',
+            values: TEMPLATE_TOKENS,
           }),
           filterFieldsRequiredError: _({
             id: 'guardrails.builder.filter-fields-required-error',
@@ -1583,8 +1645,9 @@ export interface CentralizedGuardrailsLabels {
   actionEscalate: string;
   actionFilter: string;
   actionLog: string;
-  /** Optional: tables written before the details took a builder guardrail lack it. */
+  /** Optional: tables written before the details took a builder guardrail lack them. */
   actionMask?: string;
+  actionFailAndRetry?: string;
   // Execution stages
   stagePre: string;
   stagePost: string;
@@ -1693,6 +1756,10 @@ function buildCentralizedGuardrailsLabels(
     actionFilter: _({ id: 'guardrails.builder.action-filter-label', message: 'Filter' }),
     actionLog: _({ id: 'guardrails.builder.action-log-label', message: 'Log' }),
     actionMask: _({ id: 'guardrails.builder.action-mask-label', message: 'Mask' }),
+    actionFailAndRetry: _({
+      id: 'guardrails.builder.action-fail-and-retry-label',
+      message: 'Fail & retry',
+    }),
     stagePre: _({ id: 'guardrails.centralized.stage-pre', message: 'Pre-execution' }),
     stagePost: _({ id: 'guardrails.centralized.stage-post', message: 'Post-execution' }),
     stageBoth: _({ id: 'guardrails.centralized.stage-both', message: 'Pre & post-execution' }),
@@ -1979,6 +2046,7 @@ export const CUSTOM_GUARDRAIL_BUILDER_REUSED_LABEL_KEYS = [
   'nameRequiredError',
   'nameDuplicateError',
   'blockReasonRequiredError',
+  'maxFailedAttemptsError',
   'filterFieldsRequiredError',
   'recipientRequiredError',
   'actionAppRequiredError',
@@ -2079,7 +2147,7 @@ const englishCustomGuardrailBuilderTranslate: CustomGuardrailBuilderTranslate = 
     : message;
 
 /** The English chrome strings, resolved without a lingui provider. */
-export const CUSTOM_GUARDRAIL_BUILDER_EN_LABELS: CustomGuardrailBuilderLabels = {
+export const CUSTOM_GUARDRAIL_BUILDER_EN_LABELS: Required<CustomGuardrailBuilderLabels> = {
   ...pickGuardrailBuilderLabels(
     GUARDRAIL_BUILDER_EN_LABELS,
     CUSTOM_GUARDRAIL_BUILDER_REUSED_LABEL_KEYS
@@ -2107,14 +2175,18 @@ export const CUSTOM_GUARDRAIL_BUILDER_EN_MESSAGES: Readonly<Record<string, strin
 export function resolveCustomGuardrailBuilderLabels(
   catalog?: Partial<CustomGuardrailBuilderLabels>,
   overrides?: Partial<CustomGuardrailBuilderLabels>
-): CustomGuardrailBuilderLabels {
-  return mergeLabels(CUSTOM_GUARDRAIL_BUILDER_EN_LABELS, catalog, overrides);
+): Required<CustomGuardrailBuilderLabels> {
+  return mergeLabels<Required<CustomGuardrailBuilderLabels>>(
+    CUSTOM_GUARDRAIL_BUILDER_EN_LABELS,
+    catalog,
+    overrides
+  );
 }
 
 /** Localized chrome strings of the custom guardrail builder; per-string `overrides` always win. */
 export function useCustomGuardrailBuilderLabels(
   overrides?: Partial<CustomGuardrailBuilderLabels>
-): CustomGuardrailBuilderLabels {
+): Required<CustomGuardrailBuilderLabels> {
   const { _ } = useSafeLingui();
   const builder = useGuardrailBuilderLabels();
   return useMemo(
