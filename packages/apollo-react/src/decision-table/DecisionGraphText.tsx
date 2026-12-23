@@ -579,6 +579,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
           onPick={(target) =>
             reveal({ ...target, mode: { kind: 'navigate', focus: true, flash: true } })
           }
+          scroller={scroller}
           onLauncherInset={setLauncherInset}
           labels={labels}
           dataTestId={`${dataTestId}-minimap`}
@@ -588,7 +589,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         ref={setScroller}
         aria-label={labels.graph}
         className={GRAPH_SCROLLER_CLASS}
-        style={{ scrollPaddingInlineEnd: launcherInset + GRAPH_MINIMAP_GAP_PX }}
+        style={{ scrollPaddingRight: launcherInset + GRAPH_MINIMAP_GAP_PX }}
         data-testid={`${dataTestId}-scroller`}
       >
         {nodes.length === 0 && (

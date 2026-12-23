@@ -15,7 +15,9 @@ export interface DecisionGraphMinimapSlotProps {
   /** The decision the reader is on, null when none. */
   selected: string | null;
   onPick: (target: DecisionGraphTarget) => void;
-  /** Where the floating launcher starts, in px from the frame's right edge. */
+  /** The scroller the launcher floats over, so it can sit clear of its scrollbar. */
+  scroller: HTMLElement | null;
+  /** Where the floating launcher starts, in px from the scroller's content edge; 0 once it unmounts. */
   onLauncherInset: (px: number) => void;
   labels: DecisionGraphLabels;
   dataTestId: string;
@@ -90,6 +92,7 @@ export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> =
   rules,
   selected,
   onPick,
+  scroller,
   onLauncherInset,
   labels,
   dataTestId,
@@ -98,13 +101,23 @@ export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> =
   useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) return;
-    const measure = () => onLauncherInset(slot.offsetWidth + GRAPH_MINIMAP_EDGE_PX);
+    const measure = () => {
+      const scrollbar = scroller
+        ? Math.max(0, scroller.offsetWidth - scroller.clientWidth - scroller.clientLeft)
+        : 0;
+      slot.style.right = `${GRAPH_MINIMAP_EDGE_PX + scrollbar}px`;
+      onLauncherInset(slot.offsetWidth + GRAPH_MINIMAP_EDGE_PX);
+    };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    if (typeof ResizeObserver === 'undefined') return () => onLauncherInset(0);
     const observer = new ResizeObserver(measure);
     observer.observe(slot);
-    return () => observer.disconnect();
-  }, [onLauncherInset]);
+    if (scroller) observer.observe(scroller);
+    return () => {
+      observer.disconnect();
+      onLauncherInset(0);
+    };
+  }, [scroller, onLauncherInset]);
   const items = useCallback(() => minimapOf(nodes, rules, labels), [nodes, rules, labels]);
   const ruleTotal = useMemo(() => ruleTotalOf(nodes), [nodes]);
   return (
