@@ -185,7 +185,7 @@ describe('a decision link inside a card body', () => {
   it('reserves the minimap launcher in the scroller so a reveal leaves the heading clear of it', () => {
     const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     setup('income', ['a', 'income']);
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineEnd).toBe('167px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('167px');
     width.mockRestore();
   });
 

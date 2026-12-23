@@ -647,6 +647,30 @@ describe('DecisionGraphText', () => {
     vi.restoreAllMocks();
   });
 
+  it('keeps the minimap launcher clear of a classic scrollbar on the scroller', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      return this.tagName === 'SECTION' ? 1017 : 140;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+    render(graph());
+    const slot = screen.getByTestId('graph-minimap-trigger').parentElement?.parentElement;
+    expect(slot?.style.right).toBe('32px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('167px');
+    vi.restoreAllMocks();
+  });
+
+  it('releases the launcher space once the last decision is gone', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
+    const { rerender } = render(graph());
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('167px');
+    rerender(graph({ nodes: [] }));
+    expect(screen.queryByTestId('graph-minimap-trigger')).toBeNull();
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('12px');
+    vi.restoreAllMocks();
+  });
+
   it('has no axe violations, folded and open', async () => {
     const { container, rerender } = render(graph());
     expect(await axe(container)).toHaveNoViolations();
