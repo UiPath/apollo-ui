@@ -634,8 +634,7 @@ describe('DecisionGraphText', () => {
   });
 
   it('floats the minimap launcher top-right over the scroller and keeps the cards clear of it', () => {
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
-    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(845);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     render(graph());
     const slot = screen.getByTestId('graph-minimap-trigger').parentElement?.parentElement;
     const scroller = screen.getByTestId('graph-scroller');

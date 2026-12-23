@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { DecisionGraphMinimap } from './DecisionGraphMinimap';
-import { GRAPH_MINIMAP_SLOT_CLASS } from './decisionGraphStyles';
+import { GRAPH_MINIMAP_EDGE_PX, GRAPH_MINIMAP_SLOT_CLASS } from './decisionGraphStyles';
 import type { DecisionGraphNode, DecisionGraphTarget } from './decisionGraphTypes';
 import type { MinimapItem } from './minimapRows';
 import { partsText } from './sentenceParts';
@@ -98,7 +98,7 @@ export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> =
   useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) return;
-    const measure = () => onLauncherInset((slot.parentElement?.clientWidth ?? 0) - slot.offsetLeft);
+    const measure = () => onLauncherInset(slot.offsetWidth + GRAPH_MINIMAP_EDGE_PX);
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);

@@ -183,12 +183,10 @@ describe('a decision link inside a card body', () => {
   });
 
   it('reserves the minimap launcher in the scroller so a reveal leaves the heading clear of it', () => {
-    const frame = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
-    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(845);
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     setup('income', ['a', 'income']);
     expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineEnd).toBe('167px');
-    frame.mockRestore();
-    left.mockRestore();
+    width.mockRestore();
   });
 
   it('keeps the clicked link mounted and focused when its card leaves the window', async () => {
