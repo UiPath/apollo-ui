@@ -10,7 +10,6 @@ import {
   forwardRef,
   type ReactNode,
   useCallback,
-  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -415,24 +414,40 @@ function JsonTreeViewContent({
   const [jsonEditingPath, setJsonEditingPath] = useState<string | null>(null);
   const [wrappedPaths, setWrappedPaths] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<JsonTreeCopyState | null>(null);
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-    },
-    []
-  );
+  // The clipboard write is async: a pointer exit before it ends is recorded here, so the
+  // confirmation does not appear on a row the user already left.
+  const pendingCopyRef = useRef<{ path: string; left: boolean } | null>(null);
+
+  // No timer (WCAG 2.2.1): the confirmation stays until focus or the pointer leaves its row.
+  // The menu and tooltips are portals outside the row, so their events find no row and are ignored.
+  const dismissCopied = (event: {
+    type: string;
+    target: EventTarget;
+    relatedTarget: EventTarget | null;
+  }) => {
+    const row = (event.target as Element).closest<HTMLElement>('[role="row"]');
+    if (!row || row.contains(event.relatedTarget as Node | null)) return;
+    const pending = pendingCopyRef.current;
+    // Pointer exits only: the clipboard fallback moves focus to a hidden textarea and back.
+    if (pending && event.type === 'mouseout' && pending.path === row.dataset.path) {
+      pending.left = true;
+    }
+    if (copied?.path === row.dataset.path) setCopied(null);
+  };
 
   const copy = (node: JsonTreeNode, kind: CopyEvent['kind'], text: string) => {
+    const pending = { path: node.path, left: false };
+    pendingCopyRef.current = pending;
     void copyTextToClipboard(text).then((ok) => {
+      if (pendingCopyRef.current === pending) pendingCopyRef.current = null;
       // Both fallback paths failed: nothing reached the clipboard, so neither
       // the inline confirmation nor the consumer callback should fire.
       if (!ok) return;
-      // After the timer clears it the announcement remounts, so restarting at 1 is still heard.
-      setCopied((prev) => ({ path: node.path, kind, id: (prev?.id ?? 0) + 1 }));
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = setTimeout(() => setCopied(null), 1500);
+      if (!pending.left) {
+        // After a dismissal the announcement remounts, so restarting at 1 is still heard.
+        setCopied((prev) => ({ path: node.path, kind, id: (prev?.id ?? 0) + 1 }));
+      }
       onCopy?.({ kind, path: node.path, text });
     });
   };
@@ -475,6 +490,11 @@ function JsonTreeViewContent({
     () => new Map(rows.map((row, index) => [row.node.path, index])),
     [rows]
   );
+
+  // A removed row sends no blur or mouseout, so its confirmation is cleared here.
+  useIsomorphicLayoutEffect(() => {
+    if (copied && !indexByPath.has(copied.path)) setCopied(null);
+  }, [copied, indexByPath]);
 
   const {
     activePath,
@@ -608,8 +628,11 @@ function JsonTreeViewContent({
     // JsonTreeTooltip skips mounting its own fallback provider.
     <JsonTreeTooltipProvider>
       <JsonTreeRowContextProvider value={rowContext}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: Delegated from the rows; nothing here is interactive. */}
         <div
           ref={setContainer}
+          onBlur={dismissCopied}
+          onMouseOut={dismissCopied}
           className={cn(
             // Scrolled by an ancestor: grow to content and scroll nothing here. `clip`, not
             // `hidden`: per CSS Overflow 3, `hidden` on one axis makes a `visible` other axis
