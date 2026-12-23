@@ -412,7 +412,8 @@ export function CustomGuardrailBuilder({
           action={formData.action}
           onActionChange={handleActionChange}
           showFilter
-          showFailAndRetry={showFailAndRetry}
+          // Without a tool to keep, it would save a guardrail with no scope at all.
+          showFailAndRetry={showFailAndRetry && formData.selector.scopes.includes('Tool')}
           allowedActionTypes={allowedActionTypes}
           filterContent={
             <GuardrailFilterFieldSelector

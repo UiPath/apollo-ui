@@ -547,6 +547,24 @@ describe('CustomGuardrailBuilder', () => {
         });
       });
 
+      it('is not offered for a guardrail that covers no tool', async () => {
+        render(
+          <CustomGuardrailBuilder
+            open
+            inline
+            hideHeader
+            showFailAndRetry
+            guardrail={makeGuardrail({ selector: { scopes: ['Agent'] } })}
+            onSave={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        );
+
+        fireEvent.click(actionType());
+        await screen.findByRole('option', { name: 'Block' });
+        expect(screen.queryByRole('option', { name: 'Fail & retry' })).not.toBeInTheDocument();
+      });
+
       it('blocks Save on a number out of range', () => {
         const onSave = vi.fn();
         render(

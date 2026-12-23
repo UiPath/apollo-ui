@@ -265,10 +265,8 @@ export function GuardrailBuilder({
 
   const offersMask = showMask && isGuardrailScopeSupported('mask', scope);
   const canTargetTools =
-    scope === 'Tool' ||
-    (scope === 'Agent' &&
-      definition.allowedScopes.includes('Tool') &&
-      Boolean(availableToolNames?.length));
+    definition.allowedScopes.includes('Tool') &&
+    (scope === 'Tool' || (scope === 'Agent' && Boolean(availableToolNames?.length)));
   const offersFailAndRetry = showFailAndRetry && canTargetTools;
 
   const [formData, setFormData] = useState<GuardrailBuilderFormData>(() => {

@@ -999,6 +999,10 @@ describe('GuardrailBuilder', () => {
           definition: makeDef({ allowedScopes: ['Agent', 'Llm'] }),
         },
       ],
+      [
+        'from a tool, for a validator that does not check tools',
+        { scope: 'Tool', definition: makeDef({ allowedScopes: ['Agent', 'Llm'] }) },
+      ],
     ])('is not offered %s', async (_, props) => {
       renderBuilder({
         showFailAndRetry: true,
