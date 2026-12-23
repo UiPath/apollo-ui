@@ -1,3 +1,14 @@
+## [@uipath/apollo-react-v7.97.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.96.0...@uipath/apollo-react@7.97.0) (2026-12-23)
+
+### Features
+
+* **apollo-react:** float the decision graph's rule minimap launcher top-right [MST-21108] ([67c37ed](https://github.com/UiPath/apollo-ui/commit/67c37edba7973aaebadb39c63dd5d394080061c2))
+
+### Bug Fixes
+
+* **apollo-react:** keep the minimap launcher clear of the scroller's scrollbar ([327d974](https://github.com/UiPath/apollo-ui/commit/327d974174ff9ee1f8db4ec316b6de7032f3b9b5))
+* **apollo-react:** measure the minimap launcher's inset from the slot alone ([f4982db](https://github.com/UiPath/apollo-ui/commit/f4982db78c9c36c09f624c171f5afd5bee66af12))
+
 ## [@uipath/apollo-react-v7.96.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.95.0...@uipath/apollo-react@7.96.0) (2026-12-22)
 
 ### Features
