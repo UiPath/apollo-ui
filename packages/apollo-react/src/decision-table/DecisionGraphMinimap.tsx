@@ -104,7 +104,7 @@ export const DecisionGraphMinimap: React.FC<DecisionGraphMinimapProps> = ({
         </div>
       </PopoverAnchor>
       <PopoverContent
-        align="start"
+        align="end"
         sideOffset={6}
         aria-label={labels.minimap}
         className={MINIMAP_CONTENT_CLASS}
