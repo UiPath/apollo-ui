@@ -103,7 +103,9 @@ export interface ContainerNodeConfig {
    * handles. Inner handles, the body frame, the empty state and the resize controls are hidden,
    * and the height is the node's own `height` or else fits the header. Falls back to
    * `data.collapsed`. `collapseContainer` and `expandContainer` lay the children out as rows
-   * and back. Graph helpers (such as add-node placement) read only `data.collapsed`, which
+   * and back. Collapsed, the card also draws the section titles and group brackets in
+   * `data.collapsedDecorations`, which `collapseContainer` writes when given sections or groups.
+   * Graph helpers (such as add-node placement) read only `data.collapsed`, which
    * `collapseContainer` sets, so a host passing this prop keeps the two in step.
    */
   collapsed?: boolean;
