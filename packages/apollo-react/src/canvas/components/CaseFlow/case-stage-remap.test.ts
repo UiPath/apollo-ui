@@ -90,7 +90,7 @@ describe('remapStageIds', () => {
     });
   });
 
-  it('keeps what it does not rename: rule settings, task data, stage and SLA references', () => {
+  it('keeps rule settings, task data and stage references', () => {
     const { inputs: copy } = remapStageIds(inputs(), newIds());
 
     expect(copy.tasks?.[1]?.[1]).toMatchObject({ type: 'api', data: { url: 'x' } });
@@ -100,8 +100,76 @@ describe('remapStageIds', () => {
       rule: 'selected-stage-completed',
       selectedStageId: 's0',
     });
-    expect(copy.exitConditions?.[1]?.rules?.[0]?.[0]).toMatchObject({ slaId: 'sla-1' });
-    expect(copy.slaRules).toEqual([{ id: 'sla-1' }]);
+  });
+
+  it('gives the stage SLAs and escalations new ids, and SLA rules follow them', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        slaRules: [{ id: 'sla-1', escalationRule: [{ id: 'esc-1' }] }],
+        exitConditions: [
+          {
+            id: 'late',
+            rules: [
+              [{ id: 'r', rule: 'sla-status-change', slaId: 'sla-1', escalationId: 'esc-1' }],
+              [{ id: 'q', rule: 'sla-status-change', slaId: 'case-sla' }],
+            ],
+          },
+        ],
+      },
+      newIds()
+    );
+
+    expect(copy.slaRules).toEqual([{ id: 'sla-1-copy', escalationRule: [{ id: 'esc-1-copy' }] }]);
+    expect(copy.exitConditions?.[0]?.rules).toEqual([
+      [
+        {
+          id: 'r-copy',
+          rule: 'sla-status-change',
+          slaId: 'sla-1-copy',
+          escalationId: 'esc-1-copy',
+        },
+      ],
+      [{ id: 'q-copy', rule: 'sla-status-change', slaId: 'case-sla' }],
+    ]);
+  });
+
+  it('gives entry points new ids, outside request bodies and schemas', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [
+          [
+            {
+              id: 'a',
+              data: { entryPointId: 'ep-1', body: { entryPointId: 'ep-body' } },
+            },
+          ],
+        ],
+      },
+      newIds()
+    );
+
+    expect(copy.tasks?.[0]?.[0]?.data).toEqual({
+      entryPointId: 'ep-1-copy',
+      body: { entryPointId: 'ep-body' },
+    });
+  });
+
+  it('handles a task id that names an Object prototype key', () => {
+    const { inputs: copy, taskIds } = remapStageIds(
+      {
+        tasks: [[{ id: 'constructor' }]],
+        exitConditions: [
+          { rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['constructor'] }]] },
+        ],
+      },
+      newIds()
+    );
+
+    expect(taskIds).toEqual({ constructor: 'constructor-copy' });
+    expect(copy.tasks?.[0]?.[0]?.id).toBe('constructor-copy');
+    expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual([
+      'constructor-copy',
+    ]);
   });
 
   it('asks for one id per task and none for a missing id', () => {
@@ -118,7 +186,7 @@ describe('remapStageIds', () => {
     expect('entryConditions' in copy).toBe(false);
   });
 
-  it('leaves the original untouched and shares no rule with it', () => {
+  it('leaves the original untouched and shares nothing with it', () => {
     const original = inputs();
     const before = structuredClone(original);
     const { inputs: copy } = remapStageIds(original, newIds());
@@ -127,6 +195,7 @@ describe('remapStageIds', () => {
     expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]?.rules?.[0]?.[0]).not.toBe(
       original.tasks?.[0]?.[0]?.entryConditions?.[0]?.rules?.[0]?.[0]
     );
+    expect(copy.tasks?.[1]?.[1]?.data).not.toBe(original.tasks?.[1]?.[1]?.data);
   });
 
   it('draws the copy as the original, with the new ids', () => {
