@@ -46,6 +46,7 @@ import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
 import { drawsAddButton, getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
+import { getExecutionStatusColor } from '../ExecutionStatusIcon/ExecutionStatusIcon';
 import { InitialsBadge } from '../shared/InitialsBadge';
 import type { NodeToolbarConfig } from '../Toolbar';
 import { NodeToolbar } from '../Toolbar';
@@ -64,6 +65,8 @@ import { BaseContainer } from './BaseNodeContainer';
 import { BaseInnerShape } from './BaseNodeInnerShape';
 import { MissingManifestNode } from './BaseNodeMissingManifest';
 import { NodeLabel } from './NodeLabel';
+import { RowLabel } from './RowLabel';
+import { RowMenu } from './RowMenu';
 
 /** Stable predicate used to hard-disable add buttons on read-only nodes. */
 const NEVER_SHOW_ADD_BUTTON = () => false;
@@ -522,6 +525,14 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     [id, data.display, updateNodeData]
   );
 
+  // A row edits only its name: the stored description is kept exactly as it is.
+  const handleRowLabelChange = useCallback(
+    ({ label }: { label: string }) => {
+      updateNodeData(id, { display: { ...data.display, label } });
+    },
+    [id, data.display, updateNodeData]
+  );
+
   // Calculate if notches should be shown (when node is hovered or selected)
   // Use custom function if provided, otherwise use default logic
   const showNotches = shouldShowButtonHandleNotchesFn
@@ -770,6 +781,18 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     );
   }
 
+  // A row shows a validation problem, else a run's status, in its border: the full node's order.
+  const rowValidationStatus = validationState?.validationStatus;
+  const rowStatusColor = !isRow
+    ? undefined
+    : rowValidationStatus === 'ERROR' || rowValidationStatus === 'CRITICAL'
+      ? 'var(--color-error-icon)'
+      : rowValidationStatus === 'WARNING'
+        ? 'var(--color-warning-icon)'
+        : executionStatus && executionStatus !== 'None'
+          ? getExecutionStatusColor(executionStatus)
+          : undefined;
+
   const nodeContent = isRow ? (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
     <div
@@ -782,15 +805,28 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         // A row's own `draggable` beats the canvas setting, so a non-design canvas stops the drag
         // here. A locked node (readOnlyNodeIds) stays draggable, like any other locked node.
         mode !== 'design' && 'nodrag',
-        (selected || isHovered) && 'border-(--canvas-primary)',
+        (selected || isHovered) && !rowStatusColor && 'border-(--canvas-primary)',
         selected && 'outline-4 outline-(--canvas-secondary-pressed)'
       )}
-      style={{ ...nodeVars, width: containerWidth, height: NODE_ROW_HEIGHT }}
+      style={{
+        ...nodeVars,
+        width: containerWidth,
+        height: NODE_ROW_HEIGHT,
+        ...(rowStatusColor && { borderColor: rowStatusColor }),
+      }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
+      {adornments?.topLeft && (
+        <span
+          data-testid="row-breakpoint"
+          className="absolute -left-2 top-1/2 flex -translate-y-1/2 [&>*]:size-3"
+        >
+          {adornments.topLeft}
+        </span>
+      )}
       <span
         className="flex size-6 shrink-0 items-center justify-center [&_svg]:size-4"
         style={displayColor ? { color: displayColor } : undefined}
@@ -798,8 +834,41 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
       >
         {Icon}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm">{displayLabel}</span>
+      <RowLabel
+        label={displayLabel ?? ''}
+        // A string for the editor, never a rendered `subLabelComponent`. The row saves only the name.
+        subLabel={display.subLabel ?? ''}
+        placeholder={labelPlaceholder}
+        selected={selected}
+        dragging={dragging}
+        readonly={!canEdit}
+        discardDraftOnReadonly={isNodeReadOnly}
+        onChange={handleRowLabelChange}
+      />
+      {executionStatus === 'ActionNeeded' ? (
+        // As on a full node, the action control replaces the passive status icon.
+        <button
+          type="button"
+          aria-label="Action needed"
+          className="nodrag flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-amber-400 text-stone-900 shadow-sm transition-colors hover:bg-amber-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+          onClick={(e) => {
+            e.stopPropagation();
+            onActionNeeded?.(id);
+          }}
+        >
+          <CanvasIcon icon="flag" size={12} />
+        </button>
+      ) : (
+        adornments?.topRight && (
+          <span data-testid="row-status" className="flex shrink-0 items-center [&_svg]:size-4">
+            {adornments.topRight}
+          </span>
+        )
+      )}
       {handleElements}
+      {effectiveToolbarConfig && !multipleNodesSelected && (
+        <RowMenu nodeId={id} config={effectiveToolbarConfig} />
+      )}
     </div>
   ) : (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
