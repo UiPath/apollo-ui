@@ -11,3 +11,9 @@ export {
   caseStageEventManifest,
   caseStageTaskManifest,
 } from './case-flow.manifest';
+export type {
+  StageConnection,
+  StageConnectionNode,
+  ValidateStageConnectionOptions,
+} from './case-stage-connection';
+export { validateStageConnection } from './case-stage-connection';

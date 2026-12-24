@@ -45,7 +45,7 @@ export interface ValidationResult {
  * Check if a node type matches a pattern
  * Supports wildcards: "uipath.control-flow.*" matches "uipath.control-flow.decision"
  */
-function matchesTypePattern(nodeType: string, pattern: string): boolean {
+export function matchesTypePattern(nodeType: string, pattern: string): boolean {
   if (pattern === '*') return true;
 
   // Convert wildcard pattern to regex
