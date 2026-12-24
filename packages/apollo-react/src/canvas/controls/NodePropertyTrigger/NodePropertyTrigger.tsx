@@ -112,6 +112,12 @@ export type NodePropertyTriggerProps = {
    * composed content is consumer-rendered.
    */
   children?: ReactNode;
+  /**
+   * Consumer content added after the built-in sections, behind a separator, such as a view
+   * choice a hosted editor offers. Ignored when `children` replaces the sections. Compose it
+   * from the same parts as `children`.
+   */
+  extraContent?: ReactNode;
   /** Called when the label button is clicked. */
   onPropertiesClick?: () => void;
 
@@ -238,6 +244,7 @@ export function NodePropertyTrigger({
   onOpenChange,
   menuAriaLabel,
   children,
+  extraContent,
   onPropertiesClick,
   panels = [],
   behavior,
@@ -464,6 +471,8 @@ export function NodePropertyTrigger({
       ),
     });
   }
+
+  if (extraContent) sections.push({ key: 'extra', node: extraContent });
 
   const defaultSections = sections.map(({ key, node }, index) => (
     <Fragment key={key}>

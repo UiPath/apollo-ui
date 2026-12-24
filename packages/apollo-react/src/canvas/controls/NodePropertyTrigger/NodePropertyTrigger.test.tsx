@@ -1,7 +1,12 @@
-import { DropdownMenuItem } from '@uipath/apollo-wind';
+import { DropdownMenuItem, DropdownMenuRadioGroup } from '@uipath/apollo-wind';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, userEvent } from '../../utils/testing';
-import { NodePropertyTrigger, NodePropertyTriggerCheckboxItem } from './NodePropertyTrigger';
+import {
+  NodePropertyTrigger,
+  NodePropertyTriggerCheckboxItem,
+  NodePropertyTriggerRadioItem,
+  NodePropertyTriggerSectionLabel,
+} from './NodePropertyTrigger';
 
 const BEHAVIOR_OPTIONS = [
   { value: 'auto-hide' as const, label: 'Auto hide' },
@@ -211,6 +216,39 @@ describe('NodePropertyTrigger', () => {
     expect(screen.getByRole('button', { name: 'Variables' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Panel options' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('adds extraContent after the built-in sections, keeping them', async () => {
+    const onValueChange = vi.fn();
+    const { user } = setup({
+      panels: [{ label: 'Inspector' }],
+      extraContent: (
+        <>
+          <NodePropertyTriggerSectionLabel>View</NodePropertyTriggerSectionLabel>
+          <DropdownMenuRadioGroup value="graph" onValueChange={onValueChange}>
+            <NodePropertyTriggerRadioItem value="graph">Diagram</NodePropertyTriggerRadioItem>
+            <NodePropertyTriggerRadioItem value="text">Text</NodePropertyTriggerRadioItem>
+          </DropdownMenuRadioGroup>
+        </>
+      ),
+    });
+    await openMenu(user);
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Inspector' })).toBeInTheDocument();
+    expect(screen.getByText('Panel behavior')).toBeInTheDocument();
+    const radios = screen.getAllByRole('menuitemradio').map((item) => item.textContent);
+    expect(radios.slice(-2)).toEqual(['Diagram', 'Text']);
+    await user.click(screen.getByRole('menuitemradio', { name: 'Text' }));
+    expect(onValueChange).toHaveBeenCalledWith('text');
+  });
+
+  it('leaves extraContent out when children replace the built-in sections', async () => {
+    const { user } = setup({
+      children: <DropdownMenuItem>Custom action</DropdownMenuItem>,
+      extraContent: <DropdownMenuItem>Extra action</DropdownMenuItem>,
+    });
+    await openMenu(user);
+    expect(screen.getByRole('menuitem', { name: 'Custom action' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Extra action' })).not.toBeInTheDocument();
   });
 
   it('renders consumer-composed children instead of the built-in sections', async () => {
