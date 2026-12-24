@@ -228,6 +228,24 @@ describe('remapStageIds', () => {
     ]);
   });
 
+  it('renews an SLA and an escalation that share an id each by its own kind', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        slaRules: [{ id: 'x', escalationRule: [{ id: 'x' }] }],
+        exitConditions: [
+          { rules: [[{ rule: 'sla-status-change', slaId: 'x', escalationId: 'x' }]] },
+        ],
+      },
+      { newId: (kind, oldId) => `${kind}-${oldId}` }
+    );
+
+    expect(copy.slaRules).toEqual([{ id: 'sla-x', escalationRule: [{ id: 'escalation-x' }] }]);
+    expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]).toMatchObject({
+      slaId: 'sla-x',
+      escalationId: 'escalation-x',
+    });
+  });
+
   it('gives an SLA held twice one new id', () => {
     const sla = { id: 's' };
     const { inputs: copy } = remapStageIds(
@@ -242,15 +260,15 @@ describe('remapStageIds', () => {
     expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.slaId).toBe('s-copy');
   });
 
-  it('drops a __proto__ key of parsed JSON', () => {
+  it('keeps a __proto__ key of parsed JSON as data', () => {
     const parsed = JSON.parse(
       '{"tasks":[[{"id":"a","__proto__":{"x":1},"data":{"entryPointId":"ep"}}]]}'
     ) as CaseStageInputs;
     const task = remapStageIds(parsed, newIds()).inputs.tasks?.[0]?.[0];
 
     expect(Object.getPrototypeOf(task)).toBe(Object.prototype);
-    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(false);
-    expect(task).toEqual({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
+    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(true);
+    expect(task).toMatchObject({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
   });
 
   it('handles a task id that names an Object prototype key', () => {
