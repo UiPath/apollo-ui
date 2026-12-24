@@ -171,8 +171,409 @@ describe('remapStageIds', () => {
       adhocConnectorTask: { entryPointId: 'ep-2-copy', slaId: 'sla-1-copy' },
     });
     expect(copy.milestones).toEqual([
-      { id: 'm', rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['a-copy'] }]] },
+      {
+        id: 'm-copy',
+        rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['a-copy'] }]],
+      },
     ]);
+  });
+
+  it('gives milestones and their rules new ids, and selectedMilestoneIds follow', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 'a' }]],
+        milestones: [{ id: 'm1', rules: [[{ id: 'r9', rule: 'selected-tasks-completed' }]] }],
+        exitConditions: [
+          {
+            id: 'done',
+            rules: [
+              [{ id: 'r', rule: 'milestones-recorded', selectedMilestoneIds: ['m1', 'other'] }],
+            ],
+          },
+        ],
+      },
+      newIds()
+    );
+    expect(copy.milestones).toEqual([
+      { id: 'm1-copy', rules: [[{ id: 'r9-copy', rule: 'selected-tasks-completed' }]] },
+    ]);
+    expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedMilestoneIds).toEqual([
+      'm1-copy',
+      'other',
+    ]);
+  });
+
+  it('points element references and a referenced task at the copies', () => {
+    const { inputs: copy, elementIds } = remapStageIds(
+      {
+        tasks: [
+          [
+            { id: 't1', elementId: 'Stage_1-t1', data: { binding: { elementId: 'Stage_1-t1' } } },
+            {
+              id: 't2',
+              data: {
+                context: [
+                  { name: 'referencedTaskId', type: 'string', value: 't1' },
+                  { name: 'referencedTaskId', type: 'string', value: 'elsewhere' },
+                ],
+                other: { elementId: 'Stage_1-t2' },
+                output: { elementId: 't1-out' },
+              },
+            },
+          ],
+        ],
+      },
+      { ...newIds(), stageId: { from: 'Stage_1', to: 'Stage_2' } }
+    );
+    const [t1, t2] = copy.tasks?.[0] ?? [];
+    expect(elementIds).toEqual({ 'Stage_1-t1': 'Stage_2-t1-copy' });
+    expect(t1).toMatchObject({
+      elementId: 'Stage_2-t1-copy',
+      data: { binding: { elementId: 'Stage_2-t1-copy' } },
+    });
+    expect(t2?.elementId).toBe('Stage_2-t2-copy');
+    expect(t2?.data).toEqual({
+      context: [
+        { name: 'referencedTaskId', type: 'string', value: 't1-copy' },
+        { name: 'referencedTaskId', type: 'string', value: 'elsewhere' },
+      ],
+      other: { elementId: 'Stage_2-t2-copy' },
+      output: { elementId: 't1-copy-out' },
+    });
+  });
+
+  it('points references to the copied stage at the new stage', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [],
+        exitConditions: [
+          {
+            id: 'x',
+            exitToStageId: 'Stage_1',
+            rules: [[{ id: 'r', rule: 'selected-stage-completed', selectedStageId: 'Stage_0' }]],
+          },
+          {
+            id: 'y',
+            rules: [
+              [
+                {
+                  id: 's',
+                  rule: 'selected-stage-exited',
+                  selectedStageIds: ['Stage_1', 'Stage_0'],
+                },
+              ],
+            ],
+          },
+        ],
+      },
+      { ...newIds(), stageId: { from: 'Stage_1', to: 'Stage_2' } }
+    );
+    expect(copy.exitConditions?.[0]).toMatchObject({
+      exitToStageId: 'Stage_2',
+      rules: [[{ selectedStageId: 'Stage_0' }]],
+    });
+    expect(copy.exitConditions?.[1]?.rules?.[0]?.[0]?.selectedStageIds).toEqual([
+      'Stage_2',
+      'Stage_0',
+    ]);
+  });
+
+  it('gives a task with no element one in the new stage, once', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 'check-coverage' }]],
+        exitConditions: [{ id: 'x', rules: [], ref: { elementId: 'review-check-coverage' } }],
+      },
+      { ...newIds(), stageId: { from: 'review', to: 'review-copy' } }
+    );
+    expect(copy.tasks?.[0]?.[0]?.elementId).toBe('review-copy-check-coverage-copy');
+    expect(copy.exitConditions?.[0]?.ref).toEqual({
+      elementId: 'review-copy-check-coverage-copy',
+    });
+  });
+
+  it('follows what else was pasted, and drops edge ids that were not', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 'a' }]],
+        entryConditions: [{ id: 'in', edgeIds: ['e1'], rules: [] }],
+        exitConditions: [
+          {
+            id: 'x',
+            exitToStageId: 'B',
+            edgeIds: ['e2', 'e3'],
+            rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['b1'] }]],
+          },
+        ],
+      },
+      { ...newIds(), copiedIds: { B: 'B2', b1: 'b1-2', e2: 'e2-2' } }
+    );
+    expect(copy.entryConditions?.[0]).toEqual({ id: 'in-copy', rules: [] });
+    expect(copy.exitConditions?.[0]).toMatchObject({
+      exitToStageId: 'B2',
+      edgeIds: ['e2-2'],
+      rules: [[{ selectedTasksIds: ['b1-2'] }]],
+    });
+  });
+
+  it('keeps the stage references of tasks pasted into another stage', () => {
+    const { tasks } = remapStageTasks(
+      [
+        [
+          {
+            id: 't',
+            entryConditions: [
+              {
+                id: 'c',
+                rules: [[{ id: 'r', rule: 'selected-stage-completed', selectedStageId: 'S1' }]],
+              },
+            ],
+          },
+        ],
+      ],
+      { ...newIds(), stageId: { from: 'S1', to: 'S2' } }
+    );
+    expect(tasks[0]?.[0]).toMatchObject({
+      elementId: 'S2-t-copy',
+      entryConditions: [{ rules: [[{ selectedStageId: 'S1' }]] }],
+    });
+  });
+
+  it('keeps an element reference to what stayed in the source stage', () => {
+    const { tasks } = remapStageTasks(
+      [
+        [
+          {
+            id: 't',
+            elementId: 'S1-t',
+            data: {
+              a: { elementId: 'S1-d' },
+              b: { elementId: 'S1-t' },
+              c: { elementId: 'S1-t-1' },
+            },
+          },
+        ],
+      ],
+      { ...newIds(), stageId: { from: 'S1', to: 'S2' } }
+    );
+    expect(tasks[0]?.[0]?.data).toEqual({
+      a: { elementId: 'S1-d' },
+      b: { elementId: 'S2-t-copy' },
+      // Built on the copied element, as PO.Frontend reads it.
+      c: { elementId: 'S2-t-copy-1' },
+    });
+  });
+
+  it('points an element reference to the copied stage at the new stage', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [],
+        exitConditions: [{ id: 'x', rules: [[{ id: 'r', rule: 'r', elementId: 'Stage_1' }]] }],
+      },
+      { ...newIds(), stageId: { from: 'Stage_1', to: 'Stage_2' } }
+    );
+    expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.elementId).toBe('Stage_2');
+  });
+
+  it('follows references built on elements and tasks, of this stage or pasted with it', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 't1', elementId: 'Stage_1-t1' }]],
+        exitConditions: [
+          {
+            id: 'x',
+            rules: [],
+            refs: [
+              { elementId: 'Stage_1-t1-out' },
+              { elementId: 'a1-out' },
+              { elementId: 'review-copy-check' },
+            ],
+          },
+        ],
+      },
+      { ...newIds(), stageId: { from: 'review', to: 'review-copy2' }, copiedIds: { a1: 'a1-2' } }
+    );
+    expect(copy.exitConditions?.[0]?.refs).toEqual([
+      { elementId: 'review-copy2-t1-copy-out' },
+      { elementId: 'a1-2-out' },
+      { elementId: 'review-copy-check' },
+    ]);
+  });
+
+  it('follows a reference that starts with a renewed element', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 't', elementId: 'Element_ab12' }]],
+        exitConditions: [{ id: 'x', rules: [], ref: { elementId: 'Element_ab12-out-1' } }],
+      },
+      newIds()
+    );
+    expect(copy.exitConditions?.[0]?.ref).toEqual({ elementId: 'Element_ab12-copy-out-1' });
+  });
+
+  it('keeps a stage-prefixed element reference when the new stage id is not given', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 't1' }]],
+        exitConditions: [{ id: 'x', rules: [], ref: { elementId: 'review-t1' } }],
+      },
+      newIds()
+    );
+    expect(copy.exitConditions?.[0]?.ref).toEqual({ elementId: 'review-t1' });
+  });
+
+  it('keeps edge ids on a task paste, and maps milestones and SLAs of other pasted stages', () => {
+    const { tasks } = remapStageTasks(
+      [[{ id: 't', entryConditions: [{ id: 'c', edgeIds: ['e1'], rules: [] }] }]],
+      newIds()
+    );
+    expect(tasks[0]?.[0]?.entryConditions?.[0]?.edgeIds).toEqual(['e1']);
+
+    const result = remapStageIds(
+      {
+        tasks: [],
+        milestones: [{ id: 'm', rules: [] }],
+        slaRules: [{ id: 's', escalationRule: [{ id: 'e' }] }],
+        exitConditions: [
+          {
+            id: 'x',
+            rules: [
+              [
+                { id: 'r', rule: 'milestones-recorded', selectedMilestoneIds: ['m-B'] },
+                { id: 'q', rule: 'sla-status-change', slaId: 's-B' },
+              ],
+            ],
+          },
+        ],
+      },
+      {
+        ...newIds(),
+        copiedIds: { 'm-B': 'm-B2', 's-B': 'wrong' },
+        copiedSlaIds: { sla: { 's-B': 's-B2' }, escalation: { 's-B': 'e-B2' } },
+      }
+    );
+    expect(result.inputs.exitConditions?.[0]?.rules?.[0]).toMatchObject([
+      { selectedMilestoneIds: ['m-B2'] },
+      { slaId: 's-B2' },
+    ]);
+    expect(result).toMatchObject({
+      milestoneIds: { m: 'm-copy' },
+      slaIds: { s: 's-copy' },
+      escalationIds: { e: 'e-copy' },
+    });
+  });
+
+  it('remaps stages that refer to each other in two passes', () => {
+    const memo = new Map<string, string>();
+    const idsFor = (stage: string) => (kind: StageIdKind, old: string) => {
+      const key = `${stage}:${kind}:${old}`;
+      if (!memo.has(key)) memo.set(key, `${old}-${memo.size}`);
+      return memo.get(key) as string;
+    };
+    const a: CaseStageInputs = {
+      tasks: [[{ id: 'ta' }]],
+      exitConditions: [
+        {
+          id: 'xa',
+          rules: [[{ id: 'ra', rule: 'selected-tasks-completed', selectedTasksIds: ['tb'] }]],
+        },
+      ],
+    };
+    const b: CaseStageInputs = {
+      tasks: [[{ id: 'tb' }]],
+      exitConditions: [
+        {
+          id: 'xb',
+          rules: [[{ id: 'rb', rule: 'selected-tasks-completed', selectedTasksIds: ['ta'] }]],
+        },
+      ],
+    };
+    const stages = { A: a, B: b };
+    const first = Object.entries(stages).map(([id, inputs]) =>
+      remapStageIds(inputs, { newId: idsFor(id) })
+    );
+    const copiedIds = Object.assign({}, ...first.map((result) => result.taskIds));
+    const [a2, b2] = Object.entries(stages).map(([id, inputs]) =>
+      remapStageIds(inputs, { newId: idsFor(id), copiedIds })
+    );
+    expect(a2?.inputs.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual([
+      b2?.inputs.tasks?.[0]?.[0]?.id,
+    ]);
+    expect(b2?.inputs.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual([
+      a2?.inputs.tasks?.[0]?.[0]?.id,
+    ]);
+  });
+
+  it('gives an entry point held twice one new id, and follows a task whose element was not stored', () => {
+    let n = 0;
+    const result = remapStageIds(
+      {
+        tasks: [
+          [
+            {
+              id: 't',
+              entryPointId: 'ep',
+              data: { again: { entryPointId: 'ep' }, ref: { elementId: 'S1-t-out' } },
+            },
+          ],
+        ],
+      },
+      {
+        newId: (kind, old) => `${old}-${kind}-${++n}`,
+        stageId: { from: 'S1', to: 'S2' },
+        copiedIds: { S1: 'S2' },
+      }
+    );
+    const task = result.inputs.tasks?.[0]?.[0];
+    expect(task?.entryPointId).toBe(
+      (task?.data as { again: { entryPointId: string } }).again.entryPointId
+    );
+    expect(result.entryPointIds).toEqual({ ep: task?.entryPointId });
+    expect((task?.data as { ref: unknown }).ref).toEqual({ elementId: `S2-${task?.id}-out` });
+    expect(task?.elementId).toBe(`S2-${task?.id}`);
+  });
+
+  it('renews connector tasks held outside the task sets', () => {
+    const { inputs: copy, taskIds } = remapStageIds(
+      {
+        tasks: [[{ id: 'a' }]],
+        adhocOrchestrationData: {
+          adhocConnectorTask: {
+            id: 'p1',
+            elementId: 'Stage_1-p1',
+            entryConditions: [{ id: 'c1', rules: [[{ id: 'r1', rule: 'adhoc' }]] }],
+          },
+        },
+      },
+      newIds()
+    );
+    expect(taskIds).toEqual({ a: 'a-copy', p1: 'p1-copy' });
+    expect(copy.adhocOrchestrationData).toEqual({
+      adhocConnectorTask: {
+        id: 'p1-copy',
+        elementId: 'Stage_1-p1-copy',
+        entryConditions: [{ id: 'c1-copy', rules: [[{ id: 'r1-copy', rule: 'adhoc' }]] }],
+      },
+    });
+  });
+
+  it('maps a milestone held as a condition too by its milestone id', () => {
+    const shared = { id: 'm1', rules: [] };
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [],
+        milestones: [shared],
+        exitConditions: [
+          shared,
+          {
+            id: 'x',
+            rules: [[{ id: 'r', rule: 'milestones-recorded', selectedMilestoneIds: ['m1'] }]],
+          },
+        ],
+      },
+      newIds()
+    );
+    expect(copy.exitConditions?.[1]?.rules?.[0]?.[0]?.selectedMilestoneIds).toEqual(['m1-copy']);
   });
 
   it('copies a stage held in a Proxy, such as an Immer draft', () => {

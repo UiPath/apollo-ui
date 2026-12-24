@@ -260,8 +260,13 @@ const CopyPasteStory = () => {
     (connection: Edge | Connection) =>
       validateStageConnection(connection, (id) => nodes.find((node) => node.id === id), {
         edges,
+        mixesRules: (added) => {
+          const parentId = nodes.find((node) => node.id === added.target)?.parentId;
+          const stage = stages.find((node) => node.id === parentId);
+          return !!stage && wouldMixTaskRules(stage, nodes, edges, added, { resolveTask });
+        },
       })?.valid ?? true,
-    [nodes, edges]
+    [nodes, edges, stages]
   );
 
   const paste = () => {
