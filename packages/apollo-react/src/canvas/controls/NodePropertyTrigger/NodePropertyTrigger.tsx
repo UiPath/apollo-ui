@@ -13,6 +13,7 @@ import {
 import {
   type ComponentPropsWithoutRef,
   Fragment,
+  type KeyboardEvent,
   type ReactNode,
   useCallback,
   useState,
@@ -236,6 +237,11 @@ export function NodePropertyTriggerRadioItem({
   );
 }
 
+/** Keeps Enter and Space on a button nested in a menu item from reaching the item, which would select it. */
+const stopActivationKey = (event: KeyboardEvent) => {
+  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
+};
+
 export function NodePropertyTrigger({
   label,
   className,
@@ -287,22 +293,18 @@ export function NodePropertyTrigger({
 
   const handleBehaviorChange = useCallback(
     (val: string) => {
-      if (onBehaviorChange) {
-        onBehaviorChange(val);
-      } else {
-        setInternalBehavior(val);
-      }
+      // Kept internally too: a callback without a controlled value must still show the pick.
+      setInternalBehavior(val);
+      onBehaviorChange?.(val);
     },
     [onBehaviorChange]
   );
 
   const handleLayoutChange = useCallback(
     (val: string) => {
-      if (onLayoutChange) {
-        onLayoutChange(val);
-      } else {
-        setInternalLayout(val);
-      }
+      // Kept internally too: a callback without a controlled value must still show the pick.
+      setInternalLayout(val);
+      onLayoutChange?.(val);
     },
     [onLayoutChange]
   );
@@ -421,6 +423,8 @@ export function NodePropertyTrigger({
                   // Pointer events must not bubble into the Radix item — its
                   // pointerup-select would apply the preset and close the menu.
                   onPointerDown={(e) => e.stopPropagation()}
+                  // Nor Enter or Space: the item selects on those keys too. The button's own click still runs.
+                  onKeyDown={stopActivationKey}
                   onPointerUp={(e) => e.stopPropagation()}
                   className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
                 >
@@ -448,6 +452,8 @@ export function NodePropertyTrigger({
                   // Pointer events must not bubble into the Radix item — its
                   // pointerup-select would apply the preset and close the menu.
                   onPointerDown={(e) => e.stopPropagation()}
+                  // Nor Enter or Space: the item selects on those keys too. The button's own click still runs.
+                  onKeyDown={stopActivationKey}
                   onPointerUp={(e) => e.stopPropagation()}
                   className="grid size-[min(calc(var(--spacing)*6),var(--apollo-toolbar-button-size,calc(var(--spacing)*6)))] shrink-0 place-items-center rounded text-foreground-subtle transition hover:text-foreground"
                 >
