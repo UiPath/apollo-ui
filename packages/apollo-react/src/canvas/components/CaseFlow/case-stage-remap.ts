@@ -54,16 +54,23 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 /**
  * A deep copy of the arrays and plain objects (not `structuredClone`, which throws on an Immer
  * draft). Anything else, such as a class instance, is shared and never written to here. An object
- * met twice is copied once.
+ * held in two places is copied twice, so each copy gets its own ids; only a cycle reuses its copy.
  */
-function clone<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+function clone<T>(value: T, path = new Map<object, unknown>()): T {
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
-  if (seen.has(value)) return seen.get(value) as T;
+  if (path.has(value)) return path.get(value) as T;
   const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
-  seen.set(value, copy);
+  path.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
-    (copy as Record<string, unknown>)[key] = clone(item, seen);
+    // An own property, also for a `__proto__` key from parsed JSON: assigning it sets the prototype.
+    Object.defineProperty(copy, key, {
+      value: clone(item, path),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
+  path.delete(value);
   return copy as T;
 }
 
