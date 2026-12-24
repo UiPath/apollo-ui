@@ -13,11 +13,9 @@ export const revealIn = (
 ): void => {
   const style = getComputedStyle(scroller);
   const padTop = pxOf(style.scrollPaddingTop);
-  const padStart = pxOf(style.scrollPaddingInlineStart);
-  const padEnd = pxOf(style.scrollPaddingInlineEnd);
-  const rtl = style.direction === 'rtl';
-  const padLeft = rtl ? padEnd : padStart;
-  const padRight = rtl ? padStart : padEnd;
+  // Physical sides, as the scroller reserves them: a launcher floats on one side whatever the text direction.
+  const padLeft = pxOf(style.scrollPaddingLeft);
+  const padRight = pxOf(style.scrollPaddingRight);
   const port = scroller.getBoundingClientRect();
   const portTop = port.top + scroller.clientTop;
   const portLeft = port.left + scroller.clientLeft;

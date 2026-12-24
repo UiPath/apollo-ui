@@ -653,12 +653,12 @@ describe('DecisionGraphText', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     const { rerender } = render(graph());
     const scroller = screen.getByTestId('graph-scroller');
-    expect(scroller.style.scrollPaddingInlineStart).toBe('167px');
+    expect(scroller.style.scrollPaddingLeft).toBe('167px');
 
     rerender(graph({ minimap: false }));
 
     expect(screen.queryByTestId('graph-minimap-trigger')).toBeNull();
-    expect(scroller.style.scrollPaddingInlineStart).toBe('12px');
+    expect(scroller.style.scrollPaddingLeft).toBe('12px');
     expect(scroller.firstElementChild).toHaveStyle({
       paddingLeft: 'max(2rem, calc(12px - max(0px, (100% - 48rem) / 2)))',
     });
@@ -669,12 +669,12 @@ describe('DecisionGraphText', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(15);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     const { rerender } = render(graph());
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineStart).toBe('167px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingLeft).toBe('167px');
 
     rerender(graph({ nodes: [] }));
 
     expect(screen.queryByTestId('graph-minimap-trigger')).toBeNull();
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineStart).toBe('12px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingLeft).toBe('12px');
     vi.restoreAllMocks();
   });
 

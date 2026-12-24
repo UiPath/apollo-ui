@@ -591,7 +591,8 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         ref={setScroller}
         aria-label={labels.graph}
         className={GRAPH_SCROLLER_CLASS}
-        style={{ scrollPaddingInlineStart: launcherEnd + GRAPH_MINIMAP_GAP_PX }}
+        // Physical left, as the launcher and the column's padding are: in RTL too, it reserves the side the launcher is on.
+        style={{ scrollPaddingLeft: launcherEnd + GRAPH_MINIMAP_GAP_PX }}
         data-testid={`${dataTestId}-scroller`}
       >
         {nodes.length === 0 && (
