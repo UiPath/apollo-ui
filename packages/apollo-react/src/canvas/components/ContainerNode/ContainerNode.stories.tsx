@@ -10,7 +10,7 @@ import {
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
-import { useAddNodeOnConnectEnd, useCanvasEvent } from '../../hooks';
+import { ExecutionStatusContext, useAddNodeOnConnectEnd, useCanvasEvent } from '../../hooks';
 import type { HandleNotchStyle, NodeManifest } from '../../schema/node-definition';
 import {
   createNode,
@@ -20,6 +20,7 @@ import {
 } from '../../storybook-utils';
 import { defaultWorkflowManifest } from '../../storybook-utils/manifests';
 import { DefaultCanvasTranslations } from '../../types';
+import type { ExecutionState } from '../../types/execution';
 import { removePreviewFromReactFlow } from '../../utils/createPreviewNode';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
@@ -923,4 +924,78 @@ function CollapsedSectionsStory() {
 export const CollapsedWithSections: Story = {
   name: 'Collapsed with sections',
   render: () => <CollapsedSectionsStory />,
+};
+
+const RUN_STATES: Record<string, ExecutionState> = {
+  'run-task-0': 'Completed',
+  'run-task-1': 'Completed',
+  'run-task-2': { status: 'Failed', count: 2 },
+  'run-task-3': { status: 'None', debug: true },
+  'run-task-4': 'InProgress',
+};
+
+const RUN_EXECUTION_STATE = {
+  getNodeExecutionState: (nodeId: string) => RUN_STATES[nodeId],
+  getEdgeExecutionState: () => undefined,
+};
+
+function CollapsedRunStatusStory() {
+  const handleNodeDragStop = useCollapsedRowDrop();
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks: Node[] = SECTIONED_TASKS.map(
+      ({ label, icon, color, x, y, section, group }, index) => {
+        const node = createNode({
+          id: `run-task-${index}`,
+          type: ACTIVITY_TYPE,
+          position: { x, y },
+          display: { label, icon, color },
+        });
+        return {
+          ...node,
+          data: { ...node.data, section, group },
+          parentId: 'run',
+          extent: 'parent' as const,
+        };
+      }
+    );
+    return collapseContainer(
+      {
+        nodes: [
+          createContainer(
+            'run',
+            COLLAPSIBLE_TYPE,
+            { x: 96, y: 128 },
+            { width: 480, height: 352 },
+            { display: { label: 'Loan review' } }
+          ),
+          ...tasks,
+        ],
+        edges: [],
+      },
+      'run',
+      SECTION_OPTIONS
+    ).nodes;
+  }, []);
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={collapsibleNodeTypes}
+      title="Collapsed rows with run status"
+      description="Rows keep what a node shows: the run status colors the border and shows its icon, a breakpoint sits on the left edge, a double-click renames the row, and the menu button lists the node toolbar actions."
+      onNodeDragStop={handleNodeDragStop}
+    />
+  );
+}
+
+export const CollapsedRunStatus: Story = {
+  name: 'Collapsed rows with run status',
+  decorators: [
+    (Story) => (
+      <ExecutionStatusContext.Provider value={RUN_EXECUTION_STATE}>
+        <Story />
+      </ExecutionStatusContext.Provider>
+    ),
+  ],
+  render: () => <CollapsedRunStatusStory />,
 };
