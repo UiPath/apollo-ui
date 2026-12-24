@@ -17,3 +17,21 @@ export type {
   ValidateStageConnectionOptions,
 } from './case-stage-connection';
 export { validateStageConnection } from './case-stage-connection';
+export type {
+  CaseStageCondition,
+  CaseStageInputs,
+  CaseStageNodeLike,
+  CaseStageRule,
+  CaseStageTask,
+  ResolveStageTask,
+  StageChildren,
+  StageToChildrenOptions,
+} from './case-stage-projection';
+export {
+  hasEntryRules,
+  inSequence,
+  isSequentialTask,
+  stageSequenceEdgeId,
+  stageStartEdgeId,
+  stageToChildren,
+} from './case-stage-projection';
