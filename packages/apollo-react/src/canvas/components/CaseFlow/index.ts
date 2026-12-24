@@ -40,3 +40,10 @@ export {
   stageToChildren,
   wouldMixTaskRules,
 } from './case-stage-projection';
+export type {
+  RemappedStageInputs,
+  RemappedStageTasks,
+  RemapStageIdsOptions,
+  StageIdKind,
+} from './case-stage-remap';
+export { remapStageIds, remapStageTasks } from './case-stage-remap';

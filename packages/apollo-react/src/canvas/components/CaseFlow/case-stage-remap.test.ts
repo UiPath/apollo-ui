@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import type { CaseStageInputs } from './case-stage-projection';
+import { stageToChildren } from './case-stage-projection';
+import { remapStageIds, remapStageTasks, type StageIdKind } from './case-stage-remap';
+
+const SEQUENTIAL = [{ rules: [[{ rule: 'runs-sequentially' }]] }];
+
+const newIds = () => {
+  const seen: Array<[StageIdKind, string]> = [];
+  return {
+    seen,
+    newId: (kind: StageIdKind, oldId: string) => {
+      seen.push([kind, oldId]);
+      return `${oldId}-copy`;
+    },
+  };
+};
+
+const inputs = (): CaseStageInputs => ({
+  tasks: [
+    [{ id: 'a', displayName: 'A', entryConditions: SEQUENTIAL, elementId: 'stage-a' }],
+    [
+      { id: 'b', displayName: 'B', entryConditions: SEQUENTIAL },
+      {
+        id: 'c',
+        type: 'api',
+        data: { url: 'x' },
+        entryConditions: [
+          {
+            id: 'after-d',
+            displayName: 'After D',
+            rules: [[{ id: 'd-done', rule: 'selected-tasks-completed', selectedTasksIds: ['d'] }]],
+          },
+        ],
+      },
+    ],
+    [{ id: 'd', entryConditions: SEQUENTIAL }],
+  ],
+  entryConditions: [
+    {
+      id: 'enter',
+      rules: [[{ id: 'prev', rule: 'selected-stage-completed', selectedStageId: 's0' }]],
+    },
+  ],
+  exitConditions: [
+    {
+      id: 'done',
+      marksStageComplete: true,
+      rules: [[{ id: 'all', rule: 'selected-tasks-completed', selectedTasksIds: ['b', 'd'] }]],
+    },
+    { id: 'sla', rules: [[{ id: 'late', rule: 'sla-status-change', slaId: 'sla-1' }]] },
+  ],
+  slaRules: [{ id: 'sla-1' }],
+});
+
+describe('remapStageIds', () => {
+  it('gives tasks, conditions, rules and elements new ids, and selectedTasksIds follow', () => {
+    const { newId } = newIds();
+    const { inputs: copy, taskIds } = remapStageIds(inputs(), { newId });
+
+    expect(taskIds).toEqual({ a: 'a-copy', b: 'b-copy', c: 'c-copy', d: 'd-copy' });
+    expect(copy.tasks?.map((set) => set.map((task) => task.id))).toEqual([
+      ['a-copy'],
+      ['b-copy', 'c-copy'],
+      ['d-copy'],
+    ]);
+    expect(copy.tasks?.[0]?.[0]?.elementId).toBe('stage-a-copy');
+    // c's rule names d, which comes later in the stage.
+    expect(copy.tasks?.[1]?.[1]?.entryConditions).toEqual([
+      {
+        id: 'after-d-copy',
+        displayName: 'After D',
+        rules: [
+          [{ id: 'd-done-copy', rule: 'selected-tasks-completed', selectedTasksIds: ['d-copy'] }],
+        ],
+      },
+    ]);
+    expect(copy.exitConditions?.[0]).toEqual({
+      id: 'done-copy',
+      marksStageComplete: true,
+      rules: [
+        [
+          {
+            id: 'all-copy',
+            rule: 'selected-tasks-completed',
+            selectedTasksIds: ['b-copy', 'd-copy'],
+          },
+        ],
+      ],
+    });
+  });
+
+  it('keeps what it does not rename: rule settings, task data, stage and SLA references', () => {
+    const { inputs: copy } = remapStageIds(inputs(), newIds());
+
+    expect(copy.tasks?.[1]?.[1]).toMatchObject({ type: 'api', data: { url: 'x' } });
+    expect(copy.tasks?.[0]?.[0]?.entryConditions).toEqual(SEQUENTIAL);
+    expect(copy.entryConditions?.[0]?.rules?.[0]?.[0]).toEqual({
+      id: 'prev-copy',
+      rule: 'selected-stage-completed',
+      selectedStageId: 's0',
+    });
+    expect(copy.exitConditions?.[1]?.rules?.[0]?.[0]).toMatchObject({ slaId: 'sla-1' });
+    expect(copy.slaRules).toEqual([{ id: 'sla-1' }]);
+  });
+
+  it('asks for one id per task and none for a missing id', () => {
+    const ids = newIds();
+    const { inputs: copy } = remapStageIds(
+      { tasks: [[{ id: 'a', entryConditions: [{ rules: [[{ rule: 'runs-sequentially' }]] }] }]] },
+      ids
+    );
+
+    expect(ids.seen).toEqual([['task', 'a']]);
+    expect(copy).toEqual({
+      tasks: [[{ id: 'a-copy', entryConditions: [{ rules: [[{ rule: 'runs-sequentially' }]] }] }]],
+    });
+    expect('entryConditions' in copy).toBe(false);
+  });
+
+  it('leaves the original untouched and shares no rule with it', () => {
+    const original = inputs();
+    const before = structuredClone(original);
+    const { inputs: copy } = remapStageIds(original, newIds());
+
+    expect(original).toEqual(before);
+    expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]?.rules?.[0]?.[0]).not.toBe(
+      original.tasks?.[0]?.[0]?.entryConditions?.[0]?.rules?.[0]?.[0]
+    );
+  });
+
+  it('draws the copy as the original, with the new ids', () => {
+    const original = inputs();
+    const { inputs: copy, taskIds } = remapStageIds(original, newIds());
+    const ids: Record<string, string> = { ...taskIds, s: 's-copy' };
+    const rename = (id: string) => ids[id] ?? id;
+
+    const drawn = stageToChildren({ id: 's', data: { inputs: original } });
+    const pasted = stageToChildren({ id: 's-copy', data: { inputs: copy } });
+
+    expect(pasted.nodes.map((node) => node.id)).toEqual(
+      drawn.nodes.map((node) => node.id).map(rename)
+    );
+    expect(
+      pasted.edges.map(({ source, target, targetHandle }) => [source, target, targetHandle])
+    ).toEqual(
+      drawn.edges.map(({ source, target, targetHandle }) => [
+        rename(source),
+        rename(target),
+        targetHandle,
+      ])
+    );
+  });
+});
+
+describe('remapStageTasks', () => {
+  it('renames pasted tasks and keeps a reference to a task that was not copied', () => {
+    const { tasks, taskIds } = remapStageTasks(
+      [
+        [
+          {
+            id: 'c',
+            entryConditions: [
+              {
+                id: 'x',
+                rules: [
+                  [{ id: 'y', rule: 'selected-tasks-completed', selectedTasksIds: ['d', 'e'] }],
+                ],
+              },
+            ],
+          },
+          { id: 'e' },
+        ],
+      ],
+      newIds()
+    );
+
+    expect(taskIds).toEqual({ c: 'c-copy', e: 'e-copy' });
+    expect(tasks[0]?.[0]?.entryConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual([
+      'd',
+      'e-copy',
+    ]);
+  });
+});
