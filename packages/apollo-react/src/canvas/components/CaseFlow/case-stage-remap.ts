@@ -59,11 +59,17 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * of parsed JSON is dropped, so no later merge can turn it into a prototype, except inside request
  * bodies and schemas (`OPAQUE_KEYS`), which are copied exactly.
  */
-function clone<T>(value: T, copies = new WeakMap<object, unknown>(), opaque = false): T {
+function clone<T>(
+  value: T,
+  // One cache for stage data and one for payloads, which keep their `__proto__` keys.
+  copies = [new WeakMap<object, unknown>(), new WeakMap<object, unknown>()] as const,
+  opaque = false
+): T {
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
-  if (copies.has(value)) return copies.get(value) as T;
+  const cache = copies[opaque ? 1 : 0];
+  if (cache.has(value)) return cache.get(value) as T;
   const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
-  copies.set(value, copy);
+  cache.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
     if (key === '__proto__' && !opaque) continue;
     // An own property, also for a `__proto__` key kept in a payload: assigning would set the prototype.
