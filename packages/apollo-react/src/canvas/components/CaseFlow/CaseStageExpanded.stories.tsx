@@ -13,7 +13,14 @@ import {
   CASE_STAGE_CONTAINER_HANDLE_IDS as IDS,
 } from './case-flow.manifest';
 import { validateStageConnection } from './case-stage-connection';
-import { stageToChildren } from './case-stage-projection';
+import {
+  type CaseStageCondition,
+  type CaseStageInputs,
+  type CaseStageTask,
+  childrenToStage,
+  stageToChildren,
+  wouldMixTaskRules,
+} from './case-stage-projection';
 
 const STAGE_TYPE = caseManagementStageManifest.nodeType;
 const STAGE_ID = 'review';
@@ -101,21 +108,48 @@ const STAGE: Node = {
   style: { width: 816, height: 464 },
 };
 
+const conditionText = (condition: CaseStageCondition) =>
+  (condition.rules ?? [])
+    .map((group) =>
+      group
+        .map((rule) =>
+          rule.selectedTasksIds ? `${rule.rule} [${rule.selectedTasksIds.join(', ')}]` : rule.rule
+        )
+        .join(' and ')
+    )
+    .join(' or ');
+
+/** The stage data written back by childrenToStage, in short form. */
+const summarize = (inputs: CaseStageInputs) => [
+  'Task sets',
+  ...(inputs.tasks ?? []).map((set, i) => `  ${i + 1}. ${set.map((task) => task.id).join(', ')}`),
+  '',
+  'Task entry conditions',
+  ...(inputs.tasks ?? [])
+    .flat()
+    .flatMap((task) =>
+      (task.entryConditions ?? []).map((condition) => `  ${task.id}: ${conditionText(condition)}`)
+    ),
+  '',
+  'Stage exit conditions',
+  ...(inputs.exitConditions ?? []).map(
+    (condition) =>
+      `  ${condition.marksStageComplete ? 'Complete' : 'Exit'}: ${conditionText(condition)}`
+  ),
+];
+
+// Given to both stageToChildren and childrenToStage, so the write-back knows what was drawn.
+const resolveTask = (task: CaseStageTask) => ({
+  type: CASE_STAGE_TASK_NODE_TYPE,
+  data: {
+    nodeType: CASE_STAGE_TASK_NODE_TYPE,
+    version: '1.0.0',
+    display: { label: task.displayName, icon: ICONS[String(task.type)] },
+  },
+});
+
 const ExpandedStageStory = () => {
-  const children = useMemo(
-    () =>
-      stageToChildren(STAGE, {
-        resolveTask: (task) => ({
-          type: CASE_STAGE_TASK_NODE_TYPE,
-          data: {
-            nodeType: CASE_STAGE_TASK_NODE_TYPE,
-            version: '1.0.0',
-            display: { label: task.displayName, icon: ICONS[String(task.type)] },
-          },
-        }),
-      }),
-    []
-  );
+  const children = useMemo(() => stageToChildren(STAGE, { resolveTask }), []);
 
   const initialNodes = useMemo<Node[]>(
     () => [
@@ -166,21 +200,37 @@ const ExpandedStageStory = () => {
     [children]
   );
 
-  const { canvasProps, nodes } = useCanvasStory({ initialNodes, initialEdges });
+  const { canvasProps, nodes, edges } = useCanvasStory({ initialNodes, initialEdges });
+  const written = useMemo(
+    () => childrenToStage(STAGE, nodes, edges, { resolveTask }),
+    [nodes, edges]
+  );
   const isValidConnection = useCallback(
     (connection: Edge | Connection) =>
-      validateStageConnection(connection, (id) => nodes.find((node) => node.id === id))?.valid ??
-      true,
-    [nodes]
+      validateStageConnection(connection, (id) => nodes.find((node) => node.id === id), {
+        edges,
+        mixesRules: (added) => wouldMixTaskRules(STAGE, nodes, edges, added, { resolveTask }),
+      })?.valid ?? true,
+    [nodes, edges]
   );
 
   return (
-    <BaseCanvas
-      {...canvasProps}
-      deleteKeyCode={DELETE_KEYS}
-      isValidConnection={isValidConnection}
-      mode="design"
-    />
+    <div className="flex h-full w-full">
+      <div className="min-w-0 flex-1">
+        <BaseCanvas
+          {...canvasProps}
+          deleteKeyCode={DELETE_KEYS}
+          isValidConnection={isValidConnection}
+          mode="design"
+        />
+      </div>
+      <pre
+        data-testid="written-stage"
+        className="m-0 w-96 shrink-0 overflow-auto whitespace-pre-wrap border-l border-border bg-background p-4 font-mono text-xs leading-5 text-foreground"
+      >
+        {['Saved stage data (childrenToStage)', '', ...summarize(written)].join('\n')}
+      </pre>
+    </div>
   );
 };
 
@@ -193,7 +243,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the selected tasks into Complete. Complete names three tasks, but only Approve claim gets an edge, since it runs after the other two. Request documents has its own entry rule, drawn as an edge from Check coverage. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage.',
+          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the selected tasks into Complete. Complete names three tasks, but only Approve claim gets an edge, since it runs after the other two. Request documents has its own entry rule, drawn as an edge from Check coverage. The panel shows the stage data that childrenToStage writes back as you edit. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage, a connection that would close a loop in the stage is refused, and so is one that would give a task in the sequence its own start rule too.',
       },
     },
   },

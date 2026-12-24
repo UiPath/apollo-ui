@@ -95,6 +95,75 @@ describe('validateStageConnection', () => {
     }
   });
 
+  it('refuses a connection into a task that mixesRules flags, and only into a task', () => {
+    const mixesRules = (c: { target: string }) => c.target === 'task';
+    const into = { source: 'agent', sourceHandle: 'output', target: 'task', targetHandle: 'input' };
+    expect(validateStageConnection(into, getNode, { mixesRules })).toEqual({
+      valid: false,
+      reason: 'A task runs in the sequence or on its own start rules, not both.',
+    });
+    const start = { source: 'S1', sourceHandle: IDS.start, target: 'task', targetHandle: 'input' };
+    expect(validateStageConnection(start, getNode, { mixesRules })?.valid).toBe(false);
+    const other = {
+      source: 'task',
+      sourceHandle: 'output',
+      target: 'agent',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(other, getNode, { mixesRules })?.valid).toBe(true);
+    const toEvent = {
+      source: 'agent',
+      sourceHandle: 'output',
+      target: 'event',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(toEvent, getNode, { mixesRules: () => true })?.valid).toBe(true);
+  });
+
+  it('refuses a connection that closes a loop in the stage, given the edges', () => {
+    const edges = [
+      { source: 'S1', sourceHandle: IDS.start, target: 'agent', targetHandle: 'input' },
+      { source: 'agent', sourceHandle: 'output', target: 'task', targetHandle: 'input' },
+      { source: 'task', sourceHandle: 'output', target: 'event', targetHandle: 'input' },
+      // Through the stage itself is no loop: Complete, then Start again.
+      { source: 'event', sourceHandle: 'output', target: 'S1', targetHandle: IDS.complete },
+      { source: 'task', sourceHandle: 'output', target: 'S1', targetHandle: IDS.exit },
+      { source: 'S1', sourceHandle: IDS.start, target: 'task', targetHandle: 'input' },
+    ];
+    const loop = {
+      source: 'event',
+      sourceHandle: 'output',
+      target: 'agent',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(loop, getNode, { edges })?.valid).toBe(true);
+    const back = { source: 'task', sourceHandle: 'output', target: 'agent', targetHandle: 'input' };
+    expect(validateStageConnection(back, getNode, { edges })?.valid).toBe(false);
+    const forward = {
+      source: 'agent',
+      sourceHandle: 'output',
+      target: 'event',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(forward, getNode, { edges })?.valid).toBe(true);
+    // An event writes no order, so a loop through it is allowed.
+    const viaEvent = {
+      source: 'event',
+      sourceHandle: 'output',
+      target: 'task',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(viaEvent, getNode, { edges })?.valid).toBe(true);
+    // task leads to Exit and Start leads to agent, but through the stage is no loop.
+    const again = {
+      source: 'agent',
+      sourceHandle: 'output',
+      target: 'task',
+      targetHandle: 'input',
+    };
+    expect(validateStageConnection(again, getNode, { edges })?.valid).toBe(true);
+  });
+
   it('takes the host stage check', () => {
     const nodes: StageConnectionNode[] = [
       { id: 'F', type: 'flow.stage' },

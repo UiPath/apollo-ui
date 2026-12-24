@@ -23,15 +23,20 @@ export type {
   CaseStageNodeLike,
   CaseStageRule,
   CaseStageTask,
+  ChildrenToStageOptions,
   ResolveStageTask,
+  StageChildConnection,
   StageChildren,
   StageToChildrenOptions,
 } from './case-stage-projection';
 export {
+  childrenToStage,
   hasEntryRules,
   inSequence,
   isSequentialTask,
+  mixesTaskRules,
   stageSequenceEdgeId,
   stageStartEdgeId,
   stageToChildren,
+  wouldMixTaskRules,
 } from './case-stage-projection';
