@@ -203,7 +203,7 @@ describe('remapStageIds', () => {
     expect(foreign.id).toBe('c');
   });
 
-  it('gives each place an object is held its own copy and ids', () => {
+  it('copies an object held in several places once, with one set of new ids', () => {
     const shared = { id: 'c', rules: [[{ id: 'r', rule: 'runs-sequentially' }]] };
     const ids = newIds();
     const { inputs: copy } = remapStageIds(
@@ -218,22 +218,39 @@ describe('remapStageIds', () => {
       ids
     );
 
-    expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]?.id).toBe('c-copy');
-    expect(copy.tasks?.[0]?.[1]?.entryConditions?.[0]?.id).toBe('c-copy');
-    expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]).not.toBe(
-      copy.tasks?.[0]?.[1]?.entryConditions?.[0]
-    );
+    const [first, second] = copy.tasks?.[0] ?? [];
+    expect(first?.entryConditions?.[0]).toBe(second?.entryConditions?.[0]);
+    expect(first?.entryConditions?.[0]).not.toBe(shared);
+    expect(first?.entryConditions?.[0]?.id).toBe('c-copy');
+    expect(ids.seen.filter(([kind]) => kind === 'condition' || kind === 'rule')).toEqual([
+      ['condition', 'c'],
+      ['rule', 'r'],
+    ]);
   });
 
-  it('keeps a __proto__ key of parsed JSON as data', () => {
+  it('gives an SLA held twice one new id', () => {
+    const sla = { id: 's' };
+    const { inputs: copy } = remapStageIds(
+      {
+        slaRules: [sla, { ...sla }],
+        exitConditions: [{ rules: [[{ rule: 'sla-status-change', slaId: 's' }]] }],
+      },
+      newIds()
+    );
+
+    expect(copy.slaRules).toEqual([{ id: 's-copy' }, { id: 's-copy' }]);
+    expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.slaId).toBe('s-copy');
+  });
+
+  it('drops a __proto__ key of parsed JSON', () => {
     const parsed = JSON.parse(
       '{"tasks":[[{"id":"a","__proto__":{"x":1},"data":{"entryPointId":"ep"}}]]}'
     ) as CaseStageInputs;
     const task = remapStageIds(parsed, newIds()).inputs.tasks?.[0]?.[0];
 
     expect(Object.getPrototypeOf(task)).toBe(Object.prototype);
-    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(true);
-    expect(task).toMatchObject({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
+    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(false);
+    expect(task).toEqual({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
   });
 
   it('handles a task id that names an Object prototype key', () => {

@@ -54,24 +54,31 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 /**
  * A deep copy of the arrays and plain objects (not `structuredClone`, which throws on an Immer
  * draft). Anything else, such as a class instance, is shared and never written to here. An object
- * held in two places is copied twice, so each copy gets its own ids; only a cycle reuses its copy.
+ * held in several places is copied once and stays shared, as in the original. `__proto__` keys
+ * (parsed JSON can have them) are dropped.
  */
-function clone<T>(value: T, path = new Map<object, unknown>()): T {
+function clone<T>(value: T, copies = new WeakMap<object, unknown>()): T {
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
-  if (path.has(value)) return path.get(value) as T;
+  if (copies.has(value)) return copies.get(value) as T;
   const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
-  path.set(value, copy);
+  copies.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
-    // An own property, also for a `__proto__` key from parsed JSON: assigning it sets the prototype.
-    Object.defineProperty(copy, key, {
-      value: clone(item, path),
-      writable: true,
-      enumerable: true,
-      configurable: true,
-    });
+    if (key !== '__proto__') (copy as Record<string, unknown>)[key] = clone(item, copies);
   }
-  path.delete(value);
   return copy as T;
+}
+
+/** Renews ids in place, once per object even when the copy holds it in several places. */
+class Renewer {
+  private readonly done = new WeakSet<object>();
+  constructor(readonly newId: NewId) {}
+
+  /** `true` the first time an object is met. */
+  first(value: object): boolean {
+    if (this.done.has(value)) return false;
+    this.done.add(value);
+    return true;
+  }
 }
 
 /**
@@ -103,12 +110,14 @@ function remapReferences(
   }
 }
 
-function remapConditions(conditions: CaseStageCondition[] | undefined, newId: NewId) {
+function remapConditions(conditions: CaseStageCondition[] | undefined, renew: Renewer) {
   for (const condition of Array.isArray(conditions) ? conditions : []) {
-    if (!isPlainObject(condition)) continue;
-    if (typeof condition.id === 'string') condition.id = newId('condition', condition.id);
+    if (!isPlainObject(condition) || !renew.first(condition)) continue;
+    if (typeof condition.id === 'string') condition.id = renew.newId('condition', condition.id);
     for (const rule of Array.isArray(condition.rules) ? condition.rules.flat() : []) {
-      if (isPlainObject(rule) && typeof rule.id === 'string') rule.id = newId('rule', rule.id);
+      if (isPlainObject(rule) && renew.first(rule) && typeof rule.id === 'string') {
+        rule.id = renew.newId('rule', rule.id);
+      }
     }
   }
 }
@@ -122,28 +131,30 @@ function mapTaskIds(sets: CaseStageTask[][], newId: NewId): IdMap {
   return ids;
 }
 
-function remapTasks(sets: CaseStageTask[][], ids: IdMap, newId: NewId) {
+function remapTasks(sets: CaseStageTask[][], ids: IdMap, renew: Renewer) {
   for (const task of sets.flat()) {
-    if (!isPlainObject(task)) continue;
+    if (!isPlainObject(task) || !renew.first(task)) continue;
     if (typeof task.id === 'string') task.id = ids.get(task.id) ?? task.id;
-    if (typeof task.elementId === 'string') task.elementId = newId('element', task.elementId);
-    remapConditions(task.entryConditions, newId);
+    if (typeof task.elementId === 'string') {
+      task.elementId = renew.newId('element', task.elementId);
+    }
+    remapConditions(task.entryConditions, renew);
   }
 }
 
-/** New ids for the stage's SLAs and their escalations. */
-function remapSlas(slaRules: unknown, newId: NewId): IdMap {
+/** New ids for the stage's SLAs and their escalations: one per old id. */
+function remapSlas(slaRules: unknown, renew: Renewer): IdMap {
   const ids: IdMap = new Map();
-  const renew = (item: unknown, kind: 'sla' | 'escalation') => {
-    if (!isPlainObject(item) || typeof item.id !== 'string') return;
-    const id = newId(kind, item.id);
+  const renewId = (item: unknown, kind: 'sla' | 'escalation') => {
+    if (!isPlainObject(item) || !renew.first(item) || typeof item.id !== 'string') return;
+    const id = ids.get(item.id) ?? renew.newId(kind, item.id);
     ids.set(item.id, id);
     item.id = id;
   };
   for (const sla of Array.isArray(slaRules) ? slaRules : []) {
-    renew(sla, 'sla');
+    renewId(sla, 'sla');
     for (const escalation of Array.isArray(sla?.escalationRule) ? sla.escalationRule : []) {
-      renew(escalation, 'escalation');
+      renewId(escalation, 'escalation');
     }
   }
   return ids;
@@ -156,7 +167,7 @@ export function remapStageTasks(
 ): RemappedStageTasks {
   const tasks = clone(sets);
   const taskIds = mapTaskIds(sets, newId);
-  remapTasks(tasks, taskIds, newId);
+  remapTasks(tasks, taskIds, new Renewer(newId));
   remapReferences(tasks, taskIds, new Map(), newId);
   return { tasks, taskIds: Object.fromEntries(taskIds) };
 }
@@ -168,10 +179,11 @@ export function remapStageIds(
 ): RemappedStageInputs {
   const copy = clone(inputs);
   const taskIds = mapTaskIds(inputs.tasks ?? [], newId);
-  const slaIds = remapSlas(copy.slaRules, newId);
-  remapTasks(copy.tasks ?? [], taskIds, newId);
-  remapConditions(copy.entryConditions, newId);
-  remapConditions(copy.exitConditions, newId);
+  const renew = new Renewer(newId);
+  const slaIds = remapSlas(copy.slaRules, renew);
+  remapTasks(copy.tasks ?? [], taskIds, renew);
+  remapConditions(copy.entryConditions, renew);
+  remapConditions(copy.exitConditions, renew);
   remapReferences(copy, taskIds, slaIds, newId);
   return { inputs: copy, taskIds: Object.fromEntries(taskIds) };
 }
