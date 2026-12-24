@@ -1,16 +1,12 @@
-import type {
-  CaseStageCondition,
-  CaseStageInputs,
-  CaseStageRule,
-  CaseStageTask,
-} from './case-stage-projection';
+import type { CaseStageCondition, CaseStageInputs, CaseStageTask } from './case-stage-projection';
 
 /**
  * Fresh ids for a pasted stage or for pasted tasks, so the copy keeps its sequence and rules but
  * does not reuse the original's ids. Like PO.Frontend's stage paste: every task, condition, rule,
  * SLA and escalation that has an id gets a new one, so does a task's `elementId` and any
  * `entryPointId`, and `selectedTasksIds` and `slaId` / `escalationId` follow the new ids. A
- * reference to something that was not copied is kept as stored. The copy is a deep clone.
+ * reference to something that was not copied is kept as stored. The copy is a deep copy of the
+ * plain objects and arrays in the stage.
  *
  * Left to the host, which has the whole case: display names, the stage node id, stage references
  * (`selectedStageId`) and task variable ids.
@@ -44,102 +40,100 @@ export interface RemappedStageInputs {
 }
 
 type IdMap = Map<string, string>;
-/** Old → new ids of the copied tasks, and of the copied SLAs and escalations. */
-type IdMaps = { tasks: IdMap; slas: IdMap };
+type NewId = RemapStageIdsOptions['newId'];
 
 /** Payloads PO.Frontend's paste leaves as stored: request bodies and JSON schemas. */
 const OPAQUE_KEYS = new Set(['body', '_jsonSchema', 'properties']);
 
-function remapRule(rule: CaseStageRule, ids: IdMaps, newId: RemapStageIdsOptions['newId']) {
-  if (typeof rule.id === 'string') rule.id = newId('rule', rule.id);
-  if (Array.isArray(rule.selectedTasksIds)) {
-    rule.selectedTasksIds = rule.selectedTasksIds.map((id) => ids.tasks.get(id) ?? id);
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (!value || typeof value !== 'object') return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+/** A deep copy of plain arrays and objects. Anything else (a class instance, a function) is shared. */
+function clone<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(clone) as T;
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)])) as T;
+}
+
+/**
+ * Points references at the copies, anywhere in the stage as PO.Frontend does: `selectedTasksIds`
+ * at the copied tasks, `slaId` / `escalationId` at the copied SLAs, and every `entryPointId` new.
+ */
+function remapReferences(value: unknown, tasks: IdMap, slas: IdMap, newId: NewId): void {
+  if (Array.isArray(value)) {
+    for (const item of value) remapReferences(item, tasks, slas, newId);
+    return;
   }
-  for (const key of ['slaId', 'escalationId'] as const) {
-    const id = rule[key];
-    if (typeof id === 'string') rule[key] = ids.slas.get(id) ?? id;
+  if (!isPlainObject(value)) return;
+  for (const [key, item] of Object.entries(value)) {
+    if (OPAQUE_KEYS.has(key)) continue;
+    if (key === 'entryPointId' && typeof item === 'string') value[key] = newId('entryPoint', item);
+    else if (key === 'selectedTasksIds' && Array.isArray(item)) {
+      value[key] = item.map((id) => (typeof id === 'string' ? (tasks.get(id) ?? id) : id));
+    } else if ((key === 'slaId' || key === 'escalationId') && typeof item === 'string') {
+      value[key] = slas.get(item) ?? item;
+    } else remapReferences(item, tasks, slas, newId);
   }
 }
 
-function remapConditions(
-  conditions: CaseStageCondition[] | undefined,
-  ids: IdMaps,
-  newId: RemapStageIdsOptions['newId']
-) {
+function remapConditions(conditions: CaseStageCondition[] | undefined, newId: NewId) {
   for (const condition of conditions ?? []) {
     if (typeof condition.id === 'string') condition.id = newId('condition', condition.id);
-    for (const rule of condition.rules?.flat() ?? []) remapRule(rule, ids, newId);
+    for (const rule of condition.rules?.flat() ?? []) {
+      if (typeof rule.id === 'string') rule.id = newId('rule', rule.id);
+    }
   }
 }
 
 /** Ids for every task first, so a rule can name a task that comes later in the stage. */
-function mapTaskIds(sets: CaseStageTask[][], ids: IdMap, newId: RemapStageIdsOptions['newId']) {
+function mapTaskIds(sets: CaseStageTask[][], newId: NewId): IdMap {
+  const ids: IdMap = new Map();
   for (const task of sets.flat()) {
     if (typeof task?.id === 'string' && !ids.has(task.id)) ids.set(task.id, newId('task', task.id));
   }
+  return ids;
 }
 
-function remapEntryPoints(value: unknown, newId: RemapStageIdsOptions['newId']): void {
-  if (Array.isArray(value)) {
-    for (const item of value) remapEntryPoints(item, newId);
-    return;
-  }
-  if (!value || typeof value !== 'object') return;
-  const record = value as Record<string, unknown>;
-  for (const [key, item] of Object.entries(record)) {
-    if (OPAQUE_KEYS.has(key)) continue;
-    if (key === 'entryPointId' && typeof item === 'string') record[key] = newId('entryPoint', item);
-    else remapEntryPoints(item, newId);
-  }
-}
-
-function remapTasks(sets: CaseStageTask[][], ids: IdMaps, newId: RemapStageIdsOptions['newId']) {
+function remapTasks(sets: CaseStageTask[][], ids: IdMap, newId: NewId) {
   for (const task of sets.flat()) {
-    if (typeof task?.id !== 'string') continue;
-    remapEntryPoints(task, newId);
-    task.id = ids.tasks.get(task.id) ?? task.id;
+    if (!isPlainObject(task)) continue;
+    if (typeof task.id === 'string') task.id = ids.get(task.id) ?? task.id;
     if (typeof task.elementId === 'string') task.elementId = newId('element', task.elementId);
-    remapConditions(task.entryConditions, ids, newId);
+    remapConditions(task.entryConditions, newId);
   }
 }
 
-/** The stage's SLAs and their escalations. */
-function mapSlaIds(slaRules: unknown, ids: IdMap, newId: RemapStageIdsOptions['newId']) {
-  if (!Array.isArray(slaRules)) return;
-  for (const sla of slaRules) {
-    if (typeof sla?.id === 'string') {
-      const id = newId('sla', sla.id);
-      ids.set(sla.id, id);
-      sla.id = id;
-    }
+/** New ids for the stage's SLAs and their escalations. */
+function remapSlas(slaRules: unknown, newId: NewId): IdMap {
+  const ids: IdMap = new Map();
+  const renew = (item: unknown, kind: 'sla' | 'escalation') => {
+    if (!isPlainObject(item) || typeof item.id !== 'string') return;
+    const id = newId(kind, item.id);
+    ids.set(item.id, id);
+    item.id = id;
+  };
+  for (const sla of Array.isArray(slaRules) ? slaRules : []) {
+    renew(sla, 'sla');
     for (const escalation of Array.isArray(sla?.escalationRule) ? sla.escalationRule : []) {
-      if (typeof escalation?.id === 'string') {
-        const id = newId('escalation', escalation.id);
-        ids.set(escalation.id, id);
-        escalation.id = id;
-      }
+      renew(escalation, 'escalation');
     }
   }
+  return ids;
 }
-
-const taskIdRecord = (sets: CaseStageTask[][], ids: IdMap) =>
-  Object.fromEntries(
-    sets
-      .flat()
-      .filter((task) => typeof task?.id === 'string')
-      .map((task) => [task.id, ids.get(task.id) as string])
-  );
 
 /** New ids for task sets pasted into a stage, and for their entry rules. */
 export function remapStageTasks(
   sets: CaseStageTask[][],
   { newId }: RemapStageIdsOptions
 ): RemappedStageTasks {
-  const tasks = structuredClone(sets);
-  const ids: IdMaps = { tasks: new Map(), slas: new Map() };
-  mapTaskIds(sets, ids.tasks, newId);
-  remapTasks(tasks, ids, newId);
-  return { tasks, taskIds: taskIdRecord(sets, ids.tasks) };
+  const tasks = clone(sets);
+  const taskIds = mapTaskIds(sets, newId);
+  remapTasks(tasks, taskIds, newId);
+  remapReferences(tasks, taskIds, new Map(), newId);
+  return { tasks, taskIds: Object.fromEntries(taskIds) };
 }
 
 /** New ids for a pasted stage: its tasks, SLAs and every rule, stage entry and exit rules included. */
@@ -147,12 +141,12 @@ export function remapStageIds(
   inputs: CaseStageInputs,
   { newId }: RemapStageIdsOptions
 ): RemappedStageInputs {
-  const copy = structuredClone(inputs);
-  const ids: IdMaps = { tasks: new Map(), slas: new Map() };
-  mapTaskIds(inputs.tasks ?? [], ids.tasks, newId);
-  mapSlaIds(copy.slaRules, ids.slas, newId);
-  remapTasks(copy.tasks ?? [], ids, newId);
-  remapConditions(copy.entryConditions, ids, newId);
-  remapConditions(copy.exitConditions, ids, newId);
-  return { inputs: copy, taskIds: taskIdRecord(inputs.tasks ?? [], ids.tasks) };
+  const copy = clone(inputs);
+  const taskIds = mapTaskIds(inputs.tasks ?? [], newId);
+  const slaIds = remapSlas(copy.slaRules, newId);
+  remapTasks(copy.tasks ?? [], taskIds, newId);
+  remapConditions(copy.entryConditions, newId);
+  remapConditions(copy.exitConditions, newId);
+  remapReferences(copy, taskIds, slaIds, newId);
+  return { inputs: copy, taskIds: Object.fromEntries(taskIds) };
 }
