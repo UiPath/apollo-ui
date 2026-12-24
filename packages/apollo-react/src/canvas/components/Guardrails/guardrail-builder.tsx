@@ -11,6 +11,7 @@ import { Info } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   GUARDRAIL_BYO_VALIDATOR_TYPE,
+  GUARDRAIL_MAX_FAILED_ATTEMPTS,
   type GuardrailAction,
   type GuardrailAppPickerContext,
   type GuardrailBuilderErrors,
@@ -28,7 +29,10 @@ import {
   getGuardrailActionErrorFields,
   getGuardrailSelectorErrorFields,
   initGuardrailBuilderFormData,
+  isGuardrailScopeSupported,
+  withSupportedScopes,
 } from './builder-utils';
+import { FailAndRetryScopesBanner } from './components/fail-and-retry-scopes-banner';
 import { GuardrailActionSection } from './components/guardrail-action-section';
 import { GuardrailEvalsToggle } from './components/guardrail-evals-toggle';
 import { GuardrailFileSupportIndicator } from './components/guardrail-file-support-indicator';
@@ -60,14 +64,7 @@ import {
 
 const EMPTY_PARAM_IDS: ReadonlySet<string> = new Set();
 
-// LLM calls can be masked through the AI Trust Layer policy, so a mask action never targets them.
-const MASK_DISABLED_SCOPES: readonly GuardrailScope[] = ['Llm'];
-
-function withoutMaskedScopes(selector: GuardrailSelector): GuardrailSelector {
-  return selector.scopes.some((s) => MASK_DISABLED_SCOPES.includes(s))
-    ? { ...selector, scopes: selector.scopes.filter((s) => !MASK_DISABLED_SCOPES.includes(s)) }
-    : selector;
-}
+const ALL_SCOPES: readonly GuardrailScope[] = ['Agent', 'Llm', 'Tool'];
 
 // Host parameter errors merge over the internal ones per parameter id.
 const BUILDER_ERROR_MERGES: GuardrailErrorMerges<GuardrailBuilderErrors> = {
@@ -150,7 +147,7 @@ export interface GuardrailBuilderProps {
    * The action types to offer (e.g. log and block only, for a host with no escalation). A new
    * guardrail starts on the first of them when log is not among them. Filter is not one: this
    * builder has no field picker to edit it (`CustomGuardrailBuilder` does). Mask is offered only
-   * with `showMask`.
+   * with `showMask`, and fail & retry only with `showFailAndRetry`.
    */
   allowedActionTypes?: ReadonlyArray<Exclude<GuardrailAction['$actionType'], 'filter'>>;
   /**
@@ -160,6 +157,13 @@ export interface GuardrailBuilderProps {
    * policy instead. While mask is selected a detection scope other than Text blocks Save.
    */
   showMask?: boolean;
+  /**
+   * Offer the fail & retry action, for a host whose runtime supports it. Offered only where a tool
+   * can be targeted. While it is selected the other scopes are left out of the value and their
+   * chips disabled, with a warning when the edited guardrail covered them; another action brings
+   * them back.
+   */
+  showFailAndRetry?: boolean;
   /**
    * Hide the severity level select for a log action, for a host whose log action has no
    * severity. A new guardrail still saves the default `'Info'` and an edited one its stored
@@ -238,6 +242,7 @@ export function GuardrailBuilder({
   hideAction = false,
   allowedActionTypes,
   showMask = false,
+  showFailAndRetry = false,
   hideLogSeverity,
   renderRecipientSearch,
   renderStaticRecipient,
@@ -258,18 +263,26 @@ export function GuardrailBuilder({
   // label to whichever instance rendered first.
   const uid = useId();
 
-  const offersMask = showMask && scope !== 'Llm';
+  const offersMask = showMask && isGuardrailScopeSupported('mask', scope);
+  const canTargetTools =
+    definition.allowedScopes.includes('Tool') &&
+    (scope === 'Tool' || (scope === 'Agent' && Boolean(availableToolNames?.length)));
+  const offersFailAndRetry = showFailAndRetry && canTargetTools;
 
   const [formData, setFormData] = useState<GuardrailBuilderFormData>(() => {
     const data = initGuardrailBuilderFormData(definition, scope, guardrail, toolName);
     if (!guardrail && defaultName) data.name = defaultName;
     const [firstAllowed] =
-      allowedActionTypes?.filter((type) => type !== 'mask' || offersMask) ?? [];
+      allowedActionTypes?.filter(
+        (type) => (type !== 'mask' || offersMask) && (type !== 'failAndRetry' || offersFailAndRetry)
+      ) ?? [];
     const isDefaultAllowed = allowedActionTypes?.some((type) => type === data.action.$actionType);
     if (!guardrail && firstAllowed && !isDefaultAllowed) {
       data.action = createDefaultGuardrailAction(firstAllowed);
     }
-    if (data.action.$actionType === 'mask') data.selector = withoutMaskedScopes(data.selector);
+    if (data.action.$actionType === 'mask') {
+      data.selector = withSupportedScopes(data.selector, 'mask');
+    }
     return data;
   });
 
@@ -296,21 +309,37 @@ export function GuardrailBuilder({
     []
   );
 
-  const handleSelectorChange = useCallback(
-    (selector: GuardrailSelector) => updateField('selector', selector),
-    [updateField]
-  );
+  // Scopes the action leaves out are not in `next`, so they are carried over.
+  const handleSelectorChange = useCallback((next: GuardrailSelector) => {
+    setFormData((prev) => {
+      const leftOut = prev.selector.scopes.filter(
+        (s) => !isGuardrailScopeSupported(prev.action.$actionType, s)
+      );
+      return { ...prev, selector: { ...next, scopes: [...leftOut, ...next.scopes] } };
+    });
+  }, []);
 
   // Switching to mask drops LLM calls in the same update; switching away leaves them unticked.
   const handleActionChange = useCallback((action: GuardrailAction) => {
     setFormData((prev) => ({
       ...prev,
       action,
-      selector: action.$actionType === 'mask' ? withoutMaskedScopes(prev.selector) : prev.selector,
+      selector:
+        action.$actionType === 'mask' ? withSupportedScopes(prev.selector, 'mask') : prev.selector,
     }));
   }, []);
 
-  const isMask = formData.action.$actionType === 'mask';
+  const actionType = formData.action.$actionType;
+  // Fail & retry leaves Agent and LLM calls out here and keeps them in the form data, so another
+  // action brings them back: opened from a tool, no chip would show that they were gone.
+  const selector = useMemo(
+    () => withSupportedScopes(formData.selector, actionType),
+    [formData.selector, actionType]
+  );
+  const disabledScopesHint: Partial<Record<typeof actionType, string>> = {
+    mask: labels.scopeLlmMaskDisabledHint,
+    failAndRetry: labels.failAndRetryScopesHint,
+  };
 
   // Keyed by content, so a host's inline array does not recompute the result every render.
   const overrideIdsKey = (overrideParameterIds ?? []).join('\u0000');
@@ -355,14 +384,14 @@ export function GuardrailBuilder({
       $guardrailType: 'builtInValidator',
       name: formData.name,
       description: formData.description || undefined,
-      selector: formData.selector,
+      selector,
       action: formData.action,
       enabledForEvals: formData.enabledForEvals,
       validatorType: isByo ? GUARDRAIL_BYO_VALIDATOR_TYPE : definition.validator,
       validatorParameters,
       ...(isByo ? { byoValidatorName: definition.byoValidatorName } : {}),
     };
-  }, [formData, definition, syncOptions]);
+  }, [formData, selector, definition, syncOptions]);
 
   const internalErrors = useMemo<GuardrailBuilderErrors>(() => {
     const e: GuardrailBuilderErrors = {};
@@ -373,7 +402,7 @@ export function GuardrailBuilder({
     }
 
     if (showScopeSelector) {
-      for (const field of getGuardrailSelectorErrorFields(formData.selector)) {
+      for (const field of getGuardrailSelectorErrorFields(selector)) {
         e[field] = field === 'scopes' ? labels.scopesRequiredError : labels.toolsRequiredError;
       }
     }
@@ -418,6 +447,10 @@ export function GuardrailBuilder({
     for (const field of actionErrorFields) {
       e[field] = {
         blockReason: labels.blockReasonRequiredError,
+        maxFailedAttempts: formatGuardrailFormMessage(
+          labels.maxFailedAttemptsError,
+          GUARDRAIL_MAX_FAILED_ATTEMPTS
+        ),
         filterFields: labels.filterFieldsRequiredError,
         recipient: labels.recipientRequiredError,
         actionApp: labels.actionAppRequiredError,
@@ -426,6 +459,7 @@ export function GuardrailBuilder({
     return e;
   }, [
     formData,
+    selector,
     showScopeSelector,
     hideAction,
     definition.parameters,
@@ -610,13 +644,13 @@ export function GuardrailBuilder({
       {/* Scope selector (when opened from an agent node) */}
       {showScopeSelector && (
         <GuardrailScopeSelector
-          selector={formData.selector}
+          selector={selector}
           onChange={handleSelectorChange}
           availableToolNames={availableToolNames}
           allowedScopes={definition.allowedScopes}
           lockSingleScope={lockSingleScope}
-          disabledScopes={isMask ? MASK_DISABLED_SCOPES : undefined}
-          disabledScopesHint={isMask ? labels.scopeLlmMaskDisabledHint : undefined}
+          disabledScopes={ALL_SCOPES.filter((s) => !isGuardrailScopeSupported(actionType, s))}
+          disabledScopesHint={disabledScopesHint[actionType]}
           errors={{ scopes: displayErrors.scopes, toolNames: displayErrors.toolNames }}
           labels={labels}
         />
@@ -631,10 +665,12 @@ export function GuardrailBuilder({
               action={formData.action}
               onActionChange={handleActionChange}
               showMask={offersMask}
+              showFailAndRetry={offersFailAndRetry}
               allowedActionTypes={allowedActionTypes}
               hideLogSeverity={hideLogSeverity}
               errors={{
                 blockReason: displayErrors.blockReason,
+                maxFailedAttempts: displayErrors.maxFailedAttempts,
                 filterFields: displayErrors.filterFields,
                 recipient: displayErrors.recipient,
                 actionApp: displayErrors.actionApp,
@@ -645,6 +681,11 @@ export function GuardrailBuilder({
               renderAppPicker={renderAppPicker}
               escalateHelp={escalateHelp}
               recipientTypeDisabled={recipientTypeDisabled}
+            />
+            <FailAndRetryScopesBanner
+              action={formData.action}
+              savedSelector={guardrail?.selector}
+              labels={labels}
             />
           </div>
         </>

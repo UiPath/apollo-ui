@@ -59,6 +59,9 @@ export interface GuardrailEscalateApp {
 export type GuardrailAction =
   | { $actionType: 'log'; severityLevel: GuardrailSeverityLevel }
   | { $actionType: 'block'; reason: string }
+  // Fails the tool call so the agent can try again, until `maxFailedAttempts` failures end the
+  // run. Tool scope only. An emptied field holds `NaN`, which never saves.
+  | { $actionType: 'failAndRetry'; maxFailedAttempts: number }
   // Field references are product-shaped; the OOTB builder never edits them (pass-through
   // only, the filter option is custom-guardrail territory), so they stay opaque here.
   | { $actionType: 'filter'; fields: unknown[] }
@@ -66,6 +69,9 @@ export type GuardrailAction =
   // Replaces the detected values with placeholders before the call and restores them in the
   // output. Agent and Tool scopes only: LLM calls can be masked through the AI Trust Layer policy.
   | { $actionType: 'mask' };
+
+/** Bounds and default of a fail & retry action's `maxFailedAttempts`. */
+export const GUARDRAIL_MAX_FAILED_ATTEMPTS = { min: 2, max: 10, default: 3 } as const;
 
 /** The escalate arm of `GuardrailAction`, for hosts holding one in their own state. */
 export type GuardrailEscalateAction = Extract<GuardrailAction, { $actionType: 'escalate' }>;
@@ -167,6 +173,7 @@ export interface GuardrailBuilderValue {
 export interface GuardrailBuilderErrors {
   name?: string;
   blockReason?: string;
+  maxFailedAttempts?: string;
   filterFields?: string;
   recipient?: string;
   actionApp?: string;
@@ -179,7 +186,7 @@ export interface GuardrailBuilderErrors {
 /** The action section's slice of `GuardrailBuilderErrors`; every message is host-owned. */
 export type GuardrailActionErrors = Pick<
   GuardrailBuilderErrors,
-  'blockReason' | 'filterFields' | 'recipient' | 'actionApp'
+  'blockReason' | 'maxFailedAttempts' | 'filterFields' | 'recipient' | 'actionApp'
 >;
 
 /** The two of those the escalation fields can show. */

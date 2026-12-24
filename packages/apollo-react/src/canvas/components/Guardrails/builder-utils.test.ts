@@ -11,6 +11,7 @@ import {
   getGuardrailActionErrorFields,
   getGuardrailSelectorErrorFields,
   initGuardrailBuilderFormData,
+  isGuardrailScopeSupported,
 } from './builder-utils';
 
 function makeDef(overrides?: Partial<GuardrailDefinition>): GuardrailDefinition {
@@ -65,6 +66,23 @@ describe('createDefaultGuardrailAction', () => {
       app: { id: '', version: '', name: '' },
       recipient: { type: GuardrailRecipientType.User, value: '', displayName: '' },
     });
+    expect(createDefaultGuardrailAction('failAndRetry')).toEqual({
+      $actionType: 'failAndRetry',
+      maxFailedAttempts: 3,
+    });
+  });
+});
+
+describe('isGuardrailScopeSupported', () => {
+  it('limits mask and fail & retry, and no other action', () => {
+    const scopesOf = (type: GuardrailAction['$actionType']) =>
+      (['Agent', 'Llm', 'Tool'] as const).filter((scope) => isGuardrailScopeSupported(type, scope));
+
+    expect(scopesOf('mask')).toEqual(['Agent', 'Tool']);
+    expect(scopesOf('failAndRetry')).toEqual(['Tool']);
+    for (const type of ['log', 'block', 'filter', 'escalate'] as const) {
+      expect(scopesOf(type)).toEqual(['Agent', 'Llm', 'Tool']);
+    }
   });
 });
 
@@ -106,6 +124,16 @@ describe('getGuardrailActionErrorFields', () => {
       recipient: { type: GuardrailRecipientType.AssetEmail, assetName: 'asset' },
     };
     expect(getGuardrailActionErrorFields(assetRecipient)).toEqual([]);
+  });
+
+  it('flags failed attempts that are not a whole number from 2 to 10', () => {
+    const fieldsFor = (maxFailedAttempts: number) =>
+      getGuardrailActionErrorFields({ $actionType: 'failAndRetry', maxFailedAttempts });
+
+    for (const invalid of [Number.NaN, 1, 11, 2.5]) {
+      expect(fieldsFor(invalid)).toEqual(['maxFailedAttempts']);
+    }
+    for (const valid of [2, 10]) expect(fieldsFor(valid)).toEqual([]);
   });
 
   it('never flags a log action', () => {
