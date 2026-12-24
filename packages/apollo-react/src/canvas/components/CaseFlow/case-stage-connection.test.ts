@@ -15,6 +15,8 @@ const NODES: StageConnectionNode[] = [
   { id: 'task', type: 'uipath.case.stage.task', parentId: 'S1' },
   { id: 'event', type: CASE_STAGE_EVENT_NODE_TYPE, parentId: 'S1' },
   { id: 'event2', type: CASE_STAGE_EVENT_NODE_TYPE, parentId: 'S1' },
+  // A host event node: its own type, with the rule it stands for.
+  { id: 'hostEvent', type: 'my.event', parentId: 'S1', data: { stageRule: { rule: 'api-event' } } },
   { id: 'other', type: 'uipath.agent', parentId: 'S2' },
   { id: 'free', type: 'uipath.agent' },
   { id: 'group', type: 'uipath.group' },
@@ -36,6 +38,7 @@ describe('validateStageConnection', () => {
     ['event to its Exit', 'event', 'output', 'S1', IDS.exit],
     ['event to its Complete', 'event', 'output', 'S1', IDS.complete],
     ['event to a task of its stage', 'event', 'output', 'task', 'input'],
+    ['host event to its Complete', 'hostEvent', 'output', 'S1', IDS.complete],
     ['task to an event of its stage', 'agent', 'output', 'event', 'input'],
     ['task to another stage', 'agent', 'output', 'S2', IDS.entry],
   ])('allows %s', (_name, source, sourceHandle, target, targetHandle) => {
@@ -54,6 +57,8 @@ describe('validateStageConnection', () => {
     ['output to output between tasks', 'agent', 'output', 'task', 'output'],
     ['event to another stage', 'event', 'output', 'S2', IDS.entry],
     ['event to an event', 'event', 'output', 'event2', 'input'],
+    ['Start to a host event', 'S1', IDS.start, 'hostEvent', 'input'],
+    ['host event to another stage', 'hostEvent', 'output', 'S2', IDS.entry],
     ['outside node into an event', 'free', 'output', 'event', 'input'],
     ['event to a task of another stage', 'event', 'output', 'other', 'input'],
     ['event to another stage Exit', 'event', 'output', 'S2', IDS.exit],

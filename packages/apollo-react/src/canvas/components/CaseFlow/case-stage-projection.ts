@@ -939,7 +939,7 @@ export function childrenToStage(
   const layers = layerSequence(starts, predecessors, order);
   const sequentialIds = new Set(layers.flat());
 
-  // An event node's rule: the stored one it was drawn from, or `data.stageRule` on a new node.
+  // An event node's rule: its `data.stageRule`, or the stored rule its id was drawn from.
   const exitDrawnEntries = exitRuleEdges(
     stage.id,
     inputs,
@@ -954,8 +954,8 @@ export function childrenToStage(
   );
   const eventRule = (id: string): CaseStageRule | undefined => {
     const rule =
-      storedEvents.get(id) ??
-      (events.get(id)?.data as { stageRule?: CaseStageRule } | undefined)?.stageRule;
+      (events.get(id)?.data as { stageRule?: CaseStageRule } | undefined)?.stageRule ??
+      storedEvents.get(id);
     return rule && typeof rule.rule === 'string' ? { ...rule, id: reserve('r') } : undefined;
   };
 

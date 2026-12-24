@@ -1877,6 +1877,20 @@ describe('event rules', () => {
     expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['x']]);
   });
 
+  it("reads an event node's own rule before the stored rule its id names", () => {
+    const nodes = projected.nodes.map((n) =>
+      n.id === SLA ? { ...n, data: { ...n.data, stageRule: { rule: 'timer', id: 't' } } } : n
+    );
+    const moved = projected.edges.map((e) =>
+      e.source === SLA ? { ...e, id: 'moved', targetHandle: IDS.complete } : e
+    );
+    expect(write(nodes, moved).exitConditions?.at(-1)).toEqual({
+      id: 'c1',
+      marksStageComplete: true,
+      rules: [[{ id: 'r1', rule: 'timer' }]],
+    });
+  });
+
   it('adds nothing for an event node without a rule', () => {
     const node: Node = {
       id: 'bare',
