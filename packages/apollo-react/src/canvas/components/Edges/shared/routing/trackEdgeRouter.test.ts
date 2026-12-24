@@ -782,6 +782,265 @@ describe('trackEdgeRouter', () => {
     expect(sharedSegments(paths)).toEqual([]);
   });
 
+  describe('a line behind a covering node, in line with one of its lines', () => {
+    const box = (id: string, x: number, y: number, width: number, height: number) => ({
+      id,
+      x,
+      y,
+      width,
+      height,
+      shape: 'rectangle' as const,
+    });
+    const pathsOf = (req: RouteRequest) => drawnPaths(req, route(req));
+
+    it('steps aside, so the two do not draw as one', () => {
+      // `cover` hides the top of `under`, and `left` and `right` leave no way out beside it.
+      const req = shapedRequest(
+        [
+          box('left', 16, 168, 184, 80),
+          box('cover', 230, 112, 80, 64),
+          box('under', 264, 200, 48, 376),
+          box('right', 344, 304, 56, 384),
+          box('far', 472, 151, 88, 72),
+        ],
+        [
+          ['cover', 'under'],
+          ['far', 'under'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      // The covering node's own line stays; the one behind it moves.
+      expect(paths.get('cover->under#0')![0]!.x).toBe(288);
+      expect(crossings(paths)).toBe(0);
+      expect(tightCorners(paths, FULL_RADIUS_SEGMENT)).toEqual([]);
+    });
+
+    it('steps to the side that makes no short jog', () => {
+      const req = shapedRequest(
+        [
+          box('top', 99, -59, 160, 80),
+          box('left', -13, 314, 128, 112),
+          box('under', 120, 254, 144, 96),
+          box('cover', 168, 206, 144, 64),
+          box('tall', 504, -59, 50, 773),
+        ],
+        [
+          ['cover', 'under'],
+          ['top', 'under'],
+          ['top', 'under'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      // One jog is there either way; stepping to the other side would add a second.
+      expect(tightCorners(paths, FULL_RADIUS_SEGMENT)).toHaveLength(2);
+    });
+
+    it('steps to where a line over the top runs straight to its other end', () => {
+      // `under`'s line to `beside` goes over the top, and its end there is off `beside`'s center.
+      const req = shapedRequest(
+        [
+          box('top', -16, 48, 144, 48),
+          box('beside', 16, 352, 160, 96),
+          box('left', -16, 560, 128, 48),
+          box('under', 64, 528, 144, 64),
+          box('cover', 176, 416, 160, 80),
+          box('tall', 896, -32, 48, 704),
+          box('right', 304, 544, 64, 128),
+        ],
+        [
+          ['under', 'beside'],
+          ['beside', 'left'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      expect(tightCorners(paths, FULL_RADIUS_SEGMENT)).toEqual([]);
+    });
+
+    it('steps aside by less when the covering node has lines all along', () => {
+      const req = shapedRequest(
+        [
+          box('left', -48, 352, 80, 64),
+          box('up', 309, 0, 160, 112),
+          box('under', 245, 464, 80, 128),
+          box('cover', 213, 432, 144, 64),
+          box('tall', 565, -64, 50, 880),
+          box('low', 69, 656, 64, 64),
+        ],
+        [
+          ['cover', 'low'],
+          ['under', 'up'],
+          ['under', 'up'],
+          ['under', 'up'],
+          ['under', 'left'],
+        ]
+      );
+      expect(sharedSegments(pathsOf(req))).toEqual([]);
+    });
+
+    it('stays between its neighbours on its own node', () => {
+      const req = shapedRequest(
+        [
+          box('b', 498, 32, 160, 48),
+          box('a', 498, -32, 144, 80),
+          box('mid', 450, 400, 144, 80),
+          box('under', 514, 688, 80, 80),
+          box('cover', 498, 656, 160, 96),
+          box('tall', 770, -32, 50, 800),
+        ],
+        [
+          ['under', 'mid'],
+          ['under', 'mid'],
+          ['under', 'mid'],
+          ['cover', 'under'],
+          ['cover', 'under'],
+          ['cover', 'under'],
+          ['a', 'b'],
+        ]
+      );
+      expect(sharedSegments(pathsOf(req))).toEqual([]);
+    });
+
+    it('steps clear of the other lines in its gap', () => {
+      const nodes = [
+        box('left', -40, 8, 136, 88),
+        box('cover', 128, 0, 80, 88),
+        box('right', 248, 8, 96, 88),
+        box('under', 144, 208, 56, 64),
+        box('tall', 704, -8, 50, 384),
+        box('low', -48, 456, 160, 48),
+        box('lower', 136, 536, 104, 48),
+      ];
+      // `block` closes the way out on the right, so more lines pass behind.
+      for (const extra of [[], [box('block', 240, 104, 48, 56)]]) {
+        const req = shapedRequest(
+          [...nodes, ...extra],
+          [
+            ['lower', 'cover', 'a'],
+            ['lower', 'cover', 'b'],
+            ['under', 'low', 'd'],
+            ['lower', 'under', 'c'],
+          ]
+        );
+        expect(sharedSegments(pathsOf(req))).toEqual([]);
+      }
+    });
+
+    it('steps aside from a line leaving the covering node the other way', () => {
+      // `under`'s line goes up behind `cover`, whose own line goes down behind `under`.
+      const req = shapedRequest(
+        [
+          box('coverLeft', 48, 16, 160, 112),
+          box('cover', 208, 0, 136, 112),
+          box('left', 16, 304, 144, 48),
+          box('under', 192, 288, 168, 48),
+          box('right', 384, 304, 112, 48),
+          box('tall', 512, -8, 48, 480),
+          box('low', -80, 544, 160, 48),
+        ],
+        [
+          ['cover', 'low'],
+          ['tall', 'under'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      expect(crossings(paths)).toBe(0);
+      expect(tightCorners(paths, FULL_RADIUS_SEGMENT)).toEqual([]);
+    });
+
+    // In both, `under`'s line passes behind `cover`, and another of `cover`'s lines leaves the
+    // other way, through the space between the two.
+    it('steps clear of lines leaving the node above it, in the space between the two', () => {
+      const req = shapedRequest(
+        [
+          box('cover', 8, 8, 152, 80),
+          box('beside', 168, 16, 144, 80),
+          box('right', 376, 96, 136, 112),
+          box('under', 8, 256, 144, 112),
+          box('mid', 184, 256, 64, 112),
+          box('side', 280, 240, 160, 112),
+          box('tall', -60, -8, 50, 384),
+          box('low', 216, 488, 144, 48),
+        ],
+        [
+          ['cover', 'right', 'a'],
+          ['side', 'under', 'b'],
+          ['low', 'cover', 'c'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      // The line in between stays where it is.
+      expect(paths.get('c')!.at(-1)!.x).toBeCloseTo(84, 0);
+    });
+
+    it('steps clear of lines leaving the node below it, in the space between the two', () => {
+      const req = shapedRequest(
+        [
+          box('left', 8, -120, 80, 104),
+          box('cover', 120, -112, 80, 104),
+          box('right', 232, -104, 112, 104),
+          box('upperLeft', -8, -232, 104, 104),
+          box('under', 104, -248, 112, 104),
+          box('upperRight', 248, -240, 128, 104),
+          box('tall', 392, -256, 50, 264),
+          box('low', -8, 72, 152, 48),
+          box('far', 280, -440, 64, 48),
+        ],
+        [
+          ['low', 'under', 'a'],
+          ['low', 'cover', 'b'],
+          ['far', 'cover', 'c'],
+          ['cover', 'far', 'd'],
+        ]
+      );
+      const paths = pathsOf(req);
+      expect(sharedSegments(paths)).toEqual([]);
+      // The line in between stays where it is.
+      expect(paths.get('d')!.at(0)!.x).toBeCloseTo(164.4, 0);
+    });
+
+    it('stays off the corners of its node', () => {
+      const req = shapedRequest(
+        [
+          box('cover', 184, 16, 56, 56),
+          box('left', 16, 88, 104, 112),
+          box('under', 144, 80, 136, 112),
+          box('right', 312, 80, 168, 112),
+          box('tall', 784, -8, 50, 224),
+          box('up', -64, -248, 72, 48),
+          box('up2', 32, -168, 80, 48),
+        ],
+        [
+          ['cover', 'up'],
+          ['under', 'cover', 'behind'],
+          ['up2', 'cover'],
+        ]
+      );
+      const { x } = route(req).find((r) => r.edgeId === 'behind')!.source!;
+      const margin = 112 / 3;
+      expect(x).toBeGreaterThanOrEqual(144 + margin);
+      expect(x).toBeLessThanOrEqual(144 + 136 - margin);
+    });
+
+    it('leaves a line alone that is only in line with its own other end', () => {
+      const req = shapedRequest(
+        [
+          box('upper', 32, 0, 128, 96),
+          box('under', 48, 304, 96, 112),
+          box('cover', 16, 272, 80, 80),
+          box('right', 173, 320, 192, 96),
+          box('tall', 556, -32, 50, 448),
+        ],
+        [['upper', 'under']]
+      );
+      expect(tightCorners(pathsOf(req), FULL_RADIUS_SEGMENT)).toEqual([]);
+    });
+  });
+
   it('keeps lines spread on a covered side off the verticals of lines from elsewhere', () => {
     // tgt's bottom is covered but for a stretch whose edges line up with other lines' verticals.
     const graph: DrdGraph = {
