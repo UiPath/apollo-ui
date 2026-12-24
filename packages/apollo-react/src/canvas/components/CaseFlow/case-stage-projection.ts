@@ -939,7 +939,9 @@ export function childrenToStage(
   const layers = layerSequence(starts, predecessors, order);
   const sequentialIds = new Set(layers.flat());
 
-  // An event node's rule: its `data.stageRule`, or the stored rule its id was drawn from.
+  // An event node's rule, read only for an edge that is new or moved: its `data.stageRule`, or
+  // the stored rule its id was drawn from. A rule is edited in the stage data, not on the node;
+  // the host then projects the stage again, which refreshes `data.stageRule`.
   const exitDrawnEntries = exitRuleEdges(
     stage.id,
     inputs,
