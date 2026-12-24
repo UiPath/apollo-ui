@@ -43,6 +43,7 @@ const ACTION_SCOPES: Partial<Record<GuardrailAction['$actionType'], readonly Gua
   // LLM calls can be masked through the AI Trust Layer policy instead.
   mask: ['Agent', 'Tool'],
   failAndRetry: ['Tool'],
+  userConfirmation: ['Tool'],
 };
 
 /** Whether a guardrail with this action can target the scope. */
@@ -88,6 +89,8 @@ export function createDefaultGuardrailAction(
         $actionType: 'failAndRetry',
         maxFailedAttempts: GUARDRAIL_MAX_FAILED_ATTEMPTS.default,
       };
+    case 'userConfirmation':
+      return { $actionType: 'userConfirmation' };
     default:
       return { $actionType: 'log', severityLevel: 'Info' };
   }

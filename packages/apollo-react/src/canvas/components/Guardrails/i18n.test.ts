@@ -66,6 +66,7 @@ const REUSED_IDS = [
   'guardrails.builder.action-log-label',
   'guardrails.builder.action-mask-label',
   'guardrails.builder.action-fail-and-retry-label',
+  'guardrails.builder.action-user-confirmation-label',
   'guardrails.list.provider',
   'guardrails.list.byo',
   'guardrails.list.status-unavailable',
@@ -485,7 +486,7 @@ describe('the other label sets still layer the same way', () => {
     expect(resolveGuardrailActionLabels(undefined, builderLabels).actionMaskLabel).toBe('Mask');
   });
 
-  it('resolves the fail & retry keys for a complete label object written before them', () => {
+  it('resolves the fail & retry and user confirmation keys for an object written before them', () => {
     const {
       actionFailAndRetryLabel: _action,
       maxFailedAttemptsLabel: _attempts,
@@ -494,6 +495,10 @@ describe('the other label sets still layer the same way', () => {
       failAndRetryOutputHint: _outputHint,
       failAndRetryScopesHint: _scopesHint,
       failAndRetryScopesWarning: _scopesWarning,
+      actionUserConfirmationLabel: _userAction,
+      userConfirmationOutputHint: _userOutputHint,
+      userConfirmationScopesHint: _userScopesHint,
+      userConfirmationScopesWarning: _userScopesWarning,
       ...builderBefore
     } = GUARDRAIL_BUILDER_EN_LABELS;
     const builderLabels: GuardrailBuilderLabels = builderBefore;

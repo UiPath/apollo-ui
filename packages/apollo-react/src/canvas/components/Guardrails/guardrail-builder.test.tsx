@@ -964,6 +964,51 @@ describe('GuardrailBuilder', () => {
     });
   });
 
+  describe('user confirmation action', () => {
+    it('is offered only with showUserConfirmation, and saves only the tools', async () => {
+      const onSave = vi.fn();
+      const props = {
+        availableToolNames: ['search'],
+        guardrail: makeGuardrail({
+          selector: { scopes: ['Agent', 'Llm', 'Tool'], matchNames: ['search'] },
+        }),
+        onSave,
+      };
+      const { unmount } = renderBuilder(props);
+      expect(await actionOptions()).toEqual(['Log', 'Block', 'Escalate']);
+      unmount();
+
+      renderBuilder({ ...props, showUserConfirmation: true });
+      await pickAction('User confirmation');
+
+      expect(llmChip()).toBeDisabled();
+      expect(screen.getByText('User confirmation works only on tools.')).toBeInTheDocument();
+      expect(
+        screen.getByText(/Saving removes this guardrail's protection from: Agent, LLM calls\./)
+      ).toBeInTheDocument();
+      const saved = save(onSave);
+      expect(saved.action).toEqual({ $actionType: 'userConfirmation' });
+      expect(saved.selector).toEqual({ scopes: ['Tool'], matchNames: ['search'] });
+    });
+
+    it.each<[string, Partial<GuardrailBuilderProps>]>([
+      ['on an agent without tools', { availableToolNames: [] }],
+      ['for harmful content', { definition: makeDef({ validator: 'harmful_content' }) }],
+      ['for prompt injection', { definition: makeDef({ validator: 'prompt_injection' }) }],
+      ['for user prompt attacks', { definition: makeDef({ validator: 'user_prompt_attacks' }) }],
+    ])('is not offered %s', async (_, props) => {
+      renderBuilder({
+        showUserConfirmation: true,
+        availableToolNames: ['search'],
+        allowedActionTypes: ['userConfirmation', 'block'],
+        ...props,
+      });
+
+      expect(actionType()).toHaveTextContent('Block');
+      expect(await actionOptions()).toEqual(['Block']);
+    });
+  });
+
   describe('fail & retry action', () => {
     const HINT = 'Fail & retry works only on tools.';
     const WARNING = /Saving removes this guardrail's protection from: Agent, LLM calls\./;
@@ -2092,7 +2137,9 @@ describe('GuardrailBuilder', () => {
       // Type-level: a new guardrail would otherwise start on a filter action nobody can edit.
       expectTypeOf<
         NonNullable<GuardrailBuilderProps['allowedActionTypes']>[number]
-      >().toEqualTypeOf<'log' | 'block' | 'failAndRetry' | 'escalate' | 'mask'>();
+      >().toEqualTypeOf<
+        'log' | 'block' | 'failAndRetry' | 'userConfirmation' | 'escalate' | 'mask'
+      >();
     });
 
     it('keeps an edited guardrail on its stored action whatever is allowed', () => {

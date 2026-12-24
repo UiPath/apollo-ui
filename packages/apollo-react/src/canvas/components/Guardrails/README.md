@@ -718,8 +718,8 @@ since a connector may expose a validator id a built-in also uses.
 
 The complete Add/Edit screen for an OOTB guardrail validator: status banners, usage note,
 type display (edit mode), name, description, validator parameters, scope selector, action
-(log / block / escalate, mask with `showMask` and fail & retry with `showFailAndRetry`; filter is
-`CustomGuardrailBuilder`'s),
+(log / block / escalate, mask with `showMask`, fail & retry with `showFailAndRetry` and user
+confirmation with `showUserConfirmation`; filter is `CustomGuardrailBuilder`'s),
 evaluations toggle, mixed-scopes banner, and the Save / Cancel / Save-as-new footer.
 
 ```tsx
@@ -781,6 +781,10 @@ Contract highlights:
   saved selector and their chips disabled; when the edited guardrail covered them, a banner warns
   that saving removes their protection. Another action brings them back. `isGuardrailScopeSupported`
   says which scopes an action supports.
+- **User confirmation is opt-in and targets tools only.** `showUserConfirmation` offers
+  `{ $actionType: 'userConfirmation' }`, for an agent that chats with a user, under the same scope
+  rules as fail & retry. It is never offered for harmful content, prompt injection or user prompt
+  attacks, whatever the prop says.
 - **Bring-your-own display is opt-in**, because the two products' legacy builders differ.
   `byoDisplay` names a BYO definition by its configuration (`byoValidatorName`) in the computed
   title, as both do; `providerField` adds a read-only Provider field above the name holding
@@ -901,6 +905,9 @@ import { CustomGuardrailBuilder } from '@uipath/apollo-react/canvas/guardrails';
 - **The filter's `filterFields` message renders in the selector**, tied to its trigger, once.
 - **`showFailAndRetry` offers fail & retry**, as in `GuardrailBuilder`: it saves the `Tool` scope
   alone, with the same warning when the edited guardrail covered others.
+- **`showUserConfirmation` offers user confirmation**, with the same scope rules. The user is asked
+  before the tool runs, so a rule that reads the output blocks Save with `rulesInputOnlyError`: an
+  always rule not set to `input`, a field rule on all fields, or one on an output field.
 - **The help line's second sentence needs `docsHref`**; without it only the first renders.
   `onDocsLinkClick` reports the link being followed, which is where a host records telemetry.
   Product URLs never ship in this package.
@@ -1015,8 +1022,8 @@ the lines follow the select as it changes.
 
 The action half of a guardrail: an action-type select plus the field that type needs. `log`
 takes a severity level, `block` a reason, `failAndRetry` a number of attempts, `filter` a
-host-supplied field picker, `mask` nothing, and `escalate` expands into the escalation layout
-that `EscalateActionFields` owns (recipient type, recipient, action app).
+host-supplied field picker, `mask` and `userConfirmation` nothing, and `escalate` expands into the
+escalation layout that `EscalateActionFields` owns (recipient type, recipient, action app).
 
 `GuardrailBuilder` renders it. Both are also exported for hosts that build their own editor,
 where the section needs two props:
@@ -1061,10 +1068,12 @@ const [action, setAction] = useState<GuardrailAction>({
 - **`failAndRetry` is opt-in** through `showFailAndRetry`, and stays listed when stored, like
   `mask`. `maxFailedAttempts` is a whole number within `GUARDRAIL_MAX_FAILED_ATTEMPTS`; an emptied
   field emits `NaN`, which `getGuardrailActionErrorFields` flags.
+- **`userConfirmation` is opt-in** through `showUserConfirmation`, and stays listed when stored.
 - **`allowedActionTypes` narrows the offered types** (log and block only, for a host with no
-  escalation), `filter`, `mask` and `failAndRetry` still gated on their own props. The current type
-  stays listed, so a stored action outside the list never blanks the select. Both builders
-  forward it, and start a new guardrail on the first allowed type when log is not among them.
+  escalation), `filter`, `mask`, `failAndRetry` and `userConfirmation` still gated on their own
+  props. The current type stays listed, so a stored action outside the list never blanks the select.
+  Both builders forward it, and start a new guardrail on the first allowed type when log is not
+  among them.
   `GuardrailBuilder`'s takes no `filter`, which it has no field picker for, and
   `CustomGuardrailBuilder`'s no `mask`.
 - **`hideLogSeverity` drops the severity select** for a host whose log action has no severity
@@ -1428,8 +1437,8 @@ const [selector, setSelector] = useState<GuardrailSelector>({ scopes: ['Agent'] 
   disabled scope still in the value stays clickable, so it can be deselected. `disabledScopesHint`
   renders under the chips, linked through the group's `aria-describedby`, while one of the
   disabled scopes is offered: a disabled button gets no hover, so a tooltip on the chip would
-  never show. `GuardrailBuilder` passes both for a mask action (LLM calls) and for fail & retry
-  (Agent and LLM calls).
+  never show. `GuardrailBuilder` passes both for a mask action (LLM calls), and for fail & retry and
+  user confirmation (Agent and LLM calls).
 - **Only known tools render.** A `matchNames` entry missing from `availableToolNames` stays in
   the value, unseen; pruning renamed or deleted tools is the host's sync, not this component's.
 - **Errors are host-owned.** `GuardrailScopeSelectorErrors` is the selector slice of

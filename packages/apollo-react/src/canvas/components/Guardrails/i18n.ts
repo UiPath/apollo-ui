@@ -118,6 +118,9 @@ export interface GuardrailBuilderLabels {
   failAndRetryScopesHint?: string;
   /** Warns that the edited guardrail loses the scopes in `{{scopes}}`. */
   failAndRetryScopesWarning?: string;
+  /** The same two for user confirmation, optional too, as is the rest of its copy. */
+  userConfirmationScopesHint?: string;
+  userConfirmationScopesWarning?: string;
   // Action section
   actionTypeLabel: string;
   actionLogLabel: string;
@@ -129,6 +132,9 @@ export interface GuardrailBuilderLabels {
   actionFailAndRetryLabel?: string;
   /** Under the action type while it is fail & retry. */
   failAndRetryOutputHint?: string;
+  actionUserConfirmationLabel?: string;
+  /** Under the action type while it is user confirmation. */
+  userConfirmationOutputHint?: string;
   /** `{{count}}` is where the number input goes. */
   maxFailedAttemptsLabel?: string;
   maxFailedAttemptsHint?: string;
@@ -214,6 +220,9 @@ export const GUARDRAIL_BUILDER_EN_LABELS: Required<GuardrailBuilderLabels> = {
   failAndRetryScopesHint: 'Fail & retry works only on tools.',
   failAndRetryScopesWarning:
     "Fail & retry works only on tools. Saving removes this guardrail's protection from: {{scopes}}.",
+  userConfirmationScopesHint: 'User confirmation works only on tools.',
+  userConfirmationScopesWarning:
+    "User confirmation works only on tools. Saving removes this guardrail's protection from: {{scopes}}.",
   actionTypeLabel: 'Action type',
   actionLogLabel: 'Log',
   actionBlockLabel: 'Block',
@@ -222,6 +231,9 @@ export const GUARDRAIL_BUILDER_EN_LABELS: Required<GuardrailBuilderLabels> = {
   actionMaskLabel: 'Mask',
   actionFailAndRetryLabel: 'Fail & retry',
   failAndRetryOutputHint: "If the tool's output is blocked, the run ends.",
+  actionUserConfirmationLabel: 'User confirmation',
+  userConfirmationOutputHint:
+    "The user is asked before the tool runs. If the tool's output is blocked, the run ends.",
   maxFailedAttemptsLabel: 'Block after {{count}} failed attempts',
   maxFailedAttemptsHint:
     "Counted per tool within one run. A number above the agent's maximum number of model calls is never reached.",
@@ -320,6 +332,8 @@ export const GUARDRAIL_ACTION_LABEL_KEYS = [
   'actionMaskLabel',
   'actionFailAndRetryLabel',
   'failAndRetryOutputHint',
+  'actionUserConfirmationLabel',
+  'userConfirmationOutputHint',
   'maxFailedAttemptsLabel',
   'maxFailedAttemptsHint',
   'severityLabel',
@@ -705,6 +719,16 @@ export function useGuardrailBuilderLabels(
               "Fail & retry works only on tools. Saving removes this guardrail's protection from: {scopes}.",
             values: TEMPLATE_TOKENS,
           }),
+          userConfirmationScopesHint: _({
+            id: 'guardrails.builder.user-confirmation-scopes-hint',
+            message: 'User confirmation works only on tools.',
+          }),
+          userConfirmationScopesWarning: _({
+            id: 'guardrails.builder.user-confirmation-scopes-warning',
+            message:
+              "User confirmation works only on tools. Saving removes this guardrail's protection from: {scopes}.",
+            values: TEMPLATE_TOKENS,
+          }),
           actionTypeLabel: _({
             id: 'guardrails.builder.action-type-label',
             message: 'Action type',
@@ -724,6 +748,15 @@ export function useGuardrailBuilderLabels(
           failAndRetryOutputHint: _({
             id: 'guardrails.builder.fail-and-retry-output-hint',
             message: "If the tool's output is blocked, the run ends.",
+          }),
+          actionUserConfirmationLabel: _({
+            id: 'guardrails.builder.action-user-confirmation-label',
+            message: 'User confirmation',
+          }),
+          userConfirmationOutputHint: _({
+            id: 'guardrails.builder.user-confirmation-output-hint',
+            message:
+              "The user is asked before the tool runs. If the tool's output is blocked, the run ends.",
           }),
           maxFailedAttemptsLabel: _({
             id: 'guardrails.builder.max-failed-attempts-label',
@@ -1648,6 +1681,7 @@ export interface CentralizedGuardrailsLabels {
   /** Optional: tables written before the details took a builder guardrail lack them. */
   actionMask?: string;
   actionFailAndRetry?: string;
+  actionUserConfirmation?: string;
   // Execution stages
   stagePre: string;
   stagePost: string;
@@ -1759,6 +1793,10 @@ function buildCentralizedGuardrailsLabels(
     actionFailAndRetry: _({
       id: 'guardrails.builder.action-fail-and-retry-label',
       message: 'Fail & retry',
+    }),
+    actionUserConfirmation: _({
+      id: 'guardrails.builder.action-user-confirmation-label',
+      message: 'User confirmation',
     }),
     stagePre: _({ id: 'guardrails.centralized.stage-pre', message: 'Pre-execution' }),
     stagePost: _({ id: 'guardrails.centralized.stage-post', message: 'Post-execution' }),
@@ -2076,6 +2114,11 @@ export interface CustomGuardrailBuilderLabels
   rulesInvalidError: string;
   /** An always rule next to other rules. */
   rulesAlwaysCombinedError: string;
+  /**
+   * User confirmation with a rule that reads the tool's output. Optional so a complete label object
+   * written before it existed still compiles; it always resolves.
+   */
+  rulesInputOnlyError?: string;
   /** A rule whose specific field selection holds no fields. */
   ruleFieldsRequiredError: string;
   ruleValueRequiredError: string;
@@ -2098,7 +2141,7 @@ type CustomGuardrailBuilderTranslate = (descriptor: {
 // `definitions-copy.ts`.
 function buildCustomGuardrailBuilderLabels(
   _: CustomGuardrailBuilderTranslate
-): CustomGuardrailBuilderOwnLabels {
+): Required<CustomGuardrailBuilderOwnLabels> {
   return {
     addTitle: _({ id: 'guardrails.custom-builder.add-title', message: 'Add custom guardrail' }),
     editTitle: _({ id: 'guardrails.custom-builder.edit-title', message: 'Edit custom guardrail' }),
@@ -2124,6 +2167,10 @@ function buildCustomGuardrailBuilderLabels(
     rulesAlwaysCombinedError: _({
       id: 'guardrails.custom-builder.rules-always-combined-error',
       message: "You cannot combine an 'Always enforce guardrail' with any other rule type",
+    }),
+    rulesInputOnlyError: _({
+      id: 'guardrails.custom-builder.rules-input-only-error',
+      message: 'User confirmation needs rules that check only input fields or run pre-execution',
     }),
     ruleFieldsRequiredError: _({
       id: 'guardrails.custom-builder.rule-fields-required-error',
