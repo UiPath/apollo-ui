@@ -1578,15 +1578,10 @@ describe('saves that keep the drawn rules', () => {
 
 describe('required-tasks-completed', () => {
   const req = (task: CaseStageTask): CaseStageTask => ({ ...task, isRequired: true });
+  const REQUIRED = { id: 'r1', rule: 'required-tasks-completed' };
   const REQ = stage({
     tasks: [[req(seqTask('a'))], [req(seqTask('b'))], [seqTask('c')], [req(adhocTask('x'))]],
-    exitConditions: [
-      {
-        id: 'c1',
-        marksStageComplete: true,
-        rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
-      },
-    ],
+    exitConditions: [{ id: 'c1', marksStageComplete: true, rules: [[REQUIRED]] }],
   });
   const generateId = (prefix: string, taken: ReadonlySet<string>) => {
     let n = 1;
@@ -1605,7 +1600,14 @@ describe('required-tasks-completed', () => {
       .filter((e) => e.target === 'S' && e.targetHandle === IDS.complete)
       .map((e) => `${e.source}:${(e.data as { rule?: string } | undefined)?.rule}`)
       .sort();
+  const selected = (ids: string[]) => ({
+    id: 'c1',
+    marksStageComplete: true,
+    rules: [[{ id: 'r1', rule: 'selected-tasks-completed', selectedTasksIds: ids }]],
+  });
   const projected = stageToChildren(REQ);
+  const without = (source: string) =>
+    projected.edges.filter((e) => !(e.source === source && e.target === 'S'));
 
   it('draws an edge from each required task that no later required task implies', () => {
     expect(toComplete(projected.edges)).toEqual([
@@ -1618,101 +1620,53 @@ describe('required-tasks-completed', () => {
     expect(write(REQ, projected.nodes, projected.edges)).toEqual(REQ.data?.inputs);
   });
 
-  it('makes a task optional when its edge is deleted, keeping the rule', () => {
-    const result = write(
-      REQ,
-      projected.nodes,
-      projected.edges.filter((e) => !(e.source === 'x' && e.target === 'S'))
-    );
-    expect(required(result)).toEqual(['a', 'b']);
-    expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
+  it('turns the rule into the selected tasks it still waits for when an edge is deleted', () => {
+    const result = write(REQ, projected.nodes, without('x'));
+    expect(result.exitConditions).toEqual([selected(['a', 'b'])]);
+    expect(required(result)).toEqual(['a', 'b', 'x']);
   });
 
-  it('makes the required tasks an edge alone implied optional with it', () => {
-    const result = write(
-      REQ,
-      projected.nodes,
-      projected.edges.filter((e) => !(e.source === 'b' && e.target === 'S'))
-    );
-    expect(required(result)).toEqual(['x']);
+  it('leaves out the required tasks the deleted edge alone implied', () => {
+    expect(write(REQ, projected.nodes, without('b')).exitConditions).toEqual([selected(['x'])]);
   });
 
-  it('drops the rule once no task is required', () => {
-    const result = write(
-      REQ,
-      projected.nodes,
-      projected.edges.filter((e) => !(e.target === 'S' && e.targetHandle === IDS.complete))
-    );
-    expect(required(result)).toEqual([]);
-    expect(result.exitConditions).toEqual([]);
+  it('drops the condition when every edge is deleted', () => {
+    const edges = projected.edges.filter((e) => e.targetHandle !== IDS.complete);
+    expect(write(REQ, projected.nodes, edges).exitConditions).toEqual([]);
   });
 
-  it('drops every required rule once no task is required', () => {
+  it('changes only the rule whose edge was deleted', () => {
     const s = stage({
-      tasks: [[req(adhocTask('x'))]],
+      tasks: [[req(adhocTask('x')), req(adhocTask('y'))]],
       exitConditions: [
+        { id: 'c1', marksStageComplete: true, rules: [[REQUIRED]] },
         {
-          id: 'c1',
-          marksStageComplete: true,
-          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+          id: 'c2',
+          type: 'exit-only',
+          rules: [[{ id: 'r2', rule: 'required-tasks-completed' }], [{ id: 'r3', rule: 'adhoc' }]],
         },
-        { id: 'c2', type: 'exit-only', rules: [[{ id: 'r2', rule: 'required-tasks-completed' }]] },
       ],
     });
     const { nodes, edges } = stageToChildren(s);
     const result = write(
       s,
       nodes,
-      edges.filter((e) => e.targetHandle !== IDS.complete)
+      edges.filter((e) => !(e.source === 'x' && e.targetHandle === IDS.complete))
     );
-    expect(required(result)).toEqual([]);
-    expect(result.exitConditions).toEqual([]);
+    expect(result.exitConditions).toEqual([selected(['y']), s.data?.inputs?.exitConditions?.[1]]);
   });
 
-  it('keeps a required rule of a stage that had no required task', () => {
-    const s = stage({
-      tasks: [[adhocTask('x')]],
-      exitConditions: [
-        {
-          id: 'c1',
-          marksStageComplete: true,
-          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
-        },
-      ],
-    });
-    const { nodes, edges } = stageToChildren(s);
-    const edge: Edge = {
-      id: 'n',
-      source: 'x',
-      sourceHandle: 'output',
-      target: 'S',
-      targetHandle: IDS.exit,
-    };
-    expect(write(s, nodes, [...edges, edge]).exitConditions?.[0]).toEqual(
-      s.data?.inputs?.exitConditions?.[0]
-    );
-  });
-
-  it('keeps the required tasks a deleted task implied', () => {
+  it('keeps the rule when a required task is deleted', () => {
     const result = write(
       REQ,
       projected.nodes.filter((n) => n.id !== 'b'),
       projected.edges.filter((e) => e.source !== 'b' && e.target !== 'b')
     );
+    expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
     expect(required(result)).toEqual(['a', 'x']);
-    expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
   });
 
-  it('makes the new task required when a required edge is reconnected', () => {
-    const reconnected = projected.edges.map((e) =>
-      e.source === 'x' && e.target === 'S' ? { ...e, id: 'xy', source: 'c' } : e
-    );
-    const result = write(REQ, projected.nodes, reconnected);
-    expect(required(result)).toEqual(['a', 'b', 'c']);
-    expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
-  });
-
-  it('writes a plain new edge as a new selected-tasks condition', () => {
+  it('writes a new edge as a new selected-tasks condition', () => {
     const edge: Edge = {
       id: 'n',
       source: 'c',
@@ -1721,11 +1675,13 @@ describe('required-tasks-completed', () => {
       targetHandle: IDS.complete,
     };
     const result = write(REQ, projected.nodes, [...projected.edges, edge]);
-    expect(required(result)).toEqual(['a', 'b', 'x']);
-    expect(result.exitConditions?.at(-1)).toEqual({
-      id: 'c2',
-      marksStageComplete: true,
-      rules: [[{ id: 'r2', rule: 'selected-tasks-completed', selectedTasksIds: ['c'] }]],
-    });
+    expect(result.exitConditions).toEqual([
+      ...(REQ.data?.inputs?.exitConditions ?? []),
+      {
+        id: 'c2',
+        marksStageComplete: true,
+        rules: [[{ id: 'r2', rule: 'selected-tasks-completed', selectedTasksIds: ['c'] }]],
+      },
+    ]);
   });
 });
