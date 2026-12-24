@@ -38,7 +38,11 @@ import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtil
 import { NodeToolbar } from '../Toolbar';
 import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
-import { COLLAPSED_CONTAINER_LAYOUT, COLLAPSED_HEADER_CENTER_Y } from './ContainerNode.collapse';
+import {
+  COLLAPSED_CONTAINER_LAYOUT,
+  COLLAPSED_HEADER_CENTER_Y,
+  type CollapsedDecorations,
+} from './ContainerNode.collapse';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
 import {
   ACCENT_BORDER_CLASSES,
@@ -63,6 +67,7 @@ import type { ContainerNodeProps } from './ContainerNode.types';
 import { Header, type HeaderLabelEditingStrings } from './ContainerNodeHeader';
 import {
   BodyFrame,
+  CollapsedDecorationsLayer,
   CollapseToggle,
   EmptyState,
   EmptyStateRender,
@@ -204,6 +209,9 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
   const containerHeight = height || DEFAULT_CONTAINER_HEIGHT;
   // Collapsed, the node is as tall as the host makes it, or else as tall as its header.
   const collapsedHeight = useStoredNodeHeight(id, isCollapsed);
+  const collapsedDecorations = isCollapsed
+    ? (resolvedData as { collapsedDecorations?: CollapsedDecorations }).collapsedDecorations
+    : undefined;
   const resizeControlsMounted = isDesignMode && !dragging && !isCollapsed;
   const resizeControlsVisible = resizeControlsMounted && (selected || isResizing);
   const resizeMinimumsEnabled = resizeControlsMounted && (selected || isHovered || isResizing);
@@ -453,7 +461,11 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           hasTopLeftAdornment={hasTopLeftAdornment}
           hasTopRightAdornment={hasTopRightAdornment}
         />
-        {isCollapsed ? null : (
+        {isCollapsed ? (
+          collapsedDecorations ? (
+            <CollapsedDecorationsLayer decorations={collapsedDecorations} />
+          ) : null
+        ) : (
           <BodyFrame
             testId={isLoop ? 'loop-body-frame' : 'container-body-frame'}
             frame={config.bodyFrame}

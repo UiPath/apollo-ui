@@ -6,6 +6,7 @@ import {
   expandContainer,
   getCollapsedContainerHeight,
   COLLAPSED_CONTAINER_LAYOUT as L,
+  layoutCollapsedRows,
 } from './ContainerNode.collapse';
 
 const nodes = (): Node[] => [
@@ -187,3 +188,153 @@ describe('expandContainer', () => {
     expect(result.edges).toBe(input.edges);
   });
 });
+
+describe('layoutCollapsedRows', () => {
+  const top = L.border + L.headerHeight + L.paddingTop;
+  const left = L.border + L.paddingX;
+  const rowWidth = L.width - left * 2;
+  const step = L.rowHeight + L.rowGap;
+  const sections = [
+    { id: 'seq', label: 'Sequential tasks' },
+    { id: 'adhoc', label: 'Manually triggered tasks' },
+  ];
+
+  it('matches the plain list when there are no sections or groups', () => {
+    const layout = layoutCollapsedRows([{ id: 'a' }, { id: 'b' }]);
+    expect(layout.rows.a).toEqual({ position: { x: left, y: top }, width: rowWidth });
+    expect(layout.rows.b.position.y).toBe(top + step);
+    expect(layout.height).toBe(getCollapsedContainerHeight(2));
+    expect(layout.decorations).toEqual({ sections: [], groups: [] });
+  });
+
+  it('puts untitled rows first, then each section under its title, in section order', () => {
+    const layout = layoutCollapsedRows(
+      [
+        { id: 'x', section: 'adhoc' },
+        { id: 'a', section: 'seq' },
+        { id: 'loose' },
+        { id: 'unknown', section: 'nope' },
+      ],
+      { sections }
+    );
+    expect(layout.rows.loose.position.y).toBe(top);
+    expect(layout.rows.unknown.position.y).toBe(top + step);
+    const seqTop = top + 2 * step;
+    expect(layout.decorations.sections).toEqual([
+      { id: 'seq', label: 'Sequential tasks', top: seqTop },
+      {
+        id: 'adhoc',
+        label: 'Manually triggered tasks',
+        top: seqTop + L.sectionHeaderHeight + L.rowGap + step,
+      },
+    ]);
+    expect(layout.rows.a.position.y).toBe(seqTop + L.sectionHeaderHeight + L.rowGap);
+    const lastRowTop = layout.rows.x.position.y;
+    expect(lastRowTop).toBe(seqTop + 2 * (L.sectionHeaderHeight + L.rowGap) + step);
+    expect(layout.height).toBe(lastRowTop + L.rowHeight + L.paddingBottom + L.border);
+  });
+
+  it('skips sections with no rows', () => {
+    const layout = layoutCollapsedRows([{ id: 'a', section: 'adhoc' }], { sections });
+    expect(layout.decorations.sections.map((section) => section.id)).toEqual(['adhoc']);
+  });
+
+  it('indents a group beside a bracket and pulls its members together', () => {
+    const layout = layoutCollapsedRows(
+      [{ id: 'a', group: 'g' }, { id: 'b' }, { id: 'c', group: 'g' }, { id: 'd', group: 'solo' }],
+      { groupLabel: 'Parallel' }
+    );
+    const indented = { x: left + L.groupIndent, width: rowWidth - L.groupIndent };
+    expect(layout.rows.a).toEqual({ position: { x: indented.x, y: top }, width: indented.width });
+    expect(layout.rows.c).toEqual({
+      position: { x: indented.x, y: top + step },
+      width: indented.width,
+    });
+    expect(layout.rows.b).toEqual({ position: { x: left, y: top + 2 * step }, width: rowWidth });
+    // A group of one is a plain row.
+    expect(layout.rows.d).toEqual({ position: { x: left, y: top + 3 * step }, width: rowWidth });
+    expect(layout.decorations.groups).toEqual([
+      { top, height: step + L.rowHeight, label: 'Parallel' },
+    ]);
+  });
+
+  it('keeps the same group key in different sections apart', () => {
+    const layout = layoutCollapsedRows(
+      [
+        { id: 'a', section: 'seq', group: 'g' },
+        { id: 'b', section: 'adhoc', group: 'g' },
+      ],
+      { sections }
+    );
+    expect(layout.decorations.groups).toEqual([]);
+    expect(layout.rows.a.width).toBe(rowWidth);
+  });
+});
+
+describe('collapseContainer with sections and groups', () => {
+  const sectionOf = (node: Node) => (node.data as { section?: string }).section;
+  const groupOf = (node: Node) => (node.data as { group?: string }).group;
+  const sectioned = (): ContainerGraphInput => ({
+    nodes: [
+      { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 400, data: {} },
+      {
+        id: 'a',
+        parentId: 'stage',
+        position: { x: 0, y: 0 },
+        data: { section: 'seq', group: 'g' },
+      },
+      {
+        id: 'b',
+        parentId: 'stage',
+        position: { x: 0, y: 50 },
+        data: { section: 'seq', group: 'g' },
+      },
+      { id: 'c', parentId: 'stage', position: { x: 0, y: 100 }, data: { section: 'adhoc' } },
+    ],
+    edges: [],
+  });
+  const options = {
+    sections: [
+      { id: 'seq', label: 'Sequential tasks' },
+      { id: 'adhoc', label: 'Manually triggered tasks' },
+    ],
+    sectionOf,
+    groupOf,
+    groupLabel: 'Parallel',
+  };
+
+  it('places rows by the layout and saves its decorations on the container', () => {
+    const input = sectioned();
+    const result = collapseContainer(input, 'stage', options);
+    const expected = layoutCollapsedRows(
+      [
+        { id: 'a', section: 'seq', group: 'g' },
+        { id: 'b', section: 'seq', group: 'g' },
+        { id: 'c', section: 'adhoc' },
+      ],
+      options
+    );
+    const stage = result.nodes.find((node) => node.id === 'stage') as Node;
+    expect(stage.height).toBe(expected.height);
+    expect(stage.data.collapsedDecorations).toEqual(expected.decorations);
+    for (const id of ['a', 'b', 'c']) {
+      const row = result.nodes.find((node) => node.id === id) as Node;
+      expect(row.position).toEqual(expected.rows[id].position);
+      expect(row.width).toBe(expected.rows[id].width);
+    }
+  });
+
+  it('drops the decorations on expand', () => {
+    const input = sectioned();
+    const collapsed = collapseContainer(input, 'stage', options);
+    expect(expandContainer(collapsed, 'stage')).toEqual(input);
+  });
+
+  it('saves no decorations when there is nothing to draw', () => {
+    const result = collapseContainer(sectioned(), 'stage');
+    const stage = result.nodes.find((node) => node.id === 'stage') as Node;
+    expect(stage.data).not.toHaveProperty('collapsedDecorations');
+  });
+});
+
+type ContainerGraphInput = { nodes: Node[]; edges: Edge[] };

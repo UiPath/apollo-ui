@@ -13,6 +13,7 @@ import { CanvasIcon } from '../../utils/icon-registry';
 import type { HandleActionEvent } from '../ButtonHandle';
 import { ButtonHandles } from '../ButtonHandle';
 import { CanvasTooltip } from '../CanvasTooltip';
+import { COLLAPSED_CONTAINER_LAYOUT, type CollapsedDecorations } from './ContainerNode.collapse';
 import {
   BODY_FRAME_CLASSES,
   DEFAULT_RESIZE_MINIMUMS,
@@ -55,6 +56,60 @@ export function CollapseToggle({
     </CanvasTooltip>
   );
 }
+
+/**
+ * Section titles and group brackets of a collapsed container, as StageNode draws them. Positions
+ * come in node coordinates; this layer sits inside the border, so it shifts them by the border.
+ */
+export const CollapsedDecorationsLayer = memo(function CollapsedDecorationsLayer({
+  decorations,
+}: {
+  decorations: CollapsedDecorations;
+}) {
+  const l = COLLAPSED_CONTAINER_LAYOUT;
+  const left = l.paddingX;
+  const bracketLeft = left + l.bracketOffset;
+  return (
+    <div className="pointer-events-none absolute inset-0" data-testid="collapsed-decorations">
+      {decorations.sections.map((section) => (
+        <div
+          key={section.id}
+          data-testid={`collapsed-section-${section.id}`}
+          className="absolute flex items-center text-xs font-bold text-foreground-muted"
+          style={{ top: section.top - l.border, left, height: l.sectionHeaderHeight }}
+        >
+          {section.label}
+        </div>
+      ))}
+      {decorations.groups.map((group) => (
+        <div
+          key={group.top}
+          data-testid="collapsed-group"
+          className="absolute"
+          style={{
+            top: group.top - l.border,
+            left: bracketLeft,
+            width: l.bracketWidth,
+            height: group.height,
+          }}
+        >
+          <div className="absolute inset-0 border-[1.5px] border-r-0 border-(--canvas-border-de-emp)" />
+          {group.label ? (
+            <span
+              className={cn(
+                'absolute left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90',
+                'whitespace-nowrap bg-(--canvas-background) px-1.5 text-xs capitalize',
+                'tracking-[0.3px] text-(--canvas-foreground-de-emp)'
+              )}
+            >
+              {group.label}
+            </span>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+});
 
 export function EmptyStateRender({
   render,

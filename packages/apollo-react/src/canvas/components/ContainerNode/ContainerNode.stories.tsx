@@ -28,7 +28,11 @@ import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
-import { collapseContainer, expandContainer } from './ContainerNode.collapse';
+import {
+  type CollapseContainerOptions,
+  collapseContainer,
+  expandContainer,
+} from './ContainerNode.collapse';
 import type { ContainerNodeData } from './ContainerNode.types';
 
 const LOOP_TYPE = 'uipath.control-flow.foreach';
@@ -664,6 +668,18 @@ export const InlineEditing: Story = {
   render: () => <InlineEditingStory />,
 };
 
+/** Sections and a parallel group, read from each task's data, as a case stage host would pass. */
+const SECTION_OPTIONS: CollapseContainerOptions = {
+  sections: [
+    { id: 'sequential', label: 'Sequential tasks' },
+    { id: 'event-driven', label: 'Event-triggered tasks' },
+    { id: 'adhoc', label: 'Manually triggered tasks' },
+  ],
+  sectionOf: (node) => (node.data as { section?: string }).section,
+  groupOf: (node) => (node.data as { group?: string }).group,
+  groupLabel: 'Parallel',
+};
+
 /**
  * The host's side of collapsing: `collapseContainer` lists the children as rows and saves the
  * expanded layout in the container's data, and `expandContainer` puts it back.
@@ -674,7 +690,9 @@ function CollapsibleContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
   const collapsed = (data as { collapsed?: boolean }).collapsed === true;
   const handleToggle = useCallback(() => {
     const graph = { nodes: getNodes(), edges: getEdges() };
-    const next = collapsed ? expandContainer(graph, id) : collapseContainer(graph, id);
+    const next = collapsed
+      ? expandContainer(graph, id)
+      : collapseContainer(graph, id, SECTION_OPTIONS);
     setNodes(next.nodes);
     setEdges(next.edges);
   }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
@@ -747,4 +765,116 @@ function CollapsedStory() {
 export const Collapsed: Story = {
   name: 'Collapsed',
   render: () => <CollapsedStory />,
+};
+
+const SECTIONED_TASKS = [
+  {
+    label: 'Review application',
+    icon: 'user',
+    color: 'var(--color-primary)',
+    x: 48,
+    y: 96,
+    section: 'sequential',
+  },
+  {
+    label: 'Run credit check',
+    icon: 'bot',
+    color: 'var(--color-success-icon)',
+    x: 192,
+    y: 96,
+    section: 'sequential',
+    group: 'checks',
+  },
+  {
+    label: 'Verify identity',
+    icon: 'shield',
+    color: 'var(--color-success-icon)',
+    x: 336,
+    y: 96,
+    section: 'sequential',
+    group: 'checks',
+  },
+  {
+    label: 'Send decision',
+    icon: 'mail',
+    color: 'var(--color-info-icon)',
+    x: 48,
+    y: 224,
+    section: 'sequential',
+  },
+  {
+    label: 'Handle appeal',
+    icon: 'zap',
+    color: 'var(--color-warning-icon)',
+    x: 192,
+    y: 224,
+    section: 'event-driven',
+  },
+  {
+    label: 'Manual review',
+    icon: 'hand',
+    color: 'var(--color-primary)',
+    x: 336,
+    y: 224,
+    section: 'adhoc',
+  },
+];
+
+function CollapsedSectionsStory() {
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks = (parentId: string): Node[] =>
+      SECTIONED_TASKS.map(({ label, icon, color, x, y, section, group }, index) => {
+        const node = createNode({
+          id: `${parentId}-task-${index}`,
+          type: ACTIVITY_TYPE,
+          position: { x, y },
+          display: { label, icon, color },
+        });
+        return {
+          ...node,
+          data: { ...node.data, section, group },
+          parentId,
+          extent: 'parent' as const,
+        };
+      });
+    return collapseContainer(
+      {
+        nodes: [
+          createContainer(
+            'expanded',
+            COLLAPSIBLE_TYPE,
+            { x: 96, y: 128 },
+            { width: 480, height: 352 },
+            { display: { label: 'Starts expanded' } }
+          ),
+          ...tasks('expanded'),
+          createContainer(
+            'collapsed',
+            COLLAPSIBLE_TYPE,
+            { x: 672, y: 128 },
+            { width: 480, height: 352 },
+            { display: { label: 'Starts collapsed' } }
+          ),
+          ...tasks('collapsed'),
+        ],
+        edges: [],
+      },
+      'collapsed',
+      SECTION_OPTIONS
+    ).nodes;
+  }, []);
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={collapsibleNodeTypes}
+      title="Collapsed with sections"
+      description="The host can sort rows into titled sections and bracket a group of rows, like a stage's sequential, event-triggered and manually triggered tasks, with a parallel group. Expanding drops the titles and brackets."
+    />
+  );
+}
+
+export const CollapsedWithSections: Story = {
+  name: 'Collapsed with sections',
+  render: () => <CollapsedSectionsStory />,
 };
