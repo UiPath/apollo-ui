@@ -53,6 +53,7 @@ interface GraphHostProps {
   mode?: HostMode;
   caption: string;
   cited: boolean;
+  minimap?: boolean;
 }
 
 const isTable = (body: GraphBody | undefined): body is EditableTable => typeof body === 'object';
@@ -98,7 +99,7 @@ const headedNodes = (
     };
   });
 
-const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => {
+const GraphHost = ({ graph, mode = 'edit', caption, cited, minimap = true }: GraphHostProps) => {
   const { state: tables, set: setTables, onUndo, onRedo } = useStoryHistory(() => tablesOf(graph));
   const [selected, setSelected] = useState<GraphSelection | null>(null);
   const [editing, setEditing] = useState<{ decisionId: string; value: SentenceValueId } | null>(
@@ -247,6 +248,7 @@ const GraphHost = ({ graph, mode = 'edit', caption, cited }: GraphHostProps) => 
           rules={(decisionId) => (isTableNow(decisionId) ? (rulesById.get(decisionId) ?? []) : [])}
           onOpenDecision={setOpened}
           reveal={revealRequest}
+          minimap={minimap}
           mode={
             mode === 'edit'
               ? {
@@ -340,17 +342,23 @@ interface GraphArgs {
 
 interface DefaultArgs extends GraphArgs {
   graph: keyof typeof GRAPHS;
+  minimap: boolean;
 }
 
 export const Default: StoryObj<DefaultArgs> = {
-  args: { graph: 'shared dependency', mode: 'edit' },
+  args: { graph: 'shared dependency', mode: 'edit', minimap: true },
   argTypes: {
     graph: { control: 'select', options: Object.keys(GRAPHS) },
     mode: MODE_ARG,
+    minimap: {
+      control: 'boolean',
+      description: 'The "N rules" minimap, top-left. Off, the cards take the space it reserved.',
+    },
   },
-  render: ({ graph, mode }) => (
+  render: ({ graph, mode, minimap }) => (
     <GraphHost
       cited={false}
+      minimap={minimap}
       key={`${graph}-${mode}`}
       graph={GRAPHS[graph].graph}
       mode={mode}
