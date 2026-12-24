@@ -6,6 +6,7 @@ import type { ContainerNodeData } from './ContainerNode.types';
 const {
   mockUpdateNodeData,
   mockButtonHandles,
+  mockConnecting,
   mockExecutionState,
   mockGetContainerResizeMinimums,
   mockManifest,
@@ -18,6 +19,7 @@ const {
   mockUpdateNodeData: vi.fn(),
   // biome-ignore lint/suspicious/noExplicitAny: captures the handle group props for assertions
   mockButtonHandles: vi.fn() as any,
+  mockConnecting: { current: false },
   mockExecutionState: { current: undefined as unknown },
   mockGetContainerResizeMinimums: vi.fn(() => ({
     left: 410,
@@ -74,7 +76,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
   ),
   useStore: (selector: unknown) => {
     const state = {
-      connection: { inProgress: false },
+      connection: { inProgress: mockConnecting.current },
       nodes: [],
       parentLookup: new Map(),
     };
@@ -186,6 +188,7 @@ function setContainerDisplay(container: Record<string, unknown> | undefined) {
 beforeEach(() => {
   mockUpdateNodeData.mockClear();
   mockUpdateNodeInternals.mockClear();
+  mockConnecting.current = false;
   mockExecutionState.current = undefined;
   mockReadOnlyNodeIds.current = new Set<string>();
   mockValidationState.current = undefined;
@@ -216,6 +219,16 @@ describe('ContainerNode root', () => {
     setContainerDisplay({ kind: 'scope' });
 
     expect(renderContainer().getAttribute('data-container-kind')).toBe('scope');
+  });
+
+  it('drops its resize corners while a line is dragged, so they take no drop', () => {
+    const { unmount } = render(<ContainerNode {...defaultProps} />);
+    expect(screen.queryAllByTestId(/^node-resize-control-/)).toHaveLength(4);
+    unmount();
+
+    mockConnecting.current = true;
+    render(<ContainerNode {...defaultProps} />);
+    expect(screen.queryAllByTestId(/^node-resize-control-/)).toHaveLength(0);
   });
 
   // reactflow-reset.css keys the sticky-note stacking rules off [data-container].

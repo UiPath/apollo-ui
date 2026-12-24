@@ -136,6 +136,23 @@ export const handleManifestSchema = z.object({
   /** Whether to show action button */
   showButton: z.boolean().optional(),
 
+  /**
+   * Let a connection dropped anywhere on the node connect to this handle: a `target` handle takes
+   * lines dragged from a source handle, a `source` handle lines dragged from a target handle, and
+   * both take a line end moved onto the node. The connection carries this handle's id, so
+   * `isValidConnection` can refuse it and `onConnect` / `onConnectEnd` see it as a drop on the
+   * handle. A refused drop on the node can still report `isValid: null` in `onConnectEnd` (no
+   * handle near the pointer), so treat anything but `isValid === true` as refused. Not while the
+   * handle is hidden, can't end a connection, or the node isn't connectable. On a container's outer
+   * handle, a line dragged from a node inside the container doesn't count, so a drop on empty space
+   * inside isn't connected to the container itself; inner handles still take it. The handle's dot
+   * is not drawn, even with `handleVisibility: 'always'`; its add button and label are. Set it on
+   * one handle of each type per node at most: during a drag the node is covered, so its other
+   * handles only take a drop on the part of them outside the node. Applies to `ButtonHandles`, not
+   * smart handles.
+   */
+  connectAnywhere: z.boolean().optional(),
+
   /** When this handle's label is shown. Defaults to `always`. */
   labelVisibility: handleLabelVisibilitySchema.optional(),
 

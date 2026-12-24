@@ -760,6 +760,25 @@ describe('BaseNode', () => {
       expect(opts.handleConfigurations[0]?.handles[0]?.labelWrap).toBe(true);
     });
 
+    it("keeps a manifest handle's connectAnywhere through to the handles", () => {
+      mockHandleConfigs.current = undefined;
+      mockManifest.current = {
+        ...DEFAULT_MANIFEST,
+        handleConfiguration: [
+          {
+            position: Position.Bottom,
+            handles: [{ id: 'in', type: 'target', handleType: 'input', connectAnywhere: true }],
+          },
+        ],
+      };
+      renderNode({ selected: true });
+
+      const opts = mockUseButtonHandles.mock.calls.at(-1)?.[0] as {
+        handleConfigurations: HandleGroupManifest[];
+      };
+      expect(opts.handleConfigurations[0]?.handles[0]?.connectAnywhere).toBe(true);
+    });
+
     const wrappedTarget = (label: string): Handle => ({
       id: label,
       type: 'target',
