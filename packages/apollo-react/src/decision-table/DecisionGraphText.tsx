@@ -88,6 +88,8 @@ export interface DecisionGraphTextProps<Refusal, Logic, Op, Policy, Total, Type,
   rules?: DecisionGraphMinimapSlotProps['rules'];
   /** Opens the decision, scrolls its rule or cell into view, flashes and focuses it; runs once per new `seq`, including the one given at mount. Selection stays with the host's body mode, so pass the selected rule or cell to have it kept mounted. */
   reveal?: DecisionGraphRevealRequest;
+  /** Whether to float the minimap of the graph's decisions and rules, top-left. On by default; off, the cards take the space it reserved. */
+  minimap?: boolean;
   /** Container testid; derived ids: `-scroller`, `-empty`, `-decision-{id}`, `-toggle-{id}`, `-hit-policy-{id}`, `-rule-count-{id}`, `-mark-{id}`, `-body-{id}`, `-reference-{id}`, `-reference-link-{id}`, `-menu-{id}`, `-reference-menu-{id}`, `-name-{id}-input`, `-add-decision`, `-delete-dialog`, `-links-dialog`, `-note-dialog`, `-live`, `-minimap` (and its `-trigger`, `-content`, `-search`, `-list`, `-row-decision-{id}`, `-row-rule-{id}-{rowId}`, `-row-reference-{id}`, `-no-match`). */
   dataTestId: string;
 }
@@ -203,6 +205,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   onOpenDecision,
   rules,
   reveal: revealRequest,
+  minimap = true,
   dataTestId,
 }: DecisionGraphTextProps<
   Refusal,
@@ -223,7 +226,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
   const users = useMemo(() => usersOf(nodes), [nodes]);
   const drawn = useMemo(() => new Set(decisionsOf(nodes).map(({ id }) => id)), [nodes]);
   const [scroller, setScroller] = useState<HTMLElement | null>(null);
-  const [launcherInset, setLauncherInset] = useState(0);
+  const [launcherEnd, setLauncherEnd] = useState(0);
   const cardsRef = useRef(new Map<string, HTMLElement>());
   const [pending, setPending] = useState<PendingReveal | null>(null);
   const [near, setNear] = useState<ReadonlySet<string> | null>(() =>
@@ -571,7 +574,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
       data-testid={dataTestId}
       {...actions.focusWithin}
     >
-      {nodes.length > 0 && (
+      {minimap && nodes.length > 0 && (
         <DecisionGraphMinimapSlot
           nodes={nodes}
           rules={rules}
@@ -579,8 +582,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
           onPick={(target) =>
             reveal({ ...target, mode: { kind: 'navigate', focus: true, flash: true } })
           }
-          scroller={scroller}
-          onLauncherInset={setLauncherInset}
+          onLauncherEnd={setLauncherEnd}
           labels={labels}
           dataTestId={`${dataTestId}-minimap`}
         />
@@ -589,7 +591,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         ref={setScroller}
         aria-label={labels.graph}
         className={GRAPH_SCROLLER_CLASS}
-        style={{ scrollPaddingRight: launcherInset + GRAPH_MINIMAP_GAP_PX }}
+        style={{ scrollPaddingInlineStart: launcherEnd + GRAPH_MINIMAP_GAP_PX }}
         data-testid={`${dataTestId}-scroller`}
       >
         {nodes.length === 0 && (
@@ -600,7 +602,7 @@ export const DecisionGraphText = <Refusal, Logic, Op, Policy, Total, Type, TextR
         {(nodes.length > 0 || actions.addTop) && (
           <div
             className={GRAPH_COLUMN_CLASS}
-            style={{ paddingRight: graphColumnInsetOf(launcherInset) }}
+            style={{ paddingLeft: graphColumnInsetOf(launcherEnd) }}
             onFocus={onFocus}
           >
             {topPositionsOf(nodes).map((position) => {

@@ -226,7 +226,7 @@ describe('DecisionGraphText', () => {
     else await press(link);
     expect(body('risk')).not.toBeNull();
     expect(onReveal).toHaveBeenCalledWith({ kind: 'decision', decisionId: 'risk' });
-    expect(scrollToSpy.mock.calls).toEqual([[{ top: 0, left: 0 }]]);
+    expect(scrollToSpy.mock.calls).toEqual([[{ top: 0, left: -12 }]]);
     expect(scrollToSpy.mock.contexts).toEqual([screen.getByTestId('graph-scroller')]);
     expect(scrollIntoViewSpy).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(link);
@@ -251,7 +251,7 @@ describe('DecisionGraphText', () => {
       DOMRect.fromRect({ x: 0, y: -400, width: 900, height: 1500 })
     );
     await userEvent.click(screen.getByTestId('graph-reference-link-pricing-risk'));
-    expect(scrollToSpy.mock.calls).toEqual([[{ top: -400, left: 0 }]]);
+    expect(scrollToSpy.mock.calls).toEqual([[{ top: -400, left: -12 }]]);
   });
 
   it('ends a cycle in a link back to its start', () => {
@@ -633,41 +633,48 @@ describe('DecisionGraphText', () => {
     host.remove();
   });
 
-  it('floats the minimap launcher top-right over the scroller and keeps the cards clear of it', () => {
+  it('floats the minimap launcher over the scroller and keeps the cards clear of it', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(15);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     render(graph());
     const slot = screen.getByTestId('graph-minimap-trigger').parentElement?.parentElement;
     const scroller = screen.getByTestId('graph-scroller');
-    expect(slot).toHaveClass('absolute', 'right-[15px]');
+    expect(slot).toHaveClass('absolute', 'left-[15px]');
     expect(slot?.parentElement).toBe(scroller.parentElement);
     expect(scroller.firstElementChild).toHaveClass('mx-auto', 'w-full', 'max-w-3xl');
     expect(scroller.firstElementChild).toHaveStyle({
-      paddingRight: 'max(2rem, calc(167px - max(0px, (100% - 48rem) / 2)))',
+      paddingLeft: 'max(2rem, calc(167px - max(0px, (100% - 48rem) / 2)))',
     });
     vi.restoreAllMocks();
   });
 
-  it('keeps the minimap launcher clear of a classic scrollbar on the scroller', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
-      this: HTMLElement
-    ) {
-      return this.tagName === 'SECTION' ? 1017 : 140;
+  it('draws no minimap and reserves no space for it when the host turns it off', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(15);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
+    const { rerender } = render(graph());
+    const scroller = screen.getByTestId('graph-scroller');
+    expect(scroller.style.scrollPaddingInlineStart).toBe('167px');
+
+    rerender(graph({ minimap: false }));
+
+    expect(screen.queryByTestId('graph-minimap-trigger')).toBeNull();
+    expect(scroller.style.scrollPaddingInlineStart).toBe('12px');
+    expect(scroller.firstElementChild).toHaveStyle({
+      paddingLeft: 'max(2rem, calc(12px - max(0px, (100% - 48rem) / 2)))',
     });
-    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
-    render(graph());
-    const slot = screen.getByTestId('graph-minimap-trigger').parentElement?.parentElement;
-    expect(slot?.style.right).toBe('32px');
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('167px');
     vi.restoreAllMocks();
   });
 
   it('releases the launcher space once the last decision is gone', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(15);
     vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(140);
     const { rerender } = render(graph());
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('167px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineStart).toBe('167px');
+
     rerender(graph({ nodes: [] }));
+
     expect(screen.queryByTestId('graph-minimap-trigger')).toBeNull();
-    expect(screen.getByTestId('graph-scroller').style.scrollPaddingRight).toBe('12px');
+    expect(screen.getByTestId('graph-scroller').style.scrollPaddingInlineStart).toBe('12px');
     vi.restoreAllMocks();
   });
 
