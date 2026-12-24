@@ -1,3 +1,15 @@
+## [@uipath/apollo-react-v7.98.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.97.0...@uipath/apollo-react@7.98.0) (2026-12-24)
+
+### Features
+
+* **apollo-react:** add host items after NodePropertyTrigger's built-in menu [MST-21038] ([861202d](https://github.com/UiPath/apollo-ui/commit/861202d1f4580de9c84615eb68c401629f8943da))
+* **apollo-react:** float the rule minimap top-left again and let a host turn it off [MST-21038] ([ab4300d](https://github.com/UiPath/apollo-ui/commit/ab4300d76cc30b8450e29146a72325087fa29983)), closes [#1828](https://github.com/UiPath/apollo-ui/issues/1828)
+
+### Bug Fixes
+
+* **apollo-react:** keep NodePropertyTrigger picks shown and its preset buttons off the item's keys ([120c248](https://github.com/UiPath/apollo-ui/commit/120c24837c4d37c1356da184dec02cb5eef98dcc))
+* **apollo-react:** reserve the left minimap's scroll padding on its physical side in RTL ([c5013fc](https://github.com/UiPath/apollo-ui/commit/c5013fc1d1f4797bc32e3c281076d015cd2159b8))
+
 ## [@uipath/apollo-react-v7.97.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.96.0...@uipath/apollo-react@7.97.0) (2026-12-23)
 
 ### Features
