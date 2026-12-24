@@ -10,7 +10,12 @@ const element = (box: DOMRect): Element => {
   return node;
 };
 
-const scrollerAt = (scrollTop: number, scrollLeft: number, direction = 'ltr') => {
+const scrollerAt = (
+  scrollTop: number,
+  scrollLeft: number,
+  direction = 'ltr',
+  padding = { left: '60px', right: '' }
+) => {
   const scroller = document.createElement('section');
   scroller.getBoundingClientRect = () => rect(100, 50, 800, 600);
   Object.defineProperties(scroller, {
@@ -21,8 +26,8 @@ const scrollerAt = (scrollTop: number, scrollLeft: number, direction = 'ltr') =>
   });
   vi.spyOn(window, 'getComputedStyle').mockReturnValue({
     scrollPaddingTop: '48px',
-    scrollPaddingInlineStart: '60px',
-    scrollPaddingInlineEnd: '',
+    scrollPaddingLeft: padding.left,
+    scrollPaddingRight: padding.right,
     direction,
   } as CSSStyleDeclaration);
   const scrollTo = vi.fn();
@@ -49,11 +54,18 @@ describe('revealIn', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 1302, left: expected });
   });
 
-  it('keeps a card clear of the inline-start padding on the right in RTL', () => {
-    const { scroller, scrollTo } = scrollerAt(1000, 300, 'rtl');
+  it('keeps a card clear of padding reserved on the right', () => {
+    const { scroller, scrollTo } = scrollerAt(1000, 300, 'ltr', { left: '', right: '60px' });
     const target = card(700, 400);
     revealIn(scroller, { vertical: target, horizontal: target, block: 'start' });
     expect(scrollTo).toHaveBeenCalledWith({ top: 1302, left: 560 });
+  });
+
+  it('keeps a card clear of a left launcher in RTL too, the side its padding is on', () => {
+    const { scroller, scrollTo } = scrollerAt(1000, 300, 'rtl');
+    const target = card(130, 400);
+    revealIn(scroller, { vertical: target, horizontal: target, block: 'start' });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 1302, left: 270 });
   });
 
   it('keeps the start clear of the launcher when the target is wider than the scrollport', () => {
