@@ -56,16 +56,19 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * draft). Anything else, such as a class instance, is shared and never written to here. An object
  * held in several places is copied once and stays shared, as in the original (an Immer draft
  * hands out one proxy per place, so there each place gets its own copy and ids). A `__proto__` key
- * of parsed JSON stays a plain data key, as `JSON.parse` made it.
+ * of parsed JSON is dropped, so no later merge can turn it into a prototype, except inside request
+ * bodies and schemas (`OPAQUE_KEYS`), which are copied exactly.
  */
-function clone<T>(value: T, copies = new WeakMap<object, unknown>()): T {
+function clone<T>(value: T, copies = new WeakMap<object, unknown>(), opaque = false): T {
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
   if (copies.has(value)) return copies.get(value) as T;
   const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
   copies.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
+    if (key === '__proto__' && !opaque) continue;
+    // An own property, also for a `__proto__` key kept in a payload: assigning would set the prototype.
     Object.defineProperty(copy, key, {
-      value: clone(item, copies),
+      value: clone(item, copies, opaque || OPAQUE_KEYS.has(key)),
       writable: true,
       enumerable: true,
       configurable: true,
