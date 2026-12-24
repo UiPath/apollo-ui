@@ -6,18 +6,16 @@ export const GRAPH_FRAME_CLASS = 'relative flex min-h-0 flex-1 flex-col bg-backg
 export const GRAPH_SCROLLER_CLASS =
   'min-h-0 flex-1 scroll-pt-[min(calc(var(--spacing)*12),var(--apollo-header-height,calc(var(--spacing)*12)))] overflow-auto';
 
-export const GRAPH_COLUMN_CLASS = cn(TEXT_COLUMN_CLASS, 'flex flex-col gap-4 py-8 pl-8');
+export const GRAPH_COLUMN_CLASS = cn(TEXT_COLUMN_CLASS, 'flex flex-col gap-4 py-8 pr-8');
 
 export const GRAPH_EMPTY_CLASS = 'm-0 px-8 py-8 text-sm text-foreground-de-emp';
 
-export const GRAPH_MINIMAP_EDGE_PX = 15;
-
-export const GRAPH_MINIMAP_SLOT_CLASS = 'absolute top-[15px] right-[15px] z-10';
+export const GRAPH_MINIMAP_SLOT_CLASS = 'absolute top-[15px] left-[15px] z-10';
 
 export const GRAPH_MINIMAP_GAP_PX = 12;
 
-export const graphColumnInsetOf = (launcherInset: number): string =>
-  `max(2rem, calc(${launcherInset + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
+export const graphColumnInsetOf = (launcherEnd: number): string =>
+  `max(2rem, calc(${launcherEnd + GRAPH_MINIMAP_GAP_PX}px - max(0px, (100% - 48rem) / 2)))`;
 
 export const GRAPH_CARD_CLASS =
   'group/chapter relative flex flex-col rounded-[10px] border border-border-de-emp bg-background data-[active]:border-border hover:border-primary focus-within:border-primary transition-[border-color] duration-200 motion-reduce:transition-none';

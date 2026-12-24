@@ -1,7 +1,7 @@
 import type React from 'react';
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { DecisionGraphMinimap } from './DecisionGraphMinimap';
-import { GRAPH_MINIMAP_EDGE_PX, GRAPH_MINIMAP_SLOT_CLASS } from './decisionGraphStyles';
+import { GRAPH_MINIMAP_SLOT_CLASS } from './decisionGraphStyles';
 import type { DecisionGraphNode, DecisionGraphTarget } from './decisionGraphTypes';
 import type { MinimapItem } from './minimapRows';
 import { partsText } from './sentenceParts';
@@ -15,10 +15,8 @@ export interface DecisionGraphMinimapSlotProps {
   /** The decision the reader is on, null when none. */
   selected: string | null;
   onPick: (target: DecisionGraphTarget) => void;
-  /** The scroller the launcher floats over, so it can sit clear of its scrollbar. */
-  scroller: HTMLElement | null;
-  /** Where the floating launcher starts, in px from the scroller's content edge; 0 once it unmounts. */
-  onLauncherInset: (px: number) => void;
+  /** Where the floating launcher ends, in px from the frame's left edge; 0 once it unmounts. */
+  onLauncherEnd: (px: number) => void;
   labels: DecisionGraphLabels;
   dataTestId: string;
 }
@@ -86,14 +84,13 @@ const ruleTotalOf = (nodes: readonly DecisionGraphNode[]): number =>
     0
   );
 
-/** The minimap of the graph's decisions and rules, floating top-right. */
+/** The minimap of the graph's decisions and rules, floating top-left. */
 export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> = ({
   nodes,
   rules,
   selected,
   onPick,
-  scroller,
-  onLauncherInset,
+  onLauncherEnd,
   labels,
   dataTestId,
 }) => {
@@ -101,23 +98,17 @@ export const DecisionGraphMinimapSlot: React.FC<DecisionGraphMinimapSlotProps> =
   useLayoutEffect(() => {
     const slot = slotRef.current;
     if (!slot) return;
-    const measure = () => {
-      const scrollbar = scroller
-        ? Math.max(0, scroller.offsetWidth - scroller.clientWidth - scroller.clientLeft)
-        : 0;
-      slot.style.right = `${GRAPH_MINIMAP_EDGE_PX + scrollbar}px`;
-      onLauncherInset(slot.offsetWidth + GRAPH_MINIMAP_EDGE_PX);
-    };
+    const measure = () => onLauncherEnd(slot.offsetLeft + slot.offsetWidth);
     measure();
-    if (typeof ResizeObserver === 'undefined') return () => onLauncherInset(0);
+    // Unmounted (the last decision deleted, or the minimap turned off), it reserves nothing.
+    if (typeof ResizeObserver === 'undefined') return () => onLauncherEnd(0);
     const observer = new ResizeObserver(measure);
     observer.observe(slot);
-    if (scroller) observer.observe(scroller);
     return () => {
       observer.disconnect();
-      onLauncherInset(0);
+      onLauncherEnd(0);
     };
-  }, [scroller, onLauncherInset]);
+  }, [onLauncherEnd]);
   const items = useCallback(() => minimapOf(nodes, rules, labels), [nodes, rules, labels]);
   const ruleTotal = useMemo(() => ruleTotalOf(nodes), [nodes]);
   return (

@@ -10,12 +10,7 @@ const element = (box: DOMRect): Element => {
   return node;
 };
 
-const scrollerAt = (
-  scrollTop: number,
-  scrollLeft: number,
-  direction = 'ltr',
-  padding = { start: '60px', end: '' }
-) => {
+const scrollerAt = (scrollTop: number, scrollLeft: number, direction = 'ltr') => {
   const scroller = document.createElement('section');
   scroller.getBoundingClientRect = () => rect(100, 50, 800, 600);
   Object.defineProperties(scroller, {
@@ -26,8 +21,8 @@ const scrollerAt = (
   });
   vi.spyOn(window, 'getComputedStyle').mockReturnValue({
     scrollPaddingTop: '48px',
-    scrollPaddingInlineStart: padding.start,
-    scrollPaddingInlineEnd: padding.end,
+    scrollPaddingInlineStart: '60px',
+    scrollPaddingInlineEnd: '',
     direction,
   } as CSSStyleDeclaration);
   const scrollTo = vi.fn();
@@ -59,13 +54,6 @@ describe('revealIn', () => {
     const target = card(700, 400);
     revealIn(scroller, { vertical: target, horizontal: target, block: 'start' });
     expect(scrollTo).toHaveBeenCalledWith({ top: 1302, left: 560 });
-  });
-
-  it('moves a card out from under an inline-end launcher by the least sideways scroll', () => {
-    const { scroller, scrollTo } = scrollerAt(1000, 300, 'ltr', { start: '', end: '167px' });
-    const target = card(450, 400, 300);
-    revealIn(scroller, { vertical: target, horizontal: target, block: 'start' });
-    expect(scrollTo).toHaveBeenCalledWith({ top: 1302, left: 317 });
   });
 
   it('keeps the start clear of the launcher when the target is wider than the scrollport', () => {
