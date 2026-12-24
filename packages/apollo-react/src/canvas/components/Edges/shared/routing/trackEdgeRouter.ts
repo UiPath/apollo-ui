@@ -211,6 +211,7 @@ type Planned =
   | { kind: 'side'; edge: RouteEdgeRequest; y: number };
 
 type Vertical = Extract<Planned, { kind: 'vertical' }>;
+type Over = Extract<Planned, { kind: 'over' }>;
 
 function routeTracks(req: RouteRequest): RoutedEdge[] {
   evaluationCount = 0;
@@ -603,6 +604,54 @@ function routeTracks(req: RouteRequest): RoutedEdge[] {
         upper.x = x;
         lower.x = x;
       }
+    }
+  }
+
+  // A line behind a covering node can still sit on one of that node's own lines, leaving the row
+  // the same way or the other way, so the two draw as one. It steps aside along its side, off the
+  // other lines there: the closest spacing away while that fits, else half that. The nearest such
+  // place wins, one that makes no short jog first.
+  for (const a of attachments) {
+    if (a.exit || !blockedFor(a).some(([l, h]) => l < a.x && a.x < h)) continue;
+    const alongside = attachments.filter(
+      (o) => o.edgeId !== a.edgeId && o.node !== a.node && o.face === a.face && o.gap === a.gap
+    );
+    // Lines leaving the row the other way, from a node this line passes: they share the space
+    // between the two nodes.
+    const facing = attachments.filter((o) => {
+      if (o.edgeId === a.edgeId || o.exit || o.face === a.face) return false;
+      if (rowOf.get(o.node.id) !== rowOf.get(a.node.id)) return false;
+      const [high, low] = a.face === 'top' ? [o.node, a.node] : [a.node, o.node];
+      return high.y + high.height <= low.y + EPS;
+    });
+    const others = [...alongside, ...facing];
+    if (!others.some((o) => Math.abs(o.x - a.x) < EPS)) continue;
+    const from = a.node.x + sideMargin(a.node);
+    const to = a.node.x + a.node.width - sideMargin(a.node);
+    const taken = [...forbiddenFor(a), ...others.map((o) => o.x)];
+    const neighbours = attachments.filter(
+      (o) => o !== a && !o.exit && o.node === a.node && o.face === a.face
+    );
+    const fits = (x: number, apart: number) =>
+      x >= from - EPS &&
+      x <= to + EPS &&
+      taken.every((f) => Math.abs(f - x) >= apart - EPS) &&
+      neighbours.every((o) => (o.x < a.x ? x - o.x : o.x - x) >= apart - EPS);
+    // A line over the top runs to where its other end was placed, not to that node's center.
+    const over = plans.find((p): p is Over => p.kind === 'over' && p.from === a);
+    const heads = over ? over.to.x : a.toward();
+    const cost = (x: number) => {
+      const run = Math.abs(x - heads);
+      const shortRun = run > EPS && run < MIN_RUN;
+      return Math.abs(x - a.x) + (shortRun ? SHORT_RUN_COST : 0);
+    };
+    for (const step of [MIN_TRACK_SPACING, MIN_TRACK_SPACING / 2]) {
+      const xs: number[] = [];
+      for (let d = step; d <= to - from; d += step) xs.push(a.x + d, a.x - d);
+      const [best] = xs.filter((x) => fits(x, step)).sort((p, q) => cost(p) - cost(q));
+      if (best === undefined) continue;
+      a.x = best;
+      break;
     }
   }
 
