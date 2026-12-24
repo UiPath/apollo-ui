@@ -13,6 +13,7 @@ export interface StageConnectionNode {
   parentId?: string;
   /** The node's manifest category, when the host knows it: a trigger category is never a child. */
   category?: string;
+  data?: unknown;
 }
 
 export interface StageConnection {
@@ -58,7 +59,7 @@ const VALID: ValidationResult = { valid: true };
  * - Start leads only to a task of its own stage.
  * - A task leads to a task or event of the same stage, its stage's Complete or Exit, or another
  *   stage's entry.
- * - An event (generic event node) leads to a task of its stage, or its stage's Complete or Exit.
+ * - An event (generic event node, or a node with `data.stageRule`) leads to a task of its stage, or its stage's Complete or Exit.
  * - Nothing else leads into a stage's task, Complete or Exit.
  * - A stage or a trigger placed inside a stage is never its task: any connection to it is refused.
  *
@@ -128,7 +129,10 @@ export function validateStageConnection(
     return invalid('Connect from an output to an input.');
   }
 
-  const isEvent = (node: StageConnectionNode) => node.type === CASE_STAGE_EVENT_NODE_TYPE;
+  // As in childrenToStage: the generic event node, or a host node that carries its event rule.
+  const isEvent = (node: StageConnectionNode) =>
+    node.type === CASE_STAGE_EVENT_NODE_TYPE ||
+    (node.data as { stageRule?: unknown } | undefined)?.stageRule !== undefined;
 
   const mixes = () =>
     options.mixesRules?.(connection)
