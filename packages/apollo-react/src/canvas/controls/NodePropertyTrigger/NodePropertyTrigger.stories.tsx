@@ -82,6 +82,40 @@ export const Default: Story = {
   },
 };
 
+// ─── Extra content ───────────────────────────────────────────────────────────
+// A hosted editor adds its own choice after the built-in sections, which stay.
+
+export const ExtraContent: Story = {
+  render: () => {
+    const [panels, setPanels] = useState<NodePropertyTriggerItem[]>(DEFAULT_PANELS);
+    const [behavior, setBehavior] = useState<NodePropertyTriggerBehavior>('auto-hide');
+    const [view, setView] = useState('graph');
+
+    return (
+      <CanvasBackground>
+        <NodePropertyTrigger
+          panels={panels}
+          behavior={behavior}
+          behaviorOptions={GENERIC_BEHAVIOR_OPTIONS}
+          onBehaviorChange={setBehavior}
+          onPanelToggle={(id, enabled) =>
+            setPanels((prev) => prev.map((p) => (p.id === id ? { ...p, enabled } : p)))
+          }
+          extraContent={
+            <>
+              <NodePropertyTriggerSectionLabel>View</NodePropertyTriggerSectionLabel>
+              <DropdownMenuRadioGroup value={view} onValueChange={setView}>
+                <NodePropertyTriggerRadioItem value="graph">Diagram</NodePropertyTriggerRadioItem>
+                <NodePropertyTriggerRadioItem value="text">Text</NodePropertyTriggerRadioItem>
+              </DropdownMenuRadioGroup>
+            </>
+          }
+        />
+      </CanvasBackground>
+    );
+  },
+};
+
 // ─── States (doc layout) ─────────────────────────────────────────────────────
 // The open state uses the controlled `open` prop — same component, no fakes.
 
