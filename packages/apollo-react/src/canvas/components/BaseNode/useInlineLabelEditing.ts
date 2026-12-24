@@ -125,8 +125,12 @@ export function useInlineLabelEditing({
       // Check if focus is moving to another input within the editing area
       const relatedTarget = e.relatedTarget as HTMLElement | null;
 
-      // If moving to the other label input, don't save yet
-      if (relatedTarget === labelInputRef.current || relatedTarget === subLabelInputRef.current) {
+      // If moving to the other label input, don't save yet. A null target is focus leaving the
+      // editor, even when one input (a row's description) isn't mounted and its ref is null.
+      if (
+        relatedTarget !== null &&
+        (relatedTarget === labelInputRef.current || relatedTarget === subLabelInputRef.current)
+      ) {
         return;
       }
 

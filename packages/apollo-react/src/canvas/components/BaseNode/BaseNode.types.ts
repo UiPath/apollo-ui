@@ -56,8 +56,9 @@ export interface BaseNodeData extends Record<string, unknown> {
 
   /**
    * `row` draws the node as a list row: icon and label in a 36px pill, like a StageNode task.
-   * `collapseContainer` sets it on a collapsed container's children. No toolbar, adornments or
-   * add buttons in this look.
+   * `collapseContainer` sets it on a collapsed container's children. The row shows the run status
+   * in its border, the top-left (breakpoint) and top-right (status) adornments, and the toolbar's
+   * actions in a "more" menu, and renames in place. No floating toolbar or add buttons.
    */
   layout?: 'row';
 

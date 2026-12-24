@@ -9,6 +9,7 @@ import {
 import type React from 'react';
 import { CanvasIcon } from '../../utils/icon-registry';
 import type { NodeMenuAction, NodeMenuItem } from '../NodeContextMenu';
+import { useActionHover } from '../Toolbar/shared/useActionHover';
 
 interface CanvasDropdownMenuProps {
   open: boolean;
@@ -32,6 +33,44 @@ interface CanvasDropdownMenuProps {
   hiddenTriggerClassName?: string;
   contentClassName?: string;
   disabled?: boolean;
+}
+
+function ActionItem({
+  item,
+  onItemClick,
+}: {
+  item: NodeMenuAction;
+  onItemClick: (item: NodeMenuAction) => void;
+}) {
+  // Reports hover like a toolbar button, including the leave when the menu closes.
+  const hoverProps = useActionHover(item.onHover, item.disabled);
+  const menuItem = (
+    <DropdownMenuItem
+      disabled={item.disabled}
+      onSelect={() => onItemClick(item)}
+      aria-expanded={item.isExpanded}
+      // A toggle reads as a checkbox item and is tinted while on, as a toggled toolbar button.
+      {...(item.isToggled !== undefined && {
+        role: 'menuitemcheckbox',
+        'aria-checked': item.isToggled,
+      })}
+      className={item.isToggled ? 'bg-(--canvas-background-hover)' : undefined}
+      data-testid={item.testId}
+      {...(item.disabled ? undefined : hoverProps)}
+    >
+      {item.icon}
+      {item.label}
+    </DropdownMenuItem>
+  );
+  // A disabled item takes no pointer events, so its hover is read from a wrapper, as the
+  // toolbar's overflow menu does.
+  return item.disabled && hoverProps ? (
+    <div data-testid="canvas-menu-item-hover-target" {...hoverProps}>
+      {menuItem}
+    </div>
+  ) : (
+    menuItem
+  );
 }
 
 /**
@@ -89,16 +128,7 @@ export function CanvasDropdownMenu({
             return <DropdownMenuSeparator key={`divider-${index}`} />;
           }
           const actionItem = item as NodeMenuAction;
-          return (
-            <DropdownMenuItem
-              key={actionItem.id}
-              disabled={actionItem.disabled}
-              onSelect={() => onItemClick(actionItem)}
-            >
-              {actionItem.icon}
-              {actionItem.label}
-            </DropdownMenuItem>
-          );
+          return <ActionItem key={actionItem.id} item={actionItem} onItemClick={onItemClick} />;
         })}
       </DropdownMenuContent>
     </DropdownMenu>
