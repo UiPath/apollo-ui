@@ -54,8 +54,9 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
 /**
  * A deep copy of the arrays and plain objects (not `structuredClone`, which throws on an Immer
  * draft). Anything else, such as a class instance, is shared and never written to here. An object
- * held in several places is copied once and stays shared, as in the original. `__proto__` keys
- * (parsed JSON can have them) are dropped.
+ * held in several places is copied once and stays shared, as in the original (an Immer draft
+ * hands out one proxy per place, so there each place gets its own copy and ids). A `__proto__` key
+ * of parsed JSON stays a plain data key, as `JSON.parse` made it.
  */
 function clone<T>(value: T, copies = new WeakMap<object, unknown>()): T {
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
@@ -63,7 +64,12 @@ function clone<T>(value: T, copies = new WeakMap<object, unknown>()): T {
   const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
   copies.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
-    if (key !== '__proto__') (copy as Record<string, unknown>)[key] = clone(item, copies);
+    Object.defineProperty(copy, key, {
+      value: clone(item, copies),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
   }
   return copy as T;
 }
@@ -88,7 +94,7 @@ class Renewer {
 function remapReferences(
   value: unknown,
   tasks: IdMap,
-  slas: IdMap,
+  slas: Record<'sla' | 'escalation', IdMap>,
   newId: NewId,
   seen = new WeakSet<object>()
 ): void {
@@ -104,8 +110,10 @@ function remapReferences(
     if (key === 'entryPointId' && typeof item === 'string') value[key] = newId('entryPoint', item);
     else if (key === 'selectedTasksIds' && Array.isArray(item)) {
       value[key] = item.map((id) => (typeof id === 'string' ? (tasks.get(id) ?? id) : id));
-    } else if ((key === 'slaId' || key === 'escalationId') && typeof item === 'string') {
-      value[key] = slas.get(item) ?? item;
+    } else if (key === 'slaId' && typeof item === 'string') {
+      value[key] = slas.sla.get(item) ?? item;
+    } else if (key === 'escalationId' && typeof item === 'string') {
+      value[key] = slas.escalation.get(item) ?? item;
     } else remapReferences(item, tasks, slas, newId, seen);
   }
 }
@@ -142,13 +150,13 @@ function remapTasks(sets: CaseStageTask[][], ids: IdMap, renew: Renewer) {
   }
 }
 
-/** New ids for the stage's SLAs and their escalations: one per old id. */
-function remapSlas(slaRules: unknown, renew: Renewer): IdMap {
-  const ids: IdMap = new Map();
+/** New ids for the stage's SLAs and their escalations: one per old id of each kind. */
+function remapSlas(slaRules: unknown, renew: Renewer): Record<'sla' | 'escalation', IdMap> {
+  const ids = { sla: new Map<string, string>(), escalation: new Map<string, string>() };
   const renewId = (item: unknown, kind: 'sla' | 'escalation') => {
     if (!isPlainObject(item) || !renew.first(item) || typeof item.id !== 'string') return;
-    const id = ids.get(item.id) ?? renew.newId(kind, item.id);
-    ids.set(item.id, id);
+    const id = ids[kind].get(item.id) ?? renew.newId(kind, item.id);
+    ids[kind].set(item.id, id);
     item.id = id;
   };
   for (const sla of Array.isArray(slaRules) ? slaRules : []) {
@@ -168,7 +176,7 @@ export function remapStageTasks(
   const tasks = clone(sets);
   const taskIds = mapTaskIds(sets, newId);
   remapTasks(tasks, taskIds, new Renewer(newId));
-  remapReferences(tasks, taskIds, new Map(), newId);
+  remapReferences(tasks, taskIds, { sla: new Map(), escalation: new Map() }, newId);
   return { tasks, taskIds: Object.fromEntries(taskIds) };
 }
 
