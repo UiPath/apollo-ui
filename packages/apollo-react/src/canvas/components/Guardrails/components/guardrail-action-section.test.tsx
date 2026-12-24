@@ -121,6 +121,26 @@ describe('GuardrailActionSection', () => {
     });
   });
 
+  it('offers user confirmation only with showUserConfirmation, and shows it when stored', async () => {
+    const onActionChange = vi.fn();
+    const actionType = () => screen.getByRole('combobox', { name: /action type/i });
+    const props = { action: logAction, onActionChange };
+    const { rerender } = render(<GuardrailActionSection {...props} />);
+    fireEvent.click(actionType());
+    await screen.findByRole('option', { name: 'Block' });
+    expect(screen.queryByRole('option', { name: 'User confirmation' })).not.toBeInTheDocument();
+
+    rerender(<GuardrailActionSection {...props} showUserConfirmation />);
+    fireEvent.click(screen.getByRole('option', { name: 'User confirmation' }));
+    expect(onActionChange).toHaveBeenCalledWith({ $actionType: 'userConfirmation' });
+
+    rerender(<GuardrailActionSection {...props} action={{ $actionType: 'userConfirmation' }} />);
+    expect(actionType()).toHaveTextContent('User confirmation');
+    expect(actionType()).toHaveAccessibleDescription(
+      "The user is asked before the tool runs. If the tool's output is blocked, the run ends."
+    );
+  });
+
   describe('fail & retry', () => {
     const failAndRetry: GuardrailAction = { $actionType: 'failAndRetry', maxFailedAttempts: 5 };
     const attempts = () => screen.getByRole('spinbutton', { name: 'Block after failed attempts' });

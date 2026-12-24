@@ -222,6 +222,20 @@ export const FilterAction: Story = {
   },
 };
 
+/** showUserConfirmation offers the user confirmation action, for rules that read only the input. */
+export const UserConfirmationAction: Story = {
+  args: {
+    ...baseArgs,
+    inline: true,
+    hideHeader: true,
+    showUserConfirmation: true,
+    guardrail: {
+      ...existingGuardrail,
+      action: { $actionType: 'userConfirmation' },
+    },
+  },
+};
+
 /** showFailAndRetry offers the fail & retry action, here saved with a limit of 5 attempts. */
 export const FailAndRetryAction: Story = {
   args: {

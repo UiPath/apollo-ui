@@ -113,6 +113,7 @@ export type {
   CustomGuardrailBuilderFormData,
   CustomGuardrailErrorFields,
   CustomGuardrailNameErrorField,
+  CustomGuardrailRulesErrorField,
 } from './custom-builder-utils';
 export {
   createDefaultCustomGuardrail,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { CustomGuardrailBuilderValue } from './custom-builder-types';
+import type { CustomGuardrailAction, CustomGuardrailBuilderValue } from './custom-builder-types';
 import {
   createDefaultCustomGuardrail,
   getCustomGuardrailErrorFields,
   initCustomGuardrailBuilderFormData,
 } from './custom-builder-utils';
+import type { GuardrailFieldSelector, GuardrailRule } from './rules-types';
 import { createGuardrailRule } from './rules-utils';
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -39,6 +40,44 @@ describe('createDefaultCustomGuardrail', () => {
 
   it('mints a fresh id each time', () => {
     expect(createDefaultCustomGuardrail().id).not.toBe(createDefaultCustomGuardrail().id);
+  });
+});
+
+describe('getCustomGuardrailErrorFields', () => {
+  const word = (fieldSelector: GuardrailFieldSelector): GuardrailRule => ({
+    $ruleType: 'word',
+    fieldSelector,
+    operator: 'contains',
+    value: 'x',
+  });
+  const input = { path: 'to', source: 'input' } as const;
+  const output = { path: 'status', source: 'output' } as const;
+
+  it.each<[string, GuardrailRule[], boolean]>([
+    ['always before the tool', [{ $ruleType: 'always', applyTo: 'input' }], true],
+    ['always after the tool', [{ $ruleType: 'always', applyTo: 'output' }], false],
+    ['always before and after', [{ $ruleType: 'always', applyTo: 'inputAndOutput' }], false],
+    ['input fields', [word({ $selectorType: 'specific', fields: [input] })], true],
+    [
+      'input and output fields',
+      [word({ $selectorType: 'specific', fields: [input, output] })],
+      false,
+    ],
+    ['all fields', [word({ $selectorType: 'all' })], false],
+    [
+      'an input rule and an output rule',
+      [
+        word({ $selectorType: 'specific', fields: [input] }),
+        word({ $selectorType: 'specific', fields: [output] }),
+      ],
+      false,
+    ],
+  ])('takes user confirmation with rules on %s only when they read just the input', (_, rules, valid) => {
+    const errorsOf = (action: CustomGuardrailAction) =>
+      getCustomGuardrailErrorFields({ name: 'n', rules, action }).rules;
+
+    expect(errorsOf({ $actionType: 'userConfirmation' })).toEqual(valid ? [] : ['inputOnly']);
+    expect(errorsOf({ $actionType: 'failAndRetry', maxFailedAttempts: 3 })).toEqual([]);
   });
 });
 

@@ -519,6 +519,59 @@ describe('CustomGuardrailBuilder', () => {
       ]);
     });
 
+    it('offers user confirmation only with showUserConfirmation, for rules on the input', async () => {
+      const onSave = vi.fn();
+      const props = { open: true, inline: true, hideHeader: true, onSave, onCancel: vi.fn() };
+      const actionType = () => screen.getByRole('combobox', { name: /action type/i });
+      const guardrailOn = (applyTo: 'input' | 'inputAndOutput') =>
+        makeGuardrail({
+          rules: [{ $ruleType: 'always', applyTo }],
+          selector: { scopes: ['Agent', 'Tool'], matchNames: ['A'] },
+        });
+      const { unmount } = render(
+        <CustomGuardrailBuilder {...props} guardrail={guardrailOn('input')} />
+      );
+      fireEvent.click(actionType());
+      await screen.findByRole('option', { name: 'Block' });
+      expect(screen.queryByRole('option', { name: 'User confirmation' })).not.toBeInTheDocument();
+      unmount();
+
+      const second = render(
+        <CustomGuardrailBuilder {...props} guardrail={guardrailOn('input')} showUserConfirmation />
+      );
+      fireEvent.click(actionType());
+      fireEvent.click(await screen.findByRole('option', { name: 'User confirmation' }));
+      expect(
+        screen.getByText(
+          "User confirmation works only on tools. Saving removes this guardrail's protection from: Agent."
+        )
+      ).toBeInTheDocument();
+      save();
+      expect(savedBy(onSave)).toMatchObject({
+        action: { $actionType: 'userConfirmation' },
+        selector: { scopes: ['Tool'], matchNames: ['A'] },
+      });
+      second.unmount();
+      onSave.mockClear();
+
+      render(
+        <CustomGuardrailBuilder
+          {...props}
+          guardrail={{
+            ...guardrailOn('inputAndOutput'),
+            action: { $actionType: 'userConfirmation' },
+          }}
+        />
+      );
+      save();
+      expect(onSave).not.toHaveBeenCalled();
+      expect(
+        screen.getByText(
+          'User confirmation needs rules that check only input fields or run pre-execution'
+        )
+      ).toBeInTheDocument();
+    });
+
     describe('fail & retry', () => {
       const attempts = () =>
         screen.getByRole('spinbutton', { name: 'Block after failed attempts' });
