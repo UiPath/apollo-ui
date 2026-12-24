@@ -203,6 +203,39 @@ describe('remapStageIds', () => {
     expect(foreign.id).toBe('c');
   });
 
+  it('gives each place an object is held its own copy and ids', () => {
+    const shared = { id: 'c', rules: [[{ id: 'r', rule: 'runs-sequentially' }]] };
+    const ids = newIds();
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [
+          [
+            { id: 'a', entryConditions: [shared] },
+            { id: 'b', entryConditions: [shared] },
+          ],
+        ],
+      },
+      ids
+    );
+
+    expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]?.id).toBe('c-copy');
+    expect(copy.tasks?.[0]?.[1]?.entryConditions?.[0]?.id).toBe('c-copy');
+    expect(copy.tasks?.[0]?.[0]?.entryConditions?.[0]).not.toBe(
+      copy.tasks?.[0]?.[1]?.entryConditions?.[0]
+    );
+  });
+
+  it('keeps a __proto__ key of parsed JSON as data', () => {
+    const parsed = JSON.parse(
+      '{"tasks":[[{"id":"a","__proto__":{"x":1},"data":{"entryPointId":"ep"}}]]}'
+    ) as CaseStageInputs;
+    const task = remapStageIds(parsed, newIds()).inputs.tasks?.[0]?.[0];
+
+    expect(Object.getPrototypeOf(task)).toBe(Object.prototype);
+    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(true);
+    expect(task).toMatchObject({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
+  });
+
   it('handles a task id that names an Object prototype key', () => {
     const { inputs: copy, taskIds } = remapStageIds(
       {
