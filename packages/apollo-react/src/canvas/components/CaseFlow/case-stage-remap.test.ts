@@ -154,6 +154,35 @@ describe('remapStageIds', () => {
     });
   });
 
+  it('remaps references outside the rules, in stage-level embedded tasks too', () => {
+    const { inputs: copy } = remapStageIds(
+      {
+        tasks: [[{ id: 'a' }]],
+        slaRules: [{ id: 'sla-1' }],
+        adhocOrchestrationData: { adhocConnectorTask: { entryPointId: 'ep-2', slaId: 'sla-1' } },
+        milestones: [
+          { id: 'm', rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]] },
+        ],
+      },
+      newIds()
+    );
+
+    expect(copy.adhocOrchestrationData).toEqual({
+      adhocConnectorTask: { entryPointId: 'ep-2-copy', slaId: 'sla-1-copy' },
+    });
+    expect(copy.milestones).toEqual([
+      { id: 'm', rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['a-copy'] }]] },
+    ]);
+  });
+
+  it('copies a stage held in a Proxy, such as an Immer draft', () => {
+    const draft = new Proxy({ tasks: [[{ id: 'a' }]] } as CaseStageInputs, {
+      get: (target, key) => Reflect.get(target, key),
+    });
+
+    expect(remapStageIds(draft, newIds()).inputs).toEqual({ tasks: [[{ id: 'a-copy' }]] });
+  });
+
   it('handles a task id that names an Object prototype key', () => {
     const { inputs: copy, taskIds } = remapStageIds(
       {
