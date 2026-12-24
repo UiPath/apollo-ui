@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { Edge, Node } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useMemo } from 'react';
+import type { Connection, Edge, Node } from '@uipath/apollo-react/canvas/xyflow/react';
+import { useCallback, useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
 import { BaseCanvas } from '../BaseCanvas';
@@ -12,46 +12,111 @@ import {
   caseManagementTriggerManifest,
   CASE_STAGE_CONTAINER_HANDLE_IDS as IDS,
 } from './case-flow.manifest';
+import { validateStageConnection } from './case-stage-connection';
+import { stageToChildren } from './case-stage-projection';
 
 const STAGE_TYPE = caseManagementStageManifest.nodeType;
 const STAGE_ID = 'review';
+const DELETE_KEYS = ['Backspace', 'Delete'];
+const SEQUENTIAL = [{ rules: [[{ rule: 'runs-sequentially' }]] }];
+const ICONS: Record<string, string> = {
+  rpa: 'shield-check',
+  agent: 'bot',
+  action: 'user-check',
+  api: 'send',
+};
 
-const TASKS = [
-  { id: 'check-coverage', label: 'Check coverage', icon: 'shield-check' },
-  { id: 'assess-damage', label: 'Assess damage', icon: 'bot' },
-  { id: 'approve-claim', label: 'Approve claim', icon: 'user-check' },
-];
-
-const child = (
-  id: string,
-  type: string,
-  display: { label: string; icon: string },
-  position: { x: number; y: number }
-): Node => ({
-  ...createNode({
-    id,
-    type,
-    position,
-    data: { nodeType: type, version: '1.0.0', display },
-  }),
-  parentId: STAGE_ID,
-  extent: 'parent' as const,
-});
-
-const edge = (
-  source: string,
-  sourceHandle: string,
-  target: string,
-  targetHandle: string
-): Edge => ({
-  id: `${source}:${sourceHandle}-${target}:${targetHandle}`,
-  source,
-  sourceHandle,
-  target,
-  targetHandle,
-});
+/** The stage as a host stores it: tasks and rules in case JSON `inputs`. */
+const STAGE: Node = {
+  id: STAGE_ID,
+  type: STAGE_TYPE,
+  position: { x: 192, y: 64 },
+  data: {
+    display: { label: 'Review' },
+    inputs: {
+      tasks: [
+        [
+          {
+            id: 'check-coverage',
+            type: 'rpa',
+            displayName: 'Check coverage',
+            entryConditions: SEQUENTIAL,
+          },
+        ],
+        [
+          {
+            id: 'assess-damage',
+            type: 'agent',
+            displayName: 'Assess damage',
+            entryConditions: SEQUENTIAL,
+          },
+        ],
+        [
+          {
+            id: 'approve-claim',
+            type: 'action',
+            displayName: 'Approve claim',
+            entryConditions: SEQUENTIAL,
+          },
+        ],
+        [
+          {
+            id: 'request-documents',
+            type: 'api',
+            displayName: 'Request documents',
+            entryConditions: [
+              {
+                id: 'needs-docs',
+                rules: [
+                  [
+                    {
+                      id: 'coverage-checked',
+                      rule: 'selected-tasks-completed',
+                      selectedTasksIds: ['check-coverage'],
+                    },
+                  ],
+                ],
+              },
+            ],
+          },
+        ],
+      ],
+      exitConditions: [
+        {
+          id: 'done',
+          marksStageComplete: true,
+          rules: [
+            [
+              {
+                id: 'approved',
+                rule: 'selected-tasks-completed',
+                selectedTasksIds: ['check-coverage', 'assess-damage', 'approve-claim'],
+              },
+            ],
+          ],
+        },
+      ],
+    },
+  },
+  style: { width: 816, height: 464 },
+};
 
 const ExpandedStageStory = () => {
+  const children = useMemo(
+    () =>
+      stageToChildren(STAGE, {
+        resolveTask: (task) => ({
+          type: CASE_STAGE_TASK_NODE_TYPE,
+          data: {
+            nodeType: CASE_STAGE_TASK_NODE_TYPE,
+            version: '1.0.0',
+            display: { label: task.displayName, icon: ICONS[String(task.type)] },
+          },
+        }),
+      }),
+    []
+  );
+
   const initialNodes = useMemo<Node[]>(
     () => [
       createNode({
@@ -60,41 +125,63 @@ const ExpandedStageStory = () => {
         position: { x: 0, y: 240 },
         data: { nodeType: caseManagementTriggerManifest.nodeType, version: '1.0.0' },
       }),
+      STAGE,
+      ...children.nodes,
       {
-        id: STAGE_ID,
-        type: STAGE_TYPE,
-        position: { x: 192, y: 64 },
-        data: { display: { label: 'Review' } },
-        style: { width: 816, height: 432 },
+        ...createNode({
+          id: 'sla-breached',
+          type: CASE_STAGE_EVENT_NODE_TYPE,
+          position: { x: 560, y: 320 },
+          data: {
+            nodeType: CASE_STAGE_EVENT_NODE_TYPE,
+            version: '1.0.0',
+            display: { label: 'SLA breached', icon: 'timer' },
+          },
+        }),
+        parentId: STAGE_ID,
+        extent: 'parent' as const,
       },
-      ...TASKS.map((task, index) =>
-        child(task.id, CASE_STAGE_TASK_NODE_TYPE, task, { x: 144 + index * 208, y: 128 })
-      ),
-      child(
-        'sla-breached',
-        CASE_STAGE_EVENT_NODE_TYPE,
-        { label: 'SLA breached', icon: 'timer' },
-        { x: 560, y: 304 }
-      ),
     ],
-    []
+    [children]
   );
 
   const initialEdges = useMemo<Edge[]>(
     () => [
-      edge('trigger', 'output', STAGE_ID, IDS.entry),
-      edge(STAGE_ID, IDS.start, 'check-coverage', 'input'),
-      edge('check-coverage', 'output', 'assess-damage', 'input'),
-      edge('assess-damage', 'output', 'approve-claim', 'input'),
-      edge('approve-claim', 'output', STAGE_ID, IDS.complete),
-      edge('sla-breached', 'output', STAGE_ID, IDS.exit),
+      {
+        id: 'trigger-review',
+        source: 'trigger',
+        sourceHandle: 'output',
+        target: STAGE_ID,
+        targetHandle: IDS.entry,
+      },
+      ...children.edges,
+      {
+        id: 'sla-exit',
+        source: 'sla-breached',
+        sourceHandle: 'output',
+        target: STAGE_ID,
+        targetHandle: IDS.exit,
+      },
     ],
-    []
+    [children]
   );
 
-  const { canvasProps } = useCanvasStory({ initialNodes, initialEdges });
+  const { canvasProps, nodes } = useCanvasStory({ initialNodes, initialEdges });
+  const isValidConnection = useCallback(
+    (connection: Edge | Connection) =>
+      validateStageConnection(connection, (id) => nodes.find((node) => node.id === id))?.valid ??
+      true,
+    [nodes]
+  );
 
-  return <BaseCanvas {...canvasProps} mode="design" />;
+  return (
+    <BaseCanvas
+      {...canvasProps}
+      deleteKeyCode={DELETE_KEYS}
+      isValidConnection={isValidConnection}
+      mode="design"
+    />
+  );
 };
 
 const meta = {
@@ -106,7 +193,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A case stage drawn on ContainerNode, from its manifest alone. Outer handles connect stages: entry on the left, completed and exited on the right. Inner handles connect the rules to the stage tasks and events: Start leads to the first task, and tasks and events lead into Complete or Exit.',
+          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the selected tasks into Complete. Complete names three tasks, but only Approve claim gets an edge, since it runs after the other two. Request documents has its own entry rule, drawn as an edge from Check coverage. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage.',
       },
     },
   },
