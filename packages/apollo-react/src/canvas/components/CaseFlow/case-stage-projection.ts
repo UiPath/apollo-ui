@@ -215,8 +215,12 @@ export const STAGE_EVENT_RULES: ReadonlySet<string> = new Set([
   'timer',
 ]);
 
-/** The event node id of an event rule: its owner (task or stage) and the rule's key. */
-export const stageEventNodeId = (ownerId: string, ruleKey: string) => `${ownerId}:event:${ruleKey}`;
+/**
+ * The event node id of an event rule: its owner (task or stage) and the rule's key, encoded
+ * because React Flow puts node ids in CSS selectors, where a quote breaks them.
+ */
+export const stageEventNodeId = (ownerId: string, ruleKey: string) =>
+  `${ownerId}:event:${encodeURIComponent(ruleKey)}`;
 
 /** Completes when every `isRequired` task of the stage has; it names no tasks. */
 const REQUIRED_TASKS = 'required-tasks-completed';
@@ -692,12 +696,23 @@ export function childrenToStage(
   const inputs = stageInputs(stage);
   const sets = taskSets(inputs);
   const stored = new Map(sets.flat().map((task) => [task.id, task]));
-  const isTask = options.isTask ?? isDefaultTask;
+  const stageRuleOf = (node: Node) =>
+    (node.data as { stageRule?: { rule?: unknown } } | undefined)?.stageRule;
+  // A node with a stage rule is an event whatever the host's `isTask` says.
+  const isTask = (node: Node) =>
+    stageRuleOf(node) === undefined && (options.isTask ?? isDefaultTask)(node);
   const children = nodes.filter((node) => node.parentId === stage.id && isTask(node));
   const childIds = new Set(children.map((node) => node.id));
+  // Only an event that stands for a rule: its own, or the stored one its projected id names.
+  // Another one (a new event node with no rule yet) writes nothing, so its edges are left out.
   const events = new Map(
     nodes
-      .filter((node) => node.parentId === stage.id && !isTask(node))
+      .filter(
+        (node) =>
+          node.parentId === stage.id &&
+          !isTask(node) &&
+          (typeof stageRuleOf(node)?.rule === 'string' || node.id.includes(':event:'))
+      )
       .map((node) => [node.id, node])
   );
 
@@ -1091,6 +1106,7 @@ export function childrenToStage(
       requiredTargets.add(condition.marksStageComplete ? IDS.complete : IDS.exit);
   const madeRequired = exitPresent.filter(
     (edge) =>
+      childIds.has(edge.source) &&
       !exitDrawnKeys.has(edgeKey(edge)) &&
       edge.data?.rule === REQUIRED_TASKS &&
       requiredTargets.has(edge.targetHandle ?? '')

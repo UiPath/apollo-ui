@@ -1817,6 +1817,63 @@ describe('event rules', () => {
     expect(write(projected.nodes, projected.edges)).toEqual(EVENTS.data?.inputs);
   });
 
+  it('finds an event edge that would give a sequential task an event rule too', () => {
+    const into = (target: string) => ({
+      source: API,
+      sourceHandle: 'output',
+      target,
+      targetHandle: 'input',
+    });
+    expect(wouldMixTaskRules(EVENTS, projected.nodes, projected.edges, into('a'))).toBe(true);
+  });
+
+  it('gives event nodes ids that are safe in a CSS selector', () => {
+    for (const node of projected.nodes) expect(node.id).not.toMatch(/["'[\]\\]/);
+  });
+
+  it('reads a node with a stage rule as an event whatever the host isTask says', () => {
+    const { nodes } = stageToChildren(EVENTS, {
+      resolveEvent: (rule) => ({ type: 'my.event', data: { label: rule.rule } }),
+    });
+    const result = childrenToStage(EVENTS, nodes, projected.edges, {
+      isTask: (n) => n.type !== CASE_STAGE_EVENT_NODE_TYPE,
+    });
+    expect(result).toEqual(EVENTS.data?.inputs);
+  });
+
+  it('leaves out a new event node with no rule, and its edges', () => {
+    const loose = {
+      id: 'E',
+      parentId: 'S',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      position: { x: 0, y: 0 },
+      data: {},
+    } as Node;
+    const n = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} } as Node;
+    const result = write(
+      [...projected.nodes, loose, n],
+      [
+        ...projected.edges,
+        { id: 'en', source: 'E', sourceHandle: 'output', target: 'n', targetHandle: 'input' },
+        { id: 'na', source: 'n', sourceHandle: 'output', target: 'x', targetHandle: 'input' },
+      ]
+    );
+    expect(byId(result, 'n')?.entryConditions).toBeUndefined();
+  });
+
+  it('does not make a task required from an event edge that carries the required rule', () => {
+    const edge: Edge = {
+      id: 'moved',
+      source: SLA,
+      sourceHandle: 'output',
+      target: 'S',
+      targetHandle: IDS.complete,
+      data: { rule: 'required-tasks-completed' },
+    };
+    const result = write(projected.nodes, [...projected.edges, edge]);
+    expect(result.tasks?.flat().some((t) => t.isRequired === true)).toBe(false);
+  });
+
   it('removes the rule when its edge is deleted', () => {
     const result = write(
       projected.nodes,
