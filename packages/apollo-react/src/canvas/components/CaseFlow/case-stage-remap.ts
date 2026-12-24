@@ -45,29 +45,46 @@ type NewId = RemapStageIdsOptions['newId'];
 /** Payloads PO.Frontend's paste leaves as stored: request bodies and JSON schemas. */
 const OPAQUE_KEYS = new Set(['body', '_jsonSchema', 'properties']);
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-  if (!value || typeof value !== 'object') return false;
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-};
+/** A JSON-like object, from any realm (an iframe's objects too). */
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Object.prototype.toString.call(value) === '[object Object]' &&
+  (Object.getPrototypeOf(value) === null ||
+    Object.getPrototypeOf(Object.getPrototypeOf(value)) === null);
 
-/** A deep copy of plain arrays and objects. Anything else (a class instance, a function) is shared. */
-function clone<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(clone) as T;
-  if (!isPlainObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, clone(item)])) as T;
+/**
+ * A deep copy of the arrays and plain objects (not `structuredClone`, which throws on an Immer
+ * draft). Anything else, such as a class instance, is shared and never written to here. An object
+ * met twice is copied once.
+ */
+function clone<T>(value: T, seen = new WeakMap<object, unknown>()): T {
+  if (!Array.isArray(value) && !isPlainObject(value)) return value;
+  if (seen.has(value)) return seen.get(value) as T;
+  const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) {
+    (copy as Record<string, unknown>)[key] = clone(item, seen);
+  }
+  return copy as T;
 }
 
 /**
  * Points references at the copies, anywhere in the stage as PO.Frontend does: `selectedTasksIds`
  * at the copied tasks, `slaId` / `escalationId` at the copied SLAs, and every `entryPointId` new.
  */
-function remapReferences(value: unknown, tasks: IdMap, slas: IdMap, newId: NewId): void {
+function remapReferences(
+  value: unknown,
+  tasks: IdMap,
+  slas: IdMap,
+  newId: NewId,
+  seen = new WeakSet<object>()
+): void {
+  if (!Array.isArray(value) && !isPlainObject(value)) return;
+  if (seen.has(value)) return;
+  seen.add(value);
   if (Array.isArray(value)) {
-    for (const item of value) remapReferences(item, tasks, slas, newId);
+    for (const item of value) remapReferences(item, tasks, slas, newId, seen);
     return;
   }
-  if (!isPlainObject(value)) return;
   for (const [key, item] of Object.entries(value)) {
     if (OPAQUE_KEYS.has(key)) continue;
     if (key === 'entryPointId' && typeof item === 'string') value[key] = newId('entryPoint', item);
@@ -75,15 +92,16 @@ function remapReferences(value: unknown, tasks: IdMap, slas: IdMap, newId: NewId
       value[key] = item.map((id) => (typeof id === 'string' ? (tasks.get(id) ?? id) : id));
     } else if ((key === 'slaId' || key === 'escalationId') && typeof item === 'string') {
       value[key] = slas.get(item) ?? item;
-    } else remapReferences(item, tasks, slas, newId);
+    } else remapReferences(item, tasks, slas, newId, seen);
   }
 }
 
 function remapConditions(conditions: CaseStageCondition[] | undefined, newId: NewId) {
-  for (const condition of conditions ?? []) {
+  for (const condition of Array.isArray(conditions) ? conditions : []) {
+    if (!isPlainObject(condition)) continue;
     if (typeof condition.id === 'string') condition.id = newId('condition', condition.id);
-    for (const rule of condition.rules?.flat() ?? []) {
-      if (typeof rule.id === 'string') rule.id = newId('rule', rule.id);
+    for (const rule of Array.isArray(condition.rules) ? condition.rules.flat() : []) {
+      if (isPlainObject(rule) && typeof rule.id === 'string') rule.id = newId('rule', rule.id);
     }
   }
 }

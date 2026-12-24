@@ -183,6 +183,26 @@ describe('remapStageIds', () => {
     expect(remapStageIds(draft, newIds()).inputs).toEqual({ tasks: [[{ id: 'a-copy' }]] });
   });
 
+  it('copies a stage that refers to itself, and objects from another realm', () => {
+    const looped: CaseStageInputs = { tasks: [[{ id: 'a', data: { entryPointId: 'ep' } }]] };
+    looped.self = looped;
+    const { inputs: copy } = remapStageIds(looped, newIds());
+    expect(copy.self).toBe(copy);
+    expect(copy.tasks?.[0]?.[0]).toEqual({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
+
+    const foreign = Object.setPrototypeOf(
+      {
+        id: 'c',
+        rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+      },
+      Object.create(null)
+    );
+    const original = { tasks: [[{ id: 'a' }]], exitConditions: [foreign] };
+    const pasted = remapStageIds(original, newIds()).inputs;
+    expect(pasted.exitConditions?.[0]).toMatchObject({ id: 'c-copy' });
+    expect(foreign.id).toBe('c');
+  });
+
   it('handles a task id that names an Object prototype key', () => {
     const { inputs: copy, taskIds } = remapStageIds(
       {
