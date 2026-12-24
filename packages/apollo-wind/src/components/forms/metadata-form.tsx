@@ -540,7 +540,15 @@ const SinglePageForm = React.memo(function SinglePageForm({
   return (
     // Plain sections carry their own vertical rhythm (py-4 + divider), so the
     // list adds no extra gap; card sections are spaced apart as separate boxes.
-    <div className={sectionVariant === 'plain' ? undefined : 'space-y-2'}>
+    <div
+      className={
+        sectionVariant === 'plain'
+          ? undefined
+          : visibleSections.some((section) => section.titleStyle === 'overline')
+            ? 'space-y-4'
+            : 'space-y-2'
+      }
+    >
       {visibleSections.map((section) => (
         <FormSection
           key={section.id}
@@ -881,7 +889,12 @@ const FormSection = React.memo(function FormSection({
   // collapsible sections, not the AccordionItem — an item is always its
   // Accordion's first child) so `first:` resolves against the sibling list.
   const dividerClassName = 'border-t first:border-t-0';
-  const wrapperClassName = isPlain ? 'border-b-0' : 'border rounded-lg px-3';
+  const isOverline = !isPlain && section.titleStyle === 'overline';
+  const wrapperClassName = isPlain
+    ? 'border-b-0'
+    : isOverline
+      ? 'rounded-xl border bg-surface px-4'
+      : 'border rounded-lg px-3';
   // Plain: the header no longer underlines on hover — it reads as a section
   // label, not a link. Semibold (vs the field labels' medium) keeps the header
   // distinguishable from its own fields even when the collapse chevron is
@@ -900,7 +913,9 @@ const FormSection = React.memo(function FormSection({
     : 'pt-[max(0px,calc(var(--spacing)*4_-_max(0px,50px_-_var(--apollo-header-height,50px))/2))]';
   const triggerClassName = isPlain
     ? `${plainHeaderClassName} text-sm font-semibold hover:no-underline`
-    : 'text-sm font-medium';
+    : isOverline
+      ? 'pt-4 pb-3 text-xs font-bold uppercase tracking-wider text-foreground-muted hover:no-underline'
+      : 'text-sm font-medium';
 
   const fieldsGrid = (
     <div
@@ -980,7 +995,9 @@ const FormSection = React.memo(function FormSection({
           className={
             isPlain
               ? `flex flex-1 items-center justify-start gap-2 header-min ${plainHeaderClassName} text-sm font-semibold`
-              : 'flex flex-1 items-center justify-between py-[max(0px,calc(var(--spacing)*4_-_max(0px,56px_-_var(--apollo-header-height,56px))/2))] header-min text-sm font-medium'
+              : isOverline
+                ? 'flex flex-1 items-center justify-between pt-4 pb-3 header-min text-xs font-bold uppercase tracking-wider text-foreground-muted'
+                : 'flex flex-1 items-center justify-between py-[max(0px,calc(var(--spacing)*4_-_max(0px,56px_-_var(--apollo-header-height,56px))/2))] header-min text-sm font-medium'
           }
         >
           {section.title}
@@ -1122,6 +1139,10 @@ function buildZodSchema(
   }> = [];
 
   fields.forEach((field) => {
+    if (field.type === 'display') {
+      shape[field.name] = z.any();
+      return;
+    }
     // Check if field has unconditional required rule
     const hasUnconditionalRequired = field.rules?.some(
       (rule) => rule.effects.required === true && rule.conditions.length === 0
