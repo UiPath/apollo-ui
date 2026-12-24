@@ -32,6 +32,8 @@ import {
   type CollapseContainerOptions,
   collapseContainer,
   expandContainer,
+  relayoutCollapsedContainer,
+  resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
 import type { ContainerNodeData } from './ContainerNode.types';
 
@@ -313,6 +315,7 @@ interface ContainerCanvasStoryProps {
   additionalNodeTypes?: NodeTypes;
   title: string;
   description: string;
+  onNodeDragStop?: (event: React.MouseEvent, node: Node) => void;
 }
 
 function ContainerCanvasStory({
@@ -321,6 +324,7 @@ function ContainerCanvasStory({
   additionalNodeTypes,
   title,
   description,
+  onNodeDragStop,
 }: ContainerCanvasStoryProps) {
   const reactFlow = useReactFlow();
   const handleAddNodeOnConnectEnd = useAddNodeOnConnectEnd();
@@ -354,6 +358,7 @@ function ContainerCanvasStory({
       deleteKeyCode={['Backspace', 'Delete']}
       onConnectEnd={handleAddNodeOnConnectEnd}
       onPaneClick={handlePaneClick}
+      onNodeDragStop={onNodeDragStop}
     >
       <AddNodeManager />
       <Panel position="bottom-right">
@@ -678,6 +683,7 @@ const SECTION_OPTIONS: CollapseContainerOptions = {
   sectionOf: (node) => (node.data as { section?: string }).section,
   groupOf: (node) => (node.data as { group?: string }).group,
   groupLabel: 'Parallel',
+  rowsDraggable: true,
 };
 
 /**
@@ -820,7 +826,46 @@ const SECTIONED_TASKS = [
   },
 ];
 
+/**
+ * The host's side of dragging a row: read the drop, write the group change into the task data,
+ * then snap the rows back into a list in the new order.
+ */
+function useCollapsedRowDrop() {
+  const { getNodes, getEdges, setNodes } = useReactFlow();
+  return useCallback(
+    (_event: React.MouseEvent, dragged: Node) => {
+      const parentId = dragged.parentId;
+      if (!parentId) return;
+      const graph = { nodes: getNodes(), edges: getEdges() };
+      const drop = resolveCollapsedRowDrop(graph, parentId, dragged.id, SECTION_OPTIONS);
+      if (!drop) return;
+      const target = drop.groupWith
+        ? graph.nodes.find((node) => node.id === drop.groupWith)
+        : undefined;
+      const group = target
+        ? ((target.data as { group?: string }).group ?? `group-${target.id}`)
+        : undefined;
+      const nodes = graph.nodes.map((node) => {
+        if (node.id === dragged.id || (target && node.id === target.id)) {
+          return { ...node, data: { ...node.data, group } };
+        }
+        return node;
+      });
+      setNodes(
+        relayoutCollapsedContainer(
+          { nodes, edges: graph.edges },
+          parentId,
+          SECTION_OPTIONS,
+          drop.order
+        ).nodes
+      );
+    },
+    [getNodes, getEdges, setNodes]
+  );
+}
+
 function CollapsedSectionsStory() {
+  const handleNodeDragStop = useCollapsedRowDrop();
   const initialNodes = useMemo<Node[]>(() => {
     const tasks = (parentId: string): Node[] =>
       SECTIONED_TASKS.map(({ label, icon, color, x, y, section, group }, index) => {
@@ -869,7 +914,8 @@ function CollapsedSectionsStory() {
       initialNodes={initialNodes}
       additionalNodeTypes={collapsibleNodeTypes}
       title="Collapsed with sections"
-      description="The host can sort rows into titled sections and bracket a group of rows, like a stage's sequential, event-triggered and manually triggered tasks, with a parallel group. Expanding drops the titles and brackets."
+      description="The host can sort rows into titled sections and bracket a group of rows, like a stage's sequential, event-triggered and manually triggered tasks, with a parallel group. Drag a row to reorder it within its section; drop it indented to join the group of the row above. Expanding drops the titles and brackets."
+      onNodeDragStop={handleNodeDragStop}
     />
   );
 }

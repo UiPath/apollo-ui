@@ -7,6 +7,8 @@ import {
   getCollapsedContainerHeight,
   COLLAPSED_CONTAINER_LAYOUT as L,
   layoutCollapsedRows,
+  relayoutCollapsedContainer,
+  resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
 
 const nodes = (): Node[] => [
@@ -338,3 +340,166 @@ describe('collapseContainer with sections and groups', () => {
 });
 
 type ContainerGraphInput = { nodes: Node[]; edges: Edge[] };
+
+describe('dragging collapsed rows', () => {
+  const sectionOf = (node: Node) => (node.data as { section?: string }).section;
+  const groupOf = (node: Node) => (node.data as { group?: string }).group;
+  const options = {
+    sections: [
+      { id: 'seq', label: 'Sequential tasks' },
+      { id: 'adhoc', label: 'Manually triggered tasks' },
+    ],
+    sectionOf,
+    groupOf,
+    rowsDraggable: true,
+  };
+  const collapsed = () =>
+    collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 400, data: {} },
+          { id: 'a', parentId: 'stage', position: { x: 0, y: 0 }, data: { section: 'seq' } },
+          { id: 'b', parentId: 'stage', position: { x: 0, y: 50 }, data: { section: 'seq' } },
+          { id: 'c', parentId: 'stage', position: { x: 0, y: 100 }, data: { section: 'seq' } },
+          { id: 'x', parentId: 'stage', position: { x: 0, y: 150 }, data: { section: 'adhoc' } },
+        ],
+        edges: [],
+      },
+      'stage',
+      options
+    );
+  const find = (graph: { nodes: Node[] }, id: string) =>
+    graph.nodes.find((node) => node.id === id) as Node;
+  const moveTo = (graph: ReturnType<typeof collapsed>, id: string, x: number, y: number) => ({
+    ...graph,
+    nodes: graph.nodes.map((node) => (node.id === id ? { ...node, position: { x, y } } : node)),
+  });
+
+  it('makes rows draggable only when asked, kept on the card', () => {
+    expect(find(collapsed(), 'a').draggable).toBe(true);
+    expect(find(collapsed(), 'a').extent).toBe('parent');
+    expect(find(expandContainer(collapsed(), 'stage'), 'a')).not.toHaveProperty('extent');
+    const plain = collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, data: {} },
+          { id: 'a', parentId: 'stage', position: { x: 0, y: 0 }, data: {} },
+        ],
+        edges: [],
+      },
+      'stage'
+    );
+    expect(find(plain, 'a').draggable).toBe(false);
+  });
+
+  it('reads the new order within the section from where the row was dropped', () => {
+    const graph = collapsed();
+    const left = find(graph, 'a').position.x;
+    const cTop = find(graph, 'c').position.y;
+    const dropped = moveTo(graph, 'a', left, cTop + 10);
+    expect(resolveCollapsedRowDrop(dropped, 'stage', 'a', options)).toEqual({
+      section: 'seq',
+      order: ['b', 'c', 'a'],
+    });
+  });
+
+  it('keeps the row in its own section even when dropped among another', () => {
+    const graph = collapsed();
+    const dropped = moveTo(
+      graph,
+      'a',
+      find(graph, 'a').position.x,
+      find(graph, 'x').position.y + 30
+    );
+    expect(resolveCollapsedRowDrop(dropped, 'stage', 'a', options)?.order).toEqual(['b', 'c', 'a']);
+  });
+
+  it('joins the group of the row above when dropped indented', () => {
+    const graph = collapsed();
+    const bTop = find(graph, 'b').position.y;
+    const dropped = moveTo(graph, 'c', L.border + L.paddingX + L.groupIndent, bTop + 20);
+    expect(resolveCollapsedRowDrop(dropped, 'stage', 'c', options)).toEqual({
+      section: 'seq',
+      order: ['a', 'b', 'c'],
+      groupWith: 'b',
+    });
+  });
+
+  it('joins the row below when dropped indented at the top', () => {
+    const graph = collapsed();
+    const dropped = moveTo(graph, 'c', L.border + L.paddingX + L.groupIndent, 0);
+    expect(resolveCollapsedRowDrop(dropped, 'stage', 'c', options)?.groupWith).toBe('a');
+  });
+
+  it('keeps a row in its own group when dropped at the top of that group', () => {
+    const grouped = collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 400, data: {} },
+          { id: 'a', parentId: 'stage', position: { x: 0, y: 0 }, data: { section: 'seq' } },
+          {
+            id: 'b',
+            parentId: 'stage',
+            position: { x: 0, y: 50 },
+            data: { section: 'seq', group: 'g' },
+          },
+          {
+            id: 'c',
+            parentId: 'stage',
+            position: { x: 0, y: 100 },
+            data: { section: 'seq', group: 'g' },
+          },
+        ],
+        edges: [],
+      },
+      'stage',
+      options
+    );
+    const bTop = find(grouped, 'b').position.y;
+    const dropped = moveTo(grouped, 'c', L.border + L.paddingX + L.groupIndent, bTop - 10);
+    expect(resolveCollapsedRowDrop(dropped, 'stage', 'c', options)).toEqual({
+      section: 'seq',
+      order: ['a', 'c', 'b'],
+      groupWith: 'b',
+    });
+  });
+
+  it('returns undefined for a node that is not a row there', () => {
+    expect(resolveCollapsedRowDrop(collapsed(), 'stage', 'nope', options)).toBeUndefined();
+    expect(resolveCollapsedRowDrop(collapsed(), 'stage', 'stage', options)).toBeUndefined();
+  });
+
+  it('snaps rows back into the list in the given order, keeping the other sections', () => {
+    const graph = collapsed();
+    const before = { a: find(graph, 'a').position, c: find(graph, 'c').position };
+    const dropped = moveTo(graph, 'a', 99, 999);
+    const result = relayoutCollapsedContainer(dropped, 'stage', options, ['b', 'c', 'a']);
+    expect(find(result, 'b').position).toEqual(before.a);
+    expect(find(result, 'a').position).toEqual(before.c);
+    expect(find(result, 'x').position).toEqual(find(graph, 'x').position);
+    expect(find(result, 'stage').data.expandedLayout).toEqual(
+      find(graph, 'stage').data.expandedLayout
+    );
+  });
+
+  it('picks up a new group and resizes the card', () => {
+    const graph = collapsed();
+    const grouped = {
+      ...graph,
+      nodes: graph.nodes.map((node) =>
+        node.id === 'b' || node.id === 'c' ? { ...node, data: { ...node.data, group: 'g' } } : node
+      ),
+    };
+    const result = relayoutCollapsedContainer(grouped, 'stage', options);
+    expect(find(result, 'c').position.x).toBe(L.border + L.paddingX + L.groupIndent);
+    expect(
+      (find(result, 'stage').data.collapsedDecorations as { groups: unknown[] }).groups
+    ).toHaveLength(1);
+    expect(find(result, 'stage').height).toBe(find(graph, 'stage').height);
+  });
+
+  it('does nothing to a container that is not collapsed', () => {
+    const graph = { nodes: [{ id: 'stage', position: { x: 0, y: 0 }, data: {} }], edges: [] };
+    expect(relayoutCollapsedContainer(graph, 'stage', options)).toBe(graph);
+  });
+});

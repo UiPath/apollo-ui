@@ -259,6 +259,19 @@ describe('BaseNode', () => {
       );
     });
 
+    it('stops a row drag on a read-only canvas', () => {
+      mockMode.current = 'readonly';
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).toContain('nodrag');
+    });
+
+    it('lets a row drag in design mode', () => {
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).not.toContain('nodrag');
+    });
+
     it('shows the selected border', () => {
       const { container } = render(
         <BaseNode {...defaultProps} selected data={{ layout: 'row' }} />
