@@ -78,7 +78,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Task and event nodes drawn inside an expanded case stage. Tasks are squares with an input and an output. Events are circles with an output only, and lead only into a stage. The host sets each label and icon through data.display.',
+          'Task and event nodes drawn inside an expanded case stage. Tasks are squares with an input and an output. Events are circles with an input and an output. A task can lead into an event, and an event leads to a task, the Complete or the Exit of its stage. The host sets each label and icon through data.display.',
       },
     },
   },
