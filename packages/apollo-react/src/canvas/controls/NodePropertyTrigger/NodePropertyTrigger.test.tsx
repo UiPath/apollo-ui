@@ -218,6 +218,54 @@ describe('NodePropertyTrigger', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
+  it('shows a picked behavior and layout when the host passes callbacks but no value', async () => {
+    const onBehaviorChange = vi.fn();
+    const onLayoutChange = vi.fn();
+    const { user } = setup({
+      behaviorOptions: BEHAVIOR_OPTIONS,
+      layoutOptions: [
+        { value: 'right', label: 'Right' },
+        { value: 'bottom', label: 'Bottom' },
+      ],
+      onBehaviorChange,
+      onLayoutChange,
+    });
+    await openMenu(user);
+    await user.click(screen.getByRole('menuitemradio', { name: BEHAVIOR_OPTIONS[1].label }));
+    expect(onBehaviorChange).toHaveBeenCalledWith(BEHAVIOR_OPTIONS[1].value);
+    await openMenu(user);
+    expect(screen.getByRole('menuitemradio', { name: BEHAVIOR_OPTIONS[1].label })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+    await user.click(screen.getByRole('menuitemradio', { name: 'Bottom' }));
+    expect(onLayoutChange).toHaveBeenCalledWith('bottom');
+    await openMenu(user);
+    expect(screen.getByRole('menuitemradio', { name: 'Bottom' })).toHaveAttribute(
+      'aria-checked',
+      'true'
+    );
+  });
+
+  it.each([
+    '{Enter}',
+    ' ',
+  ])('renames or deletes a preset from the keyboard (%s) without applying it', async (key) => {
+    const onPresetApply = vi.fn();
+    const onPresetRename = vi.fn();
+    const onPresetDelete = vi.fn();
+    const preset = { id: 'p1', label: 'Mine' };
+    const { user } = setup({ presets: [preset], onPresetApply, onPresetRename, onPresetDelete });
+    await openMenu(user);
+    screen.getByRole('button', { name: 'Rename Mine' }).focus();
+    await user.keyboard(key);
+    expect(onPresetRename).toHaveBeenCalledWith(preset);
+    screen.getByRole('button', { name: 'Delete Mine' }).focus();
+    await user.keyboard(key);
+    expect(onPresetDelete).toHaveBeenCalledWith('p1');
+    expect(onPresetApply).not.toHaveBeenCalled();
+  });
+
   it('adds extraContent after the built-in sections, keeping them', async () => {
     const onValueChange = vi.fn();
     const { user } = setup({
