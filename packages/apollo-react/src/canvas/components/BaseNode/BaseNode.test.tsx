@@ -147,6 +147,7 @@ vi.mock('@uipath/apollo-wind', () => ({
 }));
 vi.mock('@uipath/apollo-react/canvas/utils', () => ({
   cx: (...args: unknown[]) => args.filter(Boolean).join(' '),
+  CanvasIcon: ({ icon }: { icon: string }) => <span data-testid={`canvas-icon-${icon}`} />,
 }));
 vi.mock('../../utils/icon-registry', () => ({
   getIcon: () => () => <div data-testid="node-icon">Icon</div>,
@@ -257,6 +258,33 @@ describe('BaseNode', () => {
       expect(options?.shouldShowAddButtonFn?.({ showAddButton: false, selected: true })).toBe(
         false
       );
+    });
+
+    it('stops a row drag on a read-only canvas', () => {
+      mockMode.current = 'readonly';
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).toContain('nodrag');
+    });
+
+    it('stops a row drag on a read-only canvas when the row has no manifest', () => {
+      mockMode.current = 'view';
+      mockManifest.current = undefined as unknown as typeof mockManifest.current;
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      expect(container.querySelector('.nodrag')).not.toBeNull();
+    });
+
+    it('lets a row drag in design mode', () => {
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).not.toContain('nodrag');
+    });
+
+    it('lets a locked row drag in design mode', () => {
+      mockReadOnlyNodeIds.current = new Set([defaultProps.id]);
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.className).not.toContain('nodrag');
     });
 
     it('shows the selected border', () => {

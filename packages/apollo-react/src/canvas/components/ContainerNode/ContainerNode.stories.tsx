@@ -30,8 +30,11 @@ import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
 import {
   type CollapseContainerOptions,
+  type ContainerExpandedLayout,
   collapseContainer,
   expandContainer,
+  relayoutCollapsedContainer,
+  resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
 import type { ContainerNodeData } from './ContainerNode.types';
 
@@ -313,6 +316,7 @@ interface ContainerCanvasStoryProps {
   additionalNodeTypes?: NodeTypes;
   title: string;
   description: string;
+  onNodeDragStop?: (event: React.MouseEvent, node: Node, nodes: Node[]) => void;
 }
 
 function ContainerCanvasStory({
@@ -321,6 +325,7 @@ function ContainerCanvasStory({
   additionalNodeTypes,
   title,
   description,
+  onNodeDragStop,
 }: ContainerCanvasStoryProps) {
   const reactFlow = useReactFlow();
   const handleAddNodeOnConnectEnd = useAddNodeOnConnectEnd();
@@ -354,6 +359,7 @@ function ContainerCanvasStory({
       deleteKeyCode={['Backspace', 'Delete']}
       onConnectEnd={handleAddNodeOnConnectEnd}
       onPaneClick={handlePaneClick}
+      onNodeDragStop={onNodeDragStop}
     >
       <AddNodeManager />
       <Panel position="bottom-right">
@@ -678,6 +684,7 @@ const SECTION_OPTIONS: CollapseContainerOptions = {
   sectionOf: (node) => (node.data as { section?: string }).section,
   groupOf: (node) => (node.data as { group?: string }).group,
   groupLabel: 'Parallel',
+  rowsDraggable: true,
 };
 
 /**
@@ -723,6 +730,7 @@ function createTasks(parentId: string): Node[] {
 }
 
 function CollapsedStory() {
+  const handleNodeDragStop = useCollapsedRowDrop();
   const initialNodes = useMemo<Node[]>(
     () =>
       collapseContainer(
@@ -756,6 +764,7 @@ function CollapsedStory() {
     <ContainerCanvasStory
       initialNodes={initialNodes}
       additionalNodeTypes={collapsibleNodeTypes}
+      onNodeDragStop={handleNodeDragStop}
       title="Collapsed"
       description="Click the button in the header to collapse or expand. Collapsed, a container is a list card like a stage: its children become rows, top to bottom. Expanding puts them back where they were."
     />
@@ -820,7 +829,84 @@ const SECTIONED_TASKS = [
   },
 ];
 
+/**
+ * Gives the rows in `order` the saved expanded positions those rows hold, in reading order, so
+ * the new order survives expanding and collapsing again. A real host keeps the order in its own
+ * task data instead and draws the expanded layout from that.
+ */
+function reorderExpandedLayout(container: Node, order: string[]): Node {
+  const saved = (container.data as ContainerNodeData).expandedLayout as
+    | ContainerExpandedLayout
+    | undefined;
+  if (!saved) return container;
+  const children = { ...saved.children };
+  const ids = order.filter((id) => Object.hasOwn(children, id));
+  const slots = ids.map((id) => children[id]!.position).sort((a, b) => a.y - b.y || a.x - b.x);
+  ids.forEach((id, index) => {
+    children[id] = { ...children[id]!, position: slots[index]! };
+  });
+  return {
+    ...container,
+    data: { ...container.data, expandedLayout: { ...saved, children } },
+  };
+}
+
+/**
+ * The host's side of dragging a row: read the drop, write the group change into the task data,
+ * then snap the rows back into a list in the new order and keep that order for expanding.
+ */
+function useCollapsedRowDrop() {
+  const { getNodes, getEdges, setNodes } = useReactFlow();
+  return useCallback(
+    (_event: React.MouseEvent, dragged: Node, draggedNodes: Node[] = [dragged]) => {
+      // Every row of a multi-selection drag is read from where it was dropped, before any snaps.
+      const dropped = { nodes: getNodes(), edges: getEdges() };
+      let graph = dropped;
+      // Top to bottom, so the result never depends on the order the rows were selected in.
+      const movedIds = new Set(draggedNodes.map((node) => node.id));
+      const movedRows = dropped.nodes
+        .filter((node) => movedIds.has(node.id))
+        .sort((a, b) => a.position.y - b.position.y);
+      for (const moved of movedRows) {
+        const parentId = moved.parentId;
+        if (!parentId) continue;
+        const drop = resolveCollapsedRowDrop(dropped, parentId, moved.id, SECTION_OPTIONS);
+        if (!drop) continue;
+        const target = drop.groupWith
+          ? graph.nodes.find((node) => node.id === drop.groupWith)
+          : undefined;
+        const group = target ? groupToJoin(graph.nodes, target) : undefined;
+        const nodes = graph.nodes.map((node) => {
+          if (node.id === moved.id || (target && node.id === target.id)) {
+            return { ...node, data: { ...node.data, group } };
+          }
+          return node.id === parentId ? reorderExpandedLayout(node, drop.order) : node;
+        });
+        graph = relayoutCollapsedContainer(
+          { nodes, edges: graph.edges },
+          parentId,
+          SECTION_OPTIONS,
+          drop.order
+        );
+      }
+      if (graph !== dropped) setNodes(graph.nodes);
+    },
+    [getNodes, getEdges, setNodes]
+  );
+}
+
+/** The target's group, or a new key no row holds yet, so a new group never absorbs old rows. */
+function groupToJoin(nodes: Node[], target: Node): string {
+  const own = (target.data as { group?: string }).group;
+  if (own !== undefined) return own;
+  const taken = new Set(nodes.map((node) => (node.data as { group?: string }).group));
+  let key = `group-${target.id}`;
+  for (let n = 1; taken.has(key); n++) key = `group-${target.id}-${n}`;
+  return key;
+}
+
 function CollapsedSectionsStory() {
+  const handleNodeDragStop = useCollapsedRowDrop();
   const initialNodes = useMemo<Node[]>(() => {
     const tasks = (parentId: string): Node[] =>
       SECTIONED_TASKS.map(({ label, icon, color, x, y, section, group }, index) => {
@@ -869,7 +955,8 @@ function CollapsedSectionsStory() {
       initialNodes={initialNodes}
       additionalNodeTypes={collapsibleNodeTypes}
       title="Collapsed with sections"
-      description="The host can sort rows into titled sections and bracket a group of rows, like a stage's sequential, event-triggered and manually triggered tasks, with a parallel group. Expanding drops the titles and brackets."
+      description="The host can sort rows into titled sections and bracket a group of rows, like a stage's sequential, event-triggered and manually triggered tasks, with a parallel group. Drag a row to reorder it within its section; drop it indented to join the group of the row above. Expanding drops the titles and brackets."
+      onNodeDragStop={handleNodeDragStop}
     />
   );
 }
