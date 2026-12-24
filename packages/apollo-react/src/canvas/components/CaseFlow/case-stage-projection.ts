@@ -1008,7 +1008,8 @@ export function childrenToStage(
     const task = tasks.get(edge.source);
     if (task && task.isRequired !== true) tasks.set(edge.source, { ...task, isRequired: true });
   }
-  const requiredLeft = [...tasks.values()].some((task) => task.isRequired === true);
+  const requiredLeft =
+    requiredIds.length === 0 || [...tasks.values()].some((task) => task.isRequired === true);
 
   const nextTasks = arrangeSets(sets, layers, order, sequentialIds, stored).map((set) =>
     set.map((id) => tasks.get(id) as CaseStageTask)
@@ -1089,7 +1090,10 @@ interface WriteContext {
   storedIds: Set<string>;
   implies: Implies;
   reserve: (prefix: 'c' | 'r') => string;
-  /** Exit conditions only: whether any task is still required. */
+  /**
+   * Exit conditions only: `false` when the edits left no task required, though some was before.
+   * Then no `required-tasks-completed` rule has an edge left, so every one of them goes.
+   */
   requiredLeft?: boolean;
 }
 
@@ -1218,9 +1222,9 @@ function writeRuleEdges(
       ?.map((group, g) =>
         group.flatMap((rule, r) => {
           const drop = removed.get(`${c}.${g}.${r}`);
-          // Its edges come from the required tasks: it goes once no task is required.
+          // Its edges come from the required tasks: every such rule goes once no task is required.
           if (rule.rule === REQUIRED_TASKS) {
-            if (!drop || requiredLeft !== false) return [rule];
+            if (requiredLeft !== false) return [rule];
             changed = true;
             return [];
           }

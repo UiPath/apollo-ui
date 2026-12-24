@@ -1647,6 +1647,52 @@ describe('required-tasks-completed', () => {
     expect(result.exitConditions).toEqual([]);
   });
 
+  it('drops every required rule once no task is required', () => {
+    const s = stage({
+      tasks: [[req(adhocTask('x'))]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+        },
+        { id: 'c2', type: 'exit-only', rules: [[{ id: 'r2', rule: 'required-tasks-completed' }]] },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const result = write(
+      s,
+      nodes,
+      edges.filter((e) => e.targetHandle !== IDS.complete)
+    );
+    expect(required(result)).toEqual([]);
+    expect(result.exitConditions).toEqual([]);
+  });
+
+  it('keeps a required rule of a stage that had no required task', () => {
+    const s = stage({
+      tasks: [[adhocTask('x')]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const edge: Edge = {
+      id: 'n',
+      source: 'x',
+      sourceHandle: 'output',
+      target: 'S',
+      targetHandle: IDS.exit,
+    };
+    expect(write(s, nodes, [...edges, edge]).exitConditions?.[0]).toEqual(
+      s.data?.inputs?.exitConditions?.[0]
+    );
+  });
+
   it('keeps the required tasks a deleted task implied', () => {
     const result = write(
       REQ,
