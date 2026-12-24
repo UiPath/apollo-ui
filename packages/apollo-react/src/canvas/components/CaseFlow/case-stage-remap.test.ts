@@ -260,15 +260,18 @@ describe('remapStageIds', () => {
     expect(copy.exitConditions?.[0]?.rules?.[0]?.[0]?.slaId).toBe('s-copy');
   });
 
-  it('keeps a __proto__ key of parsed JSON as data', () => {
+  it('drops a __proto__ key of parsed JSON, except inside a payload', () => {
     const parsed = JSON.parse(
-      '{"tasks":[[{"id":"a","__proto__":{"x":1},"data":{"entryPointId":"ep"}}]]}'
+      '{"tasks":[[{"id":"a","__proto__":{"x":1},"data":{"entryPointId":"ep","_jsonSchema":{"properties":{"__proto__":{"type":"string"}}}}}]]}'
     ) as CaseStageInputs;
     const task = remapStageIds(parsed, newIds()).inputs.tasks?.[0]?.[0];
+    const schema = (task?.data as { _jsonSchema: { properties: object } })._jsonSchema;
 
     expect(Object.getPrototypeOf(task)).toBe(Object.prototype);
-    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(true);
+    expect(Object.hasOwn(task ?? {}, '__proto__')).toBe(false);
     expect(task).toMatchObject({ id: 'a-copy', data: { entryPointId: 'ep-copy' } });
+    expect(Object.hasOwn(schema.properties, '__proto__')).toBe(true);
+    expect(Object.getPrototypeOf(schema.properties)).toBe(Object.prototype);
   });
 
   it('handles a task id that names an Object prototype key', () => {
