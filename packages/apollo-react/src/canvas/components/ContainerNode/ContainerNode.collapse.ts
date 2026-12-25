@@ -34,6 +34,7 @@ export interface CollapsedChildSnapshot {
   style?: CSSProperties;
   draggable?: boolean;
   layout?: unknown;
+  extent?: Node['extent'];
 }
 
 /** Saved in the container's `data.expandedLayout` while collapsed, so expanding restores it. */
@@ -68,6 +69,11 @@ export interface CollapseContainerOptions {
   groupOf?: (node: Node) => string | undefined;
   /** Text on each group's bracket, such as "Parallel". */
   groupLabel?: string;
+  /**
+   * Lets the user drag rows. On drop, read the move with `resolveCollapsedRowDrop`, apply it to
+   * the host's data, then call `relayoutCollapsedContainer` to snap the rows back into a list.
+   */
+  rowsDraggable?: boolean;
 }
 
 /** Section titles and group brackets that a collapsed container draws, in node coordinates. */
@@ -291,6 +297,7 @@ export function collapseContainer(
           style: child.style,
           draggable: child.draggable,
           layout: (child.data as NodeData).layout,
+          ...(child.extent !== undefined && { extent: child.extent }),
         },
       ])
     ),
@@ -328,7 +335,9 @@ export function collapseContainer(
         height: l.rowHeight,
         style: { ...node.style, width: row.width, height: l.rowHeight },
         measured: undefined,
-        draggable: false,
+        draggable: options.rowsDraggable === true,
+        // A dragged row stays on the card.
+        ...(options.rowsDraggable && { extent: 'parent' as const }),
         data: { ...node.data, layout: 'row' },
       };
     }
@@ -389,8 +398,10 @@ export function expandContainer(graph: ContainerGraph, containerId: string): Con
     const child = Object.hasOwn(saved.children, node.id) ? saved.children[node.id] : undefined;
     if (child && node.parentId === containerId) {
       const { layout: _layout, ...rest } = node.data as NodeData;
+      const { extent: _extent, ...base } = node;
       return {
-        ...node,
+        ...base,
+        ...(child.extent !== undefined && { extent: child.extent }),
         position: child.position,
         width: child.width,
         height: child.height,
@@ -407,4 +418,137 @@ export function expandContainer(graph: ContainerGraph, containerId: string): Con
     hiddenEdgeIds.has(edge.id) ? show(edge, shownEdges) : edge
   );
   return { nodes: nextNodes, edges: nextEdges };
+}
+
+/** What dropping a dragged row means, from `resolveCollapsedRowDrop`. */
+export interface CollapsedRowDrop {
+  /** The dragged row's section; a drop never moves a row to another section. */
+  section?: string;
+  /** Every row id of that section, in their order after the drop. */
+  order: string[];
+  /** The row whose group the dragged row joins, or undefined when it stands alone. */
+  groupWith?: string;
+}
+
+function collapsedRowItems(nodes: Node[], containerId: string, options: CollapseContainerOptions) {
+  return nodes
+    .filter(
+      (node) =>
+        node.parentId === containerId && !node.hidden && (node.data as NodeData).layout === 'row'
+    )
+    .map((node) => ({
+      node,
+      section: options.sectionOf?.(node),
+      group: options.groupOf?.(node),
+    }));
+}
+
+/**
+ * Reads where a dragged row of a collapsed container was dropped. The row keeps its section and
+ * takes the place its middle reached among the other rows of that section. Dropped indented
+ * (at least half the group indent right of the rows' left edge), it joins the group of the row
+ * just above, or failing that just below; dropped flush, it leaves any group. Pure; returns
+ * undefined when the row is not a row of that container.
+ */
+export function resolveCollapsedRowDrop(
+  graph: ContainerGraph,
+  containerId: string,
+  rowId: string,
+  options: CollapseContainerOptions = {}
+): CollapsedRowDrop | undefined {
+  const l = COLLAPSED_CONTAINER_LAYOUT;
+  const items = collapsedRowItems(graph.nodes, containerId, options);
+  const dragged = items.find((item) => item.node.id === rowId);
+  if (!dragged) return undefined;
+  const known = new Set((options.sections ?? []).map((section) => section.id));
+  const sectionKey = (section?: string) =>
+    section !== undefined && known.has(section) ? section : undefined;
+  const section = sectionKey(dragged.section);
+  const middle = (node: Node) => node.position.y + l.rowHeight / 2;
+  const others = items
+    .filter((item) => item.node.id !== rowId && sectionKey(item.section) === section)
+    .sort((a, b) => middle(a.node) - middle(b.node));
+  const index = others.filter((item) => middle(item.node) < middle(dragged.node)).length;
+  const order = [
+    ...others.slice(0, index).map((item) => item.node.id),
+    rowId,
+    ...others.slice(index).map((item) => item.node.id),
+  ];
+  const indented = dragged.node.position.x >= l.border + l.paddingX + l.groupIndent / 2;
+  // Dropped at either end of its own group, it stays in that group.
+  const ownGroupNeighbour = [others[index - 1], others[index]].find(
+    (item) => item !== undefined && dragged.group !== undefined && item.group === dragged.group
+  );
+  const neighbour = ownGroupNeighbour ?? others[index - 1] ?? others[index];
+  return {
+    ...(section !== undefined && { section }),
+    order,
+    ...(indented && neighbour && { groupWith: neighbour.node.id }),
+  };
+}
+
+/**
+ * Lays an already collapsed container's rows out again, in their current top-to-bottom order
+ * (or in `order`, ids first to last), with the sections and groups `options` reads now. Use it
+ * after a row is dropped or a child's section or group changes. The saved expanded layout is
+ * kept. Returns the graph unchanged when the container is not collapsed.
+ */
+export function relayoutCollapsedContainer(
+  graph: ContainerGraph,
+  containerId: string,
+  options: CollapseContainerOptions = {},
+  order?: string[]
+): ContainerGraph {
+  const { nodes } = graph;
+  const container = nodes.find((node) => node.id === containerId);
+  if (!container || (container.data as NodeData).collapsed !== true) return graph;
+  const l = COLLAPSED_CONTAINER_LAYOUT;
+  const all = collapsedRowItems(nodes, containerId, options);
+  // Rows named in `order` take, in that order, the slots those same rows hold now; the rest
+  // keep their own.
+  const rank = new Map(order?.map((id, index) => [id, index]));
+  const ranked = all.filter((item) => rank.has(item.node.id));
+  const slots = ranked.map((item) => item.node.position.y).sort((a, b) => a - b);
+  const byRank = [...ranked].sort(
+    (a, b) => (rank.get(a.node.id) ?? 0) - (rank.get(b.node.id) ?? 0)
+  );
+  const key = new Map(all.map((item) => [item.node.id, item.node.position.y]));
+  byRank.forEach((item, index) => key.set(item.node.id, slots[index] ?? 0));
+  const items = all.sort(
+    (a, b) =>
+      (key.get(a.node.id) ?? 0) - (key.get(b.node.id) ?? 0) ||
+      (rank.get(a.node.id) ?? 0) - (rank.get(b.node.id) ?? 0) ||
+      a.node.position.x - b.node.position.x
+  );
+  const layout = layoutCollapsedRows(
+    items.map(({ node, section, group }) => ({ id: node.id, section, group })),
+    options
+  );
+  const hasDecorations =
+    layout.decorations.sections.length > 0 || layout.decorations.groups.length > 0;
+  return {
+    nodes: nodes.map((node) => {
+      if (node.id === containerId) {
+        const { collapsedDecorations: _decorations, ...data } = node.data as NodeData;
+        return {
+          ...node,
+          height: layout.height,
+          style: { ...node.style, height: layout.height },
+          measured: undefined,
+          data: hasDecorations ? { ...data, collapsedDecorations: layout.decorations } : data,
+        };
+      }
+      const row = layout.rows[node.id];
+      if (!row || node.parentId !== containerId) return node;
+      return {
+        ...node,
+        position: row.position,
+        width: row.width,
+        height: l.rowHeight,
+        style: { ...node.style, width: row.width, height: l.rowHeight },
+        measured: undefined,
+      };
+    }),
+    edges: graph.edges,
+  };
 }

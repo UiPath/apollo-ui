@@ -733,6 +733,8 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         'relative box-border flex items-center gap-2 rounded-lg border px-1.5 py-1',
         'border-(--canvas-border-de-emp) bg-(--canvas-background) text-(--canvas-foreground)',
         'transition-[border-color,outline-color]',
+        // A row's own `draggable` beats the canvas setting, so a read-only canvas stops the drag here.
+        !canEdit && 'nodrag',
         (selected || isHovered) && 'border-(--canvas-primary)',
         selected && 'outline-4 outline-(--canvas-secondary-pressed)'
       )}
