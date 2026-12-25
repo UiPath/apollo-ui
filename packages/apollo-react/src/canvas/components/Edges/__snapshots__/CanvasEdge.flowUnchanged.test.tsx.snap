@@ -1,0 +1,116 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'dashed, no arrow, with a label' 1`] = `
+{
+  "arrows": [],
+  "paths": [
+    "M -8 0 L 112 0 Q 128 0 128 16 L 128 48 Q 128 64 144 64 L 248 64",
+    "M -8 0 L 112 0 Q 128 0 128 16 L 128 48 Q 128 64 144 64 L 248 64",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'handle routing' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "240,96 231.3397459621556,101 231.3397459621556,91",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M-8 0L12 0L 100,0Q 116,0 116,16L 116,80Q 116,96 132,96L220 96L240 96",
+    "M-8 0L12 0L 100,0Q 116,0 116,16L 116,80Q 116,96 132,96L220 96L240 96",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'manual waypoints' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "320,128 311.33974596215563,133 311.33974596215563,123",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M -8 0 L 80 0 Q 96 0 96 16 L 96 112 Q 96 128 112 128 L 328 128",
+    "M -8 0 L 80 0 Q 96 0 96 16 L 96 112 Q 96 128 112 128 L 328 128",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'routed waypoints (router output)' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "320,128 311.33974596215563,133 311.33974596215563,123",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M -8 0 L 8 0 Q 24 0 24 16 L 24 112 Q 24 128 40 128 L 328 128",
+    "M -8 0 L 8 0 Q 24 0 24 16 L 24 112 Q 24 128 40 128 L 328 128",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'stepped, left to right' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "240,96 231.3397459621556,101 231.3397459621556,91",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M -8 0 L 112 0 Q 128 0 128 16 L 128 80 Q 128 96 144 96 L 248 96",
+    "M -8 0 L 112 0 Q 128 0 128 16 L 128 80 Q 128 96 144 96 L 248 96",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'stepped, target behind the source' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "0,160 -8.660254037844387,165 -8.660254037844387,155",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M 232 0 L 144 0 Q 128 0 128 16 L 128 144 Q 128 160 112 160 L 8 160",
+    "M 232 0 L 144 0 Q 128 0 128 16 L 128 144 Q 128 160 112 160 L 8 160",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'straight, left to right' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "200,0 191.3397459621556,4.999999999999999 191.3397459621556,-4.999999999999999",
+      "transform": "translate(8px, 0px)",
+    },
+  ],
+  "paths": [
+    "M -8 0 L 208 0",
+    "M -8 0 L 208 0",
+  ],
+}
+`;
+
+exports[`CanvasEdge: Flow edges are unchanged by border attachment > 'top to bottom' 1`] = `
+{
+  "arrows": [
+    {
+      "points": "64,192 59,183.3397459621556 69,183.3397459621556",
+      "transform": "translate(0px, 8px)",
+    },
+  ],
+  "paths": [
+    "M 0 -8 L 0 80 Q 0 96 16 96 L 48 96 Q 64 96 64 112 L 64 200",
+    "M 0 -8 L 0 80 Q 0 96 16 96 L 48 96 Q 64 96 64 112 L 64 200",
+  ],
+}
+`;

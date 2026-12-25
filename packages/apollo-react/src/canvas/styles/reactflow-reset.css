@@ -62,6 +62,15 @@ svg.react-flow__connectionline {
 }
 
 /**
+ * React Flow draws an edge's reconnect grips after it, at the two handles. An end a graph router
+ * placed on the node's border is drawn away from its handle, so its grip would sit off the line.
+ */
+[data-routed-source] ~ .react-flow__edgeupdater-source,
+[data-routed-target] ~ .react-flow__edgeupdater-target {
+  display: none;
+}
+
+/**
  * Edge labels portal into this sibling layer. Lift it above xyflow's selected
  * edge band (1000) and our hovered-edge band (1001), so no edge stroke can
  * paint through a label. Hovered node controls also use 1002 and win by DOM

@@ -110,3 +110,26 @@ describe('display.singleLineSubLabel', () => {
     expect(() => displayConfigSchema.parse({ singleLineSubLabel: 'true' })).toThrow();
   });
 });
+
+describe('display.edgeAttachment', () => {
+  const manifestWithEdgeAttachment = (edgeAttachment: unknown) => ({
+    nodeType: 'uipath.test.node',
+    version: '1.0.0',
+    display: { label: 'Test Node', edgeAttachment },
+    tags: [],
+    sortOrder: 0,
+    handleConfiguration: [],
+  });
+
+  it.each(['handle', 'border'])('accepts %s', (edgeAttachment) => {
+    expect(() =>
+      nodeManifestSchema.parse(manifestWithEdgeAttachment(edgeAttachment))
+    ).not.toThrow();
+    expect(() => displayConfigSchema.parse({ edgeAttachment })).not.toThrow();
+  });
+
+  it.each(['anywhere', true])('rejects %s', (edgeAttachment) => {
+    expect(() => nodeManifestSchema.parse(manifestWithEdgeAttachment(edgeAttachment))).toThrow();
+    expect(() => displayConfigSchema.parse({ edgeAttachment })).toThrow();
+  });
+});

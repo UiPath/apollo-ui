@@ -20,11 +20,13 @@ export {
   defaultIsRoutable,
   resolveRouteAnchors,
   toRouteNode,
+  trackEdgeRouter,
   useGraphRouter,
 } from './shared/routing';
 export type {
   CanvasEdgeData,
   CanvasEdgeProps,
+  EdgeEndpoint,
   EdgeRouting,
   EdgeStrokeStyle,
   PathJump,

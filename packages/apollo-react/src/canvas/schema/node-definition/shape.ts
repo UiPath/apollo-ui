@@ -35,6 +35,14 @@ export const nodeShadowTypeSchema = z.enum(['default', 'dense']);
 
 export type NodeShadowType = z.infer<typeof nodeShadowTypeSchema>;
 
+/**
+ * Where a node's lines attach: `'handle'` at its handles, or `'border'` anywhere on its border,
+ * at a point a graph router picks.
+ */
+export const nodeEdgeAttachmentSchema = z.enum(['handle', 'border']);
+
+export type NodeEdgeAttachment = z.infer<typeof nodeEdgeAttachmentSchema>;
+
 /** Shapes that lay out as a wide card with the icon beside the label. */
 export const WIDE_NODE_SHAPES = ['rectangle', 'pill', 'clipped', 'document'] as const;
 
