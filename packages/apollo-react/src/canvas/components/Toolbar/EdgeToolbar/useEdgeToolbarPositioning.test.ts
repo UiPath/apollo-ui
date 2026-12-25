@@ -58,6 +58,39 @@ describe('useEdgeToolbarPositioning', () => {
     vi.restoreAllMocks();
   });
 
+  describe('startAtMidpoint', () => {
+    it('places an enabled toolbar at the middle of the path before the pointer moves', () => {
+      const { result } = renderHook(() =>
+        useEdgeToolbarPositioning({
+          pathElementRef,
+          isEnabled: true,
+          targetPosition: Position.Left,
+          startAtMidpoint: true,
+        })
+      );
+
+      expect(pathElement.getPointAtLength).toHaveBeenCalledWith(100);
+      expect(result.current.positionData?.offsetPosition).toEqual({ x: 100, y: 76 });
+    });
+
+    it('waits for the pointer without it, or while disabled', () => {
+      const { result, rerender } = renderHook(
+        ({ isEnabled, startAtMidpoint }) =>
+          useEdgeToolbarPositioning({
+            pathElementRef,
+            isEnabled,
+            targetPosition: Position.Left,
+            startAtMidpoint,
+          }),
+        { initialProps: { isEnabled: true, startAtMidpoint: false } }
+      );
+      expect(result.current.positionData).toBeNull();
+
+      rerender({ isEnabled: false, startAtMidpoint: true });
+      expect(result.current.positionData).toBeNull();
+    });
+  });
+
   describe('basic functionality', () => {
     it('should return null positionData when disabled', () => {
       const { result } = renderHook(() =>
