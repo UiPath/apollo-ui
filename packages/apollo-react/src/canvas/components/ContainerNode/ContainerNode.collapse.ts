@@ -11,6 +11,13 @@ export const COLLAPSED_CONTAINER_LAYOUT = {
   paddingBottom: 12,
   rowHeight: NODE_ROW_HEIGHT,
   rowGap: 12,
+  /** A section's title line, as StageNode draws "Sequential tasks". */
+  sectionHeaderHeight: 36,
+  /** How far a parallel group's rows sit right of the other rows, to leave room for the bracket. */
+  groupIndent: 26,
+  /** The bracket's left edge and width, from the rows' left edge. */
+  bracketOffset: 6,
+  bracketWidth: 8,
   /** Collapsed width, whatever the expanded width: a case stage's width in the case editor. */
   width: 304,
 } as const;
@@ -45,6 +52,44 @@ export interface ContainerExpandedLayout {
   collapsedFalse?: true;
 }
 
+/** A titled section of the collapsed list, in the order the sections appear. */
+export interface CollapsedSection {
+  id: string;
+  label: string;
+}
+
+/** How `collapseContainer` sorts children into sections and parallel groups. All optional. */
+export interface CollapseContainerOptions {
+  /** Sections in display order. Children with no listed section come first, under no title. */
+  sections?: CollapsedSection[];
+  /** The section id of a child. */
+  sectionOf?: (node: Node) => string | undefined;
+  /** Children of one section that return the same key form a group, drawn with a bracket. */
+  groupOf?: (node: Node) => string | undefined;
+  /** Text on each group's bracket, such as "Parallel". */
+  groupLabel?: string;
+}
+
+/** Section titles and group brackets that a collapsed container draws, in node coordinates. */
+export interface CollapsedDecorations {
+  sections: { id: string; label: string; top: number }[];
+  groups: { top: number; height: number; label?: string }[];
+}
+
+/** One child, already in list order, as `layoutCollapsedRows` reads it. */
+export interface CollapsedRowItem {
+  id: string;
+  section?: string;
+  group?: string;
+}
+
+/** Where `layoutCollapsedRows` puts each row, and what the card draws around them. */
+export interface CollapsedRowsLayout {
+  rows: Record<string, { position: XYPosition; width: number }>;
+  decorations: CollapsedDecorations;
+  height: number;
+}
+
 /** The nodes and edges that `collapseContainer` and `expandContainer` read and return. */
 export interface ContainerGraph {
   nodes: Node[];
@@ -64,6 +109,79 @@ export function getCollapsedContainerHeight(rowCount: number): number {
   return (
     frame + l.paddingTop + rowCount * l.rowHeight + (rowCount - 1) * l.rowGap + l.paddingBottom
   );
+}
+
+/**
+ * Lays out a collapsed container's rows: untitled rows first, then each section under its title,
+ * with each run of rows that share a group indented beside a bracket. Group members are pulled
+ * together where the first of them sits. Pure: positions are relative to the container.
+ */
+export function layoutCollapsedRows(
+  items: CollapsedRowItem[],
+  options: Pick<CollapseContainerOptions, 'sections' | 'groupLabel'> = {}
+): CollapsedRowsLayout {
+  const l = COLLAPSED_CONTAINER_LAYOUT;
+  const sections = options.sections ?? [];
+  const known = new Set(sections.map((section) => section.id));
+  const buckets: { section?: CollapsedSection; items: CollapsedRowItem[] }[] = [
+    { items: items.filter((item) => item.section === undefined || !known.has(item.section)) },
+    ...sections.map((section) => ({
+      section,
+      items: items.filter((item) => item.section === section.id),
+    })),
+  ];
+
+  const left = l.border + l.paddingX;
+  const rowWidth = l.width - left * 2;
+  const rows: CollapsedRowsLayout['rows'] = {};
+  const decorations: CollapsedDecorations = { sections: [], groups: [] };
+  let cursor = l.border + l.headerHeight + l.paddingTop;
+  let placed = false;
+
+  for (const bucket of buckets) {
+    if (bucket.items.length === 0) continue;
+    if (bucket.section) {
+      decorations.sections.push({ ...bucket.section, top: cursor });
+      cursor += l.sectionHeaderHeight + l.rowGap;
+    }
+    // Runs: a lone row, or every row of one group, in the order each run first appears.
+    const runs: CollapsedRowItem[][] = [];
+    const runOfGroup = new Map<string, CollapsedRowItem[]>();
+    for (const item of bucket.items) {
+      const run = item.group === undefined ? undefined : runOfGroup.get(item.group);
+      if (run) {
+        run.push(item);
+        continue;
+      }
+      const next = [item];
+      runs.push(next);
+      if (item.group !== undefined) runOfGroup.set(item.group, next);
+    }
+    for (const run of runs) {
+      const isGroup = run.length > 1;
+      const top = cursor;
+      for (const item of run) {
+        rows[item.id] = {
+          position: { x: isGroup ? left + l.groupIndent : left, y: cursor },
+          width: isGroup ? rowWidth - l.groupIndent : rowWidth,
+        };
+        cursor += l.rowHeight + l.rowGap;
+      }
+      if (isGroup) {
+        decorations.groups.push({
+          top,
+          height: cursor - l.rowGap - top,
+          ...(options.groupLabel !== undefined && { label: options.groupLabel }),
+        });
+      }
+      placed = true;
+    }
+  }
+
+  const height = placed
+    ? cursor - l.rowGap + l.paddingBottom + l.border
+    : l.border * 2 + l.headerHeight;
+  return { rows, decorations, height };
 }
 
 function collectDescendants(nodes: Node[], rootIds: Set<string>): Set<string> {
@@ -87,10 +205,16 @@ function collectDescendants(nodes: Node[], rootIds: Set<string>): Set<string> {
  * to right, as they sat), and the expanded layout is saved in the container's
  * `data.expandedLayout`. Deeper descendants and their edges are hidden, as are edges between a
  * row and the container itself (its inner handles); edges between rows, or to other nodes, stay.
- * Rows use BaseNode's `data.layout: 'row'` look, so children should be BaseNode types. Returns a
- * new graph; the input is not changed.
+ * Rows use BaseNode's `data.layout: 'row'` look, so children should be BaseNode types. With
+ * `options`, rows are sorted into titled sections and bracketed groups (see `layoutCollapsedRows`),
+ * saved for the card to draw in `data.collapsedDecorations`. Returns a new graph; the input is not
+ * changed.
  */
-export function collapseContainer(graph: ContainerGraph, containerId: string): ContainerGraph {
+export function collapseContainer(
+  graph: ContainerGraph,
+  containerId: string,
+  options: CollapseContainerOptions = {}
+): ContainerGraph {
   const { nodes, edges } = graph;
   const container = nodes.find((node) => node.id === containerId);
   if (!container || (container.data as NodeData).collapsed === true) return graph;
@@ -140,9 +264,17 @@ export function collapseContainer(graph: ContainerGraph, containerId: string): C
     .map((edge) => edge.id);
 
   const width = l.width;
-  const height = getCollapsedContainerHeight(children.length);
-  const rowWidth = width - (l.border + l.paddingX) * 2;
-  const rowIndex = new Map(children.map((child, index) => [child.id, index]));
+  const layout = layoutCollapsedRows(
+    children.map((child) => ({
+      id: child.id,
+      section: options.sectionOf?.(child),
+      group: options.groupOf?.(child),
+    })),
+    options
+  );
+  const { height } = layout;
+  const hasDecorations =
+    layout.decorations.sections.length > 0 || layout.decorations.groups.length > 0;
 
   const expandedLayout: ContainerExpandedLayout = {
     // A size set only through `style` is saved too, so expanding never falls back to a default.
@@ -179,20 +311,22 @@ export function collapseContainer(graph: ContainerGraph, containerId: string): C
         style: { ...node.style, width, height },
         // React Flow prefers the measured size; drop the expanded one so it measures again.
         measured: undefined,
-        data: { ...node.data, collapsed: true, expandedLayout },
+        data: {
+          ...node.data,
+          collapsed: true,
+          expandedLayout,
+          ...(hasDecorations && { collapsedDecorations: layout.decorations }),
+        },
       };
     }
-    const index = rowIndex.get(node.id);
-    if (index !== undefined) {
+    const row = layout.rows[node.id];
+    if (row && childIds.has(node.id)) {
       return {
         ...node,
-        position: {
-          x: l.border + l.paddingX,
-          y: l.border + l.headerHeight + l.paddingTop + index * (l.rowHeight + l.rowGap),
-        },
-        width: rowWidth,
+        position: row.position,
+        width: row.width,
         height: l.rowHeight,
-        style: { ...node.style, width: rowWidth, height: l.rowHeight },
+        style: { ...node.style, width: row.width, height: l.rowHeight },
         measured: undefined,
         draggable: false,
         data: { ...node.data, layout: 'row' },
@@ -223,7 +357,7 @@ export function expandContainer(graph: ContainerGraph, containerId: string): Con
   const saved = data.expandedLayout as ContainerExpandedLayout | undefined;
   if (!saved) {
     // Collapsed by the host, not by `collapseContainer`: only drop the flag.
-    const { collapsed: _collapsed, ...rest } = data;
+    const { collapsed: _collapsed, collapsedDecorations: _decorations, ...rest } = data;
     return {
       nodes: nodes.map((node) => (node.id === containerId ? { ...node, data: rest } : node)),
       edges,
@@ -236,7 +370,12 @@ export function expandContainer(graph: ContainerGraph, containerId: string): Con
 
   const nextNodes = nodes.map((node) => {
     if (node.id === containerId) {
-      const { collapsed: _collapsed, expandedLayout: _layout, ...rest } = data;
+      const {
+        collapsed: _collapsed,
+        expandedLayout: _layout,
+        collapsedDecorations: _decorations,
+        ...rest
+      } = data;
       return {
         ...node,
         width: saved.width,

@@ -936,6 +936,26 @@ describe('ContainerNode collapsed', () => {
     expect(screen.getByTestId('container-body-frame')).toBeTruthy();
   });
 
+  it('draws section titles and group brackets from data.collapsedDecorations', () => {
+    const collapsedDecorations = {
+      sections: [{ id: 'seq', label: 'Sequential tasks', top: 73 }],
+      groups: [{ top: 121, height: 84, label: 'Parallel' }],
+    };
+    renderContainer({ data: { collapsed: true, collapsedDecorations } });
+
+    const title = screen.getByTestId('collapsed-section-seq');
+    expect(title.textContent).toBe('Sequential tasks');
+    expect(title.style.top).toBe('71px');
+    const group = screen.getByTestId('collapsed-group');
+    expect(group.style.top).toBe('119px');
+    expect(group.style.height).toBe('84px');
+    expect(group.textContent).toBe('Parallel');
+    cleanup();
+
+    renderContainer({ collapsed: false, data: { collapsedDecorations } });
+    expect(screen.queryByTestId('collapsed-decorations')).toBeNull();
+  });
+
   it('shows a button that calls onToggleCollapsed and reports its state', () => {
     const onToggleCollapsed = vi.fn();
     renderContainer({ onToggleCollapsed });
