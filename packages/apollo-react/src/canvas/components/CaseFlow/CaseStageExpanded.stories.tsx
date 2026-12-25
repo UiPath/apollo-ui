@@ -45,6 +45,7 @@ const STAGE: Node = {
         [
           {
             id: 'check-coverage',
+            isRequired: true,
             type: 'rpa',
             displayName: 'Check coverage',
             entryConditions: SEQUENTIAL,
@@ -53,6 +54,7 @@ const STAGE: Node = {
         [
           {
             id: 'assess-damage',
+            isRequired: true,
             type: 'agent',
             displayName: 'Assess damage',
             entryConditions: SEQUENTIAL,
@@ -61,6 +63,7 @@ const STAGE: Node = {
         [
           {
             id: 'approve-claim',
+            isRequired: true,
             type: 'action',
             displayName: 'Approve claim',
             entryConditions: SEQUENTIAL,
@@ -69,6 +72,7 @@ const STAGE: Node = {
         [
           {
             id: 'request-documents',
+            isRequired: true,
             type: 'api',
             displayName: 'Request documents',
             entryConditions: [
@@ -95,9 +99,8 @@ const STAGE: Node = {
           rules: [
             [
               {
-                id: 'approved',
-                rule: 'selected-tasks-completed',
-                selectedTasksIds: ['check-coverage', 'assess-damage', 'approve-claim'],
+                id: 'required-done',
+                rule: 'required-tasks-completed',
               },
             ],
           ],
@@ -123,6 +126,14 @@ const conditionText = (condition: CaseStageCondition) =>
 const summarize = (inputs: CaseStageInputs) => [
   'Task sets',
   ...(inputs.tasks ?? []).map((set, i) => `  ${i + 1}. ${set.map((task) => task.id).join(', ')}`),
+  '',
+  `Required tasks: ${
+    (inputs.tasks ?? [])
+      .flat()
+      .filter((task) => task.isRequired === true)
+      .map((task) => task.id)
+      .join(', ') || 'none'
+  }`,
   '',
   'Task entry conditions',
   ...(inputs.tasks ?? [])
@@ -243,7 +254,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the selected tasks into Complete. Complete names three tasks, but only Approve claim gets an edge, since it runs after the other two. Request documents has its own entry rule, drawn as an edge from Check coverage. The panel shows the stage data that childrenToStage writes back as you edit. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage, a connection that would close a loop in the stage is refused, and so is one that would give a task in the sequence its own start rule too.',
+          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the required tasks into Complete. Complete waits for the required tasks (required-tasks-completed). All four tasks are required, but only Approve claim and Request documents get an edge, since Approve claim runs after the other two. Deleting a required edge makes that task optional. Request documents has its own entry rule, drawn as an edge from Check coverage. The panel shows the stage data that childrenToStage writes back as you edit. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage, a connection that would close a loop in the stage is refused, and so is one that would give a task in the sequence its own start rule too.',
       },
     },
   },

@@ -13,7 +13,8 @@ import {
  * every edge drawn here is derived from a rule, and `childrenToStage` turns edge edits back into rules.
  *
  * Drawn here: tasks, the `runs-sequentially` chain (Start → first task set → next set …), each
- * exit condition's `selected-tasks-completed` rule (task → Complete or Exit), and the entry rules of
+ * exit condition's `selected-tasks-completed` rule and `required-tasks-completed` rule (from every
+ * `isRequired` task) as task → Complete or Exit edges, and the entry rules of
  * a task that does not run in the sequence: `selected-tasks-completed` and `task-exited` (task →
  * task) and `current-stage-entered` (Start → task). Every other rule is kept as stored.
  *
@@ -43,6 +44,8 @@ export interface CaseStageCondition extends Record<string, unknown> {
 export interface CaseStageTask extends Record<string, unknown> {
   id: string;
   displayName?: string;
+  /** Counted by the stage's `required-tasks-completed` rules. */
+  isRequired?: boolean;
   entryConditions?: CaseStageCondition[];
 }
 
@@ -180,10 +183,30 @@ function sequenceImplies(sets: CaseStageTask[][]): Implies {
  * The rule's tasks that get an edge: known tasks that no other task of the rule implies. Only
  * completion is implied, so every task of a `task-exited` rule is drawn.
  */
-function drawnMembers(rule: CaseStageRule, taskIds: Set<string>, implies: Implies): string[] {
-  const known = (rule.selectedTasksIds ?? []).filter((id) => taskIds.has(id));
-  if (rule.rule !== 'selected-tasks-completed') return known;
+function drawnMembers(
+  rule: CaseStageRule,
+  taskIds: Set<string>,
+  implies: Implies,
+  requiredIds: readonly string[] = []
+): string[] {
+  const members = rule.rule === REQUIRED_TASKS ? requiredIds : (rule.selectedTasksIds ?? []);
+  const known = members.filter((id) => taskIds.has(id));
+  if (!COMPLETION_RULES.has(rule.rule)) return known;
   return known.filter((id) => !known.some((other) => other !== id && implies(id, other)));
+}
+
+/** Completes when every `isRequired` task of the stage has; it names no tasks. */
+const REQUIRED_TASKS = 'required-tasks-completed';
+/** Rules that wait for tasks to complete, so a later sequential task implies an earlier one. */
+const COMPLETION_RULES = new Set(['selected-tasks-completed', REQUIRED_TASKS]);
+const EXIT_TASK_RULES = new Set(['selected-tasks-completed', REQUIRED_TASKS]);
+
+/** The stage's required task ids, in stored order. */
+function requiredTaskIds(sets: CaseStageTask[][]): string[] {
+  return sets
+    .flat()
+    .filter((task) => task.isRequired === true)
+    .map((task) => task.id);
 }
 
 /** A drawn rule edge, with where its rule sits so a write-back can find it. */
@@ -245,18 +268,20 @@ function exitRuleEdges(
   stageId: string,
   inputs: CaseStageInputs,
   taskIds: Set<string>,
-  implies: Implies
+  implies: Implies,
+  requiredIds: readonly string[]
 ): RuleEdge[] {
   return conditionEdges(
     inputs.exitConditions,
     (rule) =>
-      rule.rule === 'selected-tasks-completed' ? drawnMembers(rule, taskIds, implies) : [],
-    (source, ruleKey, _rule, condition) => ({
+      EXIT_TASK_RULES.has(rule.rule) ? drawnMembers(rule, taskIds, implies, requiredIds) : [],
+    (source, ruleKey, rule, condition) => ({
       id: `${stageId}:${ruleKey}:${source}`,
       source,
       sourceHandle: TASK_OUTPUT,
       target: stageId,
       targetHandle: condition.marksStageComplete ? IDS.complete : IDS.exit,
+      data: { rule: rule.rule },
     })
   );
 }
@@ -355,7 +380,11 @@ export function stageToChildren(
   const implies = sequenceImplies(sets);
   for (const task of sets.flat())
     edges.push(...entryRuleEdges(stage.id, task, taskIds, implies).map((entry) => entry.edge));
-  edges.push(...exitRuleEdges(stage.id, inputs, taskIds, implies).map((entry) => entry.edge));
+  edges.push(
+    ...exitRuleEdges(stage.id, inputs, taskIds, implies, requiredTaskIds(sets)).map(
+      (entry) => entry.edge
+    )
+  );
 
   const noHandles = withoutTaskHandles(sets, options.resolveTask);
   if (noHandles.size === 0) return { nodes, edges };
@@ -592,6 +621,9 @@ function arrangeSets(
  * - A removed Complete/Exit edge removes its task from that rule, with the tasks it alone implied;
  *   an emptied rule, then condition, goes. A deleted task is removed from every rule here that names it.
  * - A new Complete/Exit edge adds a new condition with `selected-tasks-completed` for its task.
+ * - A removed `required-tasks-completed` edge sets its task, and the required tasks it alone
+ *   implied, to `isRequired: false`; the rule goes once no task is required. A reconnected one
+ *   (its `data.rule` says so) makes its new task required.
  *
  * `nodes` and `edges` may be the whole canvas: only the stage's children and their edges are read.
  */
@@ -928,22 +960,71 @@ export function childrenToStage(
     tasks.set(id, entryConditions.length > 0 ? { ...rest, entryConditions } : rest);
   }
 
+  // A removed `required-tasks-completed` edge makes its task optional, with the required tasks it
+  // alone implied. A reconnected one (it carries its rule) makes its new task required. As in
+  // PO.Frontend, `isRequired` belongs to the task and every required rule of the stage reads it.
+  const requiredIds = requiredTaskIds(sets);
+  const exitDrawn = exitRuleEdges(stage.id, inputs, storedIds, implies, requiredIds);
+  const exitPresent = inside.filter(
+    (edge) =>
+      edge.target === stage.id &&
+      (edge.targetHandle === IDS.complete || edge.targetHandle === IDS.exit) &&
+      childIds.has(edge.source)
+  );
+  const exitPresentKeys = new Set(exitPresent.map(edgeKey));
+  const exitDrawnKeys = new Set(exitDrawn.map((entry) => edgeKey(entry.edge)));
+  const requiredDrawn = exitDrawn.filter((entry) => entry.edge.data?.rule === REQUIRED_TASKS);
+  const optional = new Set(
+    requiredDrawn
+      .filter((entry) => childIds.has(entry.source) && !exitPresentKeys.has(edgeKey(entry.edge)))
+      .map((entry) => entry.source)
+  );
+  if (optional.size > 0) {
+    const visible = drawnMembers({ rule: REQUIRED_TASKS }, storedIds, implies, requiredIds);
+    const kept = visible.filter((id) => childIds.has(id) && !optional.has(id));
+    for (const id of requiredIds) {
+      if (visible.includes(id) || !childIds.has(id)) continue;
+      const impliedByRemoved = [...optional].some((other) => implies(id, other));
+      // A deleted task keeps implying, as for selected tasks: its own rule entry just goes.
+      const stillImplied =
+        kept.some((other) => implies(id, other)) ||
+        visible.some((other) => deletedIds.has(other) && implies(id, other));
+      if (impliedByRemoved && !stillImplied) optional.add(id);
+    }
+  }
+  const requiredTargets = new Set(
+    requiredDrawn.map((entry) => entry.edge.targetHandle ?? '').filter(Boolean)
+  );
+  for (const condition of inputs.exitConditions ?? [])
+    if (condition.rules?.flat().some((rule) => rule.rule === REQUIRED_TASKS))
+      requiredTargets.add(condition.marksStageComplete ? IDS.complete : IDS.exit);
+  const madeRequired = exitPresent.filter(
+    (edge) =>
+      !exitDrawnKeys.has(edgeKey(edge)) &&
+      edge.data?.rule === REQUIRED_TASKS &&
+      requiredTargets.has(edge.targetHandle ?? '')
+  );
+  for (const id of optional) {
+    const task = tasks.get(id);
+    if (task?.isRequired === true) tasks.set(id, { ...task, isRequired: false });
+  }
+  for (const edge of madeRequired) {
+    const task = tasks.get(edge.source);
+    if (task && task.isRequired !== true) tasks.set(edge.source, { ...task, isRequired: true });
+  }
+  const requiredLeft =
+    requiredIds.length === 0 || [...tasks.values()].some((task) => task.isRequired === true);
+
   const nextTasks = arrangeSets(sets, layers, order, sequentialIds, stored).map((set) =>
     set.map((id) => tasks.get(id) as CaseStageTask)
   );
 
-  const ruleTargets = new Set<string>([IDS.complete, IDS.exit]);
   const exitConditions = writeRuleEdges(
     inputs.exitConditions,
-    exitRuleEdges(stage.id, inputs, storedIds, implies),
-    inside.filter(
-      (edge) =>
-        edge.target === stage.id &&
-        ruleTargets.has(edge.targetHandle ?? '') &&
-        childIds.has(edge.source)
-    ),
+    exitDrawn,
+    exitPresent.filter((edge) => !madeRequired.includes(edge)),
     new Set(['selected-tasks-completed']),
-    context,
+    { ...context, requiredLeft },
     (edge) => ({
       ...(edge.targetHandle === IDS.complete
         ? { marksStageComplete: true }
@@ -1013,6 +1094,8 @@ interface WriteContext {
   storedIds: Set<string>;
   implies: Implies;
   reserve: (prefix: 'c' | 'r') => string;
+  /** Exit conditions only: `false` when the edits left no task required, though some was before. */
+  requiredLeft?: boolean;
 }
 
 const connectionKey = (edge: Edge) =>
@@ -1075,7 +1158,7 @@ function writeRuleEdges(
   drawn: RuleEdge[],
   present: readonly Edge[],
   memberRules: Set<string>,
-  { childIds, storedIds, implies, reserve }: WriteContext,
+  { childIds, storedIds, implies, reserve, requiredLeft }: WriteContext,
   create: (edge: Edge) => Omit<CaseStageCondition, 'id'>,
   place: { condition: (condition: CaseStageCondition) => string; edge: (edge: Edge) => string } = {
     condition: () => '',
@@ -1140,6 +1223,13 @@ function writeRuleEdges(
       ?.map((group, g) =>
         group.flatMap((rule, r) => {
           const drop = removed.get(`${c}.${g}.${r}`);
+          // Its edges come from the required tasks: a rule that lost an edge goes once no task is
+          // required. Another required rule stays, for the case editor to flag.
+          if (rule.rule === REQUIRED_TASKS) {
+            if (!drop || requiredLeft !== false) return [rule];
+            changed = true;
+            return [];
+          }
           if (!memberRules.has(rule.rule) || !rule.selectedTasksIds) {
             if (drop) {
               changed = true;
