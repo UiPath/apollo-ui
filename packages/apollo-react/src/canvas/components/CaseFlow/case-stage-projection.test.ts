@@ -15,6 +15,7 @@ import {
   hasEntryRules,
   isSequentialTask,
   mixesTaskRules,
+  stageEventNodeId,
   stageSequenceEdgeId,
   stageStartEdgeId,
   stageToChildren,
@@ -56,6 +57,7 @@ const STAGE = stage({
 });
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id).sort();
+const ev = (owner: string, key: unknown[]) => stageEventNodeId(owner, JSON.stringify(key));
 const edgeKeys = (edges: Edge[]) =>
   edges.map((e) => `${e.source}:${e.sourceHandle}>${e.target}:${e.targetHandle}`).sort();
 
@@ -74,8 +76,9 @@ describe('stageToChildren', () => {
   const { nodes, edges } = stageToChildren(STAGE);
 
   it('draws every task as a child of the stage, id = task id', () => {
-    expect(ids(nodes)).toEqual(['a', 'b', 'c', 'd', 'x']);
-    for (const node of nodes) {
+    const taskNodes = nodes.filter((n) => n.type === CASE_STAGE_TASK_NODE_TYPE);
+    expect(ids(taskNodes)).toEqual(['a', 'b', 'c', 'd', 'x']);
+    for (const node of taskNodes) {
       expect(node.parentId).toBe('S');
       expect(node.type).toBe(CASE_STAGE_TASK_NODE_TYPE);
     }
@@ -101,6 +104,8 @@ describe('stageToChildren', () => {
         `d:output>S:${IDS.complete}`,
         `b:output>S:${IDS.exit}`,
         `x:output>S:${IDS.exit}`,
+        `${ev('x', ['adhoc-x', [0, 0]])}:output>x:input`,
+        `${ev('S', ['c2', 'r3'])}:output>S:${IDS.exit}`,
       ].sort()
     );
     expect(edges.map((e) => e.id)).toContain(stageStartEdgeId('S', 'a'));
@@ -519,7 +524,10 @@ describe('task entry rules', () => {
 
   it('draws selected-tasks, task-exited and stage-entered rules as edges into the task', () => {
     expect(hasEntryRules(ENTRY.data!.inputs!.tasks![2]![0]!)).toBe(true);
-    expect(into(projected.edges, 'x')).toEqual(['b:selected-tasks-completed']);
+    expect(into(projected.edges, 'x')).toEqual([
+      'b:selected-tasks-completed',
+      `${ev('x', ['e-x', 'ry'])}:wait-for-connector`,
+    ]);
     expect(into(projected.edges, 'y')).toEqual(['S:current-stage-entered']);
     expect(into(projected.edges, 'z')).toEqual(['x:task-exited']);
   });
@@ -1179,7 +1187,10 @@ describe('saves that keep the drawn rules', () => {
       ],
     };
     const { nodes, edges } = stageToChildren(stage(inputs));
-    const canvas = [...edges.filter((edge) => edge.target !== 'S'), plain('a', 'S', IDS.complete)];
+    const canvas = [
+      ...edges.filter((edge) => edge.source !== 'b' || edge.target !== 'S'),
+      plain('a', 'S', IDS.complete),
+    ];
     expect(childrenToStage(stage(inputs), nodes, canvas).exitConditions).toEqual([
       {
         id: 'done',
@@ -1744,5 +1755,216 @@ describe('required-tasks-completed', () => {
       marksStageComplete: true,
       rules: [[{ id: 'r2', rule: 'selected-tasks-completed', selectedTasksIds: ['c'] }]],
     });
+  });
+});
+
+describe('event rules', () => {
+  const sla = { id: 'r-sla', rule: 'sla-status-change', slaId: 'sla1' };
+  const EVENTS = stage({
+    tasks: [
+      [seqTask('a')],
+      [
+        {
+          id: 'x',
+          displayName: 'X',
+          entryConditions: [{ id: 'e-x', rules: [[{ id: 'r-api', rule: 'api-event' }]] }],
+        },
+      ],
+    ],
+    exitConditions: [
+      {
+        id: 'c-exit',
+        type: 'exit-only',
+        rules: [[{ id: 'r-a', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }], [sla]],
+      },
+    ],
+  });
+  const generateId = (prefix: string, taken: ReadonlySet<string>) => {
+    let n = 1;
+    while (taken.has(`${prefix}${n}`)) n++;
+    return `${prefix}${n}`;
+  };
+  const write = (nodes: Node[], edges: Edge[]) =>
+    childrenToStage(EVENTS, nodes, edges, { generateId });
+  const SLA = ev('S', ['c-exit', 'r-sla']);
+  const API = ev('x', ['e-x', 'r-api']);
+  const projected = stageToChildren(EVENTS);
+  const byId = (inputs: CaseStageInputs, id: string) =>
+    inputs.tasks?.flat().find((t) => t.id === id);
+
+  it('draws an event node with an edge into what each event rule starts', () => {
+    const events = projected.nodes.filter((n) => n.type === CASE_STAGE_EVENT_NODE_TYPE);
+    expect(ids(events)).toEqual([API, SLA].sort());
+    expect(events.find((n) => n.id === SLA)).toMatchObject({
+      parentId: 'S',
+      data: { stageRule: sla, display: { label: 'sla-status-change' } },
+    });
+    expect(edgeKeys(projected.edges)).toEqual(
+      expect.arrayContaining([`${SLA}:output>S:${IDS.exit}`, `${API}:output>x:input`])
+    );
+  });
+
+  it('lets the host pick the node for an event, keeping its rule', () => {
+    const { nodes } = stageToChildren(EVENTS, {
+      resolveEvent: (rule) => ({ type: 'my.event', data: { label: rule.rule } }),
+    });
+    const node = nodes.find((n) => n.id === SLA);
+    expect(node).toMatchObject({ type: 'my.event', data: { label: 'sla-status-change' } });
+    expect(childrenToStage(EVENTS, nodes, projected.edges)).toEqual(EVENTS.data?.inputs);
+  });
+
+  it('round-trips unchanged', () => {
+    expect(write(projected.nodes, projected.edges)).toEqual(EVENTS.data?.inputs);
+  });
+
+  it('finds an event edge that would give a sequential task an event rule too', () => {
+    const into = (target: string) => ({
+      source: API,
+      sourceHandle: 'output',
+      target,
+      targetHandle: 'input',
+    });
+    expect(wouldMixTaskRules(EVENTS, projected.nodes, projected.edges, into('a'))).toBe(true);
+  });
+
+  it('gives event nodes ids that are safe in a CSS selector', () => {
+    for (const node of projected.nodes) expect(node.id).not.toMatch(/["'[\]\\]/);
+  });
+
+  it('reads a node with a stage rule as an event whatever the host isTask says', () => {
+    const { nodes } = stageToChildren(EVENTS, {
+      resolveEvent: (rule) => ({ type: 'my.event', data: { label: rule.rule } }),
+    });
+    const result = childrenToStage(EVENTS, nodes, projected.edges, {
+      isTask: (n) => n.type !== CASE_STAGE_EVENT_NODE_TYPE,
+    });
+    expect(result).toEqual(EVENTS.data?.inputs);
+  });
+
+  it('leaves out a new event node with no rule, and its edges', () => {
+    const loose = {
+      id: 'E',
+      parentId: 'S',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      position: { x: 0, y: 0 },
+      data: {},
+    } as Node;
+    const n = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} } as Node;
+    const result = write(
+      [...projected.nodes, loose, n],
+      [
+        ...projected.edges,
+        { id: 'en', source: 'E', sourceHandle: 'output', target: 'n', targetHandle: 'input' },
+        { id: 'na', source: 'n', sourceHandle: 'output', target: 'x', targetHandle: 'input' },
+      ]
+    );
+    expect(byId(result, 'n')?.entryConditions).toBeUndefined();
+  });
+
+  it('does not make a task required from an event edge that carries the required rule', () => {
+    const edge: Edge = {
+      id: 'moved',
+      source: SLA,
+      sourceHandle: 'output',
+      target: 'S',
+      targetHandle: IDS.complete,
+      data: { rule: 'required-tasks-completed' },
+    };
+    const result = write(projected.nodes, [...projected.edges, edge]);
+    expect(result.tasks?.flat().some((t) => t.isRequired === true)).toBe(false);
+  });
+
+  it('removes the rule when its edge is deleted', () => {
+    const result = write(
+      projected.nodes,
+      projected.edges.filter((e) => e.source !== SLA)
+    );
+    expect(result.exitConditions).toEqual([
+      {
+        id: 'c-exit',
+        type: 'exit-only',
+        rules: [[{ id: 'r-a', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+      },
+    ]);
+  });
+
+  it('removes the rule when its event node is deleted', () => {
+    const result = write(
+      projected.nodes.filter((n) => n.id !== API),
+      projected.edges.filter((e) => e.source !== API)
+    );
+    expect(byId(result, 'x')?.entryConditions).toBeUndefined();
+  });
+
+  it('moves the rule to a new condition when its edge moves to Complete', () => {
+    const moved = projected.edges.map((e) =>
+      e.source === SLA ? { ...e, id: 'moved', targetHandle: IDS.complete } : e
+    );
+    const result = write(projected.nodes, moved);
+    expect(result.exitConditions).toEqual([
+      {
+        id: 'c-exit',
+        type: 'exit-only',
+        rules: [[{ id: 'r-a', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+      },
+      { id: 'c1', marksStageComplete: true, rules: [[{ ...sla, id: 'r1' }]] },
+    ]);
+  });
+
+  it('adds a condition for a new event node that carries its rule', () => {
+    const node: Node = {
+      id: 'new-event',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: { stageRule: { rule: 'wait-for-connector', connectorId: 'k' } },
+    };
+    const edge: Edge = {
+      id: 'n',
+      source: 'new-event',
+      sourceHandle: 'output',
+      target: 'a',
+      targetHandle: 'input',
+    };
+    const result = write([...projected.nodes, node], [...projected.edges, edge]);
+    expect(byId(result, 'a')?.entryConditions).toEqual([
+      ...SEQ,
+      { id: 'c1', rules: [[{ id: 'r1', rule: 'wait-for-connector', connectorId: 'k' }]] },
+    ]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['x']]);
+  });
+
+  it("reads an event node's own rule before the stored rule its id names", () => {
+    const nodes = projected.nodes.map((n) =>
+      n.id === SLA ? { ...n, data: { ...n.data, stageRule: { rule: 'timer', id: 't' } } } : n
+    );
+    const moved = projected.edges.map((e) =>
+      e.source === SLA ? { ...e, id: 'moved', targetHandle: IDS.complete } : e
+    );
+    expect(write(nodes, moved).exitConditions?.at(-1)).toEqual({
+      id: 'c1',
+      marksStageComplete: true,
+      rules: [[{ id: 'r1', rule: 'timer' }]],
+    });
+  });
+
+  it('adds nothing for an event node without a rule', () => {
+    const node: Node = {
+      id: 'bare',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: {},
+    };
+    const edge: Edge = {
+      id: 'n',
+      source: 'bare',
+      sourceHandle: 'output',
+      target: 'S',
+      targetHandle: IDS.complete,
+    };
+    expect(write([...projected.nodes, node], [...projected.edges, edge])).toEqual(
+      EVENTS.data?.inputs
+    );
   });
 });

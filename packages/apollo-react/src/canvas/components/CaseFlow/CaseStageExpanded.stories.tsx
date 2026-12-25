@@ -26,6 +26,7 @@ const STAGE_TYPE = caseManagementStageManifest.nodeType;
 const STAGE_ID = 'review';
 const DELETE_KEYS = ['Backspace', 'Delete'];
 const SEQUENTIAL = [{ rules: [[{ rule: 'runs-sequentially' }]] }];
+const EVENT_LABELS: Record<string, string> = { 'sla-status-change': 'SLA breached' };
 const ICONS: Record<string, string> = {
   rpa: 'shield-check',
   agent: 'bot',
@@ -105,10 +106,15 @@ const STAGE: Node = {
             ],
           ],
         },
+        {
+          id: 'escalate',
+          type: 'exit-only',
+          rules: [[{ id: 'sla-breached', rule: 'sla-status-change', slaId: 'review-sla' }]],
+        },
       ],
     },
   },
-  style: { width: 816, height: 464 },
+  style: { width: 816, height: 640 },
 };
 
 const conditionText = (condition: CaseStageCondition) =>
@@ -160,7 +166,21 @@ const resolveTask = (task: CaseStageTask) => ({
 });
 
 const ExpandedStageStory = () => {
-  const children = useMemo(() => stageToChildren(STAGE, { resolveTask }), []);
+  const children = useMemo(
+    () =>
+      stageToChildren(STAGE, {
+        resolveTask,
+        resolveEvent: (rule) => ({
+          type: CASE_STAGE_EVENT_NODE_TYPE,
+          data: {
+            nodeType: CASE_STAGE_EVENT_NODE_TYPE,
+            version: '1.0.0',
+            display: { label: EVENT_LABELS[rule.rule] ?? rule.rule, icon: 'timer' },
+          },
+        }),
+      }),
+    []
+  );
 
   const initialNodes = useMemo<Node[]>(
     () => [
@@ -172,20 +192,6 @@ const ExpandedStageStory = () => {
       }),
       STAGE,
       ...children.nodes,
-      {
-        ...createNode({
-          id: 'sla-breached',
-          type: CASE_STAGE_EVENT_NODE_TYPE,
-          position: { x: 560, y: 320 },
-          data: {
-            nodeType: CASE_STAGE_EVENT_NODE_TYPE,
-            version: '1.0.0',
-            display: { label: 'SLA breached', icon: 'timer' },
-          },
-        }),
-        parentId: STAGE_ID,
-        extent: 'parent' as const,
-      },
     ],
     [children]
   );
@@ -200,13 +206,6 @@ const ExpandedStageStory = () => {
         targetHandle: IDS.entry,
       },
       ...children.edges,
-      {
-        id: 'sla-exit',
-        source: 'sla-breached',
-        sourceHandle: 'output',
-        target: STAGE_ID,
-        targetHandle: IDS.exit,
-      },
     ],
     [children]
   );
@@ -254,7 +253,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the required tasks into Complete. Complete waits for the required tasks (required-tasks-completed). All four tasks are required, but only Approve claim and Request documents get an edge, since Approve claim runs after the other two. Deleting a required edge makes that task optional. Request documents has its own entry rule, drawn as an edge from Check coverage. The panel shows the stage data that childrenToStage writes back as you edit. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage, a connection that would close a loop in the stage is refused, and so is one that would give a task in the sequence its own start rule too.',
+          'A case stage drawn on ContainerNode. The tasks and their edges come from the stage data through stageToChildren: Start leads to the first task, each task to the next, and the required tasks into Complete. Complete waits for the required tasks (required-tasks-completed). All four tasks are required, but only Approve claim and Request documents get an edge, since Approve claim runs after the other two. Deleting a required edge makes that task optional. The SLA rule on Exit is drawn as an event node: move or delete its edge, or delete the node, to change the rule. Request documents has its own entry rule, drawn as an edge from Check coverage. The panel shows the stage data that childrenToStage writes back as you edit. Outer handles connect stages: entry on the left, completed and exited on the right. New connections go through validateStageConnection, so a task connects only inside its stage or to another stage, a connection that would close a loop in the stage is refused, and so is one that would give a task in the sequence its own start rule too.',
       },
     },
   },

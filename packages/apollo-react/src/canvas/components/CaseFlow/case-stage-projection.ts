@@ -73,6 +73,13 @@ export type ResolveStageTask = (
 
 export interface StageToChildrenOptions {
   resolveTask?: ResolveStageTask;
+  /**
+   * The node a host draws for an event rule (one of `STAGE_EVENT_RULES`). Return `undefined` for
+   * the generic event node, labelled with the rule kind. The rule is kept in `data.stageRule`.
+   */
+  resolveEvent?: (
+    rule: CaseStageRule
+  ) => { type: string; data?: Record<string, unknown> } | undefined;
 }
 
 export interface StageChildren {
@@ -195,6 +202,26 @@ function drawnMembers(
   return known.filter((id) => !known.some((other) => other !== id && implies(id, other)));
 }
 
+/**
+ * Rules that wait for something outside the stage's tasks. Each is drawn as an event node with an
+ * edge into what it starts: a task (entry rule) or Complete / Exit (exit rule).
+ */
+export const STAGE_EVENT_RULES: ReadonlySet<string> = new Set([
+  'sla-status-change',
+  'wait-for-connector',
+  'api-event',
+  'milestones-recorded',
+  'adhoc',
+  'timer',
+]);
+
+/**
+ * The event node id of an event rule: its owner (task or stage) and the rule's key, encoded
+ * because React Flow puts node ids in CSS selectors, where a quote breaks them.
+ */
+export const stageEventNodeId = (ownerId: string, ruleKey: string) =>
+  `${ownerId}:event:${encodeURIComponent(ruleKey)}`;
+
 /** Completes when every `isRequired` task of the stage has; it names no tasks. */
 const REQUIRED_TASKS = 'required-tasks-completed';
 /** Rules that wait for tasks to complete, so a later sequential task implies an earlier one. */
@@ -215,8 +242,10 @@ interface RuleEdge {
   condition: number;
   group: number;
   rule: number;
-  /** The task the edge comes from, or the stage for Start. */
+  /** The task the edge comes from, the stage for Start, or the event node of an event rule. */
   source: string;
+  /** The stored rule the edge stands for. */
+  stored: CaseStageRule;
 }
 
 /** Task entry rules drawn as task → task edges. */
@@ -235,7 +264,7 @@ export function hasEntryRules(task: CaseStageTask): boolean {
 /** The edges a list of conditions draws: `draw` gives the sources of one rule. */
 function conditionEdges(
   conditions: CaseStageCondition[] | undefined,
-  draw: (rule: CaseStageRule) => string[],
+  draw: (rule: CaseStageRule, ruleKey: string) => string[],
   edgeFor: (
     source: string,
     ruleKey: string,
@@ -249,13 +278,14 @@ function conditionEdges(
       group.forEach((rule, r) => {
         // JSON keeps a stored id such as '1' apart from the index 1.
         const ruleKey = JSON.stringify([condition.id ?? c, rule.id ?? [g, r]]);
-        for (const source of draw(rule)) {
+        for (const source of draw(rule, ruleKey)) {
           result.push({
             edge: edgeFor(source, ruleKey, rule, condition),
             condition: c,
             group: g,
             rule: r,
             source,
+            stored: rule,
           });
         }
       })
@@ -273,8 +303,12 @@ function exitRuleEdges(
 ): RuleEdge[] {
   return conditionEdges(
     inputs.exitConditions,
-    (rule) =>
-      EXIT_TASK_RULES.has(rule.rule) ? drawnMembers(rule, taskIds, implies, requiredIds) : [],
+    (rule, ruleKey) =>
+      EXIT_TASK_RULES.has(rule.rule)
+        ? drawnMembers(rule, taskIds, implies, requiredIds)
+        : STAGE_EVENT_RULES.has(rule.rule)
+          ? [stageEventNodeId(stageId, ruleKey)]
+          : [],
     (source, ruleKey, rule, condition) => ({
       id: `${stageId}:${ruleKey}:${source}`,
       source,
@@ -296,12 +330,14 @@ function entryRuleEdges(
   const others = new Set([...taskIds].filter((id) => id !== task.id));
   return conditionEdges(
     task.entryConditions,
-    (rule) =>
+    (rule, ruleKey) =>
       rule.rule === STAGE_ENTERED
         ? [stageId]
         : TASK_RULES.has(rule.rule)
           ? drawnMembers(rule, others, implies)
-          : [],
+          : STAGE_EVENT_RULES.has(rule.rule)
+            ? [stageEventNodeId(task.id, ruleKey)]
+            : [],
     (source, ruleKey, rule) => ({
       id: `${task.id}:${ruleKey}:${source}`,
       source,
@@ -378,13 +414,35 @@ export function stageToChildren(
   ];
   const taskIds = new Set(sets.flat().map((task) => task.id));
   const implies = sequenceImplies(sets);
-  for (const task of sets.flat())
-    edges.push(...entryRuleEdges(stage.id, task, taskIds, implies).map((entry) => entry.edge));
-  edges.push(
-    ...exitRuleEdges(stage.id, inputs, taskIds, implies, requiredTaskIds(sets)).map(
-      (entry) => entry.edge
-    )
-  );
+  const drawn = [
+    ...sets.flat().flatMap((task) => entryRuleEdges(stage.id, task, taskIds, implies)),
+    ...exitRuleEdges(stage.id, inputs, taskIds, implies, requiredTaskIds(sets)),
+  ];
+  edges.push(...drawn.map((entry) => entry.edge));
+
+  // Event nodes go in a row below the tasks.
+  const eventRow = LAYOUT.y + (tallest + (others.length > 0 ? 1 : 0)) * LAYOUT.row;
+  drawn
+    .filter((entry) => STAGE_EVENT_RULES.has(entry.stored.rule))
+    .forEach((entry, column) => {
+      const resolved = options.resolveEvent?.(entry.stored);
+      const type = resolved?.type ?? CASE_STAGE_EVENT_NODE_TYPE;
+      nodes.push({
+        id: entry.source,
+        type,
+        position: { x: LAYOUT.x + column * LAYOUT.column, y: eventRow },
+        parentId: stage.id,
+        extent: 'parent',
+        data: {
+          ...(resolved?.data ?? {
+            nodeType: type,
+            version: '1.0.0',
+            display: { label: entry.stored.displayName ?? entry.stored.rule },
+          }),
+          stageRule: entry.stored,
+        },
+      });
+    });
 
   const noHandles = withoutTaskHandles(sets, options.resolveTask);
   if (noHandles.size === 0) return { nodes, edges };
@@ -409,9 +467,10 @@ const touches = (edge: Edge, ids: Set<string>) => ids.has(edge.source) || ids.ha
 
 export interface ChildrenToStageOptions {
   /**
-   * Whether a child of the stage is a task. Defaults to every child but the generic event node, a
-   * case stage and a trigger (as validateStageConnection refuses those as children). A host with
-   * its own stage type passes this to leave that type out too.
+   * Whether a child of the stage is a task. Defaults to every child but an event node (the generic
+   * event node type, or a node with `data.stageRule`, which stands for its rule), a case stage and
+   * a trigger (as validateStageConnection refuses those as children). A host with its own stage
+   * type passes this to leave that type out too.
    */
   isTask?: (node: Node) => boolean;
   /**
@@ -447,6 +506,7 @@ function isDefaultTask(node: Node): boolean {
     (node.data as { category?: unknown } | undefined)?.category;
   return (
     type !== CASE_STAGE_EVENT_NODE_TYPE &&
+    (node.data as { stageRule?: unknown } | undefined)?.stageRule === undefined &&
     type !== caseManagementStageManifest.nodeType &&
     !isCaseStageChildTrigger(type) &&
     category !== 'trigger' &&
@@ -636,9 +696,25 @@ export function childrenToStage(
   const inputs = stageInputs(stage);
   const sets = taskSets(inputs);
   const stored = new Map(sets.flat().map((task) => [task.id, task]));
-  const isTask = options.isTask ?? isDefaultTask;
+  const stageRuleOf = (node: Node) =>
+    (node.data as { stageRule?: { rule?: unknown } } | undefined)?.stageRule;
+  // A node with a stage rule is an event whatever the host's `isTask` says.
+  const isTask = (node: Node) =>
+    stageRuleOf(node) === undefined && (options.isTask ?? isDefaultTask)(node);
   const children = nodes.filter((node) => node.parentId === stage.id && isTask(node));
   const childIds = new Set(children.map((node) => node.id));
+  // Only an event that stands for a rule: its own, or the stored one its projected id names.
+  // Another one (a new event node with no rule yet) writes nothing, so its edges are left out.
+  const events = new Map(
+    nodes
+      .filter(
+        (node) =>
+          node.parentId === stage.id &&
+          !isTask(node) &&
+          (typeof stageRuleOf(node)?.rule === 'string' || node.id.includes(':event:'))
+      )
+      .map((node) => [node.id, node])
+  );
 
   const tasks = new Map<string, CaseStageTask>();
   for (const node of children) {
@@ -666,7 +742,7 @@ export function childrenToStage(
       : [...edges, ...stageToChildren(stage).edges.filter((edge) => touches(edge, noHandles))];
   const inside = sameIdsAsProjection(stage, withStored).filter(
     (edge) =>
-      (childIds.has(edge.source) || edge.source === stage.id) &&
+      (childIds.has(edge.source) || events.has(edge.source) || edge.source === stage.id) &&
       (childIds.has(edge.target) || edge.target === stage.id)
   );
   const storedIds = new Set(stored.keys());
@@ -695,7 +771,7 @@ export function childrenToStage(
   );
   const isRuleEdge = (edge: Edge): boolean => {
     if (!tasks.has(edge.target)) return false;
-    if (drawnRuleIds.has(edge.id)) return true;
+    if (drawnRuleIds.has(edge.id) || events.has(edge.source)) return true;
     const rule = (edge.data as { rule?: unknown } | undefined)?.rule;
     if (rule === STAGE_ENTERED || (typeof rule === 'string' && TASK_RULES.has(rule))) return true;
     return ruleOnly.has(edge.target) || ruleOnly.has(edge.source);
@@ -704,7 +780,9 @@ export function childrenToStage(
     (edge) =>
       childIds.has(edge.target) &&
       edge.source !== edge.target &&
-      (childIds.has(edge.source) || (edge.source === stage.id && edge.sourceHandle === IDS.start))
+      (childIds.has(edge.source) ||
+        events.has(edge.source) ||
+        (edge.source === stage.id && edge.sourceHandle === IDS.start))
   );
   // A task with no entry conditions whose every incoming edge is an entry rule starts on those
   // rules, so the edges out of it are its successors' entry rules too: one save gives what saving
@@ -876,6 +954,28 @@ export function childrenToStage(
   const layers = layerSequence(starts, predecessors, order);
   const sequentialIds = new Set(layers.flat());
 
+  // An event node's rule, read only for an edge that is new or moved: its `data.stageRule`, or
+  // the stored rule its id was drawn from. A rule is edited in the stage data, not on the node;
+  // the host then projects the stage again, which refreshes `data.stageRule`.
+  const exitDrawnEntries = exitRuleEdges(
+    stage.id,
+    inputs,
+    storedIds,
+    implies,
+    requiredTaskIds(sets)
+  );
+  const storedEvents = new Map(
+    [...[...drawnRules.values()].flat(), ...exitDrawnEntries]
+      .filter((entry) => STAGE_EVENT_RULES.has(entry.stored.rule))
+      .map((entry) => [entry.source, entry.stored])
+  );
+  const eventRule = (id: string): CaseStageRule | undefined => {
+    const rule =
+      (events.get(id)?.data as { stageRule?: CaseStageRule } | undefined)?.stageRule ??
+      storedEvents.get(id);
+    return rule && typeof rule.rule === 'string' ? { ...rule, id: reserve('r') } : undefined;
+  };
+
   for (const [id, task] of tasks) {
     const drawn = drawnRules.get(id) ?? [];
     const present = ruleEdgesIn.filter((edge) => edge.target === id);
@@ -885,22 +985,28 @@ export function childrenToStage(
       present,
       TASK_RULES,
       context,
-      (edge) => ({
-        rules: [
-          [
-            edge.source === stage.id
-              ? { id: reserve('r'), rule: STAGE_ENTERED }
-              : {
-                  id: reserve('r'),
-                  rule:
-                    (edge.data as { rule?: unknown } | undefined)?.rule === 'task-exited'
-                      ? 'task-exited'
-                      : 'selected-tasks-completed',
-                  selectedTasksIds: [edge.source],
-                },
+      (edge) => {
+        if (events.has(edge.source)) {
+          const rule = eventRule(edge.source);
+          return rule ? { rules: [[rule]] } : undefined;
+        }
+        return {
+          rules: [
+            [
+              edge.source === stage.id
+                ? { id: reserve('r'), rule: STAGE_ENTERED }
+                : {
+                    id: reserve('r'),
+                    rule:
+                      (edge.data as { rule?: unknown } | undefined)?.rule === 'task-exited'
+                        ? 'task-exited'
+                        : 'selected-tasks-completed',
+                    selectedTasksIds: [edge.source],
+                  },
+            ],
           ],
-        ],
-      })
+        };
+      }
     );
     if (entryConditions === task.entryConditions) continue;
     const { entryConditions: _dropped, ...rest } = task;
@@ -964,12 +1070,12 @@ export function childrenToStage(
   // alone implied. A reconnected one (it carries its rule) makes its new task required. As in
   // PO.Frontend, `isRequired` belongs to the task and every required rule of the stage reads it.
   const requiredIds = requiredTaskIds(sets);
-  const exitDrawn = exitRuleEdges(stage.id, inputs, storedIds, implies, requiredIds);
+  const exitDrawn = exitDrawnEntries;
   const exitPresent = inside.filter(
     (edge) =>
       edge.target === stage.id &&
       (edge.targetHandle === IDS.complete || edge.targetHandle === IDS.exit) &&
-      childIds.has(edge.source)
+      (childIds.has(edge.source) || events.has(edge.source))
   );
   const exitPresentKeys = new Set(exitPresent.map(edgeKey));
   const exitDrawnKeys = new Set(exitDrawn.map((entry) => edgeKey(entry.edge)));
@@ -1000,6 +1106,7 @@ export function childrenToStage(
       requiredTargets.add(condition.marksStageComplete ? IDS.complete : IDS.exit);
   const madeRequired = exitPresent.filter(
     (edge) =>
+      childIds.has(edge.source) &&
       !exitDrawnKeys.has(edgeKey(edge)) &&
       edge.data?.rule === REQUIRED_TASKS &&
       requiredTargets.has(edge.targetHandle ?? '')
@@ -1025,14 +1132,18 @@ export function childrenToStage(
     exitPresent.filter((edge) => !madeRequired.includes(edge)),
     new Set(['selected-tasks-completed']),
     { ...context, requiredLeft },
-    (edge) => ({
-      ...(edge.targetHandle === IDS.complete
-        ? { marksStageComplete: true }
-        : { type: 'exit-only' }),
-      rules: [
-        [{ id: reserve('r'), rule: 'selected-tasks-completed', selectedTasksIds: [edge.source] }],
-      ],
-    }),
+    (edge) => {
+      const rule = events.has(edge.source)
+        ? eventRule(edge.source)
+        : { id: reserve('r'), rule: 'selected-tasks-completed', selectedTasksIds: [edge.source] };
+      if (!rule) return undefined;
+      return {
+        ...(edge.targetHandle === IDS.complete
+          ? { marksStageComplete: true }
+          : { type: 'exit-only' }),
+        rules: [[rule]],
+      };
+    },
     {
       condition: (condition) => (condition.marksStageComplete ? IDS.complete : IDS.exit),
       edge: (edge) => edge.targetHandle ?? '',
@@ -1159,7 +1270,7 @@ function writeRuleEdges(
   present: readonly Edge[],
   memberRules: Set<string>,
   { childIds, storedIds, implies, reserve, requiredLeft }: WriteContext,
-  create: (edge: Edge) => Omit<CaseStageCondition, 'id'>,
+  create: (edge: Edge) => Omit<CaseStageCondition, 'id'> | undefined,
   place: { condition: (condition: CaseStageCondition) => string; edge: (edge: Edge) => string } = {
     condition: () => '',
     edge: () => '',
@@ -1271,6 +1382,10 @@ function writeRuleEdges(
     if (rules && rules.length > 0) next.push({ ...condition, rules });
   });
 
-  for (const edge of added) next.push({ id: reserve('c'), ...create(edge) });
+  for (const edge of added) {
+    const id = reserve('c');
+    const condition = create(edge);
+    if (condition) next.push({ id, ...condition });
+  }
   return conditions === undefined && next.length === 0 ? undefined : next;
 }
