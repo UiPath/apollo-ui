@@ -25,6 +25,19 @@ export interface StageConnection {
 export interface ValidateStageConnectionOptions {
   /** Whether a node is a case stage. Defaults to the stage manifest's node type. */
   isStage?: (node: StageConnectionNode) => boolean;
+  /**
+   * The canvas edges. Given, a connection between two tasks of a stage that would close a loop of
+   * tasks is refused, since a loop has no order to write back (A → B → C plus C → A). Edges through
+   * an event or the stage itself are not read: they write no order. A task drawn without task
+   * handles keeps its stored edges off the canvas: add them (stageToChildren's edges at that task)
+   * so a loop through it is seen too.
+   */
+  edges?: readonly StageConnection[];
+  /**
+   * Whether a connection into a task would make that task both run in the sequence and start on its
+   * own entry rules. Pass `wouldMixTaskRules` from the projection: such a connection is refused.
+   */
+  mixesRules?: (connection: StageConnection) => boolean;
 }
 
 const isCaseStage = (node: StageConnectionNode) =>
@@ -53,6 +66,28 @@ const VALID: ValidationResult = { valid: true };
  * check applies. Call it first in the host's `isValidConnection`. The manifests let any node type be
  * a stage child, so this parent check is what keeps a connection inside its stage.
  */
+/** Whether `from` leads to `to` along `edges`, not passing through a stage. */
+function reaches(
+  edges: readonly StageConnection[],
+  from: string,
+  to: string,
+  passes: (id: string) => boolean
+): boolean {
+  const seen = new Set([from]);
+  const queue = [from];
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
+    if (id === to) return true;
+    if (!passes(id)) continue;
+    for (const edge of edges) {
+      if (edge.source === id && !seen.has(edge.target)) {
+        seen.add(edge.target);
+        queue.push(edge.target);
+      }
+    }
+  }
+  return false;
+}
+
 export function validateStageConnection(
   connection: StageConnection,
   getNode: (id: string) => StageConnectionNode | undefined,
@@ -95,9 +130,14 @@ export function validateStageConnection(
 
   const isEvent = (node: StageConnectionNode) => node.type === CASE_STAGE_EVENT_NODE_TYPE;
 
+  const mixes = () =>
+    options.mixesRules?.(connection)
+      ? invalid('A task runs in the sequence or on its own start rules, not both.')
+      : VALID;
+
   if (fromStart) {
     return targetStage?.id === source.id && !isEvent(target)
-      ? VALID
+      ? mixes()
       : invalid('Start leads only to a task in its own stage.');
   }
   if (intoRule) {
@@ -108,9 +148,21 @@ export function validateStageConnection(
   if (sourceStage) {
     if (targetStage?.id === sourceStage.id) {
       if (target.id === source.id) return invalid('A node cannot lead into itself.');
-      return isEvent(source) && isEvent(target)
-        ? invalid('An event leads only to a task, the Complete or the Exit of its stage.')
-        : VALID;
+      if (
+        options.edges &&
+        !isEvent(source) &&
+        !isEvent(target) &&
+        reaches(options.edges, target.id, source.id, (id) => {
+          const node = getNode(id);
+          return node !== undefined && !isStage(node) && !isEvent(node);
+        })
+      ) {
+        return invalid('This connection would close a loop in the stage.');
+      }
+      if (isEvent(source) && isEvent(target)) {
+        return invalid('An event leads only to a task, the Complete or the Exit of its stage.');
+      }
+      return isEvent(target) ? VALID : mixes();
     }
     if (
       !isEvent(source) &&

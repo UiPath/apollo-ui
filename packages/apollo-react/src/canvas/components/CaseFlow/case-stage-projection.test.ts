@@ -1,6 +1,7 @@
-import type { Edge } from '@uipath/apollo-react/canvas/xyflow/react';
+import type { Edge, Node } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it } from 'vitest';
 import {
+  CASE_STAGE_EVENT_NODE_TYPE,
   CASE_STAGE_TASK_NODE_TYPE,
   CASE_STAGE_CONTAINER_HANDLE_IDS as IDS,
 } from './case-flow.manifest';
@@ -9,11 +10,15 @@ import {
   type CaseStageNodeLike,
   type CaseStageRule,
   type CaseStageTask,
+  type ChildrenToStageOptions,
+  childrenToStage,
   hasEntryRules,
   isSequentialTask,
+  mixesTaskRules,
   stageSequenceEdgeId,
   stageStartEdgeId,
   stageToChildren,
+  wouldMixTaskRules,
 } from './case-stage-projection';
 
 const SEQ = [{ id: 'seq', rules: [[{ rule: 'runs-sequentially' }]] }];
@@ -114,16 +119,260 @@ describe('stageToChildren', () => {
     expect(resolved.find((n) => n.id === 'a')?.type).toBe(CASE_STAGE_TASK_NODE_TYPE);
   });
 
-  it('draws no edges at a host node without task handles', () => {
+  it('draws no edges at a host node without task handles, and keeps its rules on save', () => {
     const resolveTask = (task: CaseStageTask) =>
       task.id === 'b' ? { type: 'uipath.note', taskHandles: false } : undefined;
-    const { edges } = stageToChildren(STAGE, { resolveTask });
+    const { nodes, edges } = stageToChildren(STAGE, { resolveTask });
     expect(edges.filter((e) => e.source === 'b' || e.target === 'b')).toEqual([]);
     expect(edges.length).toBeGreaterThan(0);
+    expect(childrenToStage(STAGE, nodes, edges, { resolveTask })).toEqual(STAGE.data?.inputs);
   });
 
   it('draws nothing for a stage with no inputs', () => {
     expect(stageToChildren({ id: 'S' })).toEqual({ nodes: [], edges: [] });
+  });
+});
+
+describe('childrenToStage', () => {
+  const projected = stageToChildren(STAGE);
+  const write = (nodes: Node[], edges: Edge[], options: ChildrenToStageOptions = {}) =>
+    childrenToStage(STAGE, nodes, edges, {
+      generateId: (prefix: string, taken: ReadonlySet<string>) => {
+        let n = 1;
+        while (taken.has(`${prefix}${n}`)) n++;
+        return `${prefix}${n}`;
+      },
+      ...options,
+    });
+
+  it('keeps the last sequential task in its set when its sequence edge is deleted', () => {
+    const s = stage({ tasks: [[seqTask('a')], [seqTask('b')]] });
+    const { nodes, edges } = stageToChildren(s);
+    const inputs = childrenToStage(
+      s,
+      nodes,
+      edges.filter((e) => e.target !== 'b')
+    );
+    expect(inputs.tasks).toEqual([[seqTask('a')], [{ id: 'b', displayName: 'B' }]]);
+  });
+
+  it('adds no tasks field to a stage stored without one', () => {
+    expect(childrenToStage({ id: 'S' }, [], [])).toEqual({});
+  });
+
+  it('round-trips the projection unchanged', () => {
+    expect(write(projected.nodes, projected.edges)).toEqual(STAGE.data?.inputs);
+  });
+
+  it('ignores nodes and edges outside the stage', () => {
+    const other: Node = { id: 'o', position: { x: 0, y: 0 }, data: {} };
+    const outside: Edge = { id: 'e', source: 'o', target: 'S', targetHandle: IDS.entry };
+    expect(write([...projected.nodes, other], [...projected.edges, outside])).toEqual(
+      STAGE.data?.inputs
+    );
+  });
+
+  it('writes a renamed task back as its displayName', () => {
+    const nodes = projected.nodes.map((n) =>
+      n.id === 'a' ? { ...n, data: { ...n.data, display: { label: 'Renamed' } } } : n
+    );
+    expect(write(nodes, projected.edges).tasks?.[0]?.[0]).toMatchObject({
+      id: 'a',
+      displayName: 'Renamed',
+    });
+  });
+
+  it('keeps the name when a host resolver drew its own label', () => {
+    const resolveTask = (task: CaseStageTask) => ({
+      type: 'host.rpa',
+      data: { display: { label: `RPA: ${task.displayName}` } },
+    });
+    const drawn = stageToChildren(STAGE, { resolveTask });
+    expect(write(drawn.nodes, drawn.edges, { resolveTask })).toEqual(STAGE.data?.inputs);
+  });
+
+  it('reads a renamed task through taskName when the host drew its own label', () => {
+    const resolveTask = (task: CaseStageTask) => ({
+      type: 'host.rpa',
+      data: { display: { label: `RPA: ${task.displayName}` } },
+    });
+    const taskName = (node: Node) =>
+      String((node.data as { display: { label: string } }).display.label).replace(/^RPA: /, '');
+    const drawn = stageToChildren(STAGE, { resolveTask });
+    const nodes = drawn.nodes.map((n) =>
+      n.id === 'a' ? { ...n, data: { display: { label: 'RPA: Renamed' } } } : n
+    );
+    const added: Node = {
+      id: 'n',
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: { display: { label: 'RPA: Pay' } },
+    };
+    const result = write([...nodes, added], drawn.edges, { resolveTask, taskName });
+    expect(result.tasks?.[0]?.[0]).toMatchObject({ id: 'a', displayName: 'Renamed' });
+    expect(result.tasks?.flat()).toContainEqual({ id: 'n', displayName: 'Pay' });
+  });
+
+  it('adds no stage or trigger child as a task', () => {
+    const child = (id: string, type: string, category?: string): Node => ({
+      id,
+      type,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: { category },
+    });
+    const nodes = [
+      ...projected.nodes,
+      child('inner', 'uipath.case.stage'),
+      child('timer', 'uipath.timer-trigger'),
+      child('sched', 'host.schedule', 'trigger'),
+      { ...child('top', 'host.cron'), category: 'trigger' } as Node,
+    ];
+    expect(write(nodes, projected.edges)).toEqual(STAGE.data?.inputs);
+  });
+
+  it('removes a deleted task from the sets and from exit rules', () => {
+    const nodes = projected.nodes.filter((n) => n.id !== 'b');
+    const edges = projected.edges.filter((e) => e.source !== 'b' && e.target !== 'b');
+    const result = write(nodes, edges);
+    expect(result.tasks?.flat().map((t) => t.id)).not.toContain('b');
+    expect(result.exitConditions?.[1]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual(['x']);
+  });
+
+  it('adds a new child node as a task', () => {
+    const node: Node = {
+      id: 'n',
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: { display: { label: 'New' } },
+    };
+    const result = write([...projected.nodes, node], projected.edges);
+    expect(result.tasks?.flat()).toContainEqual({ id: 'n', displayName: 'New' });
+  });
+
+  it('uses createTask for a new child node', () => {
+    const node: Node = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} };
+    const result = write([...projected.nodes, node], projected.edges, {
+      createTask: (n: Node) => ({ id: n.id, type: 'agent', isRequired: true }),
+    });
+    expect(result.tasks?.flat()).toContainEqual({ id: 'n', type: 'agent', isRequired: true });
+  });
+
+  it('makes a task sequential when an edge leads into it, after its source', () => {
+    const n: Node = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} };
+    const edge: Edge = { id: 'new', source: 'd', target: 'n', sourceHandle: 'output' };
+    const result = write([...projected.nodes, n], [...projected.edges, edge]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([
+      ['a', 'x'],
+      ['b', 'c'],
+      ['d'],
+      ['n'],
+    ]);
+    expect(isSequentialTask(result.tasks?.[3]?.[0] as CaseStageTask)).toBe(true);
+  });
+
+  it('drops runs-sequentially from a task left with no edge into it', () => {
+    const edges = projected.edges.filter((e) => e.target !== 'd');
+    const result = write(projected.nodes, edges);
+    const d = result.tasks?.flat().find((t) => t.id === 'd');
+    expect(d?.entryConditions).toBeUndefined();
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([
+      ['a', 'x'],
+      ['b', 'c'],
+      ['d'],
+    ]);
+  });
+
+  it('keeps the stored grouping of the tasks that remain', () => {
+    const s = stage({ tasks: [[seqTask('a'), adhocTask('x')], [seqTask('b')]] });
+    const { nodes, edges } = stageToChildren(s);
+    const result = childrenToStage(
+      s,
+      nodes.filter((n) => n.id !== 'b'),
+      edges.filter((e) => e.target !== 'b')
+    );
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a', 'x']]);
+  });
+
+  it('leaves event children out of the tasks', () => {
+    const event: Node = {
+      id: 'sla',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: {},
+    };
+    const toExit: Edge = { id: 'ev', source: 'sla', target: 'S', targetHandle: IDS.exit };
+    expect(write([...projected.nodes, event], [...projected.edges, toExit])).toEqual(
+      STAGE.data?.inputs
+    );
+  });
+
+  it('adds no exitConditions to a stage that had none', () => {
+    const s = stage({ tasks: [[seqTask('a')], [seqTask('b')]] });
+    const { nodes, edges } = stageToChildren(s);
+    const result = childrenToStage(
+      s,
+      nodes.filter((n) => n.id !== 'b'),
+      edges
+    );
+    expect(result).not.toHaveProperty('exitConditions');
+  });
+
+  it('orders sets by the longest path from Start', () => {
+    // Start -> a -> b -> c, plus a -> c: c runs after b.
+    const s = stage({ tasks: [[seqTask('a')], [seqTask('b'), seqTask('c')]] });
+    const { nodes, edges } = stageToChildren(s);
+    const extra: Edge[] = [{ id: 'bc', source: 'b', target: 'c' }];
+    const result = childrenToStage(s, nodes, [...edges, ...extra]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('removes a task from its rule when its Complete or Exit edge is deleted', () => {
+    const edges = projected.edges.filter((e) => !(e.source === 'x' && e.targetHandle === IDS.exit));
+    const result = write(projected.nodes, edges);
+    expect(result.exitConditions?.[1]?.rules).toEqual([
+      [{ id: 'r2', rule: 'selected-tasks-completed', selectedTasksIds: ['b'] }],
+      [{ id: 'r3', rule: 'sla-status-change', slaId: 'sla1' }],
+    ]);
+  });
+
+  it('drops an emptied rule, then an emptied condition', () => {
+    const edges = projected.edges.filter((e) => e.targetHandle !== IDS.complete);
+    const result = write(projected.nodes, edges);
+    expect(result.exitConditions?.map((c) => c.id)).toEqual(['c2']);
+  });
+
+  it('adds a new condition for a new Complete or Exit edge', () => {
+    const added: Edge[] = [
+      { id: 'n1', source: 'a', sourceHandle: 'output', target: 'S', targetHandle: IDS.complete },
+      { id: 'n2', source: 'c', sourceHandle: 'output', target: 'S', targetHandle: IDS.exit },
+    ];
+    const result = write(projected.nodes, [...projected.edges, ...added]);
+    expect(result.exitConditions?.slice(2)).toEqual([
+      {
+        id: 'c3',
+        marksStageComplete: true,
+        rules: [[{ id: 'r4', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+      },
+      {
+        id: 'c4',
+        type: 'exit-only',
+        rules: [[{ id: 'r5', rule: 'selected-tasks-completed', selectedTasksIds: ['c'] }]],
+      },
+    ]);
+  });
+
+  it('treats a rule edge moved to the other handle as removed and added', () => {
+    const edges = projected.edges.map((e) =>
+      e.source === 'd' && e.targetHandle === IDS.complete ? { ...e, targetHandle: IDS.exit } : e
+    );
+    const result = write(projected.nodes, edges);
+    expect(result.exitConditions?.map((c) => c.id)).toEqual(['c2', 'c3']);
+    expect(result.exitConditions?.[1]).toMatchObject({
+      type: 'exit-only',
+      rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['d'] }]],
+    });
   });
 });
 
@@ -156,6 +405,10 @@ describe('implied rule tasks', () => {
       .filter((e) => e.target === 'S')
       .map((e) => e.source)
       .sort();
+  const write = (s: CaseStageNodeLike, nodes: Node[], edges: Edge[]) =>
+    childrenToStage(s, nodes, edges);
+  const members = (inputs: CaseStageInputs) =>
+    inputs.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds;
 
   it('draws only the tasks no later task of the rule implies', () => {
     expect(ruleEdgeSources(stageToChildren(CHAIN).edges)).toEqual(['c', 'x']);
@@ -167,6 +420,64 @@ describe('implied rule tasks', () => {
       tasks: [[seqTask('a')], [skippable('b')], [seqTask('c')]],
     });
     expect(ruleEdgeSources(stageToChildren(s).edges)).toEqual(['b', 'c']);
+  });
+
+  it('round-trips with the implied tasks kept in the rule', () => {
+    const { nodes, edges } = stageToChildren(CHAIN);
+    expect(write(CHAIN, nodes, edges)).toEqual(CHAIN.data?.inputs);
+  });
+
+  it('keeps implied tasks when the sequence changes', () => {
+    const { nodes, edges } = stageToChildren(CHAIN);
+    const result = write(
+      CHAIN,
+      nodes,
+      edges.filter((e) => e.id !== stageSequenceEdgeId('b', 'c'))
+    );
+    expect(members(result)).toEqual(['a', 'b', 'c', 'x', 'gone']);
+  });
+
+  it('drops the tasks an edge alone implied when the edge is deleted', () => {
+    const { nodes, edges } = stageToChildren(CHAIN);
+    const result = write(
+      CHAIN,
+      nodes,
+      edges.filter((e) => !(e.source === 'c' && e.target === 'S'))
+    );
+    expect(members(result)).toEqual(['x', 'gone']);
+  });
+
+  it('keeps an implied task that a remaining task still implies', () => {
+    const s = stage({
+      tasks: [[seqTask('a')], [seqTask('b'), seqTask('c')]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [
+            [{ id: 'r1', rule: 'selected-tasks-completed', selectedTasksIds: ['a', 'b', 'c'] }],
+          ],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    expect(ruleEdgeSources(edges)).toEqual(['b', 'c']);
+    const result = write(
+      s,
+      nodes,
+      edges.filter((e) => !(e.source === 'c' && e.target === 'S'))
+    );
+    expect(members(result)).toEqual(['a', 'b']);
+  });
+
+  it('leaves the implied tasks of a deleted task in the rule', () => {
+    const { nodes, edges } = stageToChildren(CHAIN);
+    const result = write(
+      CHAIN,
+      nodes.filter((n) => n.id !== 'c'),
+      edges.filter((e) => e.source !== 'c' && e.target !== 'c')
+    );
+    expect(members(result)).toEqual(['a', 'b', 'x', 'gone']);
   });
 });
 
@@ -190,12 +501,19 @@ describe('task entry rules', () => {
       ],
     ],
   });
+  const generateId = (prefix: string, taken: ReadonlySet<string>) => {
+    let n = 1;
+    while (taken.has(`${prefix}${n}`)) n++;
+    return `${prefix}${n}`;
+  };
+  const write = (nodes: Node[], edges: Edge[]) =>
+    childrenToStage(ENTRY, nodes, edges, { generateId });
   const into = (edges: Edge[], target: string) =>
     edges
       .filter((e) => e.target === target)
       .map((e) => `${e.source}:${(e.data as { rule?: string } | undefined)?.rule}`)
       .sort();
-  const _byId = (inputs: CaseStageInputs, id: string) =>
+  const byId = (inputs: CaseStageInputs, id: string) =>
     inputs.tasks?.flat().find((t) => t.id === id);
   const projected = stageToChildren(ENTRY);
 
@@ -204,5 +522,1056 @@ describe('task entry rules', () => {
     expect(into(projected.edges, 'x')).toEqual(['b:selected-tasks-completed']);
     expect(into(projected.edges, 'y')).toEqual(['S:current-stage-entered']);
     expect(into(projected.edges, 'z')).toEqual(['x:task-exited']);
+  });
+
+  it('round-trips unchanged', () => {
+    expect(write(projected.nodes, projected.edges)).toEqual(ENTRY.data?.inputs);
+  });
+
+  it('adds a task edge to a task with entry rules as a new condition, keeping its rules', () => {
+    const edge: Edge = { id: 'n', source: 'y', target: 'x', sourceHandle: 'output' };
+    const x = byId(write(projected.nodes, [...projected.edges, edge]), 'x');
+    expect(x?.entryConditions).toEqual([
+      ...(byId(ENTRY.data!.inputs!, 'x')?.entryConditions ?? []),
+      {
+        id: 'c1',
+        rules: [[{ id: 'r1', rule: 'selected-tasks-completed', selectedTasksIds: ['y'] }]],
+      },
+    ]);
+  });
+
+  it('adds a Start edge as current-stage-entered', () => {
+    const edge: Edge = { id: 'n', source: 'S', sourceHandle: IDS.start, target: 'z' };
+    const z = byId(write(projected.nodes, [...projected.edges, edge]), 'z');
+    expect(z?.entryConditions?.[1]).toEqual({
+      id: 'c1',
+      rules: [[{ id: 'r1', rule: 'current-stage-entered' }]],
+    });
+  });
+
+  it('removes a rule edge from its rule, keeping the other rules', () => {
+    const edges = projected.edges.filter((e) => !(e.source === 'b' && e.target === 'x'));
+    const x = byId(write(projected.nodes, edges), 'x');
+    expect(x?.entryConditions).toEqual([
+      { id: 'e-x', rules: [[{ id: 'ry', rule: 'wait-for-connector' }]] },
+    ]);
+  });
+
+  it('drops a removed stage-entered rule', () => {
+    const edges = projected.edges.filter((e) => e.target !== 'y');
+    expect(byId(write(projected.nodes, edges), 'y')?.entryConditions).toBeUndefined();
+  });
+
+  it('finds an edge that would give a sequential task an entry rule too', () => {
+    const { nodes, edges } = projected;
+    const mixes = (source: string, target: string, sourceHandle = 'output') =>
+      wouldMixTaskRules(ENTRY, nodes, edges, {
+        source,
+        sourceHandle,
+        target,
+        targetHandle: 'input',
+      });
+    // x starts on its own rules, so x → b would be a rule on b, which is in the sequence.
+    expect(mixes('x', 'b')).toBe(true);
+    expect(mixes('z', 'a')).toBe(true);
+    // Into a task with only entry rules, or along the sequence, nothing mixes.
+    expect(mixes('a', 'x')).toBe(false);
+    expect(mixes('y', 'x')).toBe(false);
+    expect(mixes('S', 'b', IDS.start)).toBe(false);
+  });
+
+  it('finds an edge that would give a new task both a sequence edge and a rule edge', () => {
+    const n: Node = {
+      id: 'n',
+      type: CASE_STAGE_TASK_NODE_TYPE,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: {},
+    };
+    const nodes = [...projected.nodes, n];
+    const link = (source: string) => ({
+      source,
+      sourceHandle: 'output',
+      target: 'n',
+      targetHandle: 'input',
+    });
+    // Before n is saved, a → n puts it in the sequence and x → n gives it x's rule: either
+    // order mixes them.
+    expect(
+      wouldMixTaskRules(ENTRY, nodes, [...projected.edges, { id: 'an', ...link('a') }], link('x'))
+    ).toBe(true);
+    expect(
+      wouldMixTaskRules(ENTRY, nodes, [...projected.edges, { id: 'xn', ...link('x') }], link('a'))
+    ).toBe(true);
+    expect(wouldMixTaskRules(ENTRY, nodes, projected.edges, link('x'))).toBe(false);
+    expect(wouldMixTaskRules(ENTRY, nodes, projected.edges, link('a'))).toBe(false);
+  });
+
+  it('draws a task with both rules in the sequence and its rule edges, and round-trips', () => {
+    const mixed = stage({
+      tasks: [
+        [seqTask('a')],
+        [
+          {
+            ...seqTask('b'),
+            entryConditions: [
+              ...SEQ,
+              {
+                id: 'e',
+                rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['x'] }]],
+              },
+            ],
+          },
+        ],
+        [seqTask('c')],
+        [adhocTask('x')],
+      ],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'selected-tasks-completed', selectedTasksIds: ['a', 'c'] }]],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(mixed);
+    expect(mixesTaskRules(mixed.data!.inputs!.tasks![1]![0]!)).toBe(true);
+    expect(into(edges, 'b')).toEqual(['a:undefined', 'x:selected-tasks-completed']);
+    // A stored mix is kept; only a task an edge newly mixes is refused.
+    expect(
+      wouldMixTaskRules(mixed, nodes, edges, {
+        source: 'S',
+        sourceHandle: IDS.start,
+        target: 'c',
+        targetHandle: 'input',
+      })
+    ).toBe(false);
+    // b can start out of turn, so c finishing does not mean a finished.
+    expect(
+      edges
+        .filter((e) => e.target === 'S')
+        .map((e) => e.source)
+        .sort()
+    ).toEqual(['a', 'c']);
+    expect(childrenToStage(mixed, nodes, edges)).toEqual(mixed.data?.inputs);
+  });
+
+  it('removes a deleted task from the rules that name it', () => {
+    const result = write(
+      projected.nodes.filter((n) => n.id !== 'x'),
+      projected.edges.filter((e) => e.source !== 'x' && e.target !== 'x')
+    );
+    expect(byId(result, 'z')?.entryConditions).toBeUndefined();
+  });
+});
+
+describe('sequence edge edits', () => {
+  const S2 = stage({ tasks: [[seqTask('a')], [seqTask('b')]] });
+  const sets = (inputs: CaseStageInputs) => inputs.tasks?.map((set) => set.map((t) => t.id));
+
+  it('keeps a task with a sequence edge out in the sequence when its Start edge is deleted', () => {
+    const { nodes, edges } = stageToChildren(S2);
+    const result = childrenToStage(
+      S2,
+      nodes,
+      edges.filter((e) => e.source !== 'S')
+    );
+    expect(result).toEqual(S2.data?.inputs);
+    expect(sets(result)).toEqual([['a'], ['b']]);
+  });
+
+  it('chains new tasks joined by an edge', () => {
+    const empty = stage({ tasks: [] });
+    const n = (id: string): Node => ({ id, parentId: 'S', position: { x: 0, y: 0 }, data: {} });
+    const result = childrenToStage(
+      empty,
+      [n('x'), n('y')],
+      [{ id: 'e', source: 'x', sourceHandle: 'output', target: 'y', targetHandle: 'input' }]
+    );
+    expect(sets(result)).toEqual([['x'], ['y']]);
+    expect(result.tasks?.flat().every(isSequentialTask)).toBe(true);
+  });
+
+  it('writes a rule edge moved to another task as removed and added', () => {
+    const s = stage({
+      tasks: [[seqTask('a')], [adhocTask('x'), adhocTask('y')]],
+      exitConditions: [],
+    });
+    const withRule = stage({
+      ...s.data?.inputs,
+      tasks: [
+        [seqTask('a')],
+        [
+          {
+            ...adhocTask('x'),
+            entryConditions: [
+              {
+                id: 'e',
+                rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+              },
+            ],
+          },
+          adhocTask('y'),
+        ],
+      ],
+    });
+    const { nodes, edges } = stageToChildren(withRule);
+    const moved = edges.map((e) => (e.target === 'x' ? { ...e, target: 'y' } : e));
+    const result = childrenToStage(withRule, nodes, moved, {
+      generateId: (prefix) => `${prefix}9`,
+    });
+    const byId = (id: string) => result.tasks?.flat().find((t) => t.id === id);
+    expect(byId('x')?.entryConditions).toBeUndefined();
+    expect(byId('y')?.entryConditions?.at(-1)).toEqual({
+      id: 'c9',
+      rules: [[{ id: 'r9', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+    });
+  });
+});
+
+describe('deleted tasks', () => {
+  it('leaves every rule that names a deleted task, drawn or not', () => {
+    const s = stage({
+      tasks: [[seqTask('a')], [seqTask('b')]],
+      exitConditions: [
+        {
+          id: 'c1',
+          type: 'exit-only',
+          rules: [[{ id: 'r1', rule: 'task-exited', selectedTasksIds: ['a', 'b'] }]],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const result = childrenToStage(
+      s,
+      nodes.filter((n) => n.id !== 'a'),
+      edges.filter((e) => e.source !== 'a' && e.target !== 'a')
+    );
+    expect(result.exitConditions).toEqual([
+      {
+        id: 'c1',
+        type: 'exit-only',
+        rules: [[{ id: 'r1', rule: 'task-exited', selectedTasksIds: ['b'] }]],
+      },
+    ]);
+  });
+});
+
+describe('rule edge identity', () => {
+  const generateId = (prefix: string, taken: ReadonlySet<string>) => {
+    let n = 1;
+    while (taken.has(`${prefix}${n}`)) n++;
+    return `${prefix}${n}`;
+  };
+  const write = (s: CaseStageNodeLike, nodes: Node[], edges: Edge[]) =>
+    childrenToStage(s, nodes, edges, { generateId });
+  const task = (id: string, ...entryConditions: CaseStageTask['entryConditions'] & object) => ({
+    id,
+    displayName: id.toUpperCase(),
+    entryConditions,
+  });
+  const byId = (inputs: CaseStageInputs, id: string) =>
+    inputs.tasks?.flat().find((t) => t.id === id);
+
+  it('draws every task of a task-exited rule and keeps the others when one edge goes', () => {
+    const rule = { id: 'rt', rule: 'task-exited', selectedTasksIds: ['a', 'b'] };
+    const s = stage({
+      tasks: [[seqTask('a')], [seqTask('b')], [task('x', { id: 'e-x', rules: [[rule]] })]],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    expect(
+      edges
+        .filter((e) => e.target === 'x')
+        .map((e) => e.source)
+        .sort()
+    ).toEqual(['a', 'b']);
+    const result = write(
+      s,
+      nodes,
+      edges.filter((e) => !(e.source === 'b' && e.target === 'x'))
+    );
+    expect(byId(result, 'x')?.entryConditions).toEqual([
+      { id: 'e-x', rules: [[{ ...rule, selectedTasksIds: ['a'] }]] },
+    ]);
+  });
+
+  it('gives a stored condition id and a condition index different edge ids', () => {
+    const rule = { rule: 'selected-tasks-completed', selectedTasksIds: ['a'] };
+    const s = stage({
+      tasks: [[seqTask('a')]],
+      exitConditions: [
+        { id: '1', marksStageComplete: true, rules: [[rule]] },
+        { type: 'exit-only', rules: [[rule]] },
+      ],
+    });
+    const ruleIds = stageToChildren(s)
+      .edges.filter((e) => e.target === 'S')
+      .map((e) => e.id);
+    expect(new Set(ruleIds).size).toBe(2);
+  });
+
+  it('keeps the tasks after a cycle after it', () => {
+    const s = stage({ tasks: [['a', 'b', 'c', 'd'].map(seqTask)] });
+    const { nodes } = stageToChildren(s);
+    const edge = (source: string, target: string): Edge => ({
+      id: `${source}-${target}`,
+      source,
+      sourceHandle: source === 'S' ? IDS.start : 'output',
+      target,
+      targetHandle: 'input',
+    });
+    const result = write(s, nodes, [
+      edge('S', 'a'),
+      edge('a', 'b'),
+      edge('b', 'c'),
+      edge('c', 'b'),
+      edge('c', 'd'),
+    ]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['b', 'c'], ['d']]);
+  });
+
+  it('reads an edge that carries its rule as that rule after a reconnect changes its id', () => {
+    const selected = {
+      id: 'e',
+      rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+    };
+    const s = stage({
+      tasks: [[seqTask('a')], [seqTask('b')], [task('m', ...SEQ, selected)]],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const reconnected = edges.map((e) =>
+      e.source === 'a' && e.target === 'm' ? { ...e, id: 'xy', source: 'b' } : e
+    );
+    const result = write(s, nodes, reconnected);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['b'], ['m']]);
+    expect(byId(result, 'm')?.entryConditions).toEqual([
+      ...SEQ,
+      {
+        id: 'c1',
+        rules: [[{ id: 'r1', rule: 'selected-tasks-completed', selectedTasksIds: ['b'] }]],
+      },
+    ]);
+  });
+
+  it('keeps task-exited when a task-exited edge is reconnected to another task', () => {
+    const s = stage({
+      tasks: [
+        [adhocTask('x'), adhocTask('y')],
+        [
+          task('z', {
+            id: 'e-z',
+            rules: [[{ id: 'rt', rule: 'task-exited', selectedTasksIds: ['x'] }]],
+          }),
+        ],
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const reconnected = edges.map((e) => (e.target === 'z' ? { ...e, id: 'xy', source: 'y' } : e));
+    expect(byId(write(s, nodes, reconnected), 'z')?.entryConditions).toEqual([
+      { id: 'c1', rules: [[{ id: 'r1', rule: 'task-exited', selectedTasksIds: ['y'] }]] },
+    ]);
+  });
+
+  it('keeps the rule kind when a reconnect replaces another rule at its connection', () => {
+    const s = stage({
+      tasks: [
+        [adhocTask('x'), adhocTask('y')],
+        [
+          task(
+            'z',
+            {
+              id: 'e-exited',
+              rules: [[{ id: 'r-exited', rule: 'task-exited', selectedTasksIds: ['x'] }]],
+            },
+            {
+              id: 'e-completed',
+              rules: [
+                [{ id: 'r-done', rule: 'selected-tasks-completed', selectedTasksIds: ['y'] }],
+              ],
+            }
+          ),
+        ],
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const reconnected = edges
+      .filter((e) => !(e.source === 'y' && e.target === 'z'))
+      .map((e) => (e.target === 'z' ? { ...e, id: 'xy', source: 'y' } : e));
+    expect(byId(write(s, nodes, reconnected), 'z')?.entryConditions).toEqual([
+      { id: 'c1', rules: [[{ id: 'r1', rule: 'task-exited', selectedTasksIds: ['y'] }]] },
+    ]);
+  });
+
+  it('keeps a cycle that Start leads into in the first set', () => {
+    const s = stage({ tasks: [['a', 'b', 'c', 'd'].map(seqTask)] });
+    const edge = (source: string, target: string): Edge => ({
+      id: `${source}-${target}`,
+      source,
+      sourceHandle: source === 'S' ? IDS.start : 'output',
+      target,
+      targetHandle: 'input',
+    });
+    const result = write(s, stageToChildren(s).nodes, [
+      edge('S', 'a'),
+      edge('a', 'b'),
+      edge('b', 'a'),
+      edge('S', 'c'),
+      edge('c', 'd'),
+    ]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a', 'b', 'c'], ['d']]);
+  });
+
+  it('keeps a rule a plain canvas edge stands for when saved again', () => {
+    const s = stage({
+      tasks: [
+        [adhocTask('x')],
+        [
+          task('z', {
+            id: 'e-z',
+            rules: [[{ id: 'rt', rule: 'task-exited', selectedTasksIds: ['x'] }]],
+          }),
+        ],
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const plain = edges.map((e) =>
+      e.target === 'z'
+        ? { id: 'xy', source: 'x', sourceHandle: 'output', target: 'z', targetHandle: 'input' }
+        : e
+    );
+    expect(write(s, nodes, plain)).toEqual(s.data?.inputs);
+  });
+
+  it('puts a cycle that nothing leads into after the other sets', () => {
+    const s = stage({ tasks: [['a', 'b', 'x', 'y'].map(seqTask)] });
+    const edge = (source: string, target: string): Edge => ({
+      id: `${source}-${target}`,
+      source,
+      sourceHandle: source === 'S' ? IDS.start : 'output',
+      target,
+      targetHandle: 'input',
+    });
+    const result = write(s, stageToChildren(s).nodes, [
+      edge('S', 'a'),
+      edge('a', 'b'),
+      edge('x', 'y'),
+      edge('y', 'x'),
+    ]);
+    expect(result.tasks?.map((set) => set.map((t) => t.id))).toEqual([['a'], ['b'], ['x', 'y']]);
+  });
+
+  it('writes nothing new on a second save of an edge the canvas drew', () => {
+    const { nodes, edges } = stageToChildren(STAGE);
+    const drawn: Edge[] = [
+      { id: 'xy-1', source: 'a', sourceHandle: 'output', target: 'S', targetHandle: IDS.complete },
+      { id: 'xy-2', source: 'c', sourceHandle: 'output', target: 'x', targetHandle: 'input' },
+    ];
+    const first = write(STAGE, nodes, [...edges, ...drawn]);
+    const saved = { ...STAGE, data: { inputs: first } };
+    expect(write(saved, nodes, [...edges, ...drawn])).toEqual(first);
+  });
+
+  it('keeps the tasks a deleted task implied when another edge of the rule also goes', () => {
+    const s = stage({
+      tasks: [[seqTask('a')], [seqTask('b')], [seqTask('c')], [adhocTask('x')]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [
+            [
+              {
+                id: 'r1',
+                rule: 'selected-tasks-completed',
+                selectedTasksIds: ['a', 'b', 'c', 'x'],
+              },
+            ],
+          ],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const result = write(
+      s,
+      nodes.filter((n) => n.id !== 'c'),
+      edges.filter((e) => e.source !== 'c' && e.target !== 'c' && e.source !== 'x')
+    );
+    expect(result.exitConditions?.[0]?.rules?.[0]?.[0]?.selectedTasksIds).toEqual(['a', 'b']);
+  });
+});
+
+describe('saves that keep the drawn rules', () => {
+  const SEQ_ONLY = [{ rules: [[{ rule: 'runs-sequentially' }]] }];
+  const sq = (id: string): CaseStageTask => ({ id, entryConditions: SEQ_ONLY });
+  const newNode = (id: string) =>
+    ({ id, position: { x: 0, y: 0 }, parentId: 'S', data: {} }) as Node;
+  const plain = (source: string, target: string, targetHandle = 'input'): Edge => ({
+    id: `${source}-${target}`,
+    source,
+    sourceHandle: 'output',
+    target,
+    targetHandle,
+  });
+  const noIds = (value: unknown) => JSON.stringify(value).replace(/"[cr][A-Za-z0-9]{8}"/g, '"#"');
+
+  it('adds no condition when a kept canvas edge names a task its rule already holds', () => {
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('a')], [sq('b'), sq('c')]],
+      exitConditions: [
+        {
+          id: 'done',
+          marksStageComplete: true,
+          rules: [[{ id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['b', 'c'] }]],
+        },
+      ],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const canvas = [...edges, plain('b', 'c')];
+    const first = childrenToStage(stage(inputs), nodes, canvas);
+    const second = childrenToStage(stage(first), nodes, canvas);
+
+    expect(second.exitConditions).toEqual(inputs.exitConditions);
+    expect(second.tasks?.map((set) => set.map((task) => task.id))).toEqual([['a'], ['b'], ['c']]);
+  });
+
+  it('closes up the sequence round a deleted task', () => {
+    const four: CaseStageInputs = { tasks: ['a', 'b', 'c', 'd'].map((id) => [sq(id)]) };
+    const drawn = stageToChildren(stage(four));
+    const without = (id: string) => ({
+      nodes: drawn.nodes.filter((node) => node.id !== id),
+      edges: drawn.edges.filter((edge) => edge.source !== id && edge.target !== id),
+    });
+    const b = without('b');
+    expect(
+      childrenToStage(stage(four), b.nodes, b.edges).tasks?.map((set) => set.map((t) => t.id))
+    ).toEqual([['a'], ['c'], ['d']]);
+
+    const d = without('d');
+    expect(childrenToStage(stage(four), d.nodes, d.edges).tasks).toEqual([
+      [sq('a')],
+      [sq('b')],
+      [sq('c')],
+    ]);
+  });
+
+  it('closes up the sequence round two deleted tasks in a row, and at the start', () => {
+    const four: CaseStageInputs = { tasks: ['a', 'b', 'c', 'd'].map((id) => [sq(id)]) };
+    const { nodes, edges } = stageToChildren(stage(four));
+    const gone = new Set(['a', 'b']);
+    const result = childrenToStage(
+      stage(four),
+      nodes.filter((node) => !gone.has(node.id)),
+      edges.filter((edge) => !gone.has(edge.source) && !gone.has(edge.target))
+    );
+    expect(result.tasks).toEqual([[sq('c')], [sq('d')]]);
+  });
+
+  it('gives the same rules for x → n1 → n2 in one save as edge by edge', () => {
+    const inputs: CaseStageInputs = { tasks: [[adhocTask('x')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const canvasNodes = [...nodes, newNode('n1'), newNode('n2')];
+    const together = childrenToStage(stage(inputs), canvasNodes, [
+      ...edges,
+      plain('x', 'n1'),
+      plain('n1', 'n2'),
+    ]);
+    const first = childrenToStage(stage(inputs), canvasNodes, [...edges, plain('x', 'n1')]);
+    const second = childrenToStage(stage(first), canvasNodes, [
+      ...stageToChildren(stage(first)).edges,
+      plain('n1', 'n2'),
+    ]);
+
+    expect(noIds(together)).toEqual(noIds(second));
+    expect(together.tasks?.flat().find((task) => task.id === 'n1')?.entryConditions).toEqual([
+      {
+        id: expect.any(String),
+        rules: [
+          [{ id: expect.any(String), rule: 'selected-tasks-completed', selectedTasksIds: ['x'] }],
+        ],
+      },
+    ]);
+  });
+
+  it('keeps a task with no name unnamed', () => {
+    const inputs: CaseStageInputs = { tasks: [[{ id: 'a' }]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    expect(childrenToStage(stage(inputs), nodes, edges).tasks).toEqual([[{ id: 'a' }]]);
+  });
+
+  it('draws "its turn OR x completed" in the sequence, with the x edge', () => {
+    const mixed: CaseStageTask = {
+      id: 'b',
+      entryConditions: [
+        {
+          id: 'm',
+          rules: [
+            [{ rule: 'runs-sequentially' }],
+            [{ id: 'q', rule: 'selected-tasks-completed', selectedTasksIds: ['x'] }],
+          ],
+        },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [{ id: 'x' }], [mixed]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    expect(edgeKeys(edges)).toEqual([
+      `S:${IDS.start}>a:input`,
+      'a:output>b:input',
+      'x:output>b:input',
+    ]);
+
+    // Leaving the sequence takes only the runs-sequentially group.
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'a' || edge.target !== 'b')
+    );
+    expect(result.tasks?.flat().find((task) => task.id === 'b')?.entryConditions).toEqual([
+      {
+        id: 'm',
+        rules: [[{ id: 'q', rule: 'selected-tasks-completed', selectedTasksIds: ['x'] }]],
+      },
+    ]);
+  });
+
+  it('lets a task whose edges to the next set were deleted stop holding that set back', () => {
+    const inputs: CaseStageInputs = { tasks: [[sq('b'), sq('c')], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+
+    expect(result.tasks).toEqual([
+      [
+        sq('b'),
+        {
+          id: 'c',
+          entryConditions: [
+            {
+              id: expect.any(String),
+              rules: [[{ id: expect.any(String), rule: 'current-stage-entered' }]],
+            },
+          ],
+        },
+      ],
+      [sq('d')],
+    ]);
+    // Saving the drawn result again changes nothing.
+    const again = stageToChildren(stage(result));
+    expect(childrenToStage(stage(result), again.nodes, again.edges)).toEqual(result);
+  });
+
+  it('keeps a task in its rule when the canvas kept its edge and the edge implying it went', () => {
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('a')], [sq('b')]],
+      exitConditions: [
+        {
+          id: 'done',
+          marksStageComplete: true,
+          rules: [
+            [
+              { id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['a', 'b'] },
+              { id: 'sla', rule: 'sla-status-change', slaId: 's' },
+            ],
+          ],
+        },
+      ],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const canvas = [...edges.filter((edge) => edge.target !== 'S'), plain('a', 'S', IDS.complete)];
+    expect(childrenToStage(stage(inputs), nodes, canvas).exitConditions).toEqual([
+      {
+        id: 'done',
+        marksStageComplete: true,
+        rules: [
+          [
+            { id: 'r', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] },
+            { id: 'sla', rule: 'sla-status-change', slaId: 's' },
+          ],
+        ],
+      },
+    ]);
+  });
+
+  it('keeps a reordered task in the sequence', () => {
+    const inputs: CaseStageInputs = { tasks: ['a', 'b', 'c'].map((id) => [sq(id)]) };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const canvas = [
+      ...edges.filter((edge) => edge.target !== 'b' && edge.source !== 'b'),
+      plain('a', 'c'),
+      plain('c', 'b'),
+    ];
+    expect(childrenToStage(stage(inputs), nodes, canvas).tasks).toEqual([
+      [sq('a')],
+      [sq('c')],
+      [sq('b')],
+    ]);
+  });
+
+  it('keeps a task that can be skipped in the sequence', () => {
+    const skippable: CaseStageTask = {
+      id: 'c',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('b'), skippable], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+    expect(result.tasks).toEqual(inputs.tasks);
+  });
+
+  it('keeps the condition and rule fields of a cut-off task', () => {
+    const named: CaseStageTask = {
+      id: 'c',
+      entryConditions: [
+        {
+          id: 'k',
+          displayName: 'Its turn',
+          rules: [[{ id: 'q', rule: 'runs-sequentially', meta: 1 }]],
+        },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('b')], [named, sq('e')], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+    expect(result.tasks?.flat().find((task) => task.id === 'c')?.entryConditions).toEqual([
+      {
+        id: 'k',
+        displayName: 'Its turn',
+        rules: [[{ id: 'q', rule: 'selected-tasks-completed', selectedTasksIds: ['b'], meta: 1 }]],
+      },
+    ]);
+  });
+
+  it('closes up round a deleted parallel task when the next task kept a stored edge', () => {
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [sq('b1'), sq('b2')], [sq('c')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes.filter((node) => node.id !== 'b1'),
+      edges.filter(
+        (edge) =>
+          edge.source !== 'b1' &&
+          edge.target !== 'b1' &&
+          !(edge.source === 'a' && edge.target === 'b2')
+      )
+    );
+    expect(result.tasks?.flat().find((task) => task.id === 'a')).toEqual(sq('a'));
+    const setOf = (id: string) =>
+      result.tasks?.findIndex((set) => set.some((task) => task.id === id)) ?? -1;
+    expect(setOf('a')).toBeLessThan(setOf('c'));
+  });
+
+  it('closes up round a deleted task and adds a new edge drawn beside a kept one', () => {
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('a')], [sq('b'), sq('x')], [sq('c')]],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes.filter((node) => node.id !== 'b'),
+      edges.filter((edge) => edge.source !== 'b' && edge.target !== 'b')
+    );
+    const setOf = (id: string) =>
+      result.tasks?.findIndex((set) => set.some((task) => task.id === id)) ?? -1;
+    expect(setOf('a')).toBeLessThan(setOf('c'));
+    expect(setOf('x')).toBeLessThan(setOf('c'));
+  });
+
+  it('undoes a deleted edge out of a task that can be skipped, not turns it round', () => {
+    const skippable: CaseStageTask = {
+      id: 'b',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [skippable], [sq('c')], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'b' || edge.target !== 'c')
+    );
+    expect(result.tasks).toEqual(inputs.tasks);
+  });
+
+  it('drops an empty group beside a cut-off turn', () => {
+    const odd: CaseStageTask = {
+      id: 'c',
+      entryConditions: [{ rules: [[{ rule: 'runs-sequentially' }], []] }],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('b'), odd], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+    expect(result.tasks?.[0]?.[1]?.entryConditions?.[0]?.rules).toEqual([
+      [{ id: expect.any(String), rule: 'current-stage-entered' }],
+    ]);
+  });
+
+  it('keeps a kept edge in every rule that names it', () => {
+    const both = { rule: 'selected-tasks-completed', selectedTasksIds: ['x', 't'] };
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('x')], [sq('t')]],
+      exitConditions: [
+        {
+          id: 'one',
+          marksStageComplete: true,
+          rules: [
+            [
+              { id: 'r1', ...both },
+              { id: 'sla', rule: 'sla-status-change', slaId: 's' },
+            ],
+          ],
+        },
+        { id: 'two', marksStageComplete: true, rules: [[{ id: 'r2', ...both }]] },
+      ],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const canvas = [
+      ...edges.filter((edge) => !(edge.source === 't' && edge.target === 'S')),
+      plain('x', 'S', IDS.complete),
+    ];
+    const only = { rule: 'selected-tasks-completed', selectedTasksIds: ['x'] };
+    expect(childrenToStage(stage(inputs), nodes, canvas).exitConditions).toEqual([
+      {
+        id: 'one',
+        marksStageComplete: true,
+        rules: [
+          [
+            { id: 'r1', ...only },
+            { id: 'sla', rule: 'sla-status-change', slaId: 's' },
+          ],
+        ],
+      },
+      { id: 'two', marksStageComplete: true, rules: [[{ id: 'r2', ...only }]] },
+    ]);
+  });
+
+  it('keeps a Start edge drawn into the next task of a task that can be skipped', () => {
+    const skippable: CaseStageTask = {
+      id: 's',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[skippable], [sq('b')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(stage(inputs), nodes, [
+      ...edges.filter((edge) => edge.source !== 's' || edge.target !== 'b'),
+      { id: 'sb', source: 'S', sourceHandle: IDS.start, target: 'b', targetHandle: 'input' },
+    ]);
+    expect(result.tasks).toEqual([[skippable, sq('b')]]);
+  });
+
+  it('closes up for the rest of a set when a new edge redraws one of its links', () => {
+    const inputs: CaseStageInputs = { tasks: [[sq('a'), sq('e')], [sq('b')], [sq('c')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes.filter((node) => node.id !== 'b'),
+      [...edges.filter((edge) => edge.source !== 'b' && edge.target !== 'b'), plain('a', 'c')]
+    );
+    expect(result.tasks).toEqual([[sq('a'), sq('e')], [sq('c')]]);
+  });
+
+  it('keeps a task moved behind a new task in the sequence', () => {
+    const inputs: CaseStageInputs = { tasks: ['a', 'b', 'c'].map((id) => [sq(id)]) };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      [...nodes, newNode('d')],
+      [
+        ...edges.filter((edge) => edge.source !== 'b' && edge.target !== 'b'),
+        plain('a', 'c'),
+        plain('c', 'd'),
+        plain('d', 'b'),
+      ]
+    );
+    expect(result.tasks?.map((set) => set.map((task) => task.id))).toEqual([
+      ['a'],
+      ['c'],
+      ['d'],
+      ['b'],
+    ]);
+    expect(result.tasks?.[3]?.[0]).toEqual(sq('b'));
+  });
+
+  it('undoes a deleted edge out of a task that can be skipped beside a deleted task', () => {
+    const skippable: CaseStageTask = {
+      id: 'x',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[skippable, sq('d')], [sq('t')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes.filter((node) => node.id !== 'd'),
+      edges.filter((edge) => edge.source !== 'd' && edge.target !== 'd' && edge.source !== 'x')
+    );
+    expect(result.tasks).toEqual([[skippable], [sq('t')]]);
+  });
+
+  it('keeps a task whose only turn can be skipped in the sequence beside another entry rule', () => {
+    const skippable: CaseStageTask = {
+      id: 'c',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+        { rules: [[{ rule: 'selected-tasks-completed', selectedTasksIds: ['b'] }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('b'), skippable], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+    expect(result.tasks?.flat().find((task) => task.id === 'c')?.entryConditions).toEqual(
+      skippable.entryConditions
+    );
+  });
+
+  it('keeps a task drawn after a sibling in the sequence', () => {
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [sq('b'), sq('c')], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(stage(inputs), nodes, [
+      ...edges.filter((edge) => edge.source !== 'b' || edge.target !== 'd'),
+      plain('c', 'b'),
+    ]);
+    expect(result.tasks).toEqual([[sq('a')], [sq('c')], [sq('d'), sq('b')]]);
+  });
+
+  it('does not chain a task that can be skipped back when it was moved', () => {
+    const skippable: CaseStageTask = {
+      id: 'c',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [sq('b'), skippable], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(stage(inputs), nodes, [
+      ...edges.filter((edge) => edge.source !== 'c' && edge.target !== 'c'),
+      plain('b', 'c'),
+    ]);
+    expect(result.tasks).toEqual([[sq('a')], [sq('b')], [sq('d'), skippable]]);
+  });
+
+  it('lets a cut-off task wait for a restored task that can be skipped', () => {
+    const skippable: CaseStageTask = {
+      id: 'a',
+      entryConditions: [
+        { rules: [[{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }]] },
+      ],
+    };
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('x'), skippable], [sq('b')], [sq('c')], [sq('d')]],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter(
+        (edge) =>
+          !(edge.source === 'a' && edge.target === 'b') &&
+          !(edge.source === 'b' && edge.target === 'c')
+      )
+    );
+    const b = result.tasks?.flat().find((task) => task.id === 'b');
+    expect(b?.entryConditions?.[0]?.rules?.[0]?.[0]).toMatchObject({
+      rule: 'selected-tasks-completed',
+      selectedTasksIds: ['x', 'a'],
+    });
+  });
+
+  it('cuts off a task that always runs in one of its turns', () => {
+    const either: CaseStageTask = {
+      id: 'c',
+      entryConditions: [
+        {
+          rules: [
+            [{ rule: 'runs-sequentially', conditionExpression: 'vars.x' }],
+            [{ rule: 'runs-sequentially' }],
+          ],
+        },
+      ],
+    };
+    const inputs: CaseStageInputs = { tasks: [[sq('b'), either], [sq('d')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes,
+      edges.filter((edge) => edge.source !== 'c' || edge.target !== 'd')
+    );
+    expect(result.tasks?.[0]?.[1]?.entryConditions).toEqual([
+      {
+        id: expect.any(String),
+        rules: [[{ id: expect.any(String), rule: 'current-stage-entered' }]],
+      },
+    ]);
+  });
+
+  it('cuts off a task that also gained an edge from its own set or before', () => {
+    const inputs: CaseStageInputs = {
+      tasks: [[sq('a')], [sq('b')], [sq('c1'), sq('c2')], [sq('d')]],
+    };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(stage(inputs), nodes, [
+      ...edges.filter((edge) => edge.source !== 'c1' || edge.target !== 'd'),
+      plain('a', 'c1'),
+    ]);
+    const c1 = result.tasks?.flat().find((task) => task.id === 'c1');
+    expect(c1?.entryConditions?.[0]?.rules?.[0]?.[0]).toMatchObject({
+      rule: 'selected-tasks-completed',
+      selectedTasksIds: expect.arrayContaining(['a', 'b']),
+    });
+  });
+
+  it('closes up only through the deleted task, and not round an edge drawn in the same save', () => {
+    const inputs: CaseStageInputs = { tasks: [[sq('a')], [sq('b1'), sq('b2')], [sq('c')]] };
+    const { nodes, edges } = stageToChildren(stage(inputs));
+    const result = childrenToStage(
+      stage(inputs),
+      nodes.filter((node) => node.id !== 'b1'),
+      edges.filter(
+        (edge) =>
+          edge.source !== 'b1' &&
+          edge.target !== 'b1' &&
+          !(edge.source === 'b2' && edge.target === 'c')
+      )
+    );
+    expect(result.tasks?.map((set) => set.map((task) => task.id))).toEqual([['a'], ['b2', 'c']]);
+
+    const chain: CaseStageInputs = { tasks: ['a', 'b', 'c'].map((id) => [sq(id)]) };
+    const drawn = stageToChildren(stage(chain));
+    const started = childrenToStage(
+      stage(chain),
+      drawn.nodes.filter((node) => node.id !== 'b'),
+      [
+        ...drawn.edges.filter((edge) => edge.source !== 'b' && edge.target !== 'b'),
+        { id: 'sc', source: 'S', sourceHandle: IDS.start, target: 'c', targetHandle: 'input' },
+      ]
+    );
+    // a no longer holds c back: it starts with the stage, beside c.
+    expect(started.tasks?.map((set) => set.map((task) => task.id))).toEqual([['a', 'c']]);
+    expect(started.tasks?.[0]?.[0]?.entryConditions?.[0]?.rules).toEqual([
+      [{ id: expect.any(String), rule: 'current-stage-entered' }],
+    ]);
   });
 });
