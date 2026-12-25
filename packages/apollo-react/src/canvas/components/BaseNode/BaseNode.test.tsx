@@ -145,6 +145,10 @@ vi.mock('@uipath/apollo-wind', () => ({
       .filter((v): v is string => typeof v === 'string' && v.length > 0)
       .join(' '),
 }));
+vi.mock('./RowMenu', () => ({
+  RowMenu: ({ config }: { config: { actions: unknown[] } }) =>
+    config.actions.length > 0 ? <div data-testid="row-menu" /> : null,
+}));
 vi.mock('@uipath/apollo-react/canvas/utils', () => ({
   cx: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
@@ -223,8 +227,7 @@ describe('BaseNode', () => {
   });
 
   describe('Row layout', () => {
-    it('draws a 36px row with the icon and label, and no toolbar or label editor', () => {
-      mockResolvedToolbar.current = { actions: [] };
+    it('draws a 36px row with the icon and label, without the label below the node', () => {
       const { container } = render(
         <BaseNode {...defaultProps} width={250} data={{ layout: 'row' }} />
       );
@@ -234,7 +237,58 @@ describe('BaseNode', () => {
       expect(row.style.width).toBe('250px');
       expect(row.textContent).toContain('Test Node');
       expect(mockNodeLabel).not.toHaveBeenCalled();
+    });
+
+    it('puts the toolbar actions in a menu button instead of the floating toolbar', () => {
+      mockResolvedToolbar.current = {
+        actions: [{ id: 'delete', icon: 'trash', label: 'Delete', onAction: vi.fn() }],
+      };
+      render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
       expect(mockNodeToolbar).not.toHaveBeenCalled();
+      expect(screen.getByTestId('row-menu')).toBeTruthy();
+    });
+
+    it('renames in place on double-click', () => {
+      render(
+        <BaseNode {...defaultProps} selected data={{ layout: 'row', display: { label: 'Old' } }} />
+      );
+      fireEvent.doubleClick(screen.getByTestId('node-label'));
+      const input = screen.getByRole('textbox', { name: 'Edit node name' });
+      fireEvent.change(input, { target: { value: 'New name' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockUpdateNodeData).toHaveBeenCalledWith(
+        'test-node',
+        expect.objectContaining({ display: expect.objectContaining({ label: 'New name' }) })
+      );
+    });
+
+    it('can still be renamed after its name is cleared', () => {
+      render(
+        <BaseNode {...defaultProps} selected data={{ layout: 'row', display: { label: '' } }} />
+      );
+      const label = screen.getByTestId('node-label');
+      expect(label.textContent).not.toBe('');
+      fireEvent.doubleClick(label);
+      expect(screen.getByRole('textbox', { name: 'Edit node name' })).toBeTruthy();
+    });
+
+    it('does not rename when the node cannot be edited', () => {
+      mockMode.current = 'view';
+      render(<BaseNode {...defaultProps} selected data={{ layout: 'row' }} />);
+      fireEvent.doubleClick(screen.getByTestId('node-label'));
+      expect(screen.queryByRole('textbox', { name: 'Edit node name' })).toBeNull();
+    });
+
+    it('shows the run status in the border and the status and breakpoint adornments', () => {
+      mockOverrideConfig.current = {
+        executionStatusOverride: 'Failed',
+        adornments: { topLeft: <span>bp</span>, topRight: <span>status</span> },
+      };
+      const { container } = render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row.style.borderColor).toBe('var(--color-error-icon)');
+      expect(screen.getByTestId('row-status').textContent).toBe('status');
+      expect(screen.getByTestId('row-breakpoint').textContent).toBe('bp');
     });
 
     it('stores the row height and hides add buttons', () => {

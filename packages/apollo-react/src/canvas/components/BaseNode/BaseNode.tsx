@@ -46,6 +46,7 @@ import type { HandleActionEvent } from '../ButtonHandle/ButtonHandle';
 import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { SmartHandle, SmartHandleProvider } from '../ButtonHandle/SmartHandle';
 import { useButtonHandles } from '../ButtonHandle/useButtonHandles';
+import { getExecutionStatusColor } from '../ExecutionStatusIcon/ExecutionStatusIcon';
 import { InitialsBadge } from '../shared/InitialsBadge';
 import type { NodeToolbarConfig } from '../Toolbar';
 import { NodeToolbar } from '../Toolbar';
@@ -64,6 +65,8 @@ import { BaseContainer } from './BaseNodeContainer';
 import { BaseInnerShape } from './BaseNodeInnerShape';
 import { MissingManifestNode } from './BaseNodeMissingManifest';
 import { NodeLabel } from './NodeLabel';
+import { RowLabel } from './RowLabel';
+import { RowMenu } from './RowMenu';
 
 /** Stable predicate used to hard-disable add buttons on read-only nodes. */
 const NEVER_SHOW_ADD_BUTTON = () => false;
@@ -724,6 +727,12 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     );
   }
 
+  // A row shows a run's status in its border, as a stage's task row does.
+  const rowStatusColor =
+    isRow && executionStatus && executionStatus !== 'None'
+      ? getExecutionStatusColor(executionStatus)
+      : undefined;
+
   const nodeContent = isRow ? (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
     <div
@@ -735,15 +744,28 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         'transition-[border-color,outline-color]',
         // A row's own `draggable` beats the canvas setting, so a read-only canvas stops the drag here.
         !canEdit && 'nodrag',
-        (selected || isHovered) && 'border-(--canvas-primary)',
+        (selected || isHovered) && !rowStatusColor && 'border-(--canvas-primary)',
         selected && 'outline-4 outline-(--canvas-secondary-pressed)'
       )}
-      style={{ ...nodeVars, width: containerWidth, height: NODE_ROW_HEIGHT }}
+      style={{
+        ...nodeVars,
+        width: containerWidth,
+        height: NODE_ROW_HEIGHT,
+        ...(rowStatusColor && { borderColor: rowStatusColor }),
+      }}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onFocus={handleFocus}
       onBlur={handleBlur}
     >
+      {adornments?.topLeft && (
+        <span
+          data-testid="row-breakpoint"
+          className="absolute -left-2 top-1/2 flex -translate-y-1/2 [&>*]:size-3"
+        >
+          {adornments.topLeft}
+        </span>
+      )}
       <span
         className="flex size-6 shrink-0 items-center justify-center [&_svg]:size-4"
         style={displayColor ? { color: displayColor } : undefined}
@@ -751,8 +773,25 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
       >
         {Icon}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm">{displayLabel}</span>
+      <RowLabel
+        label={displayLabel ?? ''}
+        subLabel={displaySubLabel ?? ''}
+        placeholder={labelPlaceholder}
+        selected={selected}
+        dragging={dragging}
+        readonly={!canEdit}
+        discardDraftOnReadonly={isNodeReadOnly}
+        onChange={handleLabelChange}
+      />
+      {adornments?.topRight && (
+        <span data-testid="row-status" className="flex shrink-0 items-center [&_svg]:size-4">
+          {adornments.topRight}
+        </span>
+      )}
       {handleElements}
+      {effectiveToolbarConfig && !multipleNodesSelected && (
+        <RowMenu nodeId={id} config={effectiveToolbarConfig} />
+      )}
     </div>
   ) : (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
