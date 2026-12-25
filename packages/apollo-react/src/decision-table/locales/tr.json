@@ -5,7 +5,7 @@
   "decision-graph.add_decision": "Karar Ekle",
   "decision-graph.add_decision_after": "Sonrasına karar ekle",
   "decision-graph.add_decision_before": "Öncesine karar ekle",
-  "decision-graph.add_required_input": "Gerekli girişi ekle",
+  "decision-graph.add_required_decision": "Gerekli kararı ekle",
   "decision-graph.cancel": "İptal",
   "decision-graph.change_logic_to": "Mantığı {logic} olarak değiştir",
   "decision-graph.choose_inputs": "Girişleri seç",
