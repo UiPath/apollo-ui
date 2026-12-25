@@ -1,3 +1,10 @@
+## [@uipath/apollo-react-v7.99.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.98.0...@uipath/apollo-react@7.99.0) (2026-12-25)
+
+### Features
+
+* **apollo-react:** check stage child connections by parent, any node type as a stage task ([9551e94](https://github.com/UiPath/apollo-ui/commit/9551e948ef3327efb3c72a3d40b05e5c9c3b20b4))
+* **apollo-react:** collapsed state for ContainerNode ([9b6e0c3](https://github.com/UiPath/apollo-ui/commit/9b6e0c39d329bedba8cae350dee6ce753e02fc49))
+
 ## [@uipath/apollo-react-v7.98.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.97.0...@uipath/apollo-react@7.98.0) (2026-12-24)
 
 ### Features
