@@ -25,16 +25,12 @@ import {
   HandleHoverBridge,
 } from '../ButtonHandle/HandleButton';
 import { ResizeControls } from '../ContainerNode/ContainerNodeParts';
+import { selectNotSeveral, selectSeveralSelected } from '../shared/selection';
 import { NodeToolbar } from '../Toolbar/NodeToolbar';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
 import { NodeOverlay, NodeOverlayContext } from './BpmnNodeOverlay';
 import { hasStatus, shownValidation } from './BpmnStatusBadge';
-import {
-  MODIFICATION_TINT,
-  resolveElementState,
-  selectNotSeveral,
-  selectSeveralSelected,
-} from './bpmn.elementState';
+import { MODIFICATION_TINT, resolveElementState } from './bpmn.elementState';
 import {
   type BpmnNodeBox,
   type BpmnNodeData,

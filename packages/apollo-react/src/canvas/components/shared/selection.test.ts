@@ -1,6 +1,6 @@
 import type { ReactFlowState } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it } from 'vitest';
-import { selectSeveralSelected } from './bpmn.elementState';
+import { selectSeveralSelected } from './selection';
 
 /** A store state over items that count how often their selection is read. */
 const storeOf = (nodes: boolean[], edges: boolean[]) => {

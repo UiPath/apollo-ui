@@ -162,6 +162,8 @@
   "container-node.edit.title-placeholder": "Name",
   "container-node.expand": "Expand",
   "container-node.title": "Container",
+  "edge-label.add-label": "Add label",
+  "edge-label.edit-label": "Edit label",
   "guardrails.builder.action-app-label": "Action App",
   "guardrails.builder.action-app-required-error": "Action app is required",
   "guardrails.builder.action-block-label": "Block",
