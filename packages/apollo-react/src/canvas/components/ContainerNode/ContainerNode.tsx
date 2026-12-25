@@ -34,7 +34,7 @@ import { getStatusBorder } from '../BaseNode/BaseNodeContainer';
 import { MissingManifestNode } from '../BaseNode/BaseNodeMissingManifest';
 import type { InlineLabelValues } from '../BaseNode/useInlineLabelEditing';
 import type { HandleActionEvent } from '../ButtonHandle';
-import { getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
+import { drawsAddButton, getWrappedLabelClearance } from '../ButtonHandle/ButtonHandleLayoutUtils';
 import { NodeToolbar } from '../Toolbar';
 import { TOOLBAR_OFFSET } from '../Toolbar/NodeToolbar/NodeToolbar';
 import { lockToolbarConfig } from '../Toolbar/NodeToolbar/NodeToolbar.utils';
@@ -282,12 +282,9 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
         toolbarPosition === 'top' || toolbarPosition === 'bottom'
           ? Math.max(0, ...side.map((group) => getWrappedLabelClearance(group.handles)))
           : 0,
-      // Every outer source gets the container's add action, so it shows a "+" unless it opts out.
-      sideHasAddButton: side.some((group) =>
-        group.handles.some(
-          (h) => h.type === 'source' && h.visible !== false && h.showButton !== false
-        )
-      ),
+      // Every outer source gets the container's add action, so it shows a "+" unless it opts out,
+      // as does a target that opts in with `incomingAddButton`.
+      sideHasAddButton: side.some((group) => group.handles.some(drawsAddButton)),
     };
   }, [containerHandleGroups, toolbarPosition]);
 

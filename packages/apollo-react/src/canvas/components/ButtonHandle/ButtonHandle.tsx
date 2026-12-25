@@ -11,9 +11,11 @@ import { canvasEventBus } from '../../utils/CanvasEventBus';
 import { cx } from '../../utils/CssUtil';
 import { calculateGridAlignedHandlePositions } from '../../utils/handle-positioning';
 import {
+  drawsAddButton,
   getHandleActionPortal,
   getHandleHitRegionClipPath,
   getInwardHandleLayout,
+  hasAddAction,
   type InwardHandleLayout,
   splitWrappedLabel,
 } from './ButtonHandleLayoutUtils';
@@ -26,6 +28,8 @@ import { useButtonHandleSizeAndPosition } from './useButtonHandleSizeAndPosition
 export interface HandleActionEvent {
   handleId: string;
   nodeId: string;
+  /** Whether the clicked handle is a `source` or a `target` (a "+" shown by `incomingAddButton`). */
+  type: 'source' | 'target';
   handleType: HandleType;
   position: Position;
   originalEvent: React.MouseEvent;
@@ -67,6 +71,16 @@ type ButtonHandleProps = {
   /** Break a label drawn beside the handle at its spaces; see `HandleLabel`. */
   labelWrap?: boolean;
   showButton?: boolean;
+  /**
+   * Draws the add button on a `target` handle too, which otherwise never has one. Its action
+   * event carries `type: 'target'`, for a host that adds a node connecting into this one.
+   * The label then sits under the "+" on one line, so `labelWrap` no longer applies. Its accessible
+   * name defaults to "Add incoming node", or "Add node into {label} handle" with a label.
+   * `showButton` only shows or hides the "+" for hover and selection; to turn it off for good on
+   * a single handle, leave this off. (`ButtonHandles` maps a handle's `showButton: false` to that.)
+   * Defaults to `false`.
+   */
+  incomingAddButton?: boolean;
   isLocked?: boolean;
   selected?: boolean;
   /** Fills the notch as hover does, for a handle a connection is about to end on. */
@@ -171,6 +185,7 @@ const ButtonHandleBase = ({
   labelVisibility,
   labelWrap = false,
   showButton = true,
+  incomingAddButton = false,
   isLocked = false,
   selected = false,
   highlighted = false,
@@ -276,6 +291,7 @@ const ButtonHandleBase = ({
       const actionEvent: HandleActionEvent = {
         handleId: id,
         nodeId,
+        type,
         handleType,
         position: connectionPosition,
         originalEvent: event,
@@ -289,12 +305,13 @@ const ButtonHandleBase = ({
       canvasEventBus.emit('handle:action', {
         handleId: id,
         nodeId,
+        type,
         handleType,
         position: connectionPosition,
         // timestamp: Date.now(), // Optional - uncomment if you need timing info
       });
     },
-    [connectionPosition, id, nodeId, handleType, onAction, emitCanvasEvents]
+    [connectionPosition, id, nodeId, type, handleType, onAction, emitCanvasEvents]
   );
 
   // Separate from `isHovered`, which mousedown clears: collapsing the button mid-click would
@@ -335,7 +352,15 @@ const ButtonHandleBase = ({
   // Selection leaves the buttons small too: only the one under the pointer expands.
   // A pressed button keeps its full size while its menu is open.
   const compactButton = buttonIsHandle ? !(isPointerOver || addButtonPressed) : undefined;
-  const showActionButton = !!onAction && type === 'source';
+  const showActionButton = !!onAction && hasAddAction({ type, incomingAddButton });
+  // An incoming "+" adds a node feeding this one, so it must not read as the outgoing "Add node".
+  const resolvedAddButtonAriaLabel =
+    addButtonAriaLabel ??
+    (type === 'target'
+      ? label
+        ? `Add node into ${label} handle`
+        : 'Add incoming node'
+      : undefined);
 
   // Label visibility defaults to the handle's own visibility (current behavior).
   const resolvedLabelVisible = labelVisible ?? visible;
@@ -420,7 +445,7 @@ const ButtonHandleBase = ({
             onMouseLeave={handleButtonMouseLeave}
             handleRef={handleRef}
             title={addButtonTitle}
-            ariaLabel={addButtonAriaLabel}
+            ariaLabel={resolvedAddButtonAriaLabel}
             testId={addButtonTestId}
             buttonClassName={addButtonClassName}
             pressed={addButtonPressed}
@@ -473,7 +498,7 @@ const ButtonHandleBase = ({
           onMouseLeave={handleButtonMouseLeave}
           handleRef={handleRef}
           title={addButtonTitle}
-          ariaLabel={addButtonAriaLabel}
+          ariaLabel={resolvedAddButtonAriaLabel}
           testId={addButtonTestId}
           buttonClassName={addButtonClassName}
           pressed={addButtonPressed}
@@ -680,6 +705,8 @@ export interface ButtonHandleConfig {
   label?: string;
   labelIcon?: React.ReactNode;
   showButton?: boolean;
+  /** Draws the add button on a `target` handle; see `ButtonHandle`'s `incomingAddButton`. */
+  incomingAddButton?: boolean;
   labelBackgroundColor?: string;
   /** When the handle's label is shown. Defaults to `always`. */
   labelVisibility?: HandleLabelVisibility;
@@ -734,9 +761,12 @@ const ButtonHandlesBase = ({
   customPositionAndOffsets?: HandleConfigurationSpecificPosition;
   nodeWidth?: number;
   nodeHeight?: number;
-  /** Render source handle affordances (button and label) in the node overlay layer. */
+  /**
+   * Render add-button affordances (button and label) in the node overlay layer: a source's, or a
+   * target's with `incomingAddButton`.
+   */
   portalActions?: boolean;
-  /** Native tooltip for the source handles' add buttons. */
+  /** Native tooltip for the handles' add buttons (sources, and targets with `incomingAddButton`). */
   addButtonTitle?: string;
 
   /**
@@ -764,17 +794,12 @@ const ButtonHandlesBase = ({
   // group-level visibility (hover/selection state) is handled via opacity.
   const visibleHandles = handles.filter((h) => h.visible ?? true);
 
-  // Show the hover bridge when any source handle in this group can show an add button.
-  const hasSourceButtons = visibleHandles.some(
-    (h) => h.type === 'source' && h.onAction && h.showButton !== false
-  );
+  // Show the hover bridge when any handle in this group can show an add button.
+  const hasAddButtons = visibleHandles.some((h) => drawsAddButton(h) && h.onAction);
 
   return (
     <>
-      <HandleHoverBridge
-        position={connectionPosition}
-        visible={hasSourceButtons && finalSelected}
-      />
+      <HandleHoverBridge position={connectionPosition} visible={hasAddButtons && finalSelected} />
       {visibleHandles.map((handle, index) => {
         const alwaysShown = handle.handleVisibility === 'always';
         const handleVisible = alwaysShown || (handle.showHandle ?? visible);
@@ -803,7 +828,9 @@ const ButtonHandlesBase = ({
             selected={selected}
             visible={handleVisible}
             labelVisible={labelVisible}
-            showButton={finalSelected && handleVisible && handle.showButton}
+            showButton={finalSelected && handleVisible && handle.showButton !== false}
+            // Off with `showButton: false`, so the label is drawn as a plain target label again.
+            incomingAddButton={handle.type === 'target' && drawsAddButton(handle)}
             isLocked={isLocked || handle.showButton === false}
             onAction={handle.onAction}
             onMouseEnter={handle.onMouseEnter}
@@ -812,7 +839,7 @@ const ButtonHandlesBase = ({
             customPositionAndOffsets={customPositionAndOffsets}
             nodeWidth={nodeWidth}
             nodeHeight={nodeHeight}
-            portalAction={portalActions && handle.type === 'source'}
+            portalAction={portalActions && hasAddAction(handle)}
             addButtonTitle={addButtonTitle}
           />
         );

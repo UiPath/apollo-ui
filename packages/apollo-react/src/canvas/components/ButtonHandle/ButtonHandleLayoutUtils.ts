@@ -185,6 +185,26 @@ export const getHandleHitRegionClipPath = (
  */
 export const splitWrappedLabel = (label: string): string[] => label.trim().split(/\s+/);
 
+/** The handle fields that decide whether it draws an add button ("+"). */
+type AddButtonFields = {
+  type: string;
+  incomingAddButton?: boolean;
+  showButton?: boolean;
+  visible?: unknown;
+};
+
+/** Whether a handle takes the add action: every source, and a target that sets `incomingAddButton`. */
+export const hasAddAction = (h: Pick<AddButtonFields, 'type' | 'incomingAddButton'>): boolean =>
+  h.type === 'source' || (h.type === 'target' && !!h.incomingAddButton);
+
+/**
+ * Whether a handle draws its "+" while its node shows add buttons: it takes the add action, is not
+ * turned off with `showButton: false` and is not hidden. Smart handles draw no target "+", so a
+ * caller that may render them checks that itself.
+ */
+export const drawsAddButton = (h: AddButtonFields): boolean =>
+  hasAddAction(h) && h.showButton !== false && h.visible !== false;
+
 /**
  * How far a toolbar must move out to clear the tallest wrapped label among `handles`, in px: one
  * 16px line per word, plus the label's 4px padding and its 4px gap from the handle. 0 when no
@@ -192,15 +212,31 @@ export const splitWrappedLabel = (label: string): string[] => label.trim().split
  * The 8px holds only because the handle's 12px half-height cancels the toolbar's 12px rest; change
  * either and this must change too.
  * Only targets count: a node gives every source its add action, which draws the label under the
- * "+" instead, where it does not wrap.
+ * "+" instead, where it does not wrap. A target that draws an incoming "+" does the same, except
+ * under smart handles, which have no target "+" and still wrap its label.
  */
 export function getWrappedLabelClearance(
-  handles: readonly { type: string; label?: string; labelWrap?: boolean; visible?: unknown }[]
+  handles: readonly {
+    type: string;
+    label?: string;
+    labelWrap?: boolean;
+    incomingAddButton?: boolean;
+    showButton?: boolean;
+    visible?: unknown;
+  }[],
+  { smartHandles = false }: { smartHandles?: boolean } = {}
 ): number {
   const lines = Math.max(
     0,
     ...handles
-      .filter((h) => h.type === 'target' && h.labelWrap && h.label && h.visible !== false)
+      .filter(
+        (h) =>
+          h.type === 'target' &&
+          h.labelWrap &&
+          h.label &&
+          h.visible !== false &&
+          (smartHandles || !drawsAddButton(h))
+      )
       .map((h) => splitWrappedLabel(h.label ?? '').length)
   );
   return lines > 1 ? 8 + 16 * lines : 0;
