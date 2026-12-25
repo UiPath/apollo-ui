@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { Connection, Edge, Node } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useCallback, useMemo } from 'react';
+import { useReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
+import { Button } from '@uipath/apollo-wind';
+import { useCallback, useMemo, useRef } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { createNode, useCanvasStory, withCanvasProviders } from '../../storybook-utils';
 import { BaseCanvas } from '../BaseCanvas';
@@ -16,11 +18,13 @@ import { validateStageConnection } from './case-stage-connection';
 import {
   type CaseStageCondition,
   type CaseStageInputs,
-  type CaseStageTask,
+  type CaseStageNodeLike,
   childrenToStage,
+  type ResolveStageTask,
   stageToChildren,
   wouldMixTaskRules,
 } from './case-stage-projection';
+import { remapStageIds } from './case-stage-remap';
 
 const STAGE_TYPE = caseManagementStageManifest.nodeType;
 const STAGE_ID = 'review';
@@ -139,7 +143,7 @@ const summarize = (inputs: CaseStageInputs) => [
 ];
 
 // Given to both stageToChildren and childrenToStage, so the write-back knows what was drawn.
-const resolveTask = (task: CaseStageTask) => ({
+const resolveTask: ResolveStageTask = (task) => ({
   type: CASE_STAGE_TASK_NODE_TYPE,
   data: {
     nodeType: CASE_STAGE_TASK_NODE_TYPE,
@@ -234,6 +238,91 @@ const ExpandedStageStory = () => {
   );
 };
 
+const STAGE_GAP = 64;
+
+/** Pastes copies of the first stage: remapStageIds gives the copy new ids, then it is projected. */
+const CopyPasteStory = () => {
+  const initialNodes = useMemo<Node[]>(
+    () => [STAGE, ...stageToChildren(STAGE, { resolveTask }).nodes],
+    []
+  );
+  const initialEdges = useMemo(() => stageToChildren(STAGE, { resolveTask }).edges, []);
+  const { canvasProps, nodes, edges, setNodes, setEdges } = useCanvasStory({
+    initialNodes,
+    initialEdges,
+  });
+  const { fitView } = useReactFlow();
+  const pastes = useRef(0);
+  const stages = nodes.filter((node) => node.type === STAGE_TYPE) as Array<
+    Node & CaseStageNodeLike
+  >;
+  const isValidConnection = useCallback(
+    (connection: Edge | Connection) =>
+      validateStageConnection(connection, (id) => nodes.find((node) => node.id === id), {
+        edges,
+        mixesRules: (added) => {
+          const parentId = nodes.find((node) => node.id === added.target)?.parentId;
+          const stage = stages.find((node) => node.id === parentId);
+          return !!stage && wouldMixTaskRules(stage, nodes, edges, added, { resolveTask });
+        },
+      })?.valid ?? true,
+    [nodes, edges, stages]
+  );
+
+  const paste = () => {
+    const source = stages[0];
+    if (!source) return;
+    pastes.current += 1;
+    const n = pastes.current;
+    const suffix = n === 1 ? '-copy' : `-copy${n}`;
+    const { inputs } = remapStageIds(childrenToStage(source, nodes, edges), {
+      newId: (_kind, oldId) => `${oldId}${suffix}`,
+    });
+    const pasted: Node = {
+      ...STAGE,
+      id: `${source.id}${suffix}`,
+      position: {
+        x: STAGE.position.x,
+        y: STAGE.position.y + n * (Number(STAGE.style?.height) + STAGE_GAP),
+      },
+      data: { ...STAGE.data, display: { label: `Review (copy ${n})` }, inputs },
+    };
+    const children = stageToChildren(pasted, { resolveTask });
+    setNodes((current) => [...current, pasted, ...children.nodes]);
+    setEdges((current) => [...current, ...children.edges]);
+    setTimeout(() => fitView({ duration: 400, padding: 0.1 }), 200);
+  };
+
+  return (
+    <div className="flex h-full w-full">
+      <div className="relative min-w-0 flex-1">
+        <BaseCanvas
+          {...canvasProps}
+          deleteKeyCode={DELETE_KEYS}
+          isValidConnection={isValidConnection}
+          mode="design"
+        />
+        <Button className="absolute left-4 top-4" data-testid="paste-stage" onClick={paste}>
+          Copy and paste the stage
+        </Button>
+      </div>
+      <pre
+        data-testid="written-stage"
+        className="m-0 w-96 shrink-0 overflow-auto whitespace-pre-wrap border-l border-border bg-background p-4 font-mono text-xs leading-5 text-foreground"
+      >
+        {stages
+          .flatMap((stage) => [
+            `Stage ${stage.id} (childrenToStage)`,
+            '',
+            ...summarize(childrenToStage(stage, nodes, edges)),
+            '',
+          ])
+          .join('\n')}
+      </pre>
+    </div>
+  );
+};
+
 const meta = {
   title: 'Components/CaseFlow/Expanded stage',
   component: BaseCanvas,
@@ -261,4 +350,17 @@ export const Default: Story = {
     ),
   ],
   render: () => <ExpandedStageStory />,
+};
+
+export const CopyAndPaste: Story = {
+  decorators: Default.decorators,
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Copy and paste the stage. remapStageIds gives every task, condition and rule of the copy a new id, and the rules follow the new task ids, so the copy draws the same sequence and Complete edges. The panel lists each stage with its ids.',
+      },
+    },
+  },
+  render: () => <CopyPasteStory />,
 };
