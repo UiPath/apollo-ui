@@ -1,11 +1,11 @@
-import { Position, useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
-import { type MouseEvent, memo, useCallback, useMemo, useRef, useState } from 'react';
+import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { isPreviewEdge } from '../../utils/createPreviewNode';
 import { useBaseCanvasMode } from '../BaseCanvas/BaseCanvasModeProvider';
-import { clickEdgeLabel } from '../shared/selection';
 import { EdgeToolbar, useEdgeToolbarState } from '../Toolbar';
 import { areEdgePropsEqual } from './shared/areEdgePropsEqual';
 import { EMPTY_WAYPOINTS } from './shared/constants';
+import { EditableEdgeLabel } from './shared/EditableEdgeLabel';
 import { isSegmentInteractable, isSegmentPerpendicular } from './shared/geometry';
 import {
   useEdgeGeometry,
@@ -13,13 +13,7 @@ import {
   useNodeDragRebalance,
   useWaypointEditor,
 } from './shared/hooks';
-import {
-  EdgeArrow,
-  EdgeLabel,
-  EdgePath,
-  SegmentDragHandle,
-  WaypointHandle,
-} from './shared/primitives';
+import { EdgeArrow, EdgePath, SegmentDragHandle, WaypointHandle } from './shared/primitives';
 import { resolveEdgeColor } from './shared/resolveEdgeColor';
 import type { CanvasEdgeProps } from './shared/types';
 
@@ -58,15 +52,6 @@ export const CanvasEdge = memo(function CanvasEdge({
   const onMouseEnter = useCallback(() => setIsHovered(true), []);
   const onMouseLeave = useCallback(() => setIsHovered(false), []);
   const pathRef = useRef<SVGPathElement | null>(null);
-  const store = useStoreApi();
-
-  const onLabelClick = useCallback(
-    (event: MouseEvent<HTMLDivElement>) => {
-      event.stopPropagation();
-      clickEdgeLabel(store, id);
-    },
-    [id, store]
-  );
 
   const routing = data?.routing ?? 'waypoint';
   const storedWaypoints = data?.waypoints ?? EMPTY_WAYPOINTS;
@@ -233,12 +218,15 @@ export const CanvasEdge = memo(function CanvasEdge({
         {execution.animation}
 
         {typeof label === 'string' && label.length > 0 && (
-          <EdgeLabel
+          <EditableEdgeLabel
+            variant="chip"
+            edgeId={id}
             x={geometry.labelPoint.x}
             y={geometry.labelPoint.y}
             text={label}
-            borderColor={color}
-            onClick={isReadOnly ? undefined : onLabelClick}
+            color={color}
+            selected={selected}
+            selectOnClick={!isReadOnly}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
           />

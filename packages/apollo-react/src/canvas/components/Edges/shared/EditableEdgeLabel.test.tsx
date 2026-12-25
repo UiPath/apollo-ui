@@ -78,6 +78,34 @@ describe('Editable edge label', () => {
     expect(label().style.getPropertyValue('-webkit-text-stroke')).toBe('');
   });
 
+  it('centers the chip on its point and cuts long text to one line', () => {
+    show({ text: 'Yes', variant: 'chip' });
+
+    expect(label().style.transform).toBe('translate(-50%, -50%) translate(160px, 40px)');
+    for (const name of ['nodrag', 'nopan', 'max-w-48', 'whitespace-nowrap', 'text-ellipsis']) {
+      expect(label().className).toContain(name);
+    }
+  });
+
+  it('falls back to core color tokens for the chip when canvas tokens are unresolved', () => {
+    show({ text: 'Yes', variant: 'chip' });
+
+    expect(label().className).toContain('bg-[var(--canvas-background,var(--color-background))]');
+    expect(label().className).toContain('text-[var(--canvas-foreground,var(--color-foreground))]');
+  });
+
+  it('passes hover on to its edge', () => {
+    const onMouseEnter = vi.fn();
+    const onMouseLeave = vi.fn();
+    show({ text: 'Yes', onMouseEnter, onMouseLeave });
+
+    fireEvent.mouseEnter(label());
+    fireEvent.mouseLeave(label());
+
+    expect(onMouseEnter).toHaveBeenCalledOnce();
+    expect(onMouseLeave).toHaveBeenCalledOnce();
+  });
+
   it('draws only haloed text at rest, and its box while the flow is selected', () => {
     const { rerender } = show({ text: 'Yes', selected: false });
     expect(label().className).toContain('border-transparent');
@@ -394,6 +422,25 @@ describe('Editable edge label', () => {
       fireEvent.pointerUp(label(), { clientX: 320, clientY: 200 });
       fireEvent.click(label());
       expect(unselectNodesAndEdges).toHaveBeenCalledWith({ nodes: [], edges: [edge] });
+    });
+
+    it('leaves a click to the edge when it does not select on click', () => {
+      const onEdgeClick = vi.fn();
+      render(
+        <ReactFlowProvider>
+          <StoreProbe />
+          {/* Stands in for the edge's own click handler. */}
+          <button type="button" onClick={onEdgeClick}>
+            <EditableEdgeLabel edgeId="flow" x={0} y={0} text="Yes" selectOnClick={false} />
+          </button>
+        </ReactFlowProvider>
+      );
+      const addSelectedEdges = selectEdges();
+
+      fireEvent.click(label());
+
+      expect(addSelectedEdges).not.toHaveBeenCalled();
+      expect(onEdgeClick).toHaveBeenCalledOnce();
     });
 
     it('leaves the selection alone when elements are not selectable', () => {
