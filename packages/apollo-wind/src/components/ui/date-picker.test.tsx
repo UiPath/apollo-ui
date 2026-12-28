@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { describe, expect, it, vi } from 'vitest';
 import { DatePicker, DateRangePicker } from './date-picker';
 import { InputGroup } from './input-group';
+import { Sheet, SheetContent, SheetTitle } from './sheet';
 
 describe('DatePicker', () => {
   describe('rendering', () => {
@@ -386,6 +387,29 @@ describe('on a short viewport', () => {
     expect(await screen.findByRole('dialog')).toHaveClass(
       'max-h-[var(--radix-popover-content-available-height)]',
       'overflow-y-auto'
+    );
+  });
+
+  it.each([
+    ['DatePicker', <DatePicker key="single" placeholder="Choose" />],
+    ['DateRangePicker', <DateRangePicker key="range" placeholder="Choose" />],
+  ])('scrolls the %s with the wheel and by touch inside a Sheet', async (_name, picker) => {
+    const user = userEvent.setup();
+    render(
+      <Sheet open>
+        <SheetContent aria-describedby={undefined}>
+          <SheetTitle>Schedule</SheetTitle>
+          {picker}
+        </SheetContent>
+      </Sheet>
+    );
+    await user.click(screen.getByRole('button', { name: 'Choose' }));
+    const [calendar] = await screen.findAllByRole('grid');
+
+    // Both return false once the Sheet's scroll lock cancels the event, which stops the browser from scrolling.
+    expect(fireEvent.wheel(calendar, { deltaY: 100 })).toBe(true);
+    expect(fireEvent.touchMove(calendar, { changedTouches: [{ clientX: 0, clientY: 50 }] })).toBe(
+      true
     );
   });
 });
