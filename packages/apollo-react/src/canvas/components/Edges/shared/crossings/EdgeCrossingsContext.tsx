@@ -132,9 +132,20 @@ const EdgeCrossingsContext = createContext<EdgeCrossingsStore | null>(null);
  * one canvas would split the registry down the middle: edges on either side of
  * the boundary would stop seeing each other, and the only symptom would be
  * crossings that quietly refuse to hop.
+ *
+ * `isolated` is for the opposite case: a second drawing of the same edges inside
+ * the canvas. Both drawings register under the same edge ids, so in one registry
+ * the copy's unmount would withdraw the canvas's own edges.
  */
-export function EdgeCrossingsProvider({ children }: { children: ReactNode }) {
-  const inherited = useContext(EdgeCrossingsContext);
+export function EdgeCrossingsProvider({
+  children,
+  isolated = false,
+}: {
+  children: ReactNode;
+  isolated?: boolean;
+}) {
+  const ancestor = useContext(EdgeCrossingsContext);
+  const inherited = isolated ? null : ancestor;
   const ownStoreRef = useRef<EdgeCrossingsStore | undefined>(undefined);
 
   if (!ownStoreRef.current) {
