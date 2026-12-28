@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.100.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.99.0...@uipath/apollo-react@7.100.0) (2026-12-28)
+
+### Features
+
+* **apollo-react:** draw a case stage's tasks and rules as child nodes and edges ([9bb4096](https://github.com/UiPath/apollo-ui/commit/9bb40960235c0a6f7cf38d6ab935f6a78bb986fe))
+
 ## [@uipath/apollo-react-v7.99.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.98.0...@uipath/apollo-react@7.99.0) (2026-12-25)
 
 ### Features
