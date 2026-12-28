@@ -189,7 +189,11 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
               </Button>
             </PopoverTrigger>
           )}
-          <PopoverContent className="w-auto p-0" align="start">
+          {/* The time sits below the calendar, so a short viewport scrolls to it instead of cutting it off. */}
+          <PopoverContent
+            className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-0"
+            align="start"
+          >
             <div className="p-3 p-dialog-3 space-y-3">
               <Calendar
                 mode="single"
