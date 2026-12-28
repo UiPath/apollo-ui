@@ -69,4 +69,19 @@ describe('CanvasZoomControls', () => {
     expect(fitViewWithLabels).toHaveBeenCalledTimes(1);
     expect(fitView).not.toHaveBeenCalled();
   });
+
+  it('shows the callout button only to a host that supports callouts', () => {
+    const onAddCallout = vi.fn();
+    const { rerender } = render(<CanvasZoomControls />);
+    expect(screen.queryByTestId('add-callout-button')).not.toBeInTheDocument();
+
+    rerender(<CanvasZoomControls onAddCallout={onAddCallout} />);
+    const button = screen.getByRole('button', { name: 'Add a callout' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    expect(onAddCallout).toHaveBeenCalledTimes(1);
+
+    rerender(<CanvasZoomControls onAddCallout={onAddCallout} isAddingCallout />);
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
 });

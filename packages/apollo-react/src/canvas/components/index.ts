@@ -7,6 +7,7 @@ export * from './BpmnElements';
 export * from './ButtonHandle';
 export * from './CanvasAutopilotStatus';
 export * from './CanvasBottomPanel';
+export * from './CanvasCallouts';
 export * from './CanvasDiffView';
 export * from './CanvasLeftSidebar';
 export * from './CanvasModeToolbar';
