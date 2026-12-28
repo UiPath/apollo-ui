@@ -15,7 +15,6 @@ import {
   useFocusBackOnClose,
   useLabelEditorRegistration,
 } from '../../shared/labelEditing';
-import { clickEdgeLabel } from '../../shared/selection';
 import type { Point } from './types';
 
 /**
@@ -173,23 +172,26 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
     if (!active || active === domNode?.ownerDocument.body) focusEdge(domNode, edgeId);
   }, [edit.isEditing, selected, store, edgeId]);
 
-  // The label sits outside the edge's own element, so a click selects the edge here. It also
-  // takes focus to the edge, where xyflow listens for Escape to deselect. React still bubbles the
-  // portalled click to the edge's own handler, which would select it again.
+  // React bubbles the portalled click to the edge's own handler, which selects the edge as a click
+  // on its path would and calls the host's onEdgeClick. Focus goes to the edge too, where xyflow
+  // listens for Escape to deselect; a modifier-click that deselects it blurs it again.
   const { isEditing, handleDoubleClick, labelInputRef } = edit;
   // The click a finished drag fires is not a selection: with the multi-selection key held, it
   // would take the edge out of the selection.
   const dragClick = useRef(false);
   const onClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      event.stopPropagation();
       if (dragClick.current) {
         dragClick.current = false;
+        event.stopPropagation();
         return;
       }
       // A click in the editor places the caret; taking focus to the edge would commit.
-      if (isEditing) return;
-      if (clickEdgeLabel(store, edgeId)) focusEdge(store.getState().domNode, edgeId);
+      if (isEditing) {
+        event.stopPropagation();
+        return;
+      }
+      focusEdge(store.getState().domNode, edgeId);
     },
     [isEditing, store, edgeId]
   );
@@ -208,16 +210,21 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
   // Measured, not guessed: a label wraps onto as many lines as its text and width need.
   // State, not a ref: switching layers remounts the label, and the observer must follow it.
   const [labelElement, setLabelElement] = useState<HTMLDivElement | null>(null);
+  // A ref, so a callback made fresh each render doesn't restart the observer: its first report
+  // would render the host again, and loop.
+  const sizeChange = useRef(onSizeChange);
+  sizeChange.current = onSizeChange;
+  const measured = !!onSizeChange;
   useEffect(() => {
-    if (!labelElement || !onSizeChange || typeof ResizeObserver === 'undefined') return;
+    if (!labelElement || !measured || typeof ResizeObserver === 'undefined') return;
     // Offsets are in the element's own px, which inside the viewport are flow units.
     const report = () =>
-      onSizeChange({ width: labelElement.offsetWidth, height: labelElement.offsetHeight });
+      sizeChange.current?.({ width: labelElement.offsetWidth, height: labelElement.offsetHeight });
     report();
     const observer = new ResizeObserver(report);
     observer.observe(labelElement);
     return () => observer.disconnect();
-  }, [labelElement, onSizeChange]);
+  }, [labelElement, measured]);
 
   const drag = useRef<Drag | null>(null);
   const [dropped, setDropped] = useState<Dropped | null>(null);
@@ -271,15 +278,12 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
     setPhase('pressed');
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
+  // A click's jitter is not a move, or it would pin the label off the path's midpoint.
+  const pastThreshold = (event: React.PointerEvent, { start }: Drag) =>
+    Math.hypot(event.clientX - start.x, event.clientY - start.y) >= DRAG_THRESHOLD_PX;
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (drag.current?.pointerId !== event.pointerId || phase === 'cancelled') return;
-    // A click's jitter is not a move, or it would pin the label off the path's midpoint.
-    if (
-      !drag.current.moved &&
-      Math.hypot(event.clientX - drag.current.start.x, event.clientY - drag.current.start.y) <
-        DRAG_THRESHOLD_PX
-    )
-      return;
+    if (!drag.current.moved && !pastThreshold(event, drag.current)) return;
     drag.current.moved = true;
     setPhase('dragging');
     setDropped({ from: { x: placedX, y: placedY }, at: positionFor(event, drag.current) });
@@ -288,8 +292,10 @@ export const EditableEdgeLabel = memo(function EditableEdgeLabel({
     if (drag.current?.pointerId !== event.pointerId) return;
     const ended = drag.current;
     endDrag();
-    dragClick.current = !!ended?.moved;
-    if (!ended?.moved || phase === 'cancelled' || !draggable) return;
+    // A fast drag can release past the threshold before any move reached the label.
+    const moved = ended.moved || pastThreshold(event, ended);
+    dragClick.current = moved;
+    if (!moved || phase === 'cancelled' || !draggable) return;
     const position = positionFor(event, ended);
     setDropped({ from: { x: placedX, y: placedY }, at: position });
     onMove?.(edgeId, position);
