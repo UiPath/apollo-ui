@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveLucideIconName } from './lucide-icon';
+import { resolveLucideIconName } from './lucide';
 
 describe('resolveLucideIconName', () => {
   it.each([

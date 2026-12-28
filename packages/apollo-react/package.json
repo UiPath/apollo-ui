@@ -324,6 +324,7 @@
     "glob": "^13.0.0",
     "happy-dom": "^21.0.4",
     "jest-axe": "^10.0.0",
+    "lucide-react-v1": "npm:lucide-react@^1.91.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "typescript": "^5.9.3",
