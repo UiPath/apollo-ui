@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { DateTimePicker } from './datetime-picker';
 import { InputGroup } from './input-group';
+import { Sheet, SheetContent, SheetTitle } from './sheet';
 
 function getTimeSegments() {
   return {
@@ -84,6 +85,26 @@ describe('DateTimePicker', () => {
       expect(await screen.findByRole('dialog')).toHaveClass(
         'max-h-[var(--radix-popover-content-available-height)]',
         'overflow-y-auto'
+      );
+    });
+
+    it('scrolls with the wheel and by touch inside a Sheet, whose scroll lock covers the page', async () => {
+      const user = userEvent.setup();
+      render(
+        <Sheet open>
+          <SheetContent aria-describedby={undefined}>
+            <SheetTitle>Schedule</SheetTitle>
+            <DateTimePicker />
+          </SheetContent>
+        </Sheet>
+      );
+      await user.click(screen.getByRole('button', { name: /Pick a date and time/ }));
+      const calendar = await screen.findByRole('grid');
+
+      // Both return false once something cancels the event, which stops the browser from scrolling.
+      expect(fireEvent.wheel(calendar, { deltaY: 100 })).toBe(true);
+      expect(fireEvent.touchMove(calendar, { changedTouches: [{ clientX: 0, clientY: 50 }] })).toBe(
+        true
       );
     });
 

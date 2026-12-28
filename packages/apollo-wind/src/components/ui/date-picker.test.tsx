@@ -373,3 +373,19 @@ describe('DatePicker non-Date values', () => {
     expect(screen.getByText('Pick a date')).toBeInTheDocument();
   });
 });
+
+describe('on a short viewport', () => {
+  it.each([
+    ['DatePicker', <DatePicker key="single" />],
+    ['DateRangePicker', <DateRangePicker key="range" />],
+  ])('scrolls the %s popover instead of cutting it off', async (_name, picker) => {
+    const user = userEvent.setup();
+    render(picker);
+    await user.click(screen.getByRole('button'));
+
+    expect(await screen.findByRole('dialog')).toHaveClass(
+      'max-h-[var(--radix-popover-content-available-height)]',
+      'overflow-y-auto'
+    );
+  });
+});

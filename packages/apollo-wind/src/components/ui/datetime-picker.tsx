@@ -193,6 +193,9 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
           <PopoverContent
             className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-0"
             align="start"
+            // A Sheet's scroll lock cancels wheel and touch on content outside it, which this popover is.
+            onWheel={(event) => event.stopPropagation()}
+            onTouchMove={(event) => event.stopPropagation()}
           >
             <div className="p-3 p-dialog-3 space-y-3">
               <Calendar
