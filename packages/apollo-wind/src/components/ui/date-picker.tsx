@@ -131,7 +131,13 @@ export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(f
             </Button>
           </PopoverTrigger>
         )}
-        <PopoverContent className="w-auto p-0" align={grouped ? 'start' : undefined}>
+        <PopoverContent
+          className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-0"
+          align={grouped ? 'start' : undefined}
+          // A Sheet's scroll lock cancels wheel and touch on content outside it, which this popover is.
+          onWheel={(event) => event.stopPropagation()}
+          onTouchMove={(event) => event.stopPropagation()}
+        >
           <Calendar
             mode="single"
             selected={date}
@@ -285,7 +291,13 @@ export const DateRangePicker = React.forwardRef<HTMLButtonElement, DateRangePick
               </Button>
             </PopoverTrigger>
           )}
-          <PopoverContent className="w-auto p-0" align="start">
+          <PopoverContent
+            className="max-h-[var(--radix-popover-content-available-height)] w-auto overflow-y-auto p-0"
+            align="start"
+            // A Sheet's scroll lock cancels wheel and touch on content outside it, which this popover is.
+            onWheel={(event) => event.stopPropagation()}
+            onTouchMove={(event) => event.stopPropagation()}
+          >
             <Calendar
               initialFocus
               mode="range"
