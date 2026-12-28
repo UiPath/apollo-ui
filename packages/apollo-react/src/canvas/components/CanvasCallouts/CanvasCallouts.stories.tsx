@@ -169,6 +169,7 @@ function CalloutsCanvas({ title, groups, ...canvasProps }: CalloutsCanvasProps) 
   const toCallouts = (count: number): CanvasCallout[] =>
     groups.slice(0, count).map((nodeIds, i) => ({ id: `${i + 1}`, nodeIds }));
   const [callouts, setCallouts] = useState(() => toCallouts(2));
+  const [picking, setPicking] = useState(false);
   const [results, setResults] = useState<SpeedResult[]>();
   const [measuring, setMeasuring] = useState(false);
 
@@ -198,16 +199,23 @@ function CalloutsCanvas({ title, groups, ...canvasProps }: CalloutsCanvasProps) 
           edgeTypes={edgeTypes}
           callouts={callouts}
           onCalloutsChange={setCallouts}
+          picking={picking}
+          onPickingChange={setPicking}
         />
         <Panel position="bottom-right">
-          <CanvasZoomControls />
+          <CanvasZoomControls onAddCallout={() => setPicking(!picking)} isAddingCallout={picking} />
         </Panel>
         <StoryInfoPanel
           title={title}
           collapsible
-          description="Scroll in a callout to zoom it. Drag its content to pan, or its header to move it."
+          description={
+            <span className="block w-72">
+              Use the last button of the zoom controls, then click a node or drag an area. Scroll in
+              a callout to zoom it. Drag its content to pan, or its header to move it.
+            </span>
+          }
         >
-          <div className="mt-3 flex w-64 flex-col gap-2">
+          <div className="mt-3 flex w-72 flex-col gap-2">
             <div className="flex gap-2">
               {[1, 3, 5].map((count) => (
                 <Button

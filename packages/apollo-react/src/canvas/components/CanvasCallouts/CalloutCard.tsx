@@ -8,37 +8,47 @@ import {
 import { Button } from '@uipath/apollo-wind';
 import { X } from 'lucide-react';
 import {
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   useEffect,
-  useMemo,
+  useId,
   useRef,
-  useState,
 } from 'react';
 import { shallow } from 'zustand/shallow';
 import { useSafeLingui } from '../../../i18n';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { useLatestRef } from '../../hooks/useLatestRef';
 import { CalloutContent } from './CalloutContent';
 import { CalloutLeader } from './CalloutLeader';
-import { CALLOUT_HEADER_HEIGHT, CALLOUT_MAX_CONTENT_SCALE } from './CanvasCallouts.constants';
+import { CALLOUT_HEADER_HEIGHT } from './CanvasCallouts.constants';
 import type { CanvasCallout, CanvasCalloutsProps } from './CanvasCallouts.types';
 import {
   clampCardCenter,
-  closestPoint,
   getCalloutScale,
   getCardSize,
   getContentSize,
   isCalloutShown,
   rectAround,
-  rectCenter,
   rectsEqual,
-  viewAround,
 } from './calloutGeometry';
 import { getSourceRect } from './calloutNodes';
 import type { CalloutPlacement } from './calloutPlacement';
+import { useCalloutView } from './useCalloutView';
 
 /** Zoom steps per px of wheel movement. A pinch reports smaller movements, with `ctrlKey` set. */
 const WHEEL_ZOOM_SPEED = 0.0025;
 const PINCH_ZOOM_SPEED = 0.01;
+
+const KEY_ZOOM_STEP = 1.25;
+/** How far an arrow key moves the card, or its content with Shift, in px. */
+const KEY_MOVE_STEP = 20;
+const ARROW_DELTAS: Record<string, XYPosition> = {
+  ArrowLeft: { x: -KEY_MOVE_STEP, y: 0 },
+  ArrowRight: { x: KEY_MOVE_STEP, y: 0 },
+  ArrowUp: { x: 0, y: -KEY_MOVE_STEP },
+  ArrowDown: { x: 0, y: KEY_MOVE_STEP },
+};
+const CLOSE_KEYS = new Set(['Escape', 'Delete', 'Backspace']);
 
 /** `inert` as an attribute: React 18 does not render the prop. */
 const makeInert = (element: HTMLElement | null) => {
@@ -77,6 +87,8 @@ interface CalloutCardProps {
   /** Counts from 1, in opening order. */
   number: number;
   placement: CalloutPlacement;
+  /** Takes the focus when the card opens. */
+  focusOnOpen: boolean;
   nodeTypes?: NodeTypes;
   edgeTypes?: EdgeTypes;
   renderOverlay?: CanvasCalloutsProps['renderOverlay'];
@@ -89,6 +101,7 @@ export function CalloutCard({
   flowId,
   number,
   placement,
+  focusOnOpen,
   nodeTypes,
   edgeTypes,
   renderOverlay,
@@ -96,25 +109,17 @@ export function CalloutCard({
   onClose,
 }: CalloutCardProps) {
   const { _ } = useSafeLingui();
+  const hintId = useId();
   const source: Rect = useStore((state) => getSourceRect(state, callout.nodeIds), rectsEqual);
   const canvasZoom = useStore((state) => state.transform[2]);
   const canvas = useStore(({ width, height }) => ({ width, height }), shallow);
 
-  // The user's own zoom and pan in the card. In flow units and relative to the opening scale, so the
-  // card keeps showing the same part of the diagram while the canvas zooms.
-  const [inner, setInner] = useState<{ zoom: number; center?: XYPosition }>({ zoom: 1 });
-
   const openingScale = getCalloutScale(source, canvasZoom, canvas) * placement.factor;
-  const scale = openingScale * inner.zoom;
   const content = getContentSize(source, openingScale);
-  const center = closestPoint(source, inner.center ?? rectCenter(source));
-  const view = useMemo(
-    () =>
-      viewAround({ x: center.x, y: center.y }, scale, {
-        width: content.width,
-        height: content.height,
-      }),
-    [center.x, center.y, scale, content.width, content.height]
+  const { view, scale, center, panTo, zoomBy, reset } = useCalloutView(
+    source,
+    openingScale,
+    content
   );
 
   const size = getCardSize(source, openingScale);
@@ -123,8 +128,7 @@ export function CalloutCard({
   const shown = source.width > 0 && source.height > 0 && isCalloutShown(scale, canvasZoom);
 
   const contentRef = useRef<HTMLDivElement>(null);
-  const latest = useLatestRef({ view, openingScale, inner });
-
+  const latestZoomBy = useLatestRef(zoomBy);
   useEffect(() => {
     const element = contentRef.current;
     if (!shown || !element) return;
@@ -132,39 +136,53 @@ export function CalloutCard({
       // Neither the page nor the canvas may zoom or scroll along.
       event.preventDefault();
       event.stopPropagation();
-      const { view: from, openingScale: base, inner: current } = latest.current;
       const speed = event.ctrlKey ? PINCH_ZOOM_SPEED : WHEEL_ZOOM_SPEED;
-      const zoom = Math.min(
-        current.zoom * Math.exp(-event.deltaY * speed),
-        Math.max(1, CALLOUT_MAX_CONTENT_SCALE / base)
-      );
-      // All the way out is back to the source, whatever part the user went to.
-      if (zoom <= 1) {
-        setInner({ zoom: 1 });
-        return;
-      }
-      // The point under the pointer stays under it.
       const box = element.getBoundingClientRect();
-      const x = event.clientX - box.left;
-      const y = event.clientY - box.top;
-      setInner({
-        zoom,
-        center: {
-          x: (x - from.x) / from.zoom - (x - box.width / 2) / (base * zoom),
-          y: (y - from.y) / from.zoom - (y - box.height / 2) / (base * zoom),
-        },
+      latestZoomBy.current(Math.exp(-event.deltaY * speed), {
+        x: event.clientX - box.left,
+        y: event.clientY - box.top,
       });
     };
     // React's own wheel listener is passive, so it could not keep the page from zooming.
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
-  }, [shown, latest]);
+  }, [shown, latestZoomBy]);
+
+  const cardRef = useRef<HTMLElement>(null);
+  useIsomorphicLayoutEffect(() => {
+    const element = cardRef.current;
+    if (!focusOnOpen || !element) return;
+    // Not `document`: a host can draw the canvas in a shadow root.
+    const root = element.getRootNode() as Document | ShadowRoot;
+    const previous = root.activeElement;
+    element.focus({ preventScroll: true });
+    return () => {
+      // A closed card gives the focus back, unless the user has already moved it.
+      if (element.contains(root.activeElement)) (previous as HTMLElement | null)?.focus();
+    };
+  }, [focusOnOpen]);
+
+  const handleKeyDown = (event: ReactKeyboardEvent) => {
+    // Leaves the browser's own shortcuts alone, such as Ctrl and plus.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const arrow = ARROW_DELTAS[event.key];
+    if (CLOSE_KEYS.has(event.key)) onClose();
+    else if (arrow && event.shiftKey)
+      panTo({ x: center.x + arrow.x / scale, y: center.y + arrow.y / scale });
+    else if (arrow) onMove({ x: cardCenter.x + arrow.x, y: cardCenter.y + arrow.y });
+    else if (event.key === '+' || event.key === '=') zoomBy(KEY_ZOOM_STEP);
+    else if (event.key === '-') zoomBy(1 / KEY_ZOOM_STEP);
+    else if (event.key === '0') reset();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   const moveCard = usePointerDrag(cardCenter, (start, dx, dy) =>
     onMove({ x: start.x + dx, y: start.y + dy })
   );
   const panContent = usePointerDrag(center, (start, dx, dy) =>
-    setInner({ ...inner, center: { x: start.x - dx / scale, y: start.y - dy / scale } })
+    panTo({ x: start.x - dx / scale, y: start.y - dy / scale })
   );
 
   if (!shown) return null;
@@ -172,16 +190,20 @@ export function CalloutCard({
   return (
     <>
       <CalloutLeader source={source} card={card} />
-      {/* `nokey` keeps React Flow's shortcuts, such as delete, from reacting to keys in the card.
-          `z-1` puts every card above the lines of all the others. */}
+      {/* `z-1` puts every card above the lines of all the others. */}
       <section
+        ref={cardRef}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: the card takes the focus for its keyboard shortcuts
+        tabIndex={0}
+        aria-describedby={hintId}
+        onKeyDown={handleKeyDown}
         aria-label={_({
           id: 'canvas.callouts.callout',
           message: 'Callout {number}',
           values: { number },
         })}
         data-testid="canvas-callout"
-        className="nokey pointer-events-auto absolute left-0 top-0 z-1 flex flex-col overflow-hidden rounded-xl border border-primary bg-surface-raised shadow-lg"
+        className="pointer-events-auto absolute left-0 top-0 z-1 flex flex-col overflow-hidden rounded-xl border border-primary bg-surface-raised shadow-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{
           width: card.width,
           height: card.height,
@@ -235,6 +257,13 @@ export function CalloutCard({
             />
           </div>
         </div>
+        <span id={hintId} className="sr-only">
+          {_({
+            id: 'canvas.callouts.keyboard_hint',
+            message:
+              'Arrow keys move the callout, and Shift plus arrow keys pan its content. Plus and minus zoom the content, and 0 resets it. Escape closes the callout.',
+          })}
+        </span>
       </section>
     </>
   );

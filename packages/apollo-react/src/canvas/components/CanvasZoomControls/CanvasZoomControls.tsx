@@ -1,17 +1,19 @@
-import { forwardRef, memo, useCallback } from 'react';
-import { BrushCleaning, Scan, ZoomIn, ZoomOut } from 'lucide-react';
 import { useReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
-import { ToolbarButton } from '../ToolbarButton';
+import { cn } from '@uipath/apollo-wind';
+import { BrushCleaning, PictureInPicture2, Scan, ZoomIn, ZoomOut } from 'lucide-react';
+import { forwardRef, memo, useCallback } from 'react';
 import { useSafeLingui } from '../../../i18n';
 import { useFitViewWithLabels } from '../../hooks/useFitViewWithLabels';
 import { withViewportMotion } from '../../utils/reduced-motion';
 import { BASE_CANVAS_DEFAULTS } from '../BaseCanvas/BaseCanvas.constants';
+import { ToolbarButton } from '../ToolbarButton';
 
 export interface CanvasZoomControlsLabels {
   zoomIn?: string;
   zoomOut?: string;
   fitView?: string;
   organize?: string;
+  addCallout?: string;
 }
 
 export interface CanvasZoomControlsProps {
@@ -24,6 +26,10 @@ export interface CanvasZoomControlsProps {
   zoomOutOptions?: { duration?: number };
   onOrganize?: () => void;
   onFitView?: () => void;
+  /** Shows the button that lets the user open a callout. Toggle `picking` of `CanvasCallouts` in it. */
+  onAddCallout?: () => void;
+  /** Whether the callout button is on. Pass `picking` of `CanvasCallouts`. */
+  isAddingCallout?: boolean;
   /**
    * Optional label overrides. When omitted, each label falls back to the
    * component's built-in localized string.
@@ -43,6 +49,8 @@ export const CanvasZoomControls = memo(
       zoomOutOptions,
       onOrganize,
       onFitView,
+      onAddCallout,
+      isAddingCallout = false,
       labels,
     },
     ref
@@ -121,6 +129,25 @@ export const CanvasZoomControls = memo(
             className={ZOOM_ICON_BUTTON_CLASS}
           >
             <BrushCleaning />
+          </ToolbarButton>
+        )}
+
+        {onAddCallout && (
+          <ToolbarButton
+            testId="add-callout-button"
+            label={
+              labels?.addCallout ?? _({ id: 'canvas.zoom.add_callout', message: 'Add a callout' })
+            }
+            tooltipSide={tooltipSide}
+            ariaPressed={isAddingCallout}
+            onClick={onAddCallout}
+            className={cn(
+              ZOOM_ICON_BUTTON_CLASS,
+              isAddingCallout &&
+                'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
+            )}
+          >
+            <PictureInPicture2 />
           </ToolbarButton>
         )}
       </div>

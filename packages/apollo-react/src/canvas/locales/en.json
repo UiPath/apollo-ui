@@ -1,7 +1,9 @@
 {
   "add-node-panel.search-nodes": "Search nodes",
+  "canvas.callouts.area_too_large": "Area too large",
   "canvas.callouts.callout": "Callout {number}",
   "canvas.callouts.close": "Close callout {number}",
+  "canvas.callouts.keyboard_hint": "Arrow keys move the callout, and Shift plus arrow keys pan its content. Plus and minus zoom the content, and 0 resets it. Escape closes the callout.",
   "canvas.diff_view.added_edges": "Connections added: {count}",
   "canvas.diff_view.added_nodes": "Nodes added: {count}",
   "canvas.diff_view.after_label": "After",
@@ -156,6 +158,7 @@
   "canvas.toolbar.add_node": "Add node",
   "canvas.toolbar.more_options": "More options",
   "canvas.toolbar.selection_actions": "Actions for the selected nodes",
+  "canvas.zoom.add_callout": "Add a callout",
   "container-node.add-node": "Add node to container",
   "container-node.collapse": "Collapse",
   "container-node.edit.subtitle": "Edit container description",

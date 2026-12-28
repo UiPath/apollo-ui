@@ -23,8 +23,16 @@ export interface CanvasCalloutsProps {
   edgeTypes?: EdgeTypes;
   /** The open callouts, in opening order. */
   callouts: readonly CanvasCallout[];
-  /** Called with the new list when the user moves or closes a callout. */
+  /** Called with the new list when the user opens, moves or closes a callout. */
   onCalloutsChange: (callouts: CanvasCallout[]) => void;
+  /**
+   * While true, the user opens a callout: click a node, drag an area, or press Enter on the focused
+   * node. Escape stops it.
+   * @default false
+   */
+  picking?: boolean;
+  /** Called with false when the user opened a callout or pressed Escape. */
+  onPickingChange?: (picking: boolean) => void;
   /**
    * Drawn inside the React Flow of each callout, for layers the host draws as children of its own
    * canvas (such as a `ViewportPortal` with badges). Those do not show in a callout by themselves.

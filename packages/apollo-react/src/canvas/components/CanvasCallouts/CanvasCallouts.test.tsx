@@ -52,6 +52,7 @@ interface CanvasProps extends Partial<CanvasCalloutsProps> {
 /** A plain React Flow, as a host without `BaseCanvas` has it. */
 function Canvas({ open = [], nodes = NODES, edges = [], children, ...props }: CanvasProps) {
   const [callouts, setCallouts] = useState(open);
+  const [picking, setPicking] = useState(false);
   return (
     <ReactFlowProvider>
       <ReactFlow
@@ -69,8 +70,13 @@ function Canvas({ open = [], nodes = NODES, edges = [], children, ...props }: Ca
           nodeTypes={nodeTypes}
           callouts={callouts}
           onCalloutsChange={setCallouts}
+          picking={picking}
+          onPickingChange={setPicking}
           {...props}
         />
+        <button type="button" onClick={() => setPicking(true)}>
+          Add
+        </button>
         {children}
       </ReactFlow>
     </ReactFlowProvider>
@@ -174,6 +180,31 @@ describe('CanvasCallouts', () => {
 
     expect(store.getState().transform).toBe(canvas);
     expect(contentTransform(2)).toBe(other);
+  });
+
+  it('draws a line to a node that is not in the callout, without the node', () => {
+    const handle = { type: 'source', position: Position.Right, x: 100, y: 30 } as const;
+    const nodes = [
+      { ...NODES[0]!, handles: [{ ...handle, width: 0, height: 0 }] },
+      {
+        ...NODES[1]!,
+        handles: [{ ...handle, type: 'target' as const, x: 0, width: 0, height: 0 }],
+      },
+    ];
+    const edges = [{ id: 'a-b', source: 'a', target: 'b', type: 'straight' }];
+    render(<Canvas nodes={nodes} edges={edges} open={[{ id: 'one', nodeIds: ['a'] }]} />);
+
+    expect(card().querySelectorAll('.react-flow__edge-path')).toHaveLength(1);
+    expect(within(card()).queryByText('b')).not.toBeInTheDocument();
+  });
+
+  it('has nothing to pan before a zoom', () => {
+    render(<Canvas open={[CALLOUT]} />);
+    const start = contentTransform();
+    fireEvent.pointerDown(part('content'), { button: 0, clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(part('content'), { clientX: 10, clientY: 50 });
+    fireEvent.pointerUp(part('content'));
+    expect(contentTransform()).toBe(start);
   });
 
   it('stays open longer when the user zoomed its content', () => {
@@ -310,5 +341,230 @@ describe('CanvasCallouts', () => {
     const before = cardPosition();
     rerender(<Canvas callouts={list()} />);
     expect(cardPosition()).toEqual(before);
+  });
+});
+
+describe('opening a callout', () => {
+  const picker = () => screen.getByTestId('canvas-callout-picker');
+  const queryPicker = () => screen.queryByTestId('canvas-callout-picker');
+  const target = () => screen.queryByTestId('canvas-callout-target');
+  const startPicking = () => {
+    const add = screen.getByRole('button', { name: 'Add' });
+    add.focus();
+    fireEvent.click(add);
+  };
+  /** The canvas draws flow point (x, y) at (x, y) * 0.4 + 100. */
+  const at = (x: number, y: number) => ({ clientX: x * 0.4 + 100, clientY: y * 0.4 + 100 });
+  const press = (from: object, to: object = from) => {
+    fireEvent.pointerDown(picker(), { button: 0, ...from });
+    fireEvent.pointerMove(picker(), to);
+    fireEvent.pointerUp(picker(), to);
+  };
+
+  it('opens for the clicked node, stops picking and takes the focus', () => {
+    render(<Canvas />);
+    expect(queryPicker()).not.toBeInTheDocument();
+    startPicking();
+
+    fireEvent.pointerMove(picker(), at(250, 230));
+    expect(target()).toHaveStyle({ width: '100px', height: '60px' });
+    press(at(250, 230));
+
+    expect(within(card()).getByText('b')).toBeInTheDocument();
+    expect(within(card()).queryByText('a')).not.toBeInTheDocument();
+    expect(card()).toHaveFocus();
+    expect(queryPicker()).not.toBeInTheDocument();
+  });
+
+  it('opens for the nodes that lie completely in the dragged area', () => {
+    render(<Canvas nodes={[...NODES, node('cut', 400)]} />);
+    startPicking();
+    fireEvent.pointerDown(picker(), { button: 0, ...at(-20, 180) });
+    fireEvent.pointerMove(picker(), at(450, 280));
+    // The highlight goes around nodes a and b, inside the area.
+    expect(screen.getByTestId('canvas-callout-area')).toHaveStyle({ width: '470px' });
+    expect(target()).toHaveStyle({ width: '300px', height: '60px' });
+    fireEvent.pointerUp(picker(), at(450, 280));
+
+    expect(within(card()).getByText('a')).toBeInTheDocument();
+    expect(within(card()).getByText('b')).toBeInTheDocument();
+    expect(within(card()).queryByText('cut')).not.toBeInTheDocument();
+  });
+
+  it('keeps picking after a drag over no whole node', () => {
+    render(<Canvas />);
+    startPicking();
+    press(at(1000, 1000), at(1500, 1300));
+    expect(queryCard()).not.toBeInTheDocument();
+    expect(picker()).toBeInTheDocument();
+  });
+
+  it('keeps picking after a click on an empty place', () => {
+    render(<Canvas />);
+    startPicking();
+    press(at(1000, 1000));
+    expect(queryCard()).not.toBeInTheDocument();
+    expect(picker()).toBeInTheDocument();
+  });
+
+  it('moves the highlight to the node that the canvas moves under the pointer', () => {
+    render(<Canvas />);
+    startPicking();
+    fireEvent.pointerMove(picker(), at(50, 230));
+    // The picker lies over the visible part of the diagram, which begins at (-250, -250).
+    expect(target()).toHaveStyle({ left: '250px' });
+    // Node b is 200 to the right of node a, 80 px at this zoom.
+    setTransform(20, 100, 0.4);
+    expect(target()).toHaveStyle({ left: '250px' });
+    expect(picker()).toHaveStyle({ left: '-50px' });
+  });
+
+  it('says that an area is too large, and does not open it', () => {
+    render(<Canvas />);
+    startPicking();
+    fireEvent.pointerDown(picker(), { button: 0, ...at(0, 0) });
+    fireEvent.pointerMove(picker(), at(6500, 1500));
+    expect(screen.getByText('Area too large')).toBeInTheDocument();
+    fireEvent.pointerUp(picker(), at(6500, 1500));
+    expect(queryCard()).not.toBeInTheDocument();
+    expect(picker()).toBeInTheDocument();
+  });
+
+  it('ignores the other mouse buttons', () => {
+    render(<Canvas />);
+    startPicking();
+    fireEvent.pointerDown(picker(), { button: 2, ...at(50, 230) });
+    fireEvent.pointerUp(picker(), at(50, 230));
+    expect(queryCard()).not.toBeInTheDocument();
+  });
+
+  it('opens for the focused node with Enter, and does not select the node', () => {
+    render(<Canvas />);
+    const onKeyDown = vi.fn();
+    const focused = screen.getByTestId('rf__node-a');
+    focused.addEventListener('keydown', onKeyDown);
+    startPicking();
+    act(() => focused.focus());
+    fireEvent.keyDown(focused, { key: 'Enter' });
+
+    expect(within(card()).getByText('a')).toBeInTheDocument();
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  it('does not open a callout for a focused node that it cannot enlarge', () => {
+    render(<Canvas nodes={[{ ...NODES[0]!, measured: { width: 4000, height: 2000 } }]} />);
+    startPicking();
+    const focused = screen.getByTestId('rf__node-a');
+    act(() => focused.focus());
+    fireEvent.keyDown(focused, { key: 'Enter' });
+    expect(picker()).toBeInTheDocument();
+  });
+
+  it('stops with Escape', () => {
+    render(<Canvas />);
+    startPicking();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(queryPicker()).not.toBeInTheDocument();
+    expect(queryCard()).not.toBeInTheDocument();
+  });
+
+  it('gives the focus back when the card closes, unless the user moved it', () => {
+    render(<Canvas />);
+    startPicking();
+    press(at(50, 230));
+    fireEvent.keyDown(card(), { key: 'Escape' });
+    expect(queryCard()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus();
+
+    startPicking();
+    press(at(50, 230));
+    // The first one is on the canvas, the other one in the callout.
+    const other = screen.getAllByTestId('rf__node-b')[0]!;
+    act(() => other.focus());
+    fireEvent.click(screen.getByRole('button', { name: 'Close callout 1' }));
+    expect(other).toHaveFocus();
+  });
+
+  it('works with the keyboard in a canvas in a shadow root', () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = host.attachShadow({ mode: 'open' });
+    const container = root.appendChild(document.createElement('div'));
+    render(<Canvas />, { container });
+    const canvas = within(container);
+
+    fireEvent.click(canvas.getByRole('button', { name: 'Add' }));
+    const focused = canvas.getByTestId('rf__node-a');
+    act(() => focused.focus());
+    fireEvent.keyDown(focused, { key: 'Enter' });
+    const opened = canvas.getByRole('region', { name: 'Callout 1' });
+    expect(root.activeElement).toBe(opened);
+
+    fireEvent.keyDown(opened, { key: 'Escape' });
+    expect(canvas.queryByRole('region')).not.toBeInTheDocument();
+    expect(root.activeElement).toBe(focused);
+    host.remove();
+  });
+
+  it('does not take the focus for a callout that the host opens', () => {
+    render(<Canvas open={[CALLOUT]} />);
+    expect(card()).not.toHaveFocus();
+  });
+});
+
+describe('keyboard control of a card', () => {
+  const press = (key: string, modifiers = {}) => fireEvent.keyDown(card(), { key, ...modifiers });
+
+  it('moves the card with the arrow keys', () => {
+    render(<Canvas open={[CALLOUT]} />);
+    const [x, y] = cardPosition();
+    press('ArrowRight');
+    press('ArrowRight');
+    press('ArrowDown');
+    expect(cardPosition()).toEqual([x! + 40, y! + 20]);
+  });
+
+  it('zooms, pans and resets the content', () => {
+    render(<Canvas open={[CALLOUT]} />);
+    const place = cardPosition();
+    const start = contentTransform();
+
+    press('+');
+    expect(power()).toBeCloseTo(3.1);
+    const zoomed = contentTransform();
+    press('ArrowRight', { shiftKey: true });
+    expect(contentTransform()).not.toBe(zoomed);
+    press('ArrowLeft', { shiftKey: true });
+    press('-');
+    expect(contentTransform()).toBe(start);
+
+    press('=');
+    press('0');
+    expect(contentTransform()).toBe(start);
+    expect(cardPosition()).toEqual(place);
+  });
+
+  it.each(['Escape', 'Delete', 'Backspace'])('closes with %s', (key) => {
+    render(<Canvas open={[CALLOUT]} />);
+    press(key);
+    expect(queryCard()).not.toBeInTheDocument();
+  });
+
+  it('keeps its keys from the canvas, and leaves the shortcuts of the browser alone', () => {
+    const onKeyDown = vi.fn();
+    render(
+      <div onKeyDown={onKeyDown}>
+        <Canvas open={[CALLOUT]} />
+      </div>
+    );
+    press('ArrowRight');
+    expect(onKeyDown).not.toHaveBeenCalled();
+    // `fireEvent` returns true when the default action was not prevented.
+    expect(press('+', { ctrlKey: true })).toBe(true);
+    expect(power()).toBe(2.5);
+  });
+
+  it('describes its keys for a screen reader', () => {
+    render(<Canvas open={[CALLOUT]} />);
+    expect(card()).toHaveAccessibleDescription(/Arrow keys move the callout/);
   });
 });

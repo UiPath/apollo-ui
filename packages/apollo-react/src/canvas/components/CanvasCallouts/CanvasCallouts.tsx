@@ -1,5 +1,6 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { CalloutCard } from './CalloutCard';
+import { CalloutPicker } from './CalloutPicker';
 import type { CanvasCalloutsProps } from './CanvasCallouts.types';
 import { useCalloutPlacements } from './useCalloutPlacements';
 
@@ -11,17 +12,29 @@ import { useCalloutPlacements } from './useCalloutPlacements';
  * A card follows the zoom of the canvas and hides when the diagram is almost as large as the card
  * shows it. Zoom and pan inside a card change only that card. The content is live and passive: it
  * draws the canvas's current nodes and edges, and cannot change them.
+ *
+ * The host owns the button that lets the user open a callout: set `picking` while it is on.
  */
 export function CanvasCallouts({
   nodeTypes,
   edgeTypes,
   callouts,
   onCalloutsChange,
+  picking = false,
+  onPickingChange,
   renderOverlay,
 }: CanvasCalloutsProps) {
   const layerId = useId();
   const layerRef = useRef<HTMLDivElement>(null);
   const placements = useCalloutPlacements(callouts, layerRef);
+  const [openedByUser, setOpenedByUser] = useState<string>();
+
+  const openCallout = (nodeIds: string[]) => {
+    const id = crypto.randomUUID();
+    setOpenedByUser(id);
+    onCalloutsChange([...callouts, { id, nodeIds }]);
+    onPickingChange?.(false);
+  };
 
   return (
     // Above the diagram and below React Flow's panels, so the controls of the canvas stay in reach.
@@ -40,6 +53,7 @@ export function CanvasCallouts({
               flowId={`callout-${layerId}-${callout.id}`}
               number={index + 1}
               placement={placement}
+              focusOnOpen={callout.id === openedByUser}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               renderOverlay={renderOverlay}
@@ -53,6 +67,7 @@ export function CanvasCallouts({
           )
         );
       })}
+      {picking && <CalloutPicker onPick={openCallout} onCancel={() => onPickingChange?.(false)} />}
     </div>
   );
 }
