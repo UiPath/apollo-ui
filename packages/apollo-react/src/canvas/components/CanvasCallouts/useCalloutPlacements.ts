@@ -1,6 +1,7 @@
 import {
   type ReactFlowState,
   type Rect,
+  useStore,
   useStoreApi,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
@@ -79,7 +80,7 @@ function placeAll(
         .map(([, rect]) => flowToCanvas(state.transform, rect)),
     };
     const found = placeCallout({
-      card: getCardSize(flowSource, scale),
+      getCardSize: (factor) => getCardSize(flowSource, scale * factor),
       source,
       canvas,
       obstacles,
@@ -98,8 +99,9 @@ function placeAll(
 
 /**
  * Where each card goes by itself; a callout's own `position` wins over it. Places are checked when a
- * callout opens or closes, and once after a pan, zoom or resize ends. During the movement the cards
- * keep their place on the screen, and a card that the user drags does not push the others away.
+ * callout opens or closes, when its nodes load, and once after a pan, zoom or resize ends. During
+ * the movement the cards keep their place on the screen, and a card that the user drags does not
+ * push the others away.
  */
 export function useCalloutPlacements(
   callouts: readonly CanvasCallout[],
@@ -119,8 +121,18 @@ export function useCalloutPlacements(
 
   // By content, so a host may build the list inline. Leaves out the positions.
   const targets = JSON.stringify(callouts.map(({ id, nodeIds }) => [id, nodeIds]));
+  // A host can load the nodes after the callouts.
+  const measuredIds = useStore(({ nodeLookup }) =>
+    callouts
+      .flatMap(({ nodeIds }) => nodeIds)
+      .filter((id) => {
+        const node = nodeLookup.get(id);
+        return node && !node.hidden && node.measured.width;
+      })
+      .join()
+  );
   // A change of the targets is the signal. Runs before the first paint of a new callout.
-  useIsomorphicLayoutEffect(update, [targets, update]);
+  useIsomorphicLayoutEffect(update, [targets, measuredIds, update]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

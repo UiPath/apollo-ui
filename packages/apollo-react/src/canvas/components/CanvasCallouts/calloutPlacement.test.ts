@@ -9,7 +9,8 @@ import {
 } from './calloutPlacement';
 
 const CANVAS = { width: 1600, height: 900 };
-const CARD = { width: 400, height: 240 };
+/** As a real card: the header and the padding, 80 x 88 px together, do not shrink. */
+const getCardSize = (factor: number) => ({ width: 320 * factor + 80, height: 152 * factor + 88 });
 const SOURCE = { x: 100, y: 400, width: 100, height: 60 };
 const NONE: CalloutObstacles = { blocked: [], nodes: [], sources: [], edges: [] };
 
@@ -18,15 +19,14 @@ function place(
   rest: Partial<CalloutPlacementInput> = {}
 ) {
   const { center, factor } = placeCallout({
-    card: CARD,
+    getCardSize,
     source: SOURCE,
     canvas: CANVAS,
     obstacles: { ...NONE, ...obstacles },
     minFactor: 0.6,
     ...rest,
   });
-  const size = { width: CARD.width * factor, height: CARD.height * factor };
-  return { factor, rect: rectAround(center, size) };
+  return { factor, rect: rectAround(center, getCardSize(factor)) };
 }
 
 describe('placeCallout', () => {
@@ -62,6 +62,19 @@ describe('placeCallout', () => {
     const { rect, factor } = place({ nodes });
     expect(factor).toBeLessThan(1);
     expect(nodes.some((node) => rectsOverlap(rect, node))).toBe(false);
+  });
+
+  it('leaves room for the header and the padding of a smaller card', () => {
+    // The band between the panels fits a card of 0.7 only if its header and padding shrink too.
+    const panels = [
+      { x: 0, y: 0, width: 1600, height: 320 },
+      { x: 0, y: 512, width: 1600, height: 88 },
+    ];
+    const { rect } = place({
+      blocked: panels,
+      nodes: [{ x: 0, y: 600, width: 1600, height: 300 }],
+    });
+    expect(panels.some((panel) => rectsOverlap(rect, panel))).toBe(false);
   });
 
   it('keeps the wanted size when a smaller card would magnify too little', () => {

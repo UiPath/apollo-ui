@@ -41,14 +41,16 @@ const removeMeasuringError = (value: number) => Math.round(value * 100) / 100;
  * What a callout draws: the chosen nodes with everything in them, and every edge that starts or ends
  * there. The node at the other end of an edge comes along hidden, because the edge needs its place.
  * The nodes carry the sizes and handle positions that the canvas measured, so the callout draws the
- * edges as the canvas does, in its first render.
+ * edges as the canvas does, in its first render. A selection on the canvas does not show in it.
  */
 export function getCalloutElements(
   state: Pick<ReactFlowState, 'nodes' | 'edges' | 'nodeLookup'>,
   nodeIds: readonly string[]
 ): { nodes: Node[]; edges: Edge[] } {
   const shown = getShownIds(state, nodeIds);
-  const edges = state.edges.filter(({ source, target }) => shown.has(source) || shown.has(target));
+  const edges = state.edges
+    .filter(({ source, target }) => shown.has(source) || shown.has(target))
+    .map((edge) => (edge.selected ? { ...edge, selected: false } : edge));
   const ends = new Set(edges.flatMap(({ source, target }) => [source, target]));
   const nodes = state.nodes
     .filter(({ id }) => shown.has(id) || ends.has(id))
@@ -57,6 +59,8 @@ export function getCalloutElements(
       const bounds = internal?.internals.handleBounds;
       const copy: Node = {
         ...node,
+        selected: false,
+        dragging: false,
         hidden: !shown.has(node.id),
         measured: internal?.measured,
         handles:
