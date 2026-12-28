@@ -76,6 +76,32 @@ describe('Editable edge label', () => {
     expect(label().className).not.toContain('opacity-30');
   });
 
+  it("draws Flow's bordered chip as the chip variant, its border in the given color", () => {
+    show({ text: 'Yes', variant: 'chip', color: 'red', selected: true });
+
+    expect(label().className).toContain('rounded');
+    expect(label().className).toContain('shadow-');
+    expect(label().style.borderColor).toBe('red');
+    expect(label().style.color).toBe('');
+    expect(label().style.getPropertyValue('-webkit-text-stroke')).toBe('');
+  });
+
+  it('centers the chip on its point and cuts long text to one line', () => {
+    show({ text: 'Yes', variant: 'chip' });
+
+    expect(label().style.transform).toBe('translate(-50%, -50%) translate(160px, 40px)');
+    for (const name of ['nodrag', 'nopan', 'max-w-48', 'whitespace-nowrap', 'text-ellipsis']) {
+      expect(label().className).toContain(name);
+    }
+  });
+
+  it('falls back to core color tokens for the chip when canvas tokens are unresolved', () => {
+    show({ text: 'Yes', variant: 'chip' });
+
+    expect(label().className).toContain('bg-[var(--canvas-background,var(--color-background))]');
+    expect(label().className).toContain('text-[var(--canvas-foreground,var(--color-foreground))]');
+  });
+
   it('draws only haloed text at rest, and its box while the flow is selected', () => {
     const { rerender } = show({ text: 'Yes', selected: false });
     expect(label().className).toContain('border-transparent');
@@ -346,8 +372,12 @@ describe('Editable edge label', () => {
     const edge = () => document.querySelector('.react-flow__edge') as HTMLElement;
     const withFlow = () => store.setState({ domNode: document.body as never });
 
-    it("reaches the edge's own handler, as a click on its path would, and focuses the edge", () => {
-      show({ text: 'Yes', selected: false });
+    // Flow draws the chip; BPMN the text.
+    it.each([
+      'chip',
+      'text',
+    ] as const)("reaches the edge's own handler as a %s, and focuses the edge", (variant) => {
+      show({ text: 'Yes', selected: false, variant });
       withFlow();
 
       expect(label()).toHaveAttribute('data-id', 'flow');

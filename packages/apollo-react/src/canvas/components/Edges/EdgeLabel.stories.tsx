@@ -223,7 +223,7 @@ export const DiffStates: Story = {
 };
 
 /**
- * Regression coverage for the label/line stacking fix. `EdgeLabel` portals
+ * Regression coverage for the label/line stacking fix. The edge label portals
  * through xyflow's `EdgeLabelRenderer`, which always paints after every
  * edge's own `<svg>`, so a label stays legible no matter which edge is
  * later in the array and would otherwise win the per-edge z-index/DOM-order
