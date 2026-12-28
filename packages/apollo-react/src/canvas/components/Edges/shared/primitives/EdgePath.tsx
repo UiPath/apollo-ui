@@ -1,5 +1,6 @@
 import { type CSSProperties, memo } from 'react';
 import { EDGE_COLORS, EDGE_CONSTANTS, EDGE_DASHARRAY, EDGE_PATH_TRANSITION } from '../constants';
+import { useEdgeDomId } from '../EdgeCopyContext';
 import type { EdgeStrokeStyle } from '../types';
 
 const {
@@ -28,7 +29,10 @@ export type EdgePathProps = {
   isReadOnly?: boolean;
   /** Optional ref for the visible path element. */
   pathRef?: React.Ref<SVGPathElement>;
-  /** Edge id (becomes the visible path element id, useful for animateMotion). */
+  /**
+   * Edge id (becomes the visible path element id, useful for animateMotion). Prefixed inside an
+   * `EdgeCopyProvider`, so a second drawing of the edge does not repeat it.
+   */
   id?: string;
   style?: CSSProperties;
   /** Resolved opacity for the visible path. */
@@ -65,6 +69,7 @@ export const EdgePath = memo(function EdgePath(props: EdgePathProps) {
     opacity = 1,
     enforceStrokeWidth = false,
   } = props;
+  const domId = useEdgeDomId(id);
 
   const dasharray = animated
     ? undefined
@@ -98,7 +103,7 @@ export const EdgePath = memo(function EdgePath(props: EdgePathProps) {
         />
       )}
       <path
-        id={id}
+        id={domId}
         ref={pathRef}
         className="react-flow__edge-path"
         d={d}

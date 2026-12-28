@@ -1,5 +1,7 @@
 {
   "add-node-panel.search-nodes": "Search nodes",
+  "canvas.callouts.callout": "Callout {number}",
+  "canvas.callouts.close": "Close callout {number}",
   "canvas.diff_view.added_edges": "Connections added: {count}",
   "canvas.diff_view.added_nodes": "Nodes added: {count}",
   "canvas.diff_view.after_label": "After",
