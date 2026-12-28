@@ -57,10 +57,15 @@ export function useHostEdgeInteraction(selected: boolean | undefined) {
 
 const NO_TOOLBAR: EdgeToolbarConfig = { actions: [] };
 
+// As a read-only node's toolbar: still shown, so the edge reads as locked rather than bare.
+const lockActions = (actions: EdgeToolbarActionItem[]) =>
+  actions.map((action) => (action.allowWhenLocked ? action : { ...action, disabled: true }));
+
 /**
  * The host's toolbar, so shown in any mode: while the edge is hovered, or selected alone. Never on
  * a hidden edge, which draws nothing, a preview or a dimmed one, which take no pointer, nor while
- * `paused`, say during a drag. The host builds it only while it could show.
+ * `paused`, say during a drag. The host builds it only while it could show. While `locked`, its
+ * actions are disabled unless marked `allowWhenLocked`.
  */
 export function useHostEdgeToolbar<Data extends HostEdgeData>({
   edgeToolbar,
@@ -71,6 +76,7 @@ export function useHostEdgeToolbar<Data extends HostEdgeData>({
   soleSelected,
   isHovered,
   paused = false,
+  locked = false,
 }: {
   edgeToolbar?: (edge: HostToolbarElement<Data>) => EdgeToolbarActionItem[];
   id: string;
@@ -80,6 +86,7 @@ export function useHostEdgeToolbar<Data extends HostEdgeData>({
   soleSelected: boolean;
   isHovered: boolean;
   paused?: boolean;
+  locked?: boolean;
 }) {
   const wanted =
     !!edgeToolbar &&
@@ -88,12 +95,10 @@ export function useHostEdgeToolbar<Data extends HostEdgeData>({
     !data?.dimmed &&
     !paused &&
     (selected ? soleSelected : isHovered);
-  const config = useMemo<EdgeToolbarConfig>(
-    () =>
-      wanted && edgeToolbar
-        ? { actions: edgeToolbar({ id, type: type ?? '', data: data ?? ({} as Data) }) }
-        : NO_TOOLBAR,
-    [wanted, edgeToolbar, id, type, data]
-  );
+  const config = useMemo<EdgeToolbarConfig>(() => {
+    if (!wanted || !edgeToolbar) return NO_TOOLBAR;
+    const actions = edgeToolbar({ id, type: type ?? '', data: data ?? ({} as Data) });
+    return { actions: locked ? lockActions(actions) : actions };
+  }, [wanted, edgeToolbar, id, type, data, locked]);
   return { config, enabled: wanted && config.actions.length > 0 };
 }

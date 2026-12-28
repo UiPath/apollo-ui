@@ -27,20 +27,21 @@ import {
   useHostEdgeInteraction,
   useHostEdgeToolbar,
 } from '../Edges/shared/hostEdge';
+import {
+  clampLabel,
+  NO_OFFSET,
+  placeToolbar,
+  runsVertically,
+  selectedLabelOffset,
+  UNMEASURED_LABEL,
+} from '../Edges/shared/placement';
 import { EdgePath, SegmentDragHandle, WaypointHandle } from '../Edges/shared/primitives';
 import { resolveEdgeColor } from '../Edges/shared/resolveEdgeColor';
 import type { Point, Waypoint } from '../Edges/shared/types';
 import { generateWaypointId } from '../Edges/shared/waypoints';
 import { EdgeToolbar } from '../Toolbar/EdgeToolbar';
 import { Arrowhead, HOLLOW_FILL, SourceMarker } from './BpmnEdgeMarkers';
-import {
-  clampLabel,
-  NO_OFFSET,
-  placeToolbar,
-  runsVertically,
-  segmentDirection,
-  selectedLabelOffset,
-} from './bpmn.edgeGeometry';
+import { segmentDirection } from './bpmn.edgeGeometry';
 import {
   type BpmnEdge as BpmnEdgeModel,
   type BpmnWaypointsChange,
@@ -67,9 +68,6 @@ const DIRECTION: Record<Position, Point> = {
   [Position.Top]: { x: 0, y: -1 },
   [Position.Bottom]: { x: 0, y: 1 },
 };
-
-// Until the label is measured: one line of a short word.
-const UNMEASURED_LABEL = { width: 48, height: 20 };
 
 const stopPropagation = (event: React.SyntheticEvent) => event.stopPropagation();
 

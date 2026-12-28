@@ -234,7 +234,7 @@ describe('BPMN element family', () => {
     ];
     const flowLabel = () => document.querySelector('[data-edge-label="flow"]') as HTMLElement;
 
-    it('selects its flow once, and only as the label', () => {
+    it("selects its flow once and calls the host's edge click, as a click on the path does", () => {
       const onEdgeClick = vi.fn();
       const onEdgesChange = vi.fn();
       renderFlow(flowNodes, { edges: [labeled()], flowProps: { onEdgeClick, onEdgesChange } });
@@ -242,7 +242,8 @@ describe('BPMN element family', () => {
       fireEvent.click(flowLabel());
 
       expect(onEdgesChange).toHaveBeenCalledTimes(1);
-      expect(onEdgeClick).not.toHaveBeenCalled();
+      expect(onEdgeClick).toHaveBeenCalledTimes(1);
+      expect(onEdgeClick.mock.calls[0]?.[1]).toMatchObject({ id: 'flow' });
     });
 
     it("keeps a rename's clicks from the flow's own handlers", () => {

@@ -1,5 +1,7 @@
 export { StageConnectionEdge } from './StageConnectionEdge';
 export { StageEdge } from './StageEdge';
+export type { CaseActions, CaseToolbarElement, StageEdgeData } from './StageEdge.types';
+export { CaseActionsProvider, useCaseActions } from './StageEdge.types';
 export type { StageHeaderChipsProps } from './StageHeaderChips';
 export { StageHeaderChips } from './StageHeaderChips';
 export { StageNode } from './StageNode';

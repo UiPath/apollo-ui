@@ -26,20 +26,28 @@ const STRINGS: EditableEdgeLabelStrings = {
   edgeLabelPlaceholder: 'Add label',
 };
 
+// Stands in for xyflow's edge wrapper, whose click handler selects the edge and calls the host's
+// onEdgeClick: React bubbles the portalled label's click to it.
+const edgeClick = vi.fn();
+
 /** Renders a selected label; `rerender` merges new props over the first ones. */
 const show = (props: LabelProps = {}) => {
+  edgeClick.mockClear();
   const ui = (next: LabelProps) => (
     <ReactFlowProvider>
       <StoreProbe />
-      <EditableEdgeLabel
-        edgeId="flow"
-        x={160}
-        y={40}
-        color="red"
-        selected
-        strings={STRINGS}
-        {...next}
-      />
+      <div onClick={edgeClick}>
+        <button type="button" className="react-flow__edge" data-id="flow" />
+        <EditableEdgeLabel
+          edgeId="flow"
+          x={160}
+          y={40}
+          color="red"
+          selected
+          strings={STRINGS}
+          {...next}
+        />
+      </div>
     </ReactFlowProvider>
   );
   const result = render(ui(props));
@@ -191,6 +199,32 @@ describe('Editable edge label', () => {
       }
     });
 
+    it('keeps observing when the host passes a new size callback each render', () => {
+      let observers = 0;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor() {
+            observers++;
+          }
+          observe = () => {};
+          disconnect = () => {};
+        }
+      );
+      try {
+        const first = vi.fn();
+        const { rerender } = show({ text: 'Yes', onSizeChange: first });
+        const next = vi.fn();
+        rerender({ onSizeChange: next });
+
+        expect(observers).toBe(1);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(next).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('keeps editing on a click or double-click inside the editor', () => {
       const onRename = vi.fn();
       show({ text: 'Yes', onRename });
@@ -308,92 +342,46 @@ describe('Editable edge label', () => {
     });
   });
 
-  describe('selecting', () => {
-    const selectEdges = () => {
-      const addSelectedEdges = vi.fn();
-      store.setState({
-        addSelectedEdges,
-        edgeLookup: new Map([['flow', { id: 'flow' }]]) as never,
-      });
-      return addSelectedEdges;
-    };
+  describe('clicking', () => {
+    const edge = () => document.querySelector('.react-flow__edge') as HTMLElement;
+    const withFlow = () => store.setState({ domNode: document.body as never });
 
-    it('selects its flow on click, carrying its id as an edge element does', () => {
+    it("reaches the edge's own handler, as a click on its path would, and focuses the edge", () => {
       show({ text: 'Yes', selected: false });
-      const addSelectedEdges = selectEdges();
+      withFlow();
 
       expect(label()).toHaveAttribute('data-id', 'flow');
       fireEvent.click(label());
 
-      expect(addSelectedEdges).toHaveBeenCalledWith(['flow']);
+      expect(edgeClick).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(edge());
     });
 
-    it.each([
-      [false, true, false],
-      [true, false, true],
-    ])('lets a flow selectable=%s override the canvas setting %s', (own, canvas, selects) => {
-      show({ text: 'Yes', selected: false });
-      const addSelectedEdges = selectEdges();
-      store.setState({
-        elementsSelectable: canvas,
-        edgeLookup: new Map([['flow', { id: 'flow', selectable: own }]]) as never,
-      });
-
-      fireEvent.click(label());
-
-      expect(addSelectedEdges).toHaveBeenCalledTimes(selects ? 1 : 0);
-    });
-
-    it('takes a selected flow out of a multi-selection on a modifier-click', () => {
-      show({ text: 'Yes' });
-      const addSelectedEdges = selectEdges();
-      const unselectNodesAndEdges = vi.fn();
-      const edge = { id: 'flow', selected: true };
-      store.setState({
-        multiSelectionActive: true,
-        unselectNodesAndEdges,
-        edgeLookup: new Map([['flow', edge]]) as never,
-      });
-
-      fireEvent.click(label());
-
-      expect(unselectNodesAndEdges).toHaveBeenCalledWith({ nodes: [], edges: [edge] });
-      expect(addSelectedEdges).not.toHaveBeenCalled();
-    });
-
-    it('keeps the click a drag ends with from taking the flow out of a multi-selection', () => {
+    it('keeps the click a drag ends with from the edge, so a multi-selection stays', () => {
       const onMove = vi.fn();
       show({ text: 'Yes', onMove });
-      const unselectNodesAndEdges = vi.fn();
-      const edge = { id: 'flow', selected: true };
-      store.setState({
-        multiSelectionActive: true,
-        unselectNodesAndEdges,
-        edgeLookup: new Map([['flow', edge]]) as never,
-      });
 
       fireEvent.pointerDown(label(), { button: 0, clientX: 300, clientY: 200 });
       fireEvent.pointerMove(label(), { clientX: 320, clientY: 200 });
       fireEvent.pointerUp(label(), { clientX: 320, clientY: 200 });
       fireEvent.click(label());
       expect(onMove).toHaveBeenCalledTimes(1);
-      expect(unselectNodesAndEdges).not.toHaveBeenCalled();
+      expect(edgeClick).not.toHaveBeenCalled();
 
       // The next press is a click of its own again.
       fireEvent.pointerDown(label(), { button: 0, clientX: 320, clientY: 200 });
       fireEvent.pointerUp(label(), { clientX: 320, clientY: 200 });
       fireEvent.click(label());
-      expect(unselectNodesAndEdges).toHaveBeenCalledWith({ nodes: [], edges: [edge] });
+      expect(edgeClick).toHaveBeenCalledTimes(1);
     });
 
-    it('leaves the selection alone when elements are not selectable', () => {
-      show({ text: 'Yes', selected: false });
-      const addSelectedEdges = selectEdges();
-      store.setState({ elementsSelectable: false });
+    it('keeps a click in the editor from the edge', () => {
+      show({ text: 'Yes', onRename: vi.fn() });
+      fireEvent.doubleClick(label());
 
-      fireEvent.click(label());
+      fireEvent.click(screen.getByLabelText('Edit label'));
 
-      expect(addSelectedEdges).not.toHaveBeenCalled();
+      expect(edgeClick).not.toHaveBeenCalled();
     });
   });
 
@@ -425,6 +413,19 @@ describe('Editable edge label', () => {
       dragBy(1, 1);
 
       expect(onMove).not.toHaveBeenCalled();
+    });
+
+    it('moves on a fast drag whose release lands past the threshold before any move did', () => {
+      const onMove = vi.fn();
+      show({ text: 'Yes', onMove });
+
+      fireEvent.pointerDown(label(), { button: 0, clientX: 300, clientY: 200 });
+      fireEvent.pointerMove(label(), { clientX: 301, clientY: 200 });
+      fireEvent.pointerUp(label(), { clientX: 325, clientY: 200 });
+      fireEvent.click(label());
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+      expect(edgeClick).not.toHaveBeenCalled();
     });
 
     it('reports the label center in flow coordinates when the drag ends', () => {
