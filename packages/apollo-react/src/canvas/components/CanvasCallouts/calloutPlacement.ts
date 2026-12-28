@@ -24,8 +24,8 @@ export interface CalloutObstacles {
 }
 
 export interface CalloutPlacementInput {
-  /** Wanted size of the card. */
-  card: Size;
+  /** Size of the card at a factor. Its header and padding do not shrink. */
+  getCardSize: (factor: number) => Size;
   source: Rect;
   canvas: Size;
   obstacles: CalloutObstacles;
@@ -213,7 +213,7 @@ export function placeCallout(input: CalloutPlacementInput): CalloutPlacement {
   let best: (CalloutPlacement & { cost: number }) | undefined;
   for (const factor of FACTORS) {
     if (factor < 1 && factor < input.minFactor) continue;
-    const card = { width: input.card.width * factor, height: input.card.height * factor };
+    const card = input.getCardSize(factor);
     const w = Math.ceil(card.width / CELL);
     const h = Math.ceil(card.height / CELL);
     // The outer cells stay free, so a card never touches the border of the canvas.
@@ -229,5 +229,5 @@ export function placeCallout(input: CalloutPlacementInput): CalloutPlacement {
       }
   }
   if (best) return { center: best.center, factor: best.factor };
-  return { center: { x: canvas.width / 2, y: CELL + input.card.height / 2 }, factor: 1 };
+  return { center: { x: canvas.width / 2, y: CELL + input.getCardSize(1).height / 2 }, factor: 1 };
 }

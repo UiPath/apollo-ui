@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { generateUuid } from '../../utils/generate-uuid';
 import { CalloutCard } from './CalloutCard';
 import { CalloutPicker } from './CalloutPicker';
 import type { CanvasCalloutsProps } from './CanvasCallouts.types';
@@ -30,7 +31,7 @@ export function CanvasCallouts({
   const [openedByUser, setOpenedByUser] = useState<string>();
 
   const openCallout = (nodeIds: string[]) => {
-    const id = crypto.randomUUID();
+    const id = generateUuid();
     setOpenedByUser(id);
     onCalloutsChange([...callouts, { id, nodeIds }]);
     onPickingChange?.(false);

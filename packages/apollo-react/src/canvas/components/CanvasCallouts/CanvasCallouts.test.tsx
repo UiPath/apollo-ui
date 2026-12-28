@@ -123,6 +123,13 @@ describe('CanvasCallouts', () => {
     expect(queryCard()).not.toBeInTheDocument();
   });
 
+  it('shows a callout whose nodes load later', () => {
+    const { rerender } = render(<Canvas callouts={[CALLOUT]} nodes={[]} />);
+    expect(queryCard()).not.toBeInTheDocument();
+    rerender(<Canvas callouts={[CALLOUT]} />);
+    expect(card()).toBeInTheDocument();
+  });
+
   it('shows the live data of the canvas', () => {
     const { rerender } = render(<Canvas callouts={[CALLOUT]} />);
     rerender(<Canvas callouts={[CALLOUT]} nodes={[node('a', 0, 'Renamed'), NODES[1]!]} />);

@@ -74,6 +74,16 @@ describe('getCalloutElements', () => {
     const state = stateOf([LANE, { ...TASK, hidden: true }]);
     expect(shownIds(['lane'], state)).toEqual(['lane']);
   });
+
+  it('does not show what the user selects or drags on the canvas', () => {
+    const state = stateOf(
+      [{ ...TASK, selected: true, dragging: true }, NEXT],
+      [{ ...edge('task', 'next'), selected: true }]
+    );
+    const { nodes, edges } = getCalloutElements(state, ['task']);
+    expect(nodes[0]).toMatchObject({ selected: false, dragging: false });
+    expect(edges[0]).toMatchObject({ selected: false });
+  });
 });
 
 describe('getSourceRect', () => {
