@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { FormField, FormFieldLabel, Search } from '@uipath/apollo-wind';
 import { useMemo, useState } from 'react';
-import { Glyph, GuidanceLink, ICON_CARD } from './icon-guidance';
+import { Glyph, GuidanceLink, ICON_CARD, type IconName } from './icon-guidance';
 import { LUCIDE_ICONS_IN_USE, LUCIDE_RENAMED } from './icons-lucide.data';
 import { useCopyToClipboard } from './shared';
 import { Section, WritingPage, WritingTab, WritingTabs } from './writing/writing-ui';
@@ -109,7 +109,7 @@ function IconsLucidePage() {
 
   const grouped = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    const groups = new Map<string, string[]>();
+    const groups = new Map<string, IconName[]>();
     for (const name of LUCIDE_ICONS_IN_USE) {
       if (query && !name.toLowerCase().includes(query)) continue;
       const category = categoryOf(name);

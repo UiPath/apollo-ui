@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { icons } from 'lucide-react';
-import { Glyph, IconLibraryGuide } from './icon-guidance';
+import { Glyph, IconLibraryGuide, type IconName } from './icon-guidance';
 import { GuideTable, Section, WritingPage, WritingTab, WritingTabs } from './writing/writing-ui';
 
 const meta = {
@@ -13,16 +12,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-type IconKey = keyof typeof icons;
-
 // ── Icon meanings ───────────────────────────────────────────────────────────
 // One icon per meaning. `avoid` lists icons products use today for the same
 // meaning that should move to `use`.
 
 interface Meaning {
   meaning: string;
-  use: IconKey[];
-  avoid: IconKey[];
+  use: IconName[];
+  avoid: IconName[];
   note?: string;
 }
 
@@ -80,7 +77,7 @@ const MEANINGS: Meaning[] = [
   { meaning: 'Agent', use: ['Bot'], avoid: [] },
 ];
 
-function IconChip({ name, tone }: { name: string; tone: 'use' | 'avoid' }) {
+function IconChip({ name, tone }: { name: IconName; tone: 'use' | 'avoid' }) {
   return (
     <span
       style={{
