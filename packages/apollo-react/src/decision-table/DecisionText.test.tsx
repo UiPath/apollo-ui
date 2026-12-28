@@ -533,13 +533,10 @@ describe('DecisionText', () => {
         screen
           .getByTestId('nl-bands')
           .querySelector(`[data-column-id="${columnId}"]`)
-          ?.querySelector('svg')
-          ?.getAttribute('class');
-      expect(['score', 'note', 'start'].map(glyphOf)).toEqual([
-        'lucide lucide-hash',
-        'lucide lucide-type',
-        'lucide lucide-braces',
-      ]);
+          ?.querySelector('svg');
+      expect(glyphOf('score')).toHaveClass('lucide-hash');
+      expect(glyphOf('note')).toHaveClass('lucide-type');
+      expect(glyphOf('start')).toHaveClass('lucide-braces');
     });
 
     it.each([

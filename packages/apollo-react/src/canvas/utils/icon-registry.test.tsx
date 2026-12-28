@@ -39,6 +39,29 @@ describe('getIcon', () => {
     expect(container.querySelector('svg')).toHaveClass('lucide-star');
   });
 
+  it.each(['circle-alert', 'triangle-alert', 'trash-2'])('returns the Lucide icon for %s', (id) => {
+    const Icon = getIcon(id);
+    const { container } = render(<Icon w={24} h={24} />);
+    expect(container.querySelector('svg')).toHaveClass(`lucide-${id}`);
+  });
+
+  it('resolves a Lucide alias that its icons map leaves out', () => {
+    const Icon = getIcon('alert-triangle');
+    const { container } = render(<Icon w={24} h={24} />);
+    expect(container.querySelector('svg')).toHaveClass('lucide-triangle-alert');
+  });
+
+  it.each([
+    'not-a-lucide-icon',
+    'Icon',
+    'icons',
+    'LucideProvider',
+  ])('falls back to Box for %s', (id) => {
+    const Icon = getIcon(id);
+    const { container } = render(<Icon w={24} h={24} />);
+    expect(container.querySelector('svg')).toHaveClass('lucide-box');
+  });
+
   it('returns an <img> renderer for valid http(s) URLs', () => {
     const Icon = getIcon('https://example.com/icon.svg');
     const { container } = render(<Icon w={24} h={24} />);

@@ -3,10 +3,19 @@
  * Icon Registry
  *
  * Maps string identifiers to React icon components.
- * Supports both Lucide icons (via DynamicIcon) and UIPath custom icons.
+ * Supports both Lucide icons (by name) and UIPath custom icons.
  */
 
-import { icons, type LucideIcon } from 'lucide-react';
+import {
+  BookOpenText,
+  Box,
+  FileText,
+  type LucideIcon,
+  MessageSquare,
+  SquareArrowRightEnter,
+  SquareFunction,
+  Table2,
+} from 'lucide-react';
 import { type ComponentType, type CSSProperties, type JSX, memo, useMemo } from 'react';
 import {
   AgentGlyph,
@@ -25,6 +34,7 @@ import {
   RpaGlyph,
   UiPathGlyph,
 } from '../../icons';
+import { getLucideIcon } from '../../utils/lucide';
 import * as Icons from '../icons';
 
 export type IconComponent = (props: {
@@ -77,7 +87,7 @@ const dmnTileIcon =
 
 /**
  * Registry of available icons (UIPath icons only)
- * Lucide icons are handled dynamically via DynamicIcon
+ * Lucide icons are resolved by name via getLucideIcon
  */
 const iconRegistry: Record<string, IconComponent> = {
   // UIPath icons
@@ -120,24 +130,13 @@ const iconRegistry: Record<string, IconComponent> = {
   // The mark without its orange square, for lists where the brand colour would single it out.
   'uipath-glyph': sizedIcon(UiPathGlyph),
   // DMN decision requirements diagram elements, sized for a node's icon tile.
-  'dmn-decision-table': dmnTileIcon(icons.Table2),
-  'dmn-decision-expression': dmnTileIcon(icons.SquareFunction),
-  'dmn-input-data': dmnTileIcon(icons.SquareArrowRightEnter),
-  'dmn-knowledge-model': dmnTileIcon(icons.BookOpenText),
-  'dmn-knowledge-source': dmnTileIcon(icons.FileText),
-  'dmn-text-annotation': dmnTileIcon(icons.MessageSquare),
+  'dmn-decision-table': dmnTileIcon(Table2),
+  'dmn-decision-expression': dmnTileIcon(SquareFunction),
+  'dmn-input-data': dmnTileIcon(SquareArrowRightEnter),
+  'dmn-knowledge-model': dmnTileIcon(BookOpenText),
+  'dmn-knowledge-source': dmnTileIcon(FileText),
+  'dmn-text-annotation': dmnTileIcon(MessageSquare),
 };
-
-/**
- * Convert kebab-case to PascalCase
- * e.g., "arrow-right" -> "ArrowRight", "trash" -> "Trash"
- */
-function kebabToPascal(str: string): string {
-  return str
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join('');
-}
 
 function isValidUrl(input: string): boolean {
   let url: URL | undefined;
@@ -153,13 +152,12 @@ function isValidUrl(input: string): boolean {
 
 /**
  * Get an icon component by its identifier. Supports UIPath icons
- * (e.g. "uipath.agent") and Lucide kebab-case names (e.g. "arrow-right").
+ * (e.g. "uipath.agent") and Lucide names (e.g. "arrow-right"), including Lucide's aliases.
  * Falls back to the Box icon when `iconId` is missing or unrecognized.
  */
 export function getIcon(iconId?: string): IconComponent {
   if (!iconId) {
-    const BoxIcon = icons.Box;
-    return ({ w, h, color }) => <BoxIcon width={w ?? 24} height={h ?? 24} color={color} />;
+    return ({ w, h, color }) => <Box width={w ?? 24} height={h ?? 24} color={color} />;
   }
 
   if (isValidUrl(iconId)) {
@@ -181,14 +179,7 @@ export function getIcon(iconId?: string): IconComponent {
     return icon;
   }
 
-  // Try to get lucide icon - convert kebab-case to PascalCase
-  const pascalCaseId = kebabToPascal(iconId);
-  const LucideIcon = (
-    icons as Record<
-      string,
-      React.ComponentType<{ width?: number; height?: number; color?: string; fill?: string }>
-    >
-  )[pascalCaseId];
+  const LucideIcon = getLucideIcon(iconId);
   if (LucideIcon) {
     return ({ w, h, color, fill }) => (
       <LucideIcon width={w ?? 24} height={h ?? 24} color={color} {...(fill?.length && { fill })} />
@@ -196,8 +187,7 @@ export function getIcon(iconId?: string): IconComponent {
   }
 
   // Fallback to box icon
-  const BoxIcon = icons.Box;
-  return ({ w, h, color }) => <BoxIcon width={w ?? 24} height={h ?? 24} color={color} />;
+  return ({ w, h, color }) => <Box width={w ?? 24} height={h ?? 24} color={color} />;
 }
 
 export interface CanvasIconProps {
