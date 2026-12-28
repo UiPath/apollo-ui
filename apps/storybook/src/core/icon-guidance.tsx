@@ -1,4 +1,4 @@
-import { icons, type LucideIcon } from 'lucide-react';
+import * as lucide from 'lucide-react';
 import { PageLink } from './writing/writing-ui';
 
 const ICONS_FOLDER = 'Apollo Core/Icons';
@@ -7,10 +7,14 @@ const ICONS_FOLDER = 'Apollo Core/Icons';
 export const ICON_CARD =
   'flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card p-3 text-foreground transition-colors hover:border-primary hover:bg-muted hover:text-primary active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-/** Renders a lucide icon by its canonical name. */
-export function Glyph({ name, size = 20 }: { name: string; size?: number }) {
-  const Icon = (icons as Record<string, LucideIcon>)[name];
-  if (!Icon) return null;
+/** Lucide's icon exports. Its `icons` map leaves out names lucide has renamed. */
+export type IconName = {
+  [K in keyof typeof lucide]: (typeof lucide)[K] extends lucide.LucideIcon ? K : never;
+}[keyof typeof lucide];
+
+/** Renders a lucide icon by its export name. */
+export function Glyph({ name, size = 20 }: { name: IconName; size?: number }) {
+  const Icon = lucide[name];
   return <Icon size={size} aria-hidden="true" />;
 }
 

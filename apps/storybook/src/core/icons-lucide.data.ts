@@ -1,3 +1,5 @@
+import type { IconName } from './icon-guidance';
+
 // Lucide icons in use across UiPath products, by canonical lucide-react name.
 // Generated from an import scan of product repos (2026-10-19, lucide-react 0.577).
 // Names only: no per-product attribution, since several of those repos are private.
@@ -366,7 +368,7 @@ export const LUCIDE_ICONS_IN_USE = [
 ] as const;
 
 /** Deprecated lucide names still imported in products, mapped to the current name. */
-export const LUCIDE_RENAMED: Record<string, string> = {
+export const LUCIDE_RENAMED: Record<string, IconName> = {
   AlertCircle: 'CircleAlert',
   AlertOctagon: 'OctagonAlert',
   AlertTriangle: 'TriangleAlert',
