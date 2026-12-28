@@ -75,6 +75,18 @@ describe('DateTimePicker', () => {
       expect(screen.getByText('Time')).toBeInTheDocument();
     });
 
+    it('scrolls the popover instead of cutting off the time on a short viewport', async () => {
+      const user = userEvent.setup();
+      render(<DateTimePicker />);
+
+      await user.click(screen.getByRole('button'));
+
+      expect(await screen.findByRole('dialog')).toHaveClass(
+        'max-h-[var(--radix-popover-content-available-height)]',
+        'overflow-y-auto'
+      );
+    });
+
     it('calls onValueChange when a date is selected', async () => {
       const user = userEvent.setup();
       const handleChange = vi.fn();
