@@ -15,11 +15,16 @@ import { getDragArea, getTarget, getTargetAt, getTargetIn } from './calloutPicki
 /** Above every node: React Flow raises a selected node by 1000. */
 const PICKER_Z_INDEX = 10_000;
 
+function getFocused(canvas: HTMLElement | null): Element | null {
+  // Not only `document`: a host can draw the canvas in a shadow root.
+  const root = canvas?.getRootNode() as Document | ShadowRoot | undefined;
+  return root?.activeElement ?? document.activeElement;
+}
+
 /** The node that has the focus itself, not a field in it. */
 function getFocusedNodeId(canvas: HTMLElement | null): string | undefined {
-  // Not `document`: a host can draw the canvas in a shadow root.
-  const focused = (canvas?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement;
-  if (!canvas?.contains(focused ?? null) || !focused?.matches('.react-flow__node')) return;
+  const focused = getFocused(canvas);
+  if (!canvas?.contains(focused) || !focused?.matches('.react-flow__node')) return;
   return (focused as HTMLElement).dataset.id;
 }
 
@@ -66,8 +71,19 @@ export function CalloutPicker({ onPick, onCancel }: CalloutPickerProps) {
 
   const latest = useLatestRef({ onPick, onCancel });
   useEffect(() => {
+    // The button that started the picking can be outside the canvas.
+    const starter = getFocused(getState().domNode);
+    /** Escape in another part of the app, such as a dialog or a field, is not for the picker. */
+    const isForPicker = (event: KeyboardEvent) => {
+      const path = event.composedPath();
+      const { domNode } = getState();
+      return (
+        path[0] === document.body || path[0] === starter || (!!domNode && path.includes(domNode))
+      );
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!isForPicker(event)) return;
         latest.current.onCancel();
       } else if (event.key === 'Enter') {
         const nodeId = getFocusedNodeId(getState().domNode);
@@ -81,7 +97,7 @@ export function CalloutPicker({ onPick, onCancel }: CalloutPickerProps) {
       event.preventDefault();
       event.stopPropagation();
     };
-    // On the document, because Safari does not focus a button that the user clicks.
+    // On the document: Safari does not focus a button that the user clicks, so the body gets the keys.
     document.addEventListener('keydown', onKeyDown, { capture: true });
     return () => document.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [getState, latest]);
