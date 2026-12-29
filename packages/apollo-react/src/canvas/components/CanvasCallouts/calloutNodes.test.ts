@@ -1,6 +1,6 @@
 import type { Edge, InternalNode, Node } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it, vi } from 'vitest';
-import { getCalloutElements, getSourceRect } from './calloutNodes';
+import { addMeasurements, getCalloutElements, getSourceRect } from './calloutNodes';
 
 // Real React Flow (the shared setup mocks it), for its node bounds.
 vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => importOriginal());
@@ -64,7 +64,11 @@ describe('getCalloutElements', () => {
   });
 
   it('takes a node out of a parent that is not in the callout, and leaves the others in', () => {
-    const [task, timer] = getCalloutElements(STATE, ['task']).nodes;
+    const { nodes } = getCalloutElements(STATE, ['task']);
+    const [task, timer] = addMeasurements(
+      nodes,
+      nodes.map(({ id }) => STATE.nodeLookup.get(id))
+    );
     expect(task).toMatchObject({ position: { x: 300, y: 0 }, parentId: undefined });
     expect(task?.extent).toBeUndefined();
     expect(timer?.parentId).toBe('task');

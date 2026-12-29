@@ -316,7 +316,7 @@ describe('CanvasCallouts', () => {
     expect(ids).toEqual([...new Set(ids)]);
   });
 
-  it('draws the edges at the handles that the canvas measured, without the measuring error', () => {
+  describe('with an edge between its nodes', () => {
     const handle = (type: 'source' | 'target', x: number) => ({
       type,
       position: type === 'source' ? Position.Right : Position.Left,
@@ -330,11 +330,26 @@ describe('CanvasCallouts', () => {
       { ...NODES[1]!, handles: [handle('target', 0)] },
     ];
     const edges = [{ id: 'a-b', source: 'a', target: 'b', type: 'straight' }];
-    render(<Canvas nodes={nodes} edges={edges} open={[CALLOUT]} />);
-    expect(card().querySelector('.react-flow__edge-path')).toHaveAttribute(
-      'd',
-      'M 100,230L 200,230'
-    );
+    const edgePath = () => card().querySelector('.react-flow__edge-path')!.getAttribute('d');
+
+    it('draws it at the handles that the canvas measured, without the measuring error', () => {
+      render(<Canvas nodes={nodes} edges={edges} open={[CALLOUT]} />);
+      expect(edgePath()).toBe('M 100,230L 200,230');
+    });
+
+    it('follows a handle that moves on the canvas', () => {
+      render(<Canvas nodes={nodes} edges={edges} open={[CALLOUT]} />);
+      // As React Flow does when it measures a node again: `nodes` stays the same.
+      const { nodeLookup } = store.getState();
+      const measured = nodeLookup.get('a')!;
+      const source = [{ ...handle('source', 100), id: null, nodeId: 'a', y: 50 }];
+      nodeLookup.set('a', {
+        ...measured,
+        internals: { ...measured.internals, handleBounds: { source, target: [] } },
+      });
+      act(() => store.setState({}));
+      expect(edgePath()).toBe('M 100,250L 200,230');
+    });
   });
 
   it('has no accessibility violations', async () => {

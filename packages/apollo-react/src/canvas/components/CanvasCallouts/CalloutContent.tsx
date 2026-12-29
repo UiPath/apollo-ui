@@ -5,7 +5,6 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useStore,
-  useStoreApi,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, type ReactNode, useMemo } from 'react';
 import { shallow } from 'zustand/shallow';
@@ -13,7 +12,7 @@ import { BASE_CANVAS_DEFAULTS } from '../BaseCanvas/BaseCanvas.constants';
 import { BaseCanvasModeProvider } from '../BaseCanvas/BaseCanvasModeProvider';
 import { EdgeCopyProvider } from '../Edges/shared/EdgeCopyContext';
 import type { ContentView, Size } from './calloutGeometry';
-import { getCalloutElements } from './calloutNodes';
+import { addMeasurements, getCalloutElements } from './calloutNodes';
 
 interface CalloutContentProps extends Size {
   /** Unique on the page: it prefixes every id in the callout. */
@@ -39,12 +38,20 @@ export const CalloutContent = memo(function CalloutContent({
   edgeTypes,
   renderOverlay,
 }: CalloutContentProps) {
-  const { getState } = useStoreApi();
   const nodes = useStore((state) => state.nodes);
   const edges = useStore((state) => state.edges);
   const elements = useMemo(
-    () => getCalloutElements({ nodes, edges, nodeLookup: getState().nodeLookup }, nodeIds),
-    [nodes, edges, nodeIds, getState]
+    () => getCalloutElements({ nodes, edges }, nodeIds),
+    [nodes, edges, nodeIds]
+  );
+  // React Flow can measure a node again without a change of `nodes`, such as when a handle moves.
+  const measured = useStore(
+    ({ nodeLookup }) => elements.nodes.map(({ id }) => nodeLookup.get(id)),
+    shallow
+  );
+  const measuredNodes = useMemo(
+    () => addMeasurements(elements.nodes, measured),
+    [elements, measured]
   );
   const { connectionMode, defaultEdgeOptions, nodeOrigin } = useStore(
     (state) => ({
@@ -61,7 +68,8 @@ export const CalloutContent = memo(function CalloutContent({
         <ReactFlowProvider>
           <ReactFlow
             id={id}
-            {...elements}
+            nodes={measuredNodes}
+            edges={elements.edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             nodeOrigin={nodeOrigin}

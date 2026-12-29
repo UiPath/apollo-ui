@@ -40,46 +40,62 @@ const removeMeasuringError = (value: number) => Math.round(value * 100) / 100;
 /**
  * What a callout draws: the chosen nodes with everything in them, and every edge that starts or ends
  * there. The node at the other end of an edge comes along hidden, because the edge needs its place.
- * The nodes carry the sizes and handle positions that the canvas measured, so the callout draws the
- * edges as the canvas does, in its first render. A selection on the canvas does not show in it.
+ * A selection on the canvas does not show in a callout.
  */
 export function getCalloutElements(
-  state: Pick<ReactFlowState, 'nodes' | 'edges' | 'nodeLookup'>,
+  { nodes, edges }: Pick<ReactFlowState, 'nodes' | 'edges'>,
   nodeIds: readonly string[]
 ): { nodes: Node[]; edges: Edge[] } {
-  const shown = getShownIds(state, nodeIds);
-  const edges = state.edges
+  const shown = getShownIds({ nodes }, nodeIds);
+  const drawnEdges = edges
     .filter(({ source, target }) => shown.has(source) || shown.has(target))
     .map((edge) => (edge.selected ? { ...edge, selected: false } : edge));
-  const ends = new Set(edges.flatMap(({ source, target }) => [source, target]));
-  const nodes = state.nodes
-    .filter(({ id }) => shown.has(id) || ends.has(id))
-    .map((node): Node => {
-      const internal = state.nodeLookup.get(node.id);
-      const bounds = internal?.internals.handleBounds;
-      const copy: Node = {
+  const ends = new Set(drawnEdges.flatMap(({ source, target }) => [source, target]));
+  return {
+    nodes: nodes
+      .filter(({ id }) => shown.has(id) || ends.has(id))
+      .map((node) => ({
         ...node,
         selected: false,
         dragging: false,
         hidden: !shown.has(node.id),
-        measured: internal?.measured,
-        handles:
-          bounds &&
-          [...(bounds.source ?? []), ...(bounds.target ?? [])].map((handle) => ({
-            ...handle,
-            x: removeMeasuringError(handle.x),
-            y: removeMeasuringError(handle.y),
-          })),
-      };
-      if (!internal || !node.parentId || shown.has(node.parentId)) return copy;
-      // Its parent is not in the callout, such as the lane of a task.
-      return {
-        ...copy,
-        parentId: undefined,
-        extent: undefined,
-        position: internal.internals.positionAbsolute,
-        origin: [0, 0],
-      };
-    });
-  return { nodes, edges };
+      })),
+    edges: drawnEdges,
+  };
+}
+
+/**
+ * Gives the nodes of a callout the sizes and handle positions that the canvas measured, so the
+ * callout draws the edges as the canvas does, in its first render. `measured` has the canvas's
+ * node for each of `nodes`.
+ */
+export function addMeasurements(
+  nodes: Node[],
+  measured: readonly (InternalNode | undefined)[]
+): Node[] {
+  const shown = new Set(nodes.filter(({ hidden }) => !hidden).map(({ id }) => id));
+  return nodes.map((node, index): Node => {
+    const internal = measured[index];
+    const bounds = internal?.internals.handleBounds;
+    const copy: Node = {
+      ...node,
+      measured: internal?.measured,
+      handles:
+        bounds &&
+        [...(bounds.source ?? []), ...(bounds.target ?? [])].map((handle) => ({
+          ...handle,
+          x: removeMeasuringError(handle.x),
+          y: removeMeasuringError(handle.y),
+        })),
+    };
+    if (!internal || !node.parentId || shown.has(node.parentId)) return copy;
+    // Its parent is not in the callout, such as the lane of a task.
+    return {
+      ...copy,
+      parentId: undefined,
+      extent: undefined,
+      position: internal.internals.positionAbsolute,
+      origin: [0, 0],
+    };
+  });
 }
