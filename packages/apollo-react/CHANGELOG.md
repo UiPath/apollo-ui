@@ -1,3 +1,11 @@
+## [@uipath/apollo-react-v7.101.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.101.0...@uipath/apollo-react@7.101.1) (2026-12-29)
+
+### Bug Fixes
+
+* **apollo-react:** hide BPMN controls while a label is edited [MST-21135] ([f7f5204](https://github.com/UiPath/apollo-ui/commit/f7f5204728f37b1f3b287451332e15d0b6a3eaf2))
+* **apollo-react:** hide BPMN controls while any node is dragged [MST-21128] ([ef63a84](https://github.com/UiPath/apollo-ui/commit/ef63a8468b23c113c711fd65024bb543e21074a5))
+* **apollo-react:** start connections only at a side's handle [MST-21129] ([c0e2619](https://github.com/UiPath/apollo-ui/commit/c0e2619ab2cc6f3cc4170d03732efc5c851e4c66))
+
 ## [@uipath/apollo-react-v7.101.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.100.1...@uipath/apollo-react@7.101.0) (2026-12-29)
 
 ### Features
