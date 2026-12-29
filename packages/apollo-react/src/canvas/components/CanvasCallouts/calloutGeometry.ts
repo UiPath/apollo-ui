@@ -1,4 +1,9 @@
-import type { Rect, Transform, XYPosition } from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  Position,
+  type Rect,
+  type Transform,
+  type XYPosition,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import {
   CALLOUT_CANVAS_INSET,
   CALLOUT_CONTENT_PADDING,
@@ -64,6 +69,36 @@ export const closestPoint = (r: Rect, p: XYPosition): XYPosition => ({
   x: clamp(p.x, r.x, r.x + r.width),
   y: clamp(p.y, r.y, r.y + r.height),
 });
+
+/**
+ * The sides of two rects that face each other across the widest gap between them. There are none
+ * when the rects overlap.
+ */
+export function getFacingSides(a: Rect, b: Rect): [Position, Position] | undefined {
+  const candidates: { gap: number; sides: [Position, Position] }[] = [
+    { gap: b.x - a.x - a.width, sides: [Position.Right, Position.Left] },
+    { gap: a.x - b.x - b.width, sides: [Position.Left, Position.Right] },
+    { gap: b.y - a.y - a.height, sides: [Position.Bottom, Position.Top] },
+    { gap: a.y - b.y - b.height, sides: [Position.Top, Position.Bottom] },
+  ];
+  const widest = candidates.reduce((best, next) => (next.gap > best.gap ? next : best));
+  return widest.gap > 0 ? widest.sides : undefined;
+}
+
+/** The middle of a side of `r`. */
+export function sideCenter(r: Rect, side: Position): XYPosition {
+  const center = rectCenter(r);
+  switch (side) {
+    case Position.Left:
+      return { x: r.x, y: center.y };
+    case Position.Right:
+      return { x: r.x + r.width, y: center.y };
+    case Position.Top:
+      return { x: center.x, y: r.y };
+    case Position.Bottom:
+      return { x: center.x, y: r.y + r.height };
+  }
+}
 
 /** A flow rect in px of the canvas. */
 export const flowToCanvas = ([tx, ty, zoom]: Transform, r: Rect): Rect => ({
