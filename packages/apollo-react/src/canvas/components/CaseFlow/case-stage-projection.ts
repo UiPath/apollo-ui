@@ -1027,11 +1027,10 @@ export function childrenToStage(
   const exitPresentKeys = new Set(exitPresent.map(edgeKey));
   const exitDrawnKeys = new Set(exitDrawn.map((entry) => edgeKey(entry.edge)));
   const requiredDrawn = exitDrawn.filter((entry) => entry.edge.data?.rule === REQUIRED_TASKS);
-  const optional = new Set(
-    requiredDrawn
-      .filter((entry) => childIds.has(entry.source) && !exitPresentKeys.has(edgeKey(entry.edge)))
-      .map((entry) => entry.source)
+  const removedRequired = requiredDrawn.filter(
+    (entry) => childIds.has(entry.source) && !exitPresentKeys.has(edgeKey(entry.edge))
   );
+  const optional = new Set(removedRequired.map((entry) => entry.source));
   if (optional.size > 0) {
     const visible = drawnMembers({ rule: REQUIRED_TASKS }, storedIds, implies, requiredIds);
     const kept = visible.filter((id) => childIds.has(id) && !optional.has(id));
@@ -1045,12 +1044,9 @@ export function childrenToStage(
       if (impliedByRemoved && !stillImplied) optional.add(id);
     }
   }
-  const requiredTargets = new Set(
-    requiredDrawn.map((entry) => entry.edge.targetHandle ?? '').filter(Boolean)
-  );
-  for (const condition of inputs.exitConditions ?? [])
-    if (condition.rules?.flat().some((rule) => rule.rule === REQUIRED_TASKS))
-      requiredTargets.add(condition.marksStageComplete ? IDS.complete : IDS.exit);
+  // A reconnect keeps its handle: a required edge moved to the other handle is a removal plus a
+  // new edge, as one `isRequired` flag cannot say "required for Exit only".
+  const requiredTargets = new Set(removedRequired.map((entry) => entry.edge.targetHandle ?? ''));
   const madeRequired = exitPresent.filter(
     (edge) =>
       !exitDrawnKeys.has(edgeKey(edge)) &&
