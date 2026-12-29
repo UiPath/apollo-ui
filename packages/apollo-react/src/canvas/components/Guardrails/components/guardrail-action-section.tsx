@@ -31,6 +31,7 @@ const ACTION_TYPES: readonly GuardrailActionType[] = [
   'log',
   'block',
   'failAndRetry',
+  'userConfirmation',
   'filter',
   'escalate',
   'mask',
@@ -53,9 +54,14 @@ export interface GuardrailActionSectionProps {
    */
   showFailAndRetry?: boolean;
   /**
+   * Whether to include 'userConfirmation' as an option, for a guardrail on a tool of an agent that
+   * chats with a user. A stored action stays listed without it.
+   */
+  showUserConfirmation?: boolean;
+  /**
    * The action types to offer (e.g. log and block only, for a host with no escalation). Default:
-   * all of them, filter, mask and fail & retry still gated on their own props. The current type
-   * stays listed, so a stored action outside the list never blanks the select.
+   * all of them, filter, mask, fail & retry and user confirmation still gated on their own props.
+   * The current type stays listed, so a stored action outside the list never blanks the select.
    */
   allowedActionTypes?: readonly GuardrailActionType[];
   /**
@@ -97,6 +103,7 @@ export function GuardrailActionSection({
   showFilter = false,
   showMask = false,
   showFailAndRetry = false,
+  showUserConfirmation = false,
   allowedActionTypes,
   hideLogSeverity = false,
   filterContent,
@@ -117,6 +124,7 @@ export function GuardrailActionSection({
     log: labels.actionLogLabel,
     block: labels.actionBlockLabel,
     failAndRetry: labels.actionFailAndRetryLabel,
+    userConfirmation: labels.actionUserConfirmationLabel,
     filter: labels.actionFilterLabel,
     escalate: labels.actionEscalateLabel,
     mask: labels.actionMaskLabel,
@@ -125,6 +133,7 @@ export function GuardrailActionSection({
     filter: showFilter,
     mask: showMask,
     failAndRetry: showFailAndRetry,
+    userConfirmation: showUserConfirmation,
   };
   // The current type is always kept, except that `showFilter` alone still drops a stored filter
   // action from the list, as it always has.
@@ -134,7 +143,11 @@ export function GuardrailActionSection({
     }
     return optIns[type] !== false && (allowedActionTypes?.includes(type) ?? true);
   });
-  const isFailAndRetry = action.$actionType === 'failAndRetry';
+  const outputHints: Partial<Record<GuardrailActionType, string>> = {
+    failAndRetry: labels.failAndRetryOutputHint,
+    userConfirmation: labels.userConfirmationOutputHint,
+  };
+  const outputHint = outputHints[action.$actionType];
   // The input sits inside its label. A translation that drops the token puts it at the end.
   const [attemptsBefore, attemptsAfter] = labels.maxFailedAttemptsLabel.split('{{count}}');
 
@@ -152,7 +165,7 @@ export function GuardrailActionSection({
       >
         <SelectTrigger
           id={`${uid}-action-type`}
-          aria-describedby={isFailAndRetry ? `${uid}-output-hint` : undefined}
+          aria-describedby={outputHint === undefined ? undefined : `${uid}-output-hint`}
         >
           <SelectValue />
         </SelectTrigger>
@@ -164,10 +177,8 @@ export function GuardrailActionSection({
           ))}
         </SelectContent>
       </Select>
-      {isFailAndRetry && (
-        <FormFieldDescription id={`${uid}-output-hint`}>
-          {labels.failAndRetryOutputHint}
-        </FormFieldDescription>
+      {outputHint !== undefined && (
+        <FormFieldDescription id={`${uid}-output-hint`}>{outputHint}</FormFieldDescription>
       )}
     </FormField>
   );

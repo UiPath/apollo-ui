@@ -62,6 +62,9 @@ export type GuardrailAction =
   // Fails the tool call so the agent can try again, until `maxFailedAttempts` failures end the
   // run. Tool scope only. An emptied field holds `NaN`, which never saves.
   | { $actionType: 'failAndRetry'; maxFailedAttempts: number }
+  // Asks the chat's user to confirm the tool call. Tool scope only, on the tool's input: a blocked
+  // output ends the run.
+  | { $actionType: 'userConfirmation' }
   // Field references are product-shaped; the OOTB builder never edits them (pass-through
   // only, the filter option is custom-guardrail territory), so they stay opaque here.
   | { $actionType: 'filter'; fields: unknown[] }

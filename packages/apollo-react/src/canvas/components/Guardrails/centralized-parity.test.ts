@@ -136,8 +136,8 @@ const SINGLE_SOURCE: Array<keyof CentralizedGuardrailsLabels> = [
 
 /**
  * Neither product's centralized section has these: `GuardrailList`'s status chips, the form's
- * Preview template, and the builder's Mask and Fail & retry actions, which `GuardrailDetails` can
- * show.
+ * Preview template, and the builder's Mask, Fail & retry and User confirmation actions, which
+ * `GuardrailDetails` can show.
  */
 const OWN_ADDITIONS: Array<keyof CentralizedGuardrailsLabels> = [
   'statusUnavailable',
@@ -145,6 +145,7 @@ const OWN_ADDITIONS: Array<keyof CentralizedGuardrailsLabels> = [
   'previewOptionLabel',
   'actionMask',
   'actionFailAndRetry',
+  'actionUserConfirmation',
 ];
 
 describe('centralized guardrails copy', () => {

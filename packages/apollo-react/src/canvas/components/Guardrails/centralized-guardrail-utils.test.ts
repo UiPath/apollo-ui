@@ -1038,6 +1038,9 @@ describe('the label formatters', () => {
     expect(
       formatCentralizedAction('failAndRetry', { ...labels, actionFailAndRetry: undefined })
     ).toBe('Fail & retry');
+    expect(
+      formatCentralizedAction('userConfirmation', { ...labels, actionUserConfirmation: undefined })
+    ).toBe('User confirmation');
   });
 
   it('names the three execution stages and passes an unknown one through', () => {

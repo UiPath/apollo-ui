@@ -443,6 +443,10 @@ export function formatCentralizedAction(
       return labels.actionMask ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionMask;
     case 'failAndRetry':
       return labels.actionFailAndRetry ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionFailAndRetry;
+    case 'userConfirmation':
+      return (
+        labels.actionUserConfirmation ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionUserConfirmation
+      );
     default:
       return action;
   }

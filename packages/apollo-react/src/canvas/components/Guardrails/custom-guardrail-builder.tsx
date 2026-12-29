@@ -12,7 +12,7 @@ import {
   generateGuardrailId,
   withSupportedScopes,
 } from './builder-utils';
-import { FailAndRetryScopesBanner } from './components/fail-and-retry-scopes-banner';
+import { ActionScopesBanner } from './components/action-scopes-banner';
 import { GuardrailActionSection } from './components/guardrail-action-section';
 import { GuardrailEvalsToggle } from './components/guardrail-evals-toggle';
 import { GuardrailNameFields } from './components/guardrail-name-fields';
@@ -124,7 +124,8 @@ export interface CustomGuardrailBuilderProps {
   /**
    * The action types to offer (e.g. log and block only, for a host with no escalation). A new
    * guardrail starts on the first of them when log is not among them. Mask is not one: it is the
-   * built-in PII validator's. Fail & retry is offered only with `showFailAndRetry`.
+   * built-in PII validator's. Fail & retry is offered only with `showFailAndRetry`, and user
+   * confirmation with `showUserConfirmation`.
    */
   allowedActionTypes?: ReadonlyArray<Exclude<GuardrailAction['$actionType'], 'mask'>>;
   /**
@@ -132,6 +133,12 @@ export interface CustomGuardrailBuilderProps {
    * alone, with a warning when the edited guardrail covered others.
    */
   showFailAndRetry?: boolean;
+  /**
+   * Offer the user confirmation action, for an agent that chats with a user and a runtime that can
+   * ask them. Like fail & retry it saves the Tool scope alone. The user is asked before the tool
+   * runs, so a rule that reads its output blocks Save.
+   */
+  showUserConfirmation?: boolean;
   renderRecipientSearch?: (ctx: GuardrailRecipientSearchContext) => ReactNode;
   /**
    * Replace the editor for static/asset recipients (types 3/4/5/6). Return `undefined` to
@@ -199,6 +206,7 @@ export function CustomGuardrailBuilder({
   evalsTogglePlacement = 'form',
   allowedActionTypes,
   showFailAndRetry = false,
+  showUserConfirmation = false,
   renderRecipientSearch,
   renderStaticRecipient,
   renderAppPicker,
@@ -221,8 +229,11 @@ export function CustomGuardrailBuilder({
   const [formData, setFormData] = useState<CustomGuardrailBuilderFormData>(() => {
     const data = initCustomGuardrailBuilderFormData(guardrail, toolName);
     if (!guardrail && defaultName) data.name = defaultName;
-    const [firstAllowed] =
-      allowedActionTypes?.filter((type) => type !== 'failAndRetry' || showFailAndRetry) ?? [];
+    const optIns: Partial<Record<GuardrailAction['$actionType'], boolean>> = {
+      failAndRetry: showFailAndRetry,
+      userConfirmation: showUserConfirmation,
+    };
+    const [firstAllowed] = allowedActionTypes?.filter((type) => optIns[type] !== false) ?? [];
     if (!guardrail && firstAllowed && !allowedActionTypes?.includes(data.action.$actionType)) {
       data.action = toCustomGuardrailAction(createDefaultGuardrailAction(firstAllowed));
     }
@@ -292,6 +303,7 @@ export function CustomGuardrailBuilder({
         required: labels.rulesRequiredError,
         alwaysCombined: labels.rulesAlwaysCombinedError,
         invalidRules: labels.rulesInvalidError,
+        inputOnly: labels.rulesInputOnlyError,
       }[rulesField];
     }
     if (failing.perRule.some((ruleFields) => ruleFields.length > 0)) {
@@ -414,6 +426,7 @@ export function CustomGuardrailBuilder({
           showFilter
           // Without a tool to keep, it would save a guardrail with no scope at all.
           showFailAndRetry={showFailAndRetry && formData.selector.scopes.includes('Tool')}
+          showUserConfirmation={showUserConfirmation && formData.selector.scopes.includes('Tool')}
           allowedActionTypes={allowedActionTypes}
           filterContent={
             <GuardrailFilterFieldSelector
@@ -439,7 +452,7 @@ export function CustomGuardrailBuilder({
           escalateHelp={escalateHelp}
           recipientTypeDisabled={recipientTypeDisabled}
         />
-        <FailAndRetryScopesBanner action={formData.action} savedSelector={guardrail?.selector} />
+        <ActionScopesBanner action={formData.action} savedSelector={guardrail?.selector} />
       </div>
 
       {/* Enable for evaluations */}

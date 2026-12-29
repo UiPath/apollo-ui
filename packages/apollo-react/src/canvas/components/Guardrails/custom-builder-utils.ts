@@ -12,6 +12,7 @@ import {
   type GuardrailRulesErrorField,
   getGuardrailRuleErrorFields,
   getGuardrailRulesErrorFields,
+  readsOnlyToolInput,
 } from './rules-utils';
 
 /**
@@ -34,10 +35,13 @@ export function createDefaultCustomGuardrail(toolName?: string): CustomGuardrail
 /** `required`: the name is blank. `duplicate`: another guardrail has it, ignoring case. */
 export type CustomGuardrailNameErrorField = 'required' | 'duplicate';
 
+/** `inputOnly`: the action needs rules that read only the tool's input. */
+export type CustomGuardrailRulesErrorField = GuardrailRulesErrorField | 'inputOnly';
+
 export interface CustomGuardrailErrorFields {
   name?: CustomGuardrailNameErrorField;
-  /** Section-level rule failures, as `getGuardrailRulesErrorFields` reports them. */
-  rules: GuardrailRulesErrorField[];
+  /** Section-level rule failures: `getGuardrailRulesErrorFields`'s, and `inputOnly`. */
+  rules: CustomGuardrailRulesErrorField[];
   /** Each rule's failing fields, aligned with `rules` by index. */
   perRule: GuardrailRuleErrorField[][];
   action: GuardrailActionErrorField[];
@@ -49,13 +53,20 @@ export function getCustomGuardrailErrorFields(
   existingNames?: readonly string[]
 ): CustomGuardrailErrorFields {
   const name = guardrail.name.trim();
+  const rules: CustomGuardrailRulesErrorField[] = getGuardrailRulesErrorFields(guardrail.rules);
+  if (
+    guardrail.action.$actionType === 'userConfirmation' &&
+    !guardrail.rules.every(readsOnlyToolInput)
+  ) {
+    rules.push('inputOnly');
+  }
   return {
     name: !name
       ? 'required'
       : existingNames?.some((n) => n.toLowerCase() === name.toLowerCase())
         ? 'duplicate'
         : undefined,
-    rules: getGuardrailRulesErrorFields(guardrail.rules),
+    rules,
     perRule: guardrail.rules.map(getGuardrailRuleErrorFields),
     action: getGuardrailActionErrorFields(guardrail.action),
   };

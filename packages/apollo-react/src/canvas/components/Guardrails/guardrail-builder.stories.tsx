@@ -428,6 +428,14 @@ export const FailAndRetryAction: Story = {
   args: { ...MaskAction.args, showMask: false, showFailAndRetry: true },
 };
 
+/**
+ * showUserConfirmation offers the user confirmation action, which targets tools as fail & retry
+ * does. The runtime then asks the chat's user before the tool runs.
+ */
+export const UserConfirmationAction: Story = {
+  args: { ...MaskAction.args, showMask: false, showUserConfirmation: true },
+};
+
 /** A saved fail & retry guardrail opens the same way without showFailAndRetry. */
 export const FailAndRetryActionSaved: Story = {
   args: {

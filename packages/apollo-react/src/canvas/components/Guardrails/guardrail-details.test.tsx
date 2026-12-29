@@ -35,6 +35,7 @@ describe('GuardrailDetails', () => {
   it.each([
     ['mask', 'Mask'],
     ['failAndRetry', 'Fail & retry'],
+    ['userConfirmation', 'User confirmation'],
   ] as const)('names a builder guardrail’s %s action', (action, name) => {
     render(<GuardrailDetails guardrail={{ ...agentGuardrail, action }} />);
 

@@ -32,7 +32,12 @@ import {
   isGuardrailScopeSupported,
   withSupportedScopes,
 } from './builder-utils';
-import { FailAndRetryScopesBanner } from './components/fail-and-retry-scopes-banner';
+import {
+  CLASSIFIER_PARAMETER_IDS,
+  CLASSIFIER_VALIDATOR,
+  hasClassifierQuestionOnUser,
+} from './classifier-utils';
+import { ActionScopesBanner } from './components/action-scopes-banner';
 import { GuardrailActionSection } from './components/guardrail-action-section';
 import { GuardrailEvalsToggle } from './components/guardrail-evals-toggle';
 import { GuardrailFileSupportIndicator } from './components/guardrail-file-support-indicator';
@@ -65,6 +70,13 @@ import {
 const EMPTY_PARAM_IDS: ReadonlySet<string> = new Set();
 
 const ALL_SCOPES: readonly GuardrailScope[] = ['Agent', 'Llm', 'Tool'];
+
+// What these detect may come from the user, who must not be the one to let it through.
+const NO_USER_CONFIRMATION_VALIDATORS: ReadonlySet<string> = new Set([
+  'harmful_content',
+  'prompt_injection',
+  'user_prompt_attacks',
+]);
 
 // Host parameter errors merge over the internal ones per parameter id.
 const BUILDER_ERROR_MERGES: GuardrailErrorMerges<GuardrailBuilderErrors> = {
@@ -147,7 +159,8 @@ export interface GuardrailBuilderProps {
    * The action types to offer (e.g. log and block only, for a host with no escalation). A new
    * guardrail starts on the first of them when log is not among them. Filter is not one: this
    * builder has no field picker to edit it (`CustomGuardrailBuilder` does). Mask is offered only
-   * with `showMask`, and fail & retry only with `showFailAndRetry`.
+   * with `showMask`, fail & retry with `showFailAndRetry` and user confirmation with
+   * `showUserConfirmation`.
    */
   allowedActionTypes?: ReadonlyArray<Exclude<GuardrailAction['$actionType'], 'filter'>>;
   /**
@@ -164,6 +177,12 @@ export interface GuardrailBuilderProps {
    * them back.
    */
   showFailAndRetry?: boolean;
+  /**
+   * Offer the user confirmation action, for an agent that chats with a user and a runtime that can
+   * ask them. It targets tools as fail & retry does. Never offered for harmful content, prompt
+   * injection or user prompt attacks.
+   */
+  showUserConfirmation?: boolean;
   /**
    * Hide the severity level select for a log action, for a host whose log action has no
    * severity. A new guardrail still saves the default `'Info'` and an edited one its stored
@@ -243,6 +262,7 @@ export function GuardrailBuilder({
   allowedActionTypes,
   showMask = false,
   showFailAndRetry = false,
+  showUserConfirmation = false,
   hideLogSeverity,
   renderRecipientSearch,
   renderStaticRecipient,
@@ -268,14 +288,20 @@ export function GuardrailBuilder({
     definition.allowedScopes.includes('Tool') &&
     (scope === 'Tool' || (scope === 'Agent' && Boolean(availableToolNames?.length)));
   const offersFailAndRetry = showFailAndRetry && canTargetTools;
+  const canOfferUserConfirmation =
+    showUserConfirmation &&
+    canTargetTools &&
+    !NO_USER_CONFIRMATION_VALIDATORS.has(definition.validator);
 
   const [formData, setFormData] = useState<GuardrailBuilderFormData>(() => {
     const data = initGuardrailBuilderFormData(definition, scope, guardrail, toolName);
     if (!guardrail && defaultName) data.name = defaultName;
-    const [firstAllowed] =
-      allowedActionTypes?.filter(
-        (type) => (type !== 'mask' || offersMask) && (type !== 'failAndRetry' || offersFailAndRetry)
-      ) ?? [];
+    const optIns: Partial<Record<GuardrailAction['$actionType'], boolean>> = {
+      mask: offersMask,
+      failAndRetry: offersFailAndRetry,
+      userConfirmation: canOfferUserConfirmation,
+    };
+    const [firstAllowed] = allowedActionTypes?.filter((type) => optIns[type] !== false) ?? [];
     const isDefaultAllowed = allowedActionTypes?.some((type) => type === data.action.$actionType);
     if (!guardrail && firstAllowed && !isDefaultAllowed) {
       data.action = createDefaultGuardrailAction(firstAllowed);
@@ -285,6 +311,12 @@ export function GuardrailBuilder({
     }
     return data;
   });
+
+  // The same rule for the questions of a classifier, which can change after the action was picked.
+  const hasQuestionOnUser =
+    definition.validator === CLASSIFIER_VALIDATOR &&
+    hasClassifierQuestionOnUser(formData.validatorParameters);
+  const offersUserConfirmation = canOfferUserConfirmation && !hasQuestionOnUser;
 
   // Parameter ids the user has edited since the host last published `errors`. A host error is
   // a verdict on a value; once that value changes the verdict is stale, and without this it
@@ -330,8 +362,8 @@ export function GuardrailBuilder({
   }, []);
 
   const actionType = formData.action.$actionType;
-  // Fail & retry leaves Agent and LLM calls out here and keeps them in the form data, so another
-  // action brings them back: opened from a tool, no chip would show that they were gone.
+  // A tool-only action leaves Agent and LLM calls out here and keeps them in the form data, so
+  // another action brings them back: opened from a tool, no chip would show that they were gone.
   const selector = useMemo(
     () => withSupportedScopes(formData.selector, actionType),
     [formData.selector, actionType]
@@ -339,6 +371,7 @@ export function GuardrailBuilder({
   const disabledScopesHint: Partial<Record<typeof actionType, string>> = {
     mask: labels.scopeLlmMaskDisabledHint,
     failAndRetry: labels.failAndRetryScopesHint,
+    userConfirmation: labels.userConfirmationScopesHint,
   };
 
   // Keyed by content, so a host's inline array does not recompute the result every render.
@@ -438,6 +471,10 @@ export function GuardrailBuilder({
       parameterErrors[GUARDRAIL_DETECTION_SCOPE_PARAMETER_ID] ??=
         labels.maskDetectionScopeTextOnlyError;
     }
+    if (formData.action.$actionType === 'userConfirmation' && hasQuestionOnUser) {
+      parameterErrors[CLASSIFIER_PARAMETER_IDS.selectedQuestions] ??=
+        labels.userConfirmationQuestionsError;
+    }
     if (Object.keys(parameterErrors).length > 0) {
       e.parameters = parameterErrors;
     }
@@ -459,6 +496,7 @@ export function GuardrailBuilder({
     return e;
   }, [
     formData,
+    hasQuestionOnUser,
     selector,
     showScopeSelector,
     hideAction,
@@ -666,6 +704,7 @@ export function GuardrailBuilder({
               onActionChange={handleActionChange}
               showMask={offersMask}
               showFailAndRetry={offersFailAndRetry}
+              showUserConfirmation={offersUserConfirmation}
               allowedActionTypes={allowedActionTypes}
               hideLogSeverity={hideLogSeverity}
               errors={{
@@ -682,7 +721,7 @@ export function GuardrailBuilder({
               escalateHelp={escalateHelp}
               recipientTypeDisabled={recipientTypeDisabled}
             />
-            <FailAndRetryScopesBanner
+            <ActionScopesBanner
               action={formData.action}
               savedSelector={guardrail?.selector}
               labels={labels}

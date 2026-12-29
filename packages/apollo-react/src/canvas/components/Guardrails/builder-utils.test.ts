@@ -80,6 +80,7 @@ describe('isGuardrailScopeSupported', () => {
 
     expect(scopesOf('mask')).toEqual(['Agent', 'Tool']);
     expect(scopesOf('failAndRetry')).toEqual(['Tool']);
+    expect(scopesOf('userConfirmation')).toEqual(['Tool']);
     for (const type of ['log', 'block', 'filter', 'escalate'] as const) {
       expect(scopesOf(type)).toEqual(['Agent', 'Llm', 'Tool']);
     }

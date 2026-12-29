@@ -124,6 +124,19 @@ export function writeClassifierCustomQuestions<P extends ClassifierParameterLike
   return [...kept, ...(written as P[])];
 }
 
+/** Whether a question detects harmful content or prompt injection; the backend names them so. */
+export function hasClassifierQuestionOnUser(
+  parameters: readonly Pick<ClassifierParameterLike, 'id' | 'value'>[]
+): boolean {
+  const selected = parameters.find(
+    (p) => p.id === CLASSIFIER_PARAMETER_IDS.selectedQuestions
+  )?.value;
+  return (
+    Array.isArray(selected) &&
+    selected.some((name) => typeof name === 'string' && /^(harmful|injection)_/.test(name))
+  );
+}
+
 /**
  * Whether there is a question to ask: one selected, or a non-blank one of the author's own.
  * Neither parameter is required on its own, so this is the save gate.

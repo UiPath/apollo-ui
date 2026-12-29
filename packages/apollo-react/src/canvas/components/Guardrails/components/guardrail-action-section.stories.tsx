@@ -208,6 +208,14 @@ export const FailAndRetry: Story = {
   ),
 };
 
+/** User confirmation appears only with showUserConfirmation, and needs no second field. */
+export const UserConfirmation: Story = {
+  args: { action: logAction, onActionChange: () => {} },
+  render: () => (
+    <ActionSectionHost initial={{ $actionType: 'userConfirmation' }} showUserConfirmation />
+  ),
+};
+
 /** Filter appears only with showFilter, and its field picker is host content. */
 export const FilterWithHostFieldPicker: Story = {
   args: { action: { $actionType: 'filter', fields: [] }, onActionChange: () => {} },

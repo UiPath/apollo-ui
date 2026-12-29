@@ -118,6 +118,20 @@ export function getGuardrailRulesErrorFields(
 }
 
 /**
+ * Whether a rule can be checked before the tool runs and never after it. A rule on all fields reads
+ * the output too, which leaves its whole guardrail for after the tool.
+ *
+ * @internal
+ */
+export function readsOnlyToolInput(rule: GuardrailRule): boolean {
+  if (rule.$ruleType === 'always') return rule.applyTo === 'input';
+  return (
+    rule.fieldSelector.$selectorType === 'specific' &&
+    rule.fieldSelector.fields.every((field) => field.source === 'input')
+  );
+}
+
+/**
  * Field rule types a host's fields can serve, in select order. Without fields (no schema) every
  * type is offered and targets all fields.
  *
