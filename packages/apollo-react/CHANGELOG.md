@@ -1,3 +1,25 @@
+## [@uipath/apollo-react-v7.102.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.101.1...@uipath/apollo-react@7.102.0) (2026-12-29)
+
+### Features
+
+* **apollo-react:** drag to reorder rows of a collapsed ContainerNode ([b104d00](https://github.com/UiPath/apollo-ui/commit/b104d0040417e5b69d9e58cdafeb3317d679f5e2))
+* **apollo-react:** draw required-tasks-completed rules as stage task edges ([275653f](https://github.com/UiPath/apollo-ui/commit/275653f5ca1135888bfb99a199c736a62ff36291))
+* **apollo-react:** draw stage event rules as event nodes ([ee39523](https://github.com/UiPath/apollo-ui/commit/ee39523882d39eb6be3905d1faf18513bb9d0e81))
+* **apollo-react:** section titles and group brackets on collapsed ContainerNode ([021c2b9](https://github.com/UiPath/apollo-ui/commit/021c2b9be204ff184d7567df8115950978701b09))
+
+### Bug Fixes
+
+* **apollo-react:** drop every required-tasks rule once no task is required ([33b6eb9](https://github.com/UiPath/apollo-ui/commit/33b6eb93ef67c708fb0d1384c5203c75bd67a53f))
+* **apollo-react:** encode event node owner ids, keep generic event nodes out of tasks ([3556001](https://github.com/UiPath/apollo-ui/commit/355600142590afa4c14a640cf6a56654b8e2bc3a))
+* **apollo-react:** keep isRequired as the task's flag, as PO.Frontend does ([10dd782](https://github.com/UiPath/apollo-ui/commit/10dd782b622e753df5fc6403a50c8d529c4ee467))
+* **apollo-react:** keep required edges stable across saves, reconnects and deletes ([3fe26d9](https://github.com/UiPath/apollo-ui/commit/3fe26d9b340903219f1c25fc097a76fe13c58485))
+* **apollo-react:** let a drawn required edge go alone, keep tasks a kept edge implies ([d9d1cc3](https://github.com/UiPath/apollo-ui/commit/d9d1cc35d8b7a270efe8f6b1582fe1b3764037b1))
+* **apollo-react:** read an event node's own rule first, check host event nodes by stageRule ([47b451b](https://github.com/UiPath/apollo-ui/commit/47b451b1a21dbc1521e44184807ef86fd975d4b6))
+* **apollo-react:** read only drawn event ids as events, export event helpers ([df68fb4](https://github.com/UiPath/apollo-ui/commit/df68fb489bd7d35fa0c3b50e0d43d9c78e4fccc9))
+* **apollo-react:** read stage-rule nodes as events, encode event node ids ([65615d5](https://github.com/UiPath/apollo-ui/commit/65615d566194b50a054ad5a29720fe593a0c9e75))
+* **apollo-react:** rewrite only the edited required-tasks rule, keep isRequired ([0fbb1bd](https://github.com/UiPath/apollo-ui/commit/0fbb1bdc7b898c5183596b4ed7f295c038ab5ba3))
+* **apollo-react:** treat a required edge moved to the other handle as remove and add ([a0e5163](https://github.com/UiPath/apollo-ui/commit/a0e5163ef6c6edab077a592e9440cc8f5992817d))
+
 ## [@uipath/apollo-react-v7.101.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.101.0...@uipath/apollo-react@7.101.1) (2026-12-29)
 
 ### Bug Fixes
