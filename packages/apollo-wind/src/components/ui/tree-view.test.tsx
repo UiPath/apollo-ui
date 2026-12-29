@@ -14,6 +14,28 @@ const tree: FileTreeViewItem[] = [
 ];
 
 describe('FileTreeView', () => {
+  it('draws folder and file checkmarks with the icon stroke variable', async () => {
+    const user = userEvent.setup();
+    const data: FileTreeViewItem[] = [
+      {
+        id: 'root',
+        name: 'Root',
+        type: 'folder',
+        children: [{ id: 'child', name: 'Child', type: 'file', checked: true }],
+      },
+    ];
+    render(<FileTreeView data={data} showCheckboxes selectionMode="none" />);
+
+    await user.click(screen.getByRole('button', { name: 'Expand Root' }));
+    for (const name of ['Root', 'Child']) {
+      const toggle = await screen.findByRole('button', { name: `Toggle access for ${name}` });
+      expect(toggle.querySelector('path')).toHaveAttribute(
+        'stroke-width',
+        'var(--apollo-icon-stroke-width, 2)'
+      );
+    }
+  });
+
   it('renders children through AnimatePresence after expansion', async () => {
     const user = userEvent.setup();
     render(<FileTreeView data={tree} title="Files" />);
