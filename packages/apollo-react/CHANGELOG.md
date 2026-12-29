@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.101.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.100.1...@uipath/apollo-react@7.101.0) (2026-12-29)
+
+### Features
+
+* **apollo-react:** write a case stage's edited children back to its tasks and rules ([e4d49af](https://github.com/UiPath/apollo-ui/commit/e4d49af752481ca492f0b03282236eae64397bf6))
+
 ## [@uipath/apollo-react-v7.100.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.100.0...@uipath/apollo-react@7.100.1) (2026-12-29)
 
 ### Bug Fixes
