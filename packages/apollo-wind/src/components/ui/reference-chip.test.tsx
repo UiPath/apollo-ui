@@ -6,6 +6,14 @@ import { ReferenceChip } from './reference-chip';
 import { getReferenceChipColors } from './reference-chip-colors';
 
 describe('ReferenceChip', () => {
+  it('draws the remove icon with the icon stroke variable', () => {
+    render(<ReferenceChip label="Connection" onRemove={() => {}} />);
+    expect(screen.getByRole('button').querySelector('path')).toHaveAttribute(
+      'stroke-width',
+      'var(--apollo-icon-stroke-width, 2)'
+    );
+  });
+
   it('removes by keyboard without activating the containing picker or submitting a form', async () => {
     const user = userEvent.setup();
     const remove = vi.fn();
