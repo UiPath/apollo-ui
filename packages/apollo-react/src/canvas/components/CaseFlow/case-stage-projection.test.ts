@@ -1975,6 +1975,38 @@ describe('required-tasks-completed', () => {
     expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
   });
 
+  it('writes a required edge moved to the other handle as a removal plus a new edge', () => {
+    const s = stage({
+      tasks: [[req(adhocTask('a'))]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+        },
+        { id: 'c2', type: 'exit-only', rules: [[{ id: 'r2', rule: 'required-tasks-completed' }]] },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const moved = edges.map((e) =>
+      e.targetHandle === IDS.complete ? { ...e, targetHandle: IDS.exit } : e
+    );
+    const result = write(s, nodes, moved);
+    expect(required(result)).toEqual([]);
+    expect(result.exitConditions).toEqual([
+      s.data?.inputs?.exitConditions?.[1],
+      {
+        id: 'c3',
+        type: 'exit-only',
+        rules: [[{ id: 'r3', rule: 'selected-tasks-completed', selectedTasksIds: ['a'] }]],
+      },
+    ]);
+    const next = stageToChildren({ ...s, data: { ...s.data, inputs: result } });
+    expect(next.edges.filter((e) => e.target === 'S').map((e) => e.targetHandle)).toEqual([
+      IDS.exit,
+    ]);
+  });
+
   it('writes a plain new edge as a new selected-tasks condition', () => {
     const edge: Edge = {
       id: 'n',
