@@ -157,6 +157,25 @@ export const PolicyDisabledNotice: Story = {
   },
 };
 
+/** A built-in validator the organization is not entitled to. The row stays editable and removable. */
+export const UnauthorizedNotice: Story = {
+  args: {
+    guardrails,
+    definitions: [
+      { validator: 'pii_detection', status: 'Unauthorised' },
+      {
+        validator: 'byo',
+        status: 'Available',
+        byoValidatorName: 'noma_prompt_injection',
+        byoConnectorName: 'Noma Security',
+      },
+    ],
+    previewChip: true,
+    onEdit: noop,
+    onRemove: noop,
+  },
+};
+
 /** Status and administration chips, both off by default. */
 export const StatusChips: Story = {
   args: {

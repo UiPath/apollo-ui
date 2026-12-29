@@ -229,7 +229,7 @@ import { GuardrailList } from '@uipath/apollo-react/canvas/guardrails';
 - **`onReorder` reports the visible array plus the move** (`{ from, to, id }`), so a host
   rendering a filtered view (Flow's per-tool view over an agent-level list) can splice the
   result back without this component knowing a fuller list exists.
-- **`definitions` is read for three things only**: the provider line, the two BYO notices and
+- **`definitions` is read for three things only**: the provider line, the row notices and
   the status chip. Rows resolve by validator id, and a BYO row by its validator name alone,
   which is the rule both products already ship (the name is unique per tenant, so an admin
   rebinding a configuration to another connection still resolves).
@@ -252,7 +252,7 @@ import { GuardrailList } from '@uipath/apollo-react/canvas/guardrails';
   | `hideHeader` | `false` | Agents owns the section title and its add affordance. |
   | `footer` | none | Agents' add affordance sits *below* the rows and swaps itself for an entitlement line, which the header-only `addSlot` cannot express. |
   | `emptyState` | the default line | Agents renders nothing when empty: pass `null`. An explicit `null` is honoured, so the check is for an absent prop, not a falsy value. |
-  | `rowActivatesEdit` | `false` | Agents opens the editor by clicking the row body. The body becomes a `role="button"`, whose children ARIA treats as presentational, so the status and administration chips, the BYO and policy notices and the description are named in its `aria-describedby`, in that reading order. The chips are state that changes what activating the row does. The lifecycle `Preview` chip, the provider line, the action badge and the scopes stay presentational: a host that needs those announced should render them outside the activatable body. |
+  | `rowActivatesEdit` | `false` | Agents opens the editor by clicking the row body. The body becomes a `role="button"`, whose children ARIA treats as presentational, so the status and administration chips, the notices and the description are named in its `aria-describedby`, in that reading order. The chips are state that changes what activating the row does. The lifecycle `Preview` chip, the provider line, the action badge and the scopes stay presentational: a host that needs those announced should render them outside the activatable body. |
   | `renderItemActions` | inline buttons | Agents' actions are an overflow menu. The slot receives `defaultActions`, so it can add to them instead of replacing them. |
   | `renderRowTooltip` | none | Agents hovers a combined description, provider and scopes tooltip over the row body. A tooltipped body that is not activatable gets `tabIndex={0}`, so the content opens on focus as well as hover. On an activatable row the body's own `aria-describedby` wins over the open tooltip's, because Radix `Slot` lets the child's non-handler props override the slot's; that is the intended precedence, since the tooltip only repeats row metadata the row already announces. |
   | `formatScopes` / `formatAction` | raw values | Scope and action wording is product copy; return `null` to hide either line. |
@@ -297,6 +297,9 @@ import { GuardrailList } from '@uipath/apollo-react/canvas/guardrails';
   With `policyName` it names the policy instead (`policyDisabledNamedNotice`, the name in `<em>`
   as in the centralized caption). The hosts already load that name for
   `CentralizedGuardrailsSection`; a blank one falls back to the generic notice.
+- **The unauthorized notice is a warning too.** A row whose definition is `Unauthorised` shows
+  `unauthorizedNotice` in `text-warning`, like the builder's banner for the same status, whether
+  or not `statusChips` is on.
 
 ### Chips and notices
 
