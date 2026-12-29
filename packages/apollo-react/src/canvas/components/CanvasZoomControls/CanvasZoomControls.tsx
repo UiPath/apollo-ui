@@ -40,6 +40,9 @@ export interface CanvasZoomControlsProps {
 const ZOOM_ICON_BUTTON_CLASS =
   'text-foreground-muted hover:bg-surface-hover hover:text-foreground [&_svg]:size-[min(18px,var(--apollo-toolbar-icon-size,18px))] [&_svg]:transition-all hover:[&_svg]:size-[min(22px,calc(var(--apollo-toolbar-icon-size,18px)_+_4px))] disabled:hover:[&_svg]:size-[min(18px,var(--apollo-toolbar-icon-size,18px))]';
 
+const ZOOM_ICON_BUTTON_ACTIVE_CLASS =
+  'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground future:text-primary-foreground future:hover:text-primary-foreground';
+
 export const CanvasZoomControls = memo(
   forwardRef<HTMLDivElement, CanvasZoomControlsProps>(function CanvasZoomControls(
     {
@@ -141,11 +144,7 @@ export const CanvasZoomControls = memo(
             tooltipSide={tooltipSide}
             ariaPressed={isAddingCallout}
             onClick={onAddCallout}
-            className={cn(
-              ZOOM_ICON_BUTTON_CLASS,
-              isAddingCallout &&
-                'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground'
-            )}
+            className={cn(ZOOM_ICON_BUTTON_CLASS, isAddingCallout && ZOOM_ICON_BUTTON_ACTIVE_CLASS)}
           >
             <PictureInPicture2 />
           </ToolbarButton>
