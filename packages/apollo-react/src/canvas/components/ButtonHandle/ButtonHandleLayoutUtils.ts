@@ -2,7 +2,7 @@ import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import type { CSSProperties } from 'react';
 import { GRID_SPACING } from '../../constants';
 import { HANDLE_CROSS_AXIS_SIZE_PX, HANDLE_EDGE_COVERAGE_RATIO } from './ButtonHandleStyleUtils';
-import type { HandleButtonPortal } from './HandleButton';
+import { EXPANDED_BUTTON_PX, type HandleButtonPortal } from './HandleButton';
 import type { HandleType } from './HandleNotch';
 
 const INWARD_HANDLE_ANCHOR_SIZE_PX = GRID_SPACING;
@@ -151,6 +151,8 @@ export function getInwardHandleLayout(
 
 // Depth of a node-anchored handle's `strip` hit region.
 const HIT_REGION_DEPTH_PX = 8;
+// Its length along the side: the expanded "+", so a press beside the visible handle is on the node.
+const HIT_REGION_LENGTH_PX = EXPANDED_BUTTON_PX;
 
 const QUADRANT_CLIP_PATH: Record<Position, string> = {
   [Position.Top]: 'polygon(50% 50%, 0% 0%, 100% 0%)',
@@ -159,22 +161,29 @@ const QUADRANT_CLIP_PATH: Record<Position, string> = {
   [Position.Left]: 'polygon(50% 50%, 0% 100%, 0% 0%)',
 };
 
-/** `clip-path` limiting a node-filling handle to its `hitRegion`. */
+/**
+ * `clip-path` limiting a node-filling handle to its `hitRegion`. A `strip` is centered on the
+ * handle, `positionPercent` along its side.
+ */
 export const getHandleHitRegionClipPath = (
   position: Position,
-  hitRegion: 'strip' | 'quadrant' = 'strip'
+  hitRegion: 'strip' | 'quadrant' = 'strip',
+  positionPercent = 50
 ): string => {
   if (hitRegion === 'quadrant') return QUADRANT_CLIP_PATH[position];
   const rest = `calc(100% - ${HIT_REGION_DEPTH_PX}px)`;
+  const inset = (percent: number) => `max(0px, calc(${percent}% - ${HIT_REGION_LENGTH_PX / 2}px))`;
+  const start = inset(positionPercent);
+  const end = inset(100 - positionPercent);
   switch (position) {
     case Position.Top:
-      return `inset(0 0 ${rest} 0)`;
+      return `inset(0 ${end} ${rest} ${start})`;
     case Position.Right:
-      return `inset(0 0 0 ${rest})`;
+      return `inset(${start} 0 ${end} ${rest})`;
     case Position.Bottom:
-      return `inset(${rest} 0 0 0)`;
+      return `inset(${rest} ${end} 0 ${start})`;
     default:
-      return `inset(0 ${rest} 0 0)`;
+      return `inset(${start} ${rest} ${end} 0)`;
   }
 };
 

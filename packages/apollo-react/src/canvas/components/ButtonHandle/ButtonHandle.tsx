@@ -123,10 +123,11 @@ type ButtonHandleProps = {
    */
   anchor?: 'edge' | 'node';
   /**
-   * With `anchor="node"`, the part of the node that belongs to this handle. `strip` is a band
-   * along this side, for starting connections without covering the node's body. `quadrant` is the
-   * triangular quarter of the node nearest this side, so a connection dropped anywhere on the node
-   * lands on the nearest side. Defaults to `strip`.
+   * With `anchor="node"`, the part of the node that belongs to this handle. `strip` is a
+   * 24px span centered on the handle, the size of the "+", for starting connections without
+   * covering the rest of the node. `quadrant` is the triangular quarter of the node nearest this
+   * side, so a connection dropped anywhere on the node lands on the nearest side.
+   * Defaults to `strip`.
    */
   hitRegion?: 'strip' | 'quadrant';
   /**
@@ -519,7 +520,7 @@ const ButtonHandleBase = ({
         )}
         style={{
           ...NODE_ANCHOR_STYLE,
-          clipPath: getHandleHitRegionClipPath(position, hitRegion),
+          clipPath: getHandleHitRegionClipPath(position, hitRegion, positionPercent),
           ...hostStyle,
         }}
       >
