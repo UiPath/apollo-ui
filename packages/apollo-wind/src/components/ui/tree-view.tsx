@@ -483,7 +483,7 @@ function TreeItem({
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              strokeWidth={2}
+                              strokeWidth="var(--apollo-icon-stroke-width, 2)"
                               d="M5 13l4 4L19 7"
                             />
                           </svg>
@@ -649,7 +649,7 @@ function TreeItem({
                             <path
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              strokeWidth={2}
+                              strokeWidth="var(--apollo-icon-stroke-width, 2)"
                               d="M5 13l4 4L19 7"
                             />
                           </svg>
