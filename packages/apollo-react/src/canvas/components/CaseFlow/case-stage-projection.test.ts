@@ -2290,6 +2290,63 @@ describe('event rules', () => {
     ]);
   });
 
+  it.each([
+    ['task to task', API, 'n', 'input'],
+    ['task to Exit', API, 'S', IDS.exit],
+    ['Exit to task', SLA, 'n', 'input'],
+  ])('moves an event rule from %s', (_name, source, target, targetHandle) => {
+    const node: Node = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} };
+    const moved = projected.edges.map((edge) =>
+      edge.source === source ? { ...edge, target, targetHandle } : edge
+    );
+    const result = write([...projected.nodes, node], moved);
+    const oldConditions =
+      source === API ? byId(result, 'x')?.entryConditions : result.exitConditions;
+    const oldRuleId = source === API ? 'r-api' : 'r-sla';
+    expect(
+      (oldConditions ?? []).flatMap((condition) => condition.rules ?? []).flat()
+    ).not.toContainEqual(expect.objectContaining({ id: oldRuleId }));
+    const newConditions =
+      target === 'S' ? result.exitConditions : byId(result, target)?.entryConditions;
+    const rule = source === API ? { rule: 'api-event' } : { rule: sla.rule, slaId: sla.slaId };
+    expect(newConditions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          ...(target === 'S' ? { type: 'exit-only' } : {}),
+          rules: [[expect.objectContaining(rule)]],
+        }),
+      ])
+    );
+  });
+
+  it('ignores a rule-less node with an event-shaped id, and its edges', () => {
+    const n: Node = { id: 'n', parentId: 'S', position: { x: 0, y: 0 }, data: {} };
+    const loose: Node = {
+      id: stageEventNodeId('S', 'new'),
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      parentId: 'S',
+      position: { x: 0, y: 0 },
+      data: {},
+    };
+    const next: Edge = {
+      id: 'na',
+      source: 'n',
+      sourceHandle: 'output',
+      target: 'a',
+      targetHandle: 'input',
+    };
+    const bare: Edge = {
+      id: 'en',
+      source: loose.id,
+      sourceHandle: 'output',
+      target: 'n',
+      targetHandle: 'input',
+    };
+    const nodes = [...projected.nodes, n];
+    const edges = [...projected.edges, next];
+    expect(write([...nodes, loose], [...edges, bare])).toEqual(write(nodes, edges));
+  });
+
   it('adds a condition for a new event node that carries its rule', () => {
     const node: Node = {
       id: 'new-event',

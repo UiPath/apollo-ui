@@ -758,6 +758,13 @@ export function childrenToStage(
     stageRuleOf(node) === undefined &&
     node.type !== CASE_STAGE_EVENT_NODE_TYPE &&
     (options.isTask ?? isDefaultTask)(node);
+  const noHandles = withoutTaskHandles(sets, options.resolveTask);
+  // The event rules stageToChildren drew, by event node id.
+  const storedEvents = new Map(
+    stageRuleEntries(stage.id, inputs, sets, noHandles)
+      .filter((entry) => STAGE_EVENT_RULES.has(entry.stored.rule))
+      .map((entry) => [entry.source, entry.stored])
+  );
   const children = nodes.filter((node) => node.parentId === stage.id && isTask(node));
   const childIds = new Set(children.map((node) => node.id));
   // Only an event that stands for a rule: its own, or the stored one its projected id names.
@@ -768,7 +775,7 @@ export function childrenToStage(
         (node) =>
           node.parentId === stage.id &&
           !isTask(node) &&
-          (typeof stageRuleOf(node)?.rule === 'string' || node.id.includes(':event:'))
+          (typeof stageRuleOf(node)?.rule === 'string' || storedEvents.has(node.id))
       )
       .map((node) => [node.id, node])
   );
@@ -792,7 +799,6 @@ export function childrenToStage(
   }
 
   // A task drawn without task handles has no edges on the canvas: its stored ones stand.
-  const noHandles = withoutTaskHandles(sets, options.resolveTask);
   const withStored =
     noHandles.size === 0
       ? edges
@@ -1033,11 +1039,6 @@ export function childrenToStage(
     storedIds,
     implies,
     requiredTaskIds(sets)
-  );
-  const storedEvents = new Map(
-    [...[...drawnRules.values()].flat(), ...exitDrawnEntries]
-      .filter((entry) => STAGE_EVENT_RULES.has(entry.stored.rule))
-      .map((entry) => [entry.source, entry.stored])
   );
   const eventRule = (id: string): CaseStageRule | undefined => {
     const rule =

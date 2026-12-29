@@ -35,6 +35,8 @@ export {
   inSequence,
   isSequentialTask,
   mixesTaskRules,
+  STAGE_EVENT_RULES,
+  stageEventNodeId,
   stageSequenceEdgeId,
   stageStartEdgeId,
   stageToChildren,
