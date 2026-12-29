@@ -860,6 +860,11 @@ export interface GuardrailListLabels {
    * emphasized. Optional like `policyDisabledNotice`.
    */
   policyDisabledNamedNotice?: string;
+  /**
+   * Row notice: the organization is not entitled to this validator. Optional like
+   * `policyDisabledNotice`.
+   */
+  unauthorizedNotice?: string;
   /** Status chip: the validator's feature flag is off tenant-wide. */
   statusFeatureDisabled: string;
   /** Status chip: the tenant is not entitled to the validator. */
@@ -933,6 +938,11 @@ function buildGuardrailListLabels(_: ListTranslate): Required<GuardrailListLabel
       message:
         'Disabled by AI Trust Layer policy: {policyName}. This guardrail is skipped when the agent runs.',
       values: TEMPLATE_TOKENS,
+    }),
+    unauthorizedNotice: _({
+      id: 'guardrails.list.unauthorized-notice',
+      message:
+        'Your organization is not entitled to use this guardrail. Contact your administrator to get access, or remove the guardrail.',
     }),
     statusFeatureDisabled: _({
       id: 'guardrails.list.status-feature-disabled',

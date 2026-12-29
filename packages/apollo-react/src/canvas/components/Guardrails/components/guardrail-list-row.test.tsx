@@ -315,6 +315,67 @@ describe('GuardrailListRow', () => {
     });
   });
 
+  describe('unauthorized notice', () => {
+    const UNAUTHORIZED = [{ validator: 'pii_detection', status: 'Unauthorised' as const }];
+    const UNAUTHORIZED_COPY = /not entitled to use this guardrail/;
+
+    it('warns about a validator the organization is not entitled to', () => {
+      renderRow(PII_GUARDRAIL, {}, UNAUTHORIZED);
+
+      expect(screen.getByText(UNAUTHORIZED_COPY)).toHaveClass('text-warning');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('takes the host override', () => {
+      renderRow(
+        PII_GUARDRAIL,
+        { labels: { ...labels, unauthorizedNotice: 'No license' } },
+        UNAUTHORIZED
+      );
+
+      expect(screen.getByText('No license')).toBeInTheDocument();
+    });
+
+    it.each([
+      'Available',
+      'FeatureDisabled',
+      'Disabled',
+    ] as const)('shows nothing for a definition that is %s', (status) => {
+      renderRow(PII_GUARDRAIL, {}, [{ validator: 'pii_detection', status }]);
+
+      expect(screen.queryByText(UNAUTHORIZED_COPY)).not.toBeInTheDocument();
+    });
+
+    it('leaves the rows of other validators alone', () => {
+      renderRow(CUSTOM_GUARDRAIL, {}, UNAUTHORIZED);
+
+      expect(screen.queryByText(UNAUTHORIZED_COPY)).not.toBeInTheDocument();
+    });
+
+    it('describes the activatable body with it', () => {
+      const described = { ...PII_GUARDRAIL, description: 'Scans agent output.' };
+      const { container } = renderRow(
+        described,
+        { onEdit: vi.fn(), rowActivatesEdit: true },
+        UNAUTHORIZED
+      );
+
+      const ids = rowBody(container).getAttribute('aria-describedby')?.split(' ') ?? [];
+      const texts = ids.map((id) => document.getElementById(id)?.textContent);
+      expect(texts).toEqual([expect.stringMatching(UNAUTHORIZED_COPY), 'Scans agent output.']);
+    });
+
+    it('has no axe violations', async () => {
+      const { container } = renderRow(
+        PII_GUARDRAIL,
+        { onEdit: vi.fn(), rowActivatesEdit: true },
+        UNAUTHORIZED
+      );
+
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
   describe('actions', () => {
     it('renders only the actions the host wired up', () => {
       renderRow(PII_GUARDRAIL, { onEdit: vi.fn() });

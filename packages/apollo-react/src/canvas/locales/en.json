@@ -590,6 +590,7 @@
   "guardrails.list.status-unauthorized": "Unauthorized",
   "guardrails.list.status-unavailable": "Unavailable",
   "guardrails.list.title": "Guardrails",
+  "guardrails.list.unauthorized-notice": "Your organization is not entitled to use this guardrail. Contact your administrator to get access, or remove the guardrail.",
   "guardrails.palette.clear-search": "Clear search",
   "guardrails.palette.create-custom": "Custom guardrail",
   "guardrails.palette.create-custom-description": "Create a guardrail with custom rules",

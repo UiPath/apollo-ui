@@ -180,8 +180,8 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
 
     // ARIA treats the children of a `role="button"` as presentational, so an activatable row
     // is announced as its label alone. `aria-describedby` puts back only what changes what
-    // activating it does: the status and administration chips, the BYO and policy notices and
-    // the description. `Preview`, the provider, the action and the scopes stay presentational,
+    // activating it does: the status and administration chips, the notices and the
+    // description. `Preview`, the provider, the action and the scopes stay presentational,
     // being repeated metadata; naming them all turns one announcement into a paragraph. The
     // README's `rowActivatesEdit` row says so, for a host that needs them outside the body.
     const bodyId = React.useId();
@@ -189,6 +189,8 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
     const byoDisabledId = `${bodyId}-byo-disabled`;
     const byoUnavailableId = `${bodyId}-byo-unavailable`;
     const policyDisabledId = `${bodyId}-policy-disabled`;
+    const unauthorized = state.status === 'Unauthorised';
+    const unauthorizedId = `${bodyId}-unauthorized`;
     const descriptionId = `${bodyId}-description`;
     const noteId = `${bodyId}-note`;
     const describedBy = activatable
@@ -197,6 +199,7 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
           state.byoDisabled ? byoDisabledId : undefined,
           state.byoUnavailable ? byoUnavailableId : undefined,
           state.policyDisabled ? policyDisabledId : undefined,
+          unauthorized ? unauthorizedId : undefined,
           item.description ? descriptionId : undefined,
           note ? noteId : undefined,
         ]
@@ -293,6 +296,12 @@ const GuardrailListRow = React.forwardRef<HTMLDivElement, GuardrailListRowProps>
                 policyName={namedPolicy}
               />
             )}
+          </div>
+        )}
+        {/* A warning like the builder's banner and the palette's chip for the same status. */}
+        {unauthorized && (
+          <div id={unauthorizedId} className="whitespace-normal break-words text-xs text-warning">
+            {labels.unauthorizedNotice}
           </div>
         )}
         {item.description && (
