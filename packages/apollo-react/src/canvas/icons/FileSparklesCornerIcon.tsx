@@ -10,7 +10,7 @@
  * 2..22 box Lucide keeps its paths in, and the cluster clears the outline's cut
  * end at x=14.
  *
- * Every mark runs lighter than the outline's 2: the star's interior counter
+ * Every mark runs lighter than the outline's default 2: the star's interior counter
  * closes up and fills in solid at that weight, so a concave glyph needs a
  * thinner stroke than a plain outline does to read at the same size.
  */
@@ -31,7 +31,7 @@ export const FileSparklesCornerIcon = ({
     viewBox="0 0 24 24"
     fill="none"
     stroke={color}
-    strokeWidth={2}
+    strokeWidth="var(--apollo-icon-stroke-width, 2)"
     strokeLinecap="round"
     strokeLinejoin="round"
   >

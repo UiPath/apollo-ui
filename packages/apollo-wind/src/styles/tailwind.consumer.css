@@ -1033,6 +1033,10 @@ body.canvas, .canvas {
   --color-gradient-human-end: var(--color-gradient-human-end);
 }
 
+/* Safelisted so the icon-weight opt-out below also exists in the prebuilt
+ * styles.css; Tailwind only emits utilities it finds in scanned source. */
+@source inline("stroke-2");
+
 @layer base {
   * {
     border-color: var(--color-border-de-emp);
@@ -1040,6 +1044,16 @@ body.canvas, .canvas {
 
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* Icon weight: set --apollo-icon-stroke-width to change lucide's default of 2
+   * for an app or subtree. CSS outranks the attribute the strokeWidth prop
+   * compiles to, so match only that default and leave every other weight
+   * (including 0) alone. To pin an icon at 2, use `className="stroke-2"`;
+   * `strokeWidth={2}` follows the variable.
+   * A rule rather than <LucideProvider>, which lucide 0.x lacks. */
+  svg.lucide[stroke-width="2"] {
+    stroke-width: var(--apollo-icon-stroke-width, 2);
   }
 }
 

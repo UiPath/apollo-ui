@@ -93,7 +93,7 @@ export const ReferenceChip = forwardRef<HTMLSpanElement, ReferenceChipProps>(
               <path
                 d="M18 6L6 18M6 6L18 18"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="var(--apollo-icon-stroke-width, 2)"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import tailwindcss from '@tailwindcss/postcss';
+import postcss from 'postcss';
 import { describe, expect, it } from 'vitest';
 
 import { fontFamily } from '../foundation/Future/typography';
@@ -321,5 +323,65 @@ describe('host Material shield', () => {
     expect(shield).toMatch(/font-size: var\(--apollo-title-font-size, var\(--text-lg\)\)/);
     expect(shield).toMatch(/font-weight: var\(--font-weight-semibold\)/);
     expect(shield).toMatch(/letter-spacing: var\(--tracking-normal\)/);
+  });
+});
+
+describe('icon stroke default', () => {
+  // Parsed from the stylesheet so these cases can't drift from what ships.
+  const [, selector, width] =
+    /(svg\.lucide\[[^\]]+\])\s*\{\s*stroke-width:\s*([^;]+);/.exec(css) ?? [];
+
+  const matches = (html: string) => {
+    document.body.innerHTML = html;
+    const target = document.querySelector('#target');
+    if (!target || !selector) throw new Error('missing target or selector');
+    return target.matches(selector);
+  };
+
+  it('keeps the default of 2 unless --apollo-icon-stroke-width is set', () => {
+    expect(width).toBe('var(--apollo-icon-stroke-width, 2)');
+    // Declaring the variable here could outrank a value the host app sets.
+    expect(css).not.toMatch(/--apollo-icon-stroke-width\s*:/);
+  });
+
+  it('declares the rule inside @layer base so utilities outrank it', () => {
+    const open = css.search(/@layer\s+base\s*\{/);
+    expect(open).toBeGreaterThan(-1);
+    let depth = 0;
+    let end = -1;
+    for (let i = css.indexOf('{', open); i < css.length; i++) {
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}' && --depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    expect(css.slice(open, end)).toContain(`${selector} {`);
+  });
+
+  it('emits stroke-2 without finding it in scanned source', async () => {
+    // source(none): this file mentions stroke-2, so scanning would mask a missing safelist.
+    const input = css.replace('@import "tailwindcss"', '@import "tailwindcss" source(none)');
+    expect(input).not.toBe(css);
+    const from = resolve(__dirname, './tailwind.consumer.css');
+    const { css: built } = await postcss([tailwindcss()]).process(input, { from });
+    expect(built).toMatch(/\.stroke-2\s*\{\s*stroke-width:\s*2;/);
+  });
+
+  it('matches a lucide icon left at the default weight', () => {
+    expect(matches('<svg id="target" class="lucide lucide-plus" stroke-width="2"></svg>')).toBe(
+      true
+    );
+  });
+
+  it.each(['0', '1', '1.5', '2.5', '3'])('leaves a deliberate weight of %s alone', (weight) => {
+    expect(
+      matches(`<svg id="target" class="lucide lucide-check" stroke-width="${weight}"></svg>`)
+    ).toBe(false);
+  });
+
+  it('ignores svgs that are not lucide icons', () => {
+    expect(matches('<svg id="target" stroke-width="2"></svg>')).toBe(false);
+    expect(matches('<svg id="target" class="recharts-line" stroke-width="2"></svg>')).toBe(false);
   });
 });
