@@ -490,6 +490,45 @@ describe('opening a callout', () => {
     expect(queryCard()).not.toBeInTheDocument();
   });
 
+  it('stops with Escape on a button outside the canvas that started it', () => {
+    const onPickingChange = vi.fn();
+    const page = (picking: boolean) => (
+      <>
+        <button type="button">Toolbar</button>
+        <Canvas picking={picking} onPickingChange={onPickingChange} />
+      </>
+    );
+    const { rerender } = render(page(false));
+    const button = screen.getByRole('button', { name: 'Toolbar' });
+    act(() => button.focus());
+    rerender(page(true));
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(onPickingChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('stops with Escape on a node of the canvas', () => {
+    render(<Canvas />);
+    startPicking();
+    fireEvent.keyDown(screen.getByTestId('rf__node-a'), { key: 'Escape' });
+    expect(queryPicker()).not.toBeInTheDocument();
+  });
+
+  it('leaves Escape to a field outside the canvas', () => {
+    const onKeyDown = vi.fn();
+    render(
+      <>
+        <Canvas />
+        <input aria-label="Search" onKeyDown={onKeyDown} />
+      </>
+    );
+    startPicking();
+    const field = screen.getByRole('textbox', { name: 'Search' });
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(picker()).toBeInTheDocument();
+  });
+
   it('gives the focus back when the card closes, unless the user moved it', () => {
     render(<Canvas />);
     startPicking();
@@ -514,8 +553,16 @@ describe('opening a callout', () => {
     render(<Canvas />, { container });
     const canvas = within(container);
 
-    fireEvent.click(canvas.getByRole('button', { name: 'Add' }));
+    const add = canvas.getByRole('button', { name: 'Add' });
+    fireEvent.click(add);
+    const field = root.appendChild(document.createElement('input'));
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(canvas.getByTestId('canvas-callout-picker')).toBeInTheDocument();
     const focused = canvas.getByTestId('rf__node-a');
+    fireEvent.keyDown(focused, { key: 'Escape' });
+    expect(canvas.queryByTestId('canvas-callout-picker')).not.toBeInTheDocument();
+
+    fireEvent.click(add);
     act(() => focused.focus());
     fireEvent.keyDown(focused, { key: 'Enter' });
     const opened = canvas.getByRole('region', { name: 'Callout 1' });
