@@ -1973,6 +1973,47 @@ describe('required-tasks-completed', () => {
     const result = write(REQ, projected.nodes, reconnected);
     expect(required(result)).toEqual(['a', 'b', 'c']);
     expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
+    // A canvas that kept its edges saves the same stage again.
+    expect(write(stage(result), projected.nodes, reconnected)).toEqual(result);
+  });
+
+  it('makes the new task required when its old task is deleted in the same save', () => {
+    const reconnected = projected.edges.map((e) =>
+      e.source === 'x' && e.target === 'S' ? { ...e, id: 'xy', source: 'c' } : e
+    );
+    const result = write(
+      REQ,
+      projected.nodes.filter((n) => n.id !== 'x'),
+      reconnected
+    );
+    expect(required(result)).toEqual(['a', 'b', 'c']);
+    expect(result.exitConditions).toEqual(REQ.data?.inputs?.exitConditions);
+  });
+
+  it('does not read a move to the other handle as a reconnect when an edge there went', () => {
+    const s = stage({
+      tasks: [[req(adhocTask('a')), req(adhocTask('b'))]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+        },
+        { id: 'c2', type: 'exit-only', rules: [[{ id: 'r2', rule: 'required-tasks-completed' }]] },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    // a's Exit edge goes, and b's Complete edge moves to Exit, keeping its id.
+    const edited = edges
+      .filter((e) => !(e.source === 'a' && e.targetHandle === IDS.exit))
+      .map((e) =>
+        e.source === 'b' && e.targetHandle === IDS.complete ? { ...e, targetHandle: IDS.exit } : e
+      );
+    const result = write(s, nodes, edited);
+    expect(required(result)).toEqual([]);
+    expect(result.exitConditions?.at(-1)?.rules).toEqual([
+      [{ id: expect.any(String), rule: 'selected-tasks-completed', selectedTasksIds: ['b'] }],
+    ]);
   });
 
   it('writes a required edge moved to the other handle as a removal plus a new edge', () => {
