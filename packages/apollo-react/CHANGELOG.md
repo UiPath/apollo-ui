@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.103.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.102.0...@uipath/apollo-react@7.103.0) (2026-12-29)
+
+### Features
+
+* **apollo-react:** opt-in add button on a target handle [MST-19521] ([8ba1d98](https://github.com/UiPath/apollo-ui/commit/8ba1d98f186fa3ba558a2f9650127c377acd9359))
+
 ## [@uipath/apollo-react-v7.102.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.101.1...@uipath/apollo-react@7.102.0) (2026-12-29)
 
 ### Features
