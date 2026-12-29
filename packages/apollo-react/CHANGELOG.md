@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.104.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.103.0...@uipath/apollo-react@7.104.0) (2026-12-29)
+
+### Features
+
+* **apollo-react:** show a message on guardrails the organization is not entitled to [PC-6070] ([ff7a42f](https://github.com/UiPath/apollo-ui/commit/ff7a42f8b6ee770330d6018fd5c6b6e95564246a))
+
 ## [@uipath/apollo-react-v7.103.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.102.0...@uipath/apollo-react@7.103.0) (2026-12-29)
 
 ### Features
