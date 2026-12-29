@@ -499,6 +499,7 @@ describe('the other label sets still layer the same way', () => {
       userConfirmationOutputHint: _userOutputHint,
       userConfirmationScopesHint: _userScopesHint,
       userConfirmationScopesWarning: _userScopesWarning,
+      userConfirmationQuestionsError: _userQuestionsError,
       ...builderBefore
     } = GUARDRAIL_BUILDER_EN_LABELS;
     const builderLabels: GuardrailBuilderLabels = builderBefore;

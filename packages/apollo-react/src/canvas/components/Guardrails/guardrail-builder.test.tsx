@@ -1007,6 +1007,60 @@ describe('GuardrailBuilder', () => {
       expect(actionType()).toHaveTextContent('Block');
       expect(await actionOptions()).toEqual(['Block']);
     });
+
+    describe('for a classifier', () => {
+      const ERROR = /^User confirmation can't be used with/;
+      const renderClassifier = (question: string, onSave = vi.fn()) => {
+        renderBuilder({
+          showUserConfirmation: true,
+          scope: 'Tool',
+          definition: makeDef({
+            validator: 'classifier',
+            parameters: [
+              {
+                id: 'selectedQuestions',
+                type: 'enum-list',
+                label: 'Predefined questions',
+                required: false,
+                options: ['pii_contact_information', 'injection_jailbreak', 'harmful_hate'],
+              },
+            ],
+          }),
+          guardrail: makeGuardrail({
+            selector: { scopes: ['Tool'], matchNames: ['search'] },
+            validatorParameters: [
+              { $parameterType: 'enum-list', id: 'selectedQuestions', value: [question] },
+            ],
+          }),
+          onSave,
+        });
+        return onSave;
+      };
+
+      it.each([
+        'harmful_hate',
+        'injection_jailbreak',
+      ])('is not offered with %s', async (question) => {
+        renderClassifier(question);
+
+        expect(await actionOptions()).toEqual(['Log', 'Block', 'Escalate']);
+      });
+
+      it('blocks Save once such a question joins one that allows it', async () => {
+        const onSave = renderClassifier('pii_contact_information');
+        await pickAction('User confirmation');
+        const jailbreak = screen.getByRole('button', { name: 'injection_jailbreak' });
+
+        fireEvent.click(jailbreak);
+        fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+        await screen.findByText(ERROR);
+        expect(onSave).not.toHaveBeenCalled();
+
+        fireEvent.click(jailbreak);
+        await waitFor(() => expect(screen.queryByText(ERROR)).not.toBeInTheDocument());
+        expect(save(onSave).action).toEqual({ $actionType: 'userConfirmation' });
+      });
+    });
   });
 
   describe('fail & retry action', () => {

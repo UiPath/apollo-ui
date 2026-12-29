@@ -32,6 +32,11 @@ import {
   isGuardrailScopeSupported,
   withSupportedScopes,
 } from './builder-utils';
+import {
+  CLASSIFIER_PARAMETER_IDS,
+  CLASSIFIER_VALIDATOR,
+  hasClassifierQuestionOnUser,
+} from './classifier-utils';
 import { ActionScopesBanner } from './components/action-scopes-banner';
 import { GuardrailActionSection } from './components/guardrail-action-section';
 import { GuardrailEvalsToggle } from './components/guardrail-evals-toggle';
@@ -283,7 +288,7 @@ export function GuardrailBuilder({
     definition.allowedScopes.includes('Tool') &&
     (scope === 'Tool' || (scope === 'Agent' && Boolean(availableToolNames?.length)));
   const offersFailAndRetry = showFailAndRetry && canTargetTools;
-  const offersUserConfirmation =
+  const canOfferUserConfirmation =
     showUserConfirmation &&
     canTargetTools &&
     !NO_USER_CONFIRMATION_VALIDATORS.has(definition.validator);
@@ -294,7 +299,7 @@ export function GuardrailBuilder({
     const optIns: Partial<Record<GuardrailAction['$actionType'], boolean>> = {
       mask: offersMask,
       failAndRetry: offersFailAndRetry,
-      userConfirmation: offersUserConfirmation,
+      userConfirmation: canOfferUserConfirmation,
     };
     const [firstAllowed] = allowedActionTypes?.filter((type) => optIns[type] !== false) ?? [];
     const isDefaultAllowed = allowedActionTypes?.some((type) => type === data.action.$actionType);
@@ -306,6 +311,12 @@ export function GuardrailBuilder({
     }
     return data;
   });
+
+  // The same rule for the questions of a classifier, which can change after the action was picked.
+  const hasQuestionOnUser =
+    definition.validator === CLASSIFIER_VALIDATOR &&
+    hasClassifierQuestionOnUser(formData.validatorParameters);
+  const offersUserConfirmation = canOfferUserConfirmation && !hasQuestionOnUser;
 
   // Parameter ids the user has edited since the host last published `errors`. A host error is
   // a verdict on a value; once that value changes the verdict is stale, and without this it
@@ -460,6 +471,10 @@ export function GuardrailBuilder({
       parameterErrors[GUARDRAIL_DETECTION_SCOPE_PARAMETER_ID] ??=
         labels.maskDetectionScopeTextOnlyError;
     }
+    if (formData.action.$actionType === 'userConfirmation' && hasQuestionOnUser) {
+      parameterErrors[CLASSIFIER_PARAMETER_IDS.selectedQuestions] ??=
+        labels.userConfirmationQuestionsError;
+    }
     if (Object.keys(parameterErrors).length > 0) {
       e.parameters = parameterErrors;
     }
@@ -481,6 +496,7 @@ export function GuardrailBuilder({
     return e;
   }, [
     formData,
+    hasQuestionOnUser,
     selector,
     showScopeSelector,
     hideAction,

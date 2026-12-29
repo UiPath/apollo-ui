@@ -121,6 +121,8 @@ export interface GuardrailBuilderLabels {
   /** The same two for user confirmation, optional too, as is the rest of its copy. */
   userConfirmationScopesHint?: string;
   userConfirmationScopesWarning?: string;
+  /** Under a classifier's questions, when one of them rules user confirmation out. */
+  userConfirmationQuestionsError?: string;
   // Action section
   actionTypeLabel: string;
   actionLogLabel: string;
@@ -223,6 +225,8 @@ export const GUARDRAIL_BUILDER_EN_LABELS: Required<GuardrailBuilderLabels> = {
   userConfirmationScopesHint: 'User confirmation works only on tools.',
   userConfirmationScopesWarning:
     "User confirmation works only on tools. Saving removes this guardrail's protection from: {{scopes}}.",
+  userConfirmationQuestionsError:
+    "User confirmation can't be used with prompt injection or harmful content questions. Clear them or pick another action.",
   actionTypeLabel: 'Action type',
   actionLogLabel: 'Log',
   actionBlockLabel: 'Block',
@@ -728,6 +732,11 @@ export function useGuardrailBuilderLabels(
             message:
               "User confirmation works only on tools. Saving removes this guardrail's protection from: {scopes}.",
             values: TEMPLATE_TOKENS,
+          }),
+          userConfirmationQuestionsError: _({
+            id: 'guardrails.builder.user-confirmation-questions-error',
+            message:
+              "User confirmation can't be used with prompt injection or harmful content questions. Clear them or pick another action.",
           }),
           actionTypeLabel: _({
             id: 'guardrails.builder.action-type-label',

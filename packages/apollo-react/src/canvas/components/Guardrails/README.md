@@ -784,7 +784,8 @@ Contract highlights:
 - **User confirmation is opt-in and targets tools only.** `showUserConfirmation` offers
   `{ $actionType: 'userConfirmation' }`, for an agent that chats with a user, under the same scope
   rules as fail & retry. It is never offered for harmful content, prompt injection or user prompt
-  attacks, whatever the prop says.
+  attacks, whatever the prop says, nor for a classifier with a predefined question about them. Such
+  a question ticked later blocks Save with `userConfirmationQuestionsError` under the questions.
 - **Bring-your-own display is opt-in**, because the two products' legacy builders differ.
   `byoDisplay` names a BYO definition by its configuration (`byoValidatorName`) in the computed
   title, as both do; `providerField` adds a read-only Provider field above the name holding
