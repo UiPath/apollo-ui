@@ -452,7 +452,10 @@ export interface ChildrenToStageOptions {
    * a label other than the name (such as "RPA: Approve") gives this, to read the name back from it.
    */
   taskName?: (node: Node) => string | undefined;
-  /** The stored task for a child node the stage does not have yet. Defaults to `{ id, displayName }`. */
+  /**
+   * The stored task for a child node the stage does not have yet. Defaults to `{ id, displayName }`.
+   * A required task it returns has no edge on the canvas until the children are drawn again.
+   */
   createTask?: (node: Node) => CaseStageTask;
   /** A new condition (`'c'`) or rule (`'r'`) id that is not in `taken`. */
   generateId?: (prefix: 'c' | 'r', taken: ReadonlySet<string>) => string;
@@ -661,8 +664,8 @@ function arrangeSets(
  *   (its `data.rule` says so) makes its new task required.
  *
  * `nodes` and `edges` may be the whole canvas: only the stage's children and their edges are read.
- * After `inputs` change anywhere but the canvas, draw the children again before the next write: an
- * edge the canvas lacks reads as deleted.
+ * Draw the children again after a write that changed what they show (inputs changed anywhere but
+ * the canvas, or a required task from `createTask`): an edge the canvas lacks reads as deleted.
  * Malformed stored tasks are not kept: a task with no id, a task whose id repeats an earlier one,
  * and a set that is not a list (stageToChildren draws none of them either).
  */
@@ -1030,9 +1033,10 @@ export function childrenToStage(
   const exitDrawnKeys = new Set(exitDrawn.map((entry) => edgeKey(entry.edge)));
   const requiredDrawn = exitDrawn.filter((entry) => entry.edge.data?.rule === REQUIRED_TASKS);
   // A canvas that kept a required edge under another id (a reconnect saved before) still has it.
+  // A drawn edge is only itself: another required rule's edge at the same handle can go alone.
   const keptRequired = new Set(
     exitPresent
-      .filter((edge) => edge.data?.rule === REQUIRED_TASKS)
+      .filter((edge) => edge.data?.rule === REQUIRED_TASKS && !exitDrawnKeys.has(edgeKey(edge)))
       .map((edge) => `${edge.source}|${edge.targetHandle}`)
   );
   const missingRequired = requiredDrawn.filter(
@@ -1047,7 +1051,10 @@ export function childrenToStage(
     keptRequired.has(`${id}|${IDS.complete}`) || keptRequired.has(`${id}|${IDS.exit}`);
   if (optional.size > 0) {
     const visible = drawnMembers({ rule: REQUIRED_TASKS }, storedIds, implies, requiredIds);
-    const kept = visible.filter((id) => childIds.has(id) && !optional.has(id));
+    // A task whose kept edge the canvas still shows keeps the tasks it implies, drawn or not.
+    const kept = requiredIds.filter(
+      (id) => childIds.has(id) && !optional.has(id) && (visible.includes(id) || keepsEdge(id))
+    );
     for (const id of requiredIds) {
       if (visible.includes(id) || !childIds.has(id) || keepsEdge(id)) continue;
       const impliedByRemoved = [...optional].some((other) => implies(id, other));
