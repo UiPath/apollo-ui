@@ -936,14 +936,43 @@ describe('ButtonHandle host options', () => {
     });
 
     it.each([
-      [Position.Top, 'inset(0 0 calc(100% - 8px) 0)'],
-      [Position.Right, 'inset(0 0 0 calc(100% - 8px))'],
-      [Position.Bottom, 'inset(calc(100% - 8px) 0 0 0)'],
-      [Position.Left, 'inset(0 calc(100% - 8px) 0 0)'],
-    ])('clips the %s handle to a strip along its side by default', (position, clipPath) => {
+      [
+        Position.Top,
+        'inset(0 max(0px, calc(50% - 12px)) calc(100% - 8px) max(0px, calc(50% - 12px)))',
+      ],
+      [
+        Position.Right,
+        'inset(max(0px, calc(50% - 12px)) 0 max(0px, calc(50% - 12px)) calc(100% - 8px))',
+      ],
+      [
+        Position.Bottom,
+        'inset(calc(100% - 8px) max(0px, calc(50% - 12px)) 0 max(0px, calc(50% - 12px)))',
+      ],
+      [
+        Position.Left,
+        'inset(max(0px, calc(50% - 12px)) calc(100% - 8px) max(0px, calc(50% - 12px)) 0)',
+      ],
+    ])('clips the %s handle to a button-sized strip in the middle of its side by default', (position, clipPath) => {
       expect(getHandleHitRegionClipPath(position)).toBe(clipPath);
       renderHandle({ anchor: 'node', position });
       expect(handle().style.clipPath).toBe(clipPath);
+    });
+
+    it.each([
+      [Position.Top, 'inset(0 calc(40%) R calc(60%))'],
+      [Position.Right, 'inset(calc(60%) 0 calc(40%) R)'],
+      [Position.Bottom, 'inset(R calc(40%) 0 calc(60%))'],
+      [Position.Left, 'inset(calc(60%) R calc(40%) 0)'],
+    ])('centers the %s strip on a handle the grid moves off the middle', (position, insets) => {
+      renderHandle({ anchor: 'node', position, nodeWidth: 80, nodeHeight: 80 });
+
+      const isVertical = position === Position.Top || position === Position.Bottom;
+      expect(visuals()).toHaveStyle(isVertical ? { left: '60%' } : { top: '60%' });
+      expect(handle().style.clipPath).toBe(
+        insets
+          .replace(/calc\((\d+%)\)/g, 'max(0px, calc($1 - 12px))')
+          .replace('R', 'calc(100% - 8px)')
+      );
     });
 
     it.each([

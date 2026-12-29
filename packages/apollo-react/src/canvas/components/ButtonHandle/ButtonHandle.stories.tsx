@@ -800,8 +800,8 @@ const NOT_A_START = { isConnectableStart: false } as const;
 
 /**
  * A host-rendered node whose handles fill it: edges end on the node's border, a connection starts
- * from the 8px strip along each side or from a notch, and one dropped anywhere on the node lands
- * on the nearest side.
+ * from the button-sized strip in the middle of each side or from a notch, and one dropped anywhere
+ * on the node lands on the nearest side.
  */
 function NodeAnchorNode({
   id,
@@ -892,7 +892,7 @@ function NodeAnchorStory() {
     <BaseCanvas {...canvasProps} nodeTypes={nodeTypes} mode="design">
       <StoryInfoPanel
         title="Node anchor"
-        description='Opt-in: anchor="node". Edges end on the node border. Drag from the strip along a side, or from a notch, to connect, and drop anywhere on the other node to land on its nearest side.'
+        description='Opt-in: anchor="node". Edges end on the node border. Drag from the middle of a side, or from its notch, to connect, and drop anywhere on the other node to land on its nearest side.'
       />
     </BaseCanvas>
   );
