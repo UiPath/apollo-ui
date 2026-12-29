@@ -1,5 +1,13 @@
+import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it } from 'vitest';
-import { clampCardCenter, getCalloutScale, getCardSize, isCalloutShown } from './calloutGeometry';
+import {
+  clampCardCenter,
+  getCalloutScale,
+  getCardSize,
+  getFacingSides,
+  isCalloutShown,
+  sideCenter,
+} from './calloutGeometry';
 
 const CANVAS = { width: 1600, height: 900 };
 const SMALL = { x: 0, y: 0, width: 200, height: 100 };
@@ -61,5 +69,35 @@ describe('clampCardCenter', () => {
   it('starts a card larger than the canvas at the top left', () => {
     const canvas = { width: 100, height: 50 };
     expect(clampCardCenter({ x: 0, y: 0 }, card, canvas)).toEqual({ x: 104, y: 54 });
+  });
+});
+
+describe('getFacingSides', () => {
+  it.each([
+    ['right', { x: 400, y: 50 }, ['right', 'left']],
+    ['left', { x: -400, y: 50 }, ['left', 'right']],
+    ['below', { x: 50, y: 300 }, ['bottom', 'top']],
+    ['above', { x: 50, y: -300 }, ['top', 'bottom']],
+  ])('connects to a card on the %s side', (_side, position, sides) => {
+    expect(getFacingSides(SMALL, { ...SMALL, ...position })).toEqual(sides);
+  });
+
+  it('uses the wider gap for a card on the diagonal', () => {
+    expect(getFacingSides(SMALL, { ...SMALL, x: 500, y: 150 })).toEqual(['right', 'left']);
+    expect(getFacingSides(SMALL, { ...SMALL, x: 250, y: 400 })).toEqual(['bottom', 'top']);
+  });
+
+  it('has no sides for a card that lies on the source', () => {
+    expect(getFacingSides(SMALL, { ...SMALL, x: 50, y: 50 })).toBeUndefined();
+  });
+});
+
+describe('sideCenter', () => {
+  it('is in the middle of the side', () => {
+    const rect = { x: 10, y: 20, width: 200, height: 100 };
+    expect(sideCenter(rect, Position.Left)).toEqual({ x: 10, y: 70 });
+    expect(sideCenter(rect, Position.Right)).toEqual({ x: 210, y: 70 });
+    expect(sideCenter(rect, Position.Top)).toEqual({ x: 110, y: 20 });
+    expect(sideCenter(rect, Position.Bottom)).toEqual({ x: 110, y: 120 });
   });
 });
