@@ -226,12 +226,15 @@ export const STAGE_EVENT_RULES: ReadonlySet<string> = new Set([
   'timer',
 ]);
 
+/** Encodes an id part for a CSS selector: `encodeURIComponent` leaves `'` as is. */
+const selectorSafe = (part: string) => encodeURIComponent(part).replace(/'/g, '%27');
+
 /**
- * The event node id of an event rule: its owner (task or stage) and the rule's key, encoded
+ * The event node id of an event rule: its owner (task or stage) and the rule's key, both encoded
  * because React Flow puts node ids in CSS selectors, where a quote breaks them.
  */
 export const stageEventNodeId = (ownerId: string, ruleKey: string) =>
-  `${ownerId}:event:${encodeURIComponent(ruleKey)}`;
+  `${selectorSafe(ownerId)}:event:${selectorSafe(ruleKey)}`;
 
 /** Completes when every `isRequired` task of the stage has completed; it names no tasks. */
 const REQUIRED_TASKS = 'required-tasks-completed';
@@ -749,9 +752,12 @@ export function childrenToStage(
   const stored = new Map(sets.flat().map((task) => [task.id, task]));
   const stageRuleOf = (node: Node) =>
     (node.data as { stageRule?: { rule?: unknown } } | undefined)?.stageRule;
-  // A node with a stage rule is an event whatever the host's `isTask` says.
+  // A node with a stage rule, or the generic event node, is an event whatever the host's `isTask`
+  // says.
   const isTask = (node: Node) =>
-    stageRuleOf(node) === undefined && (options.isTask ?? isDefaultTask)(node);
+    stageRuleOf(node) === undefined &&
+    node.type !== CASE_STAGE_EVENT_NODE_TYPE &&
+    (options.isTask ?? isDefaultTask)(node);
   const children = nodes.filter((node) => node.parentId === stage.id && isTask(node));
   const childIds = new Set(children.map((node) => node.id));
   // Only an event that stands for a rule: its own, or the stored one its projected id names.

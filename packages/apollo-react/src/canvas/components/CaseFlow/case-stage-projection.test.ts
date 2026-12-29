@@ -2192,6 +2192,10 @@ describe('event rules', () => {
     for (const node of projected.nodes) expect(node.id).not.toMatch(/["'[\]\\]/);
   });
 
+  it('encodes the owner id of an event node too', () => {
+    expect(stageEventNodeId(`t"'1`, 'k')).not.toMatch(/["'[\]\\]/);
+  });
+
   it('reads a node with a stage rule as an event whatever the host isTask says', () => {
     const { nodes } = stageToChildren(EVENTS, {
       resolveEvent: (rule) => ({ type: 'my.event', data: { label: rule.rule } }),
@@ -2220,6 +2224,20 @@ describe('event rules', () => {
       ]
     );
     expect(byId(result, 'n')?.entryConditions).toBeUndefined();
+  });
+
+  it('leaves out a new generic event node when the host isTask takes every child', () => {
+    const loose = {
+      id: 'E',
+      parentId: 'S',
+      type: CASE_STAGE_EVENT_NODE_TYPE,
+      position: { x: 0, y: 0 },
+      data: {},
+    } as Node;
+    const result = childrenToStage(EVENTS, [...projected.nodes, loose], projected.edges, {
+      isTask: () => true,
+    });
+    expect(result.tasks?.flat().some((t) => t.id === 'E')).toBe(false);
   });
 
   it('does not make a task required from an event edge that carries the required rule', () => {
