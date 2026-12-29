@@ -1,3 +1,18 @@
+## [@uipath/apollo-react-v7.105.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.104.0...@uipath/apollo-react@7.105.0) (2026-12-29)
+
+### Features
+
+* **apollo-react:** cards that show parts of a canvas larger (CanvasCallouts) ([ee7cc21](https://github.com/UiPath/apollo-ui/commit/ee7cc21ccb6e8da8cb61c63109a48dc6ae1e3605))
+* **apollo-react:** let the user open callouts on a canvas and control them with the keyboard ([320c31f](https://github.com/UiPath/apollo-ui/commit/320c31ff05efa52c328e211597f740a30e36e022))
+
+### Bug Fixes
+
+* **apollo-react:** callouts follow a handle that moves on the canvas ([fdc6e5d](https://github.com/UiPath/apollo-ui/commit/fdc6e5d6486cbd45c607986827c7e7520f06a76b))
+* **apollo-react:** connect callouts to their source with a curve ([3330773](https://github.com/UiPath/apollo-ui/commit/3330773e67656f739e4aeaf468c2e207fa9cb004))
+* **apollo-react:** make the active callout button readable in the future themes ([ba83033](https://github.com/UiPath/apollo-ui/commit/ba830334fb89bdb602008ddcdb6d0d6fe23cecff))
+* **apollo-react:** place callouts by their real size, and show them when their nodes load late ([3a0795d](https://github.com/UiPath/apollo-ui/commit/3a0795d7bfd904e85ad998e377cb7df63bf5014f))
+* **apollo-react:** the callout picker leaves Escape to the rest of the app ([d0ca99a](https://github.com/UiPath/apollo-ui/commit/d0ca99a876793a70b1c147999cc4232eb0ce63c0))
+
 ## [@uipath/apollo-react-v7.104.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.103.0...@uipath/apollo-react@7.104.0) (2026-12-29)
 
 ### Features
