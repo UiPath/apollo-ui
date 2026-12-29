@@ -4,7 +4,7 @@ import { getRecordedNodeLabelOverflow } from '../../utils/nodeLabelBounds';
 import { render } from '../../utils/testing';
 import { type BpmnActions, BpmnActionsProvider } from '.';
 import { BpmnLabel } from './BpmnLabel';
-import { NodeOverlayContext } from './BpmnNodeOverlay';
+import { NodeShellContext } from './BpmnNodeOverlay';
 
 const actions = new Proxy({}, { get: () => vi.fn() }) as BpmnActions;
 
@@ -53,9 +53,9 @@ describe('BpmnLabel overflow recording', () => {
     root.append(overlay);
     render(
       <BpmnActionsProvider value={actions}>
-        <NodeOverlayContext.Provider value={overlay}>
+        <NodeShellContext.Provider value={{ overlayElement: overlay }}>
           <BpmnLabel nodeId="start" label="Order received" placement="below" />
-        </NodeOverlayContext.Provider>
+        </NodeShellContext.Provider>
       </BpmnActionsProvider>,
       { container: node }
     );

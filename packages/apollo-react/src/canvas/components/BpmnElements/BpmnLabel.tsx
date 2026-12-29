@@ -1,6 +1,7 @@
 import { useStoreApi } from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 import { cx } from '../../utils/CssUtil';
 import { useBaseCanvasModeOr } from '../BaseCanvas';
 import { useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
@@ -11,7 +12,7 @@ import {
   useFocusBackOnClose,
   useLabelEditorRegistration,
 } from '../shared/labelEditing';
-import { NodeOverlayContext } from './BpmnNodeOverlay';
+import { NodeShellContext } from './BpmnNodeOverlay';
 import { ELEMENT_FOREGROUND } from './bpmn.elementState';
 import { useBpmnActions, useBpmnStrings } from './bpmn.model';
 
@@ -65,7 +66,7 @@ export const BpmnLabel = memo(function BpmnLabel({
     [nodeId, rename]
   );
   const outside = OUTSIDE_PLACEMENTS.has(placement);
-  const overlayElement = useContext(NodeOverlayContext);
+  const { overlayElement, setLabelEditing } = useContext(NodeShellContext);
   const lifted = outside && overlayElement !== undefined;
   const edit = useInlineLabelEditing({
     label,
@@ -76,6 +77,12 @@ export const BpmnLabel = memo(function BpmnLabel({
     onChange,
   });
   const { isEditing, startEditing, labelInputRef } = edit;
+  // A layout effect, so the node's controls go in the frame the editor appears.
+  useIsomorphicLayoutEffect(() => {
+    if (!isEditing) return;
+    setLabelEditing?.(true);
+    return () => setLabelEditing?.(false);
+  }, [isEditing, setLabelEditing]);
   useLabelEditorRegistration(nodeId, () => {
     if (readonly || !selected) return false;
     // A start during an edit keeps the draft.
