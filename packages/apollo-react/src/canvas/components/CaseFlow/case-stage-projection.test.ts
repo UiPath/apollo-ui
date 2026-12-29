@@ -1977,6 +1977,48 @@ describe('required-tasks-completed', () => {
     expect(write(stage(result), projected.nodes, reconnected)).toEqual(result);
   });
 
+  it('keeps the required tasks a kept, undrawn edge implies after the later edge goes', () => {
+    const reconnected = projected.edges.map((e) =>
+      e.source === 'x' && e.target === 'S' ? { ...e, id: 'xy', source: 'c' } : e
+    );
+    const first = write(REQ, projected.nodes, reconnected);
+    const result = write(
+      stage(first),
+      projected.nodes,
+      reconnected.filter((e) => !(e.source === 'c' && e.target === 'S'))
+    );
+    expect(required(result)).toEqual(['a', 'b']);
+    expect(result.exitConditions).toEqual(first.exitConditions);
+  });
+
+  it('applies deleting one of two required edges at the same handle', () => {
+    const s = stage({
+      tasks: [[req(adhocTask('a'))]],
+      exitConditions: [
+        {
+          id: 'c1',
+          marksStageComplete: true,
+          rules: [[{ id: 'r1', rule: 'required-tasks-completed' }]],
+        },
+        {
+          id: 'c2',
+          marksStageComplete: true,
+          rules: [[{ id: 'r2', rule: 'required-tasks-completed' }]],
+        },
+      ],
+    });
+    const { nodes, edges } = stageToChildren(s);
+    const ruleEdges = edges.filter((edge) => edge.target === 'S');
+    expect(ruleEdges).toHaveLength(2);
+    const result = write(
+      s,
+      nodes,
+      edges.filter((edge) => edge.id !== ruleEdges[0]?.id)
+    );
+    expect(required(result)).toEqual([]);
+    expect(result.exitConditions).toEqual([s.data?.inputs?.exitConditions?.[1]]);
+  });
+
   it('makes the new task required when its old task is deleted in the same save', () => {
     const reconnected = projected.edges.map((e) =>
       e.source === 'x' && e.target === 'S' ? { ...e, id: 'xy', source: 'c' } : e
