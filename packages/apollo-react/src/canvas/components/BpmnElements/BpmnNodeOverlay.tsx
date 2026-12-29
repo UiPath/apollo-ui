@@ -7,11 +7,17 @@ import { createContext } from 'react';
 import { cx } from '../../utils/CssUtil';
 import type { BpmnNodeData } from './bpmn.model';
 
-/**
- * The node's overlay element while the host opted into `BpmnOverlayProvider`: `null` until it is
- * mounted, `undefined` with no opt-in.
- */
-export const NodeOverlayContext = createContext<HTMLElement | null | undefined>(undefined);
+/** What a node's shell shares with the label inside it. */
+export interface NodeShellParts {
+  /**
+   * The node's overlay element while the host opted into `BpmnOverlayProvider`: `null` until it is
+   * mounted, `undefined` with no opt-in.
+   */
+  overlayElement?: HTMLElement | null;
+  /** Told while the label is being edited, for the node to hide its controls. */
+  setLabelEditing?: (editing: boolean) => void;
+}
+export const NodeShellContext = createContext<NodeShellParts>({});
 
 /**
  * A box of the node's size at its absolute position in xyflow's viewport portal, which shares

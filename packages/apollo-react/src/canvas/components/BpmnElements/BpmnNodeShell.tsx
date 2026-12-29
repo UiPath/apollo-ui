@@ -28,7 +28,7 @@ import { ResizeControls } from '../ContainerNode/ContainerNodeParts';
 import { selectNotSeveral, selectSeveralSelected } from '../shared/selection';
 import { NodeToolbar } from '../Toolbar/NodeToolbar';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
-import { NodeOverlay, NodeOverlayContext } from './BpmnNodeOverlay';
+import { NodeOverlay, NodeShellContext } from './BpmnNodeOverlay';
 import { hasStatus, shownValidation } from './BpmnStatusBadge';
 import { MODIFICATION_TINT, resolveElementState } from './bpmn.elementState';
 import {
@@ -264,7 +264,7 @@ export interface BpmnNodeShellProps {
   resizable?: boolean;
   /** Rendered beside the card instead of inside it: external labels. */
   outside?: React.ReactNode;
-  /** Laid over the card via `BaseContainer`'s overlay slot. */
+  /** Laid over the card via `BaseContainer`'s overlay slot. Not drawn while the label is edited. */
   overlay?: React.ReactNode;
   children?: React.ReactNode;
 }
@@ -304,6 +304,8 @@ export function BpmnNodeShell({
   children,
 }: BpmnNodeShellProps) {
   const [hovered, setHovered] = useState(false);
+  // The editor of a long label grows over the node's edges, so the controls over it hide.
+  const [labelEditing, setLabelEditing] = useState(false);
   const isConnecting = useStore(selectIsConnecting);
   const canEdit = useBaseCanvasModeOr('design') === 'design';
   const { addAfter, startConnection, resize, resizeStart, resizeEnd, canResize } = useBpmnActions();
@@ -357,6 +359,7 @@ export function BpmnNodeShell({
   const { connectionState } = data;
   const shouldShowHandles =
     interactive &&
+    !labelEditing &&
     (connectionState
       ? connectionState === 'target-picked' || (connectionState === 'target' && hovered)
       : affordances.shouldShowHandles &&
@@ -364,7 +367,8 @@ export function BpmnNodeShell({
         (!isConnecting || ((hovered || !!draggedTo) && !isConnectionSource)));
   // No toolbar or "+" on any element while a connection is drawn, xyflow's or the host's.
   const connecting = isConnecting || !!connectionState;
-  const isAddButtonVisible = interactive && affordances.isAddButtonVisible && !connecting;
+  const isAddButtonVisible =
+    interactive && affordances.isAddButtonVisible && !connecting && !labelEditing;
 
   const onAdd = useCallback(
     (event: HandleActionEvent) => addAfter(event.nodeId, event.position),
@@ -457,13 +461,16 @@ export function BpmnNodeShell({
       nodeId={id}
       config={toolbarConfig}
       expanded={selected || (toolbarOnHover && hovered)}
-      hidden={dragging || multipleNodesSelected || connecting}
+      hidden={dragging || multipleNodesSelected || connecting || labelEditing}
       offsetToolbar={toolbarOffset}
       scale={controlScale}
     />
   );
-  // `undefined` leaves each part where it renders by default.
-  const overlayContainer = lifted ? overlayElement : undefined;
+  const shellParts = useMemo(
+    // `undefined` leaves each part where it renders by default.
+    () => ({ overlayElement: lifted ? overlayElement : undefined, setLabelEditing }),
+    [lifted, overlayElement]
+  );
   // The handles' visuals go in the overlay or, without one, in this node's own element: one
   // lookup here instead of one per handle.
   const handleVisuals = lifted ? overlayElement : rootElement;
@@ -474,7 +481,7 @@ export function BpmnNodeShell({
   const haloShape = haloClassName ?? HALO_SHAPE[shape];
 
   return (
-    <NodeOverlayContext.Provider value={overlayContainer}>
+    <NodeShellContext.Provider value={shellParts}>
       <div
         ref={setRootElement}
         data-connection-state={connectionState}
@@ -527,7 +534,7 @@ export function BpmnNodeShell({
             borderWidth={borderWidth}
             // BPMN borders carry meaning (event and activity kinds), so they read darker than Flow's.
             borderTone="strong"
-            overlay={overlay}
+            overlay={labelEditing ? undefined : overlay}
           >
             {children}
           </BaseContainer>
@@ -624,6 +631,6 @@ export function BpmnNodeShell({
             />
           ))}
       </div>
-    </NodeOverlayContext.Provider>
+    </NodeShellContext.Provider>
   );
 }
