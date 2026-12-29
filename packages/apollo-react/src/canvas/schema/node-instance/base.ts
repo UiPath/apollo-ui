@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  nodeEdgeAttachmentSchema,
   nodeHeightSchema,
   nodeIconSizeSchema,
   nodeLabelLinesSchema,
@@ -58,6 +59,8 @@ export const displayConfigSchema = z
     shadow: z.boolean().optional(),
     /** Per-node override of the manifest's `display.shadowType`. */
     shadowType: nodeShadowTypeSchema.optional(),
+    /** Per-node override of the manifest's `display.edgeAttachment`. */
+    edgeAttachment: nodeEdgeAttachmentSchema.optional(),
     /** Per-node override of the manifest's `display.height`. */
     height: nodeHeightSchema.optional(),
     /** Per-node override of the manifest's `display.iconSize`. */

@@ -42,6 +42,7 @@ export {
   nodeRuntimeConstraintsManifestSchema,
 } from './node-manifest';
 export type {
+  NodeEdgeAttachment,
   NodeIconSize,
   NodeLabelLines,
   NodeShadowType,
@@ -54,6 +55,7 @@ export {
   isOutlineDrawnShape,
   isRoundEndedShape,
   isWideNodeShape,
+  nodeEdgeAttachmentSchema,
   nodeHeightSchema,
   nodeIconSizeSchema,
   nodeLabelLinesSchema,

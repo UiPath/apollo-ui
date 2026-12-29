@@ -40,8 +40,9 @@ export type UseEdgeGeometryArgs = {
   /**
    * True when `waypoints` are router-produced (not user-placed), so the path
    * builder may shift bends off the node faces. Manual waypoints render as-is.
+   * `'source'` or `'target'` clears that end's face only.
    */
-  autoRouted?: boolean;
+  autoRouted?: boolean | 'source' | 'target';
   /**
    * When false, `segments` is always empty and segment extraction is skipped.
    * Segments are only consumed by the editing chrome, so consumers with
