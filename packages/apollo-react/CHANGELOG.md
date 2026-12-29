@@ -1,3 +1,9 @@
+## [@uipath/apollo-react-v7.100.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.100.0...@uipath/apollo-react@7.100.1) (2026-12-29)
+
+### Bug Fixes
+
+* **apollo-react:** patch sanitize-html and clear pnpm audit advisories ([9bc5310](https://github.com/UiPath/apollo-ui/commit/9bc5310c73f367fdb856a98cce4f8d550a49bc66))
+
 ## [@uipath/apollo-react-v7.100.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.99.0...@uipath/apollo-react@7.100.0) (2026-12-28)
 
 ### Features
