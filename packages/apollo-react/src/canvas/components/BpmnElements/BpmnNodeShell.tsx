@@ -25,6 +25,7 @@ import {
   HandleHoverBridge,
 } from '../ButtonHandle/HandleButton';
 import { ResizeControls } from '../ContainerNode/ContainerNodeParts';
+import { selectAnyNodeDragging, selectNotDragging } from '../shared/dragging';
 import { selectNotSeveral, selectSeveralSelected } from '../shared/selection';
 import { NodeToolbar } from '../Toolbar/NodeToolbar';
 import type { ToolbarAction } from '../Toolbar/shared/toolbar.types';
@@ -320,6 +321,9 @@ export function BpmnNodeShell({
   const multipleNodesSelected = useStore(
     selected || hovered ? selectSeveralSelected : selectNotSeveral
   );
+  // The pointer hovers the elements a drag passes over, so none shows its controls until it ends.
+  const anyDragging =
+    useStore(selected || hovered ? selectAnyNodeDragging : selectNotDragging) || dragging;
   // How much further the scaled "+" reaches than the constants above assume.
   const extraReach = EXPANDED_BUTTON_PX * (controlScale - 1);
   const [overlayElement, setOverlayElement] = useState<HTMLDivElement | null>(null);
@@ -345,7 +349,7 @@ export function BpmnNodeShell({
     isConnecting,
     selected,
     hovered,
-    dragging,
+    dragging: anyDragging,
     canEdit,
     multipleNodesSelected,
   });
@@ -456,12 +460,15 @@ export function BpmnNodeShell({
     [id, startConnection, canEdit]
   );
 
+  // Pinned actions stay up on a node that is neither selected nor hovered, so it watches drags too.
+  const hasPinnedAction = !!toolbarActions?.some((item) => 'isPinned' in item && item.isPinned);
+  const pinnedOverDrag = useStore(hasPinnedAction ? selectAnyNodeDragging : selectNotDragging);
   const toolbarNode = toolbarConfig && (
     <NodeToolbar
       nodeId={id}
       config={toolbarConfig}
       expanded={selected || (toolbarOnHover && hovered)}
-      hidden={dragging || multipleNodesSelected || connecting || labelEditing}
+      hidden={anyDragging || pinnedOverDrag || multipleNodesSelected || connecting || labelEditing}
       offsetToolbar={toolbarOffset}
       scale={controlScale}
     />

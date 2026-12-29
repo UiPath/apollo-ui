@@ -95,4 +95,46 @@ describe('BPMN node controls', () => {
     fireEvent.keyDown(screen.getByLabelText('Edit label'), { key: 'Escape' });
     expect(screen.getByTestId('drill-down-button-sub')).toBeInTheDocument();
   });
+
+  const dragged = (dragging: boolean) =>
+    // Any node's drag counts, not only a BPMN element's.
+    element('dragged', 'default', { position: { x: 0, y: 300 }, dragging });
+
+  it.each(
+    LAYERS
+  )('stay hidden on an element another passes over, %s, until the drag ends', async (_, lifted) => {
+    const over = element('over', 'bpmn:UserTask');
+    const { rerender } = renderCanvas([over, dragged(true)], { lifted });
+    fireEvent.mouseEnter(inNode('over', '.group\\/bpmn-node'));
+    await expectControls('over', false);
+
+    rerender([over, dragged(false)]);
+    await expectControls('over', true);
+  });
+
+  it('hide on an element that stays selected while another is dragged', async () => {
+    const over = element('over', 'bpmn:UserTask', { selected: true });
+    const { rerender } = renderCanvas([over, dragged(false)]);
+    await expectControls('over', true);
+
+    rerender([over, dragged(true)]);
+    await expectControls('over', false);
+  });
+
+  it('hide a pinned action on an element left alone while another is dragged', async () => {
+    const pinned = { id: 'pin', icon: 'play', label: 'Pin', isPinned: true, onAction: vi.fn() };
+    const host = { ...actions, nodeToolbar: () => [pinned] };
+    const idle = element('idle', 'bpmn:UserTask');
+    const { rerender } = renderCanvas([idle, dragged(false)], { host });
+    const shell = inNode('idle', '.group\\/bpmn-node');
+    fireEvent.mouseEnter(shell);
+    fireEvent.mouseLeave(shell);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument());
+
+    rerender([idle, dragged(true)]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pin' })).toBeNull());
+
+    rerender([idle, dragged(false)]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument());
+  });
 });
