@@ -29,7 +29,7 @@ const StageNodeHeaderDurationInner = ({
       : undefined;
 
   return (
-    <CanvasTooltip content={exactStageDuration} placement="top">
+    <CanvasTooltip content={exactStageDuration} placement="top" stopEscapePropagation>
       <span
         className="inline-flex items-center gap-1 text-xs text-foreground-muted"
         data-testid={`stage-duration-${id}`}

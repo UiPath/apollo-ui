@@ -1005,6 +1005,41 @@ describe('ContainerNode collapsed', () => {
     expect(screen.getByTestId('canvas-icon-maximize-2')).toBeTruthy();
   });
 
+  it('reserves the details height without saved decorations', () => {
+    renderContainer({ collapsed: true, headerDetails: <span>chips</span> });
+    expect(screen.getByTestId('container-node-header').style.height).toBe('96px');
+  });
+
+  it('treats headerDetails false as no details', () => {
+    renderContainer({ collapsed: true, headerDetails: false });
+    expect(screen.queryByTestId('container-node-header-details')).toBeNull();
+    expect(screen.getByTestId('container-node-header').style.height).toBe('');
+  });
+
+  it('draws header details under the title and the overlay on the card, collapsed', () => {
+    renderContainer({
+      collapsed: true,
+      headerDetails: <span>chips</span>,
+      overlay: <span>alert</span>,
+      data: {
+        collapsed: true,
+        collapsedDecorations: { sections: [], groups: [], headerDetails: true },
+      },
+    });
+    const details = screen.getByTestId('container-node-header-details');
+    expect(details.textContent).toBe('chips');
+    // Wrapped chips scroll instead of spilling, and stay clickable on the canvas.
+    expect(details).toHaveClass('overflow-auto', 'items-start', 'nodrag', 'nopan', 'nowheel');
+    // Full width, so right-aligned chips land on the right.
+    expect(details.firstElementChild).toHaveClass('w-full', 'min-w-0');
+    expect(screen.getByTestId('container-node-header').style.height).toBe('96px');
+    expect(screen.getByText('alert')).toBeTruthy();
+    cleanup();
+
+    renderContainer({ headerDetails: <span>chips</span> });
+    expect(screen.queryByTestId('container-node-header-details')).toBeNull();
+  });
+
   it('passes the toggle to renderHeader', () => {
     const renderHeader = vi.fn(() => null);
     renderContainer({ onToggleCollapsed: vi.fn(), renderHeader });

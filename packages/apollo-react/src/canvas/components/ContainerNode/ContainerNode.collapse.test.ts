@@ -230,6 +230,18 @@ describe('layoutCollapsedRows', () => {
     expect(layout.decorations).toEqual({ sections: [], groups: [] });
   });
 
+  it('starts the rows below the header details line and saves it for the card', () => {
+    const layout = layoutCollapsedRows([{ id: 'a' }, { id: 'b' }], { headerDetails: true });
+    expect(layout.rows.a.position.y).toBe(top + L.headerDetailsHeight);
+    expect(layout.height).toBe(getCollapsedContainerHeight(2, true));
+    expect(layout.height).toBe(getCollapsedContainerHeight(2) + L.headerDetailsHeight);
+    expect(layout.decorations.headerDetails).toBe(true);
+    const collapsed = collapseContainer(graph(), 'stage', { headerDetails: true }).nodes;
+    expect(byId(collapsed, 'stage').data.collapsedDecorations).toEqual(
+      expect.objectContaining({ headerDetails: true })
+    );
+  });
+
   it('puts untitled rows first, then each section under its title, in section order', () => {
     const layout = layoutCollapsedRows(
       [

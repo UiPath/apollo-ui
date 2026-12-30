@@ -40,8 +40,8 @@ function TestStageNode({ id, selected, dragging, width, data }: NodeProps<StageF
 
 const nodeTypes = { stage: TestStageNode };
 
-function StageCanvas() {
-  const [nodes, , onNodesChange] = useNodesState([stageNode]);
+function StageCanvas({ node = stageNode }: { node?: StageFlowNode }) {
+  const [nodes, , onNodesChange] = useNodesState([node]);
   const handleNodesChange = useCallback(
     (changes: NodeChange<StageFlowNode>[]) => {
       onNodesChangeSpy(changes);
@@ -73,6 +73,75 @@ const changesOfType = (type: NodeChange['type']) =>
 
 beforeEach(() => {
   onNodesChangeSpy.mockReset();
+});
+
+describe('StageNode icon tooltips in a real canvas', () => {
+  it.each([
+    ['icon chip', 'stage-completion-chip-stage-1'],
+    ['status button', 'stage-status-stage-1'],
+  ])('Escape on the %s closes its tooltip and keeps the stage selected', async (_, testId) => {
+    const user = userEvent.setup();
+    const node: StageFlowNode = {
+      ...stageNode,
+      selected: true,
+      data: {
+        stageDetails: {
+          label: 'Stage 1',
+          tasks: [],
+          headerChips: [{ type: StageHeaderChipType.Completion, tooltip: 'Completion rules' }],
+        },
+        execution: { stageStatus: { status: 'Completed' }, taskStatus: {} },
+      },
+    };
+    render(
+      <ReactFlowProvider>
+        <StageCanvas node={node} />
+      </ReactFlowProvider>
+    );
+
+    screen.getByTestId(testId).focus();
+    expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(changesOfType('select')).not.toContainEqual({
+      id: 'stage-1',
+      type: 'select',
+      selected: false,
+    });
+  });
+
+  it('Escape on the exact-duration tooltip closes it and keeps the stage selected', async () => {
+    const user = userEvent.setup();
+    const node: StageFlowNode = {
+      ...stageNode,
+      selected: true,
+      data: {
+        stageDetails: { label: 'Stage 1', tasks: [] },
+        execution: {
+          stageStatus: { status: 'Completed', durationMs: 93_784_000 },
+          taskStatus: {},
+        },
+      },
+    };
+    const { container } = render(
+      <ReactFlowProvider>
+        <StageCanvas node={node} />
+      </ReactFlowProvider>
+    );
+
+    container.querySelector<HTMLElement>('.react-flow__node[data-id="stage-1"]')?.focus();
+    await user.hover(screen.getByTestId('stage-duration-stage-1'));
+    expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(changesOfType('select')).not.toContainEqual({
+      id: 'stage-1',
+      type: 'select',
+      selected: false,
+    });
+  });
 });
 
 describe('StageNode status pill tooltip in a real canvas', () => {
