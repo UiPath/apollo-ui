@@ -6,6 +6,7 @@ import type { ContainerNodeData } from './ContainerNode.types';
 const {
   mockUpdateNodeData,
   mockButtonHandles,
+  mockConnecting,
   mockExecutionState,
   mockGetContainerResizeMinimums,
   mockManifest,
@@ -19,6 +20,7 @@ const {
   mockUpdateNodeData: vi.fn(),
   // biome-ignore lint/suspicious/noExplicitAny: captures the handle group props for assertions
   mockButtonHandles: vi.fn() as any,
+  mockConnecting: { current: false },
   mockExecutionState: { current: undefined as unknown },
   mockGetContainerResizeMinimums: vi.fn(() => ({
     left: 410,
@@ -78,7 +80,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => ({
   ),
   useStore: (selector: unknown) => {
     const state = {
-      connection: { inProgress: false },
+      connection: { inProgress: mockConnecting.current },
       nodes: [],
       nodeLookup: mockStoredNodes.current,
       parentLookup: new Map(),
@@ -120,8 +122,10 @@ vi.mock('../BaseCanvas/BaseCanvasModeProvider', () => ({
   useBaseCanvasMode: () => ({ mode: 'design' }),
 }));
 
+const mockConnectedHandleIds = vi.hoisted(() => ({ current: new Set<string>() }));
+
 vi.mock('../BaseCanvas/ConnectedHandlesContext', () => ({
-  useConnectedHandles: () => new Set(),
+  useConnectedHandles: () => mockConnectedHandleIds.current,
 }));
 
 vi.mock('../BaseCanvas/SelectionStateContext', () => ({
@@ -191,6 +195,7 @@ function setContainerDisplay(container: Record<string, unknown> | undefined) {
 beforeEach(() => {
   mockUpdateNodeData.mockClear();
   mockUpdateNodeInternals.mockClear();
+  mockConnecting.current = false;
   mockExecutionState.current = undefined;
   mockReadOnlyNodeIds.current = new Set<string>();
   mockStoredNodes.current = new Map();
@@ -222,6 +227,16 @@ describe('ContainerNode root', () => {
     setContainerDisplay({ kind: 'scope' });
 
     expect(renderContainer().getAttribute('data-container-kind')).toBe('scope');
+  });
+
+  it('drops its resize corners while a line is dragged, so they take no drop', () => {
+    const { unmount } = render(<ContainerNode {...defaultProps} />);
+    expect(screen.queryAllByTestId(/^node-resize-control-/)).toHaveLength(4);
+    unmount();
+
+    mockConnecting.current = true;
+    render(<ContainerNode {...defaultProps} />);
+    expect(screen.queryAllByTestId(/^node-resize-control-/)).toHaveLength(0);
   });
 
   // reactflow-reset.css keys the sticky-note stacking rules off [data-container].
@@ -864,6 +879,61 @@ describe('ContainerNode handle groups', () => {
 
     expect(renderedHandle('outer-in')?.handleVisibility).toBeUndefined();
     expect(renderedHandle('inner-in')?.handleVisibility).toBeUndefined();
+  });
+
+  it('marks the handles of a hidden group, so connectAnywhere keeps them off the node', () => {
+    mockButtonHandles.mockClear();
+    mockConnectedHandleIds.current = new Set(['hidden-outer', 'hidden-inner']);
+    const anywhere = (id: string, handleType: 'input' | 'output') => ({
+      ...notchHandle(id, handleType),
+      connectAnywhere: true,
+    });
+    try {
+      renderContainer({
+        data: {
+          handleConfigurations: [
+            { position: 'top', handles: [anywhere('shown', 'input')] },
+            { position: 'left', visible: false, handles: [anywhere('hidden-outer', 'input')] },
+            {
+              position: 'left',
+              boundary: 'inner',
+              visible: false,
+              handles: [anywhere('hidden-inner', 'output')],
+            },
+          ],
+        },
+      });
+    } finally {
+      mockConnectedHandleIds.current = new Set();
+    }
+
+    const handle = (id: string) =>
+      renderedHandle(id) as { inHiddenGroup?: boolean; showHandle?: boolean } | undefined;
+    expect(handle('shown')?.inHiddenGroup).toBeFalsy();
+    // Still shown, to anchor its edge, but taking no drops on the node.
+    expect(handle('hidden-outer')).toMatchObject({ showHandle: true, inHiddenGroup: true });
+    expect(handle('hidden-inner')).toMatchObject({ showHandle: true, inHiddenGroup: true });
+  });
+
+  it("passes each group's boundary to its handles", () => {
+    mockButtonHandles.mockClear();
+    renderContainer({
+      data: {
+        handleConfigurations: [
+          { position: 'left', handles: [notchHandle('outer-in', 'input')] },
+          { position: 'left', boundary: 'inner', handles: [notchHandle('inner-in', 'output')] },
+        ],
+      },
+    });
+
+    const calls = mockButtonHandles.mock.calls as [
+      { boundary?: string; handles: { id: string }[] },
+    ][];
+    const boundaryOf = (id: string) =>
+      calls.filter(([props]) => props.handles.some((handle) => handle.id === id)).at(-1)?.[0]
+        .boundary;
+    expect(boundaryOf('outer-in')).toBe('outer');
+    expect(boundaryOf('inner-in')).toBe('inner');
   });
 });
 

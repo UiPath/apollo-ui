@@ -85,6 +85,8 @@ export const useButtonHandles = ({
         showHandle: connectedHandleIds.has(handle.id) || groupVisible,
         // A hidden group keeps its handles hidden, whatever their `handleVisibility`.
         handleVisibility: (config.visible ?? true) ? handle.handleVisibility : undefined,
+        // Still drawn to anchor its edges, but with connectAnywhere takes no drops on the node.
+        inHiddenGroup: !(config.visible ?? true),
         // Preserve individual handle's onAction if it exists, otherwise use global handleAction
         onAction: handle.onAction || handleAction,
         onMouseEnter: handle.onMouseEnter || handleMouseEnter,

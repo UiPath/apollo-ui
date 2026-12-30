@@ -1,4 +1,9 @@
-import { Handle, type HandleProps, Position } from '@uipath/apollo-react/canvas/xyflow/react';
+import {
+  Handle,
+  type HandleProps,
+  Position,
+  useStore,
+} from '@uipath/apollo-react/canvas/xyflow/react';
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
@@ -23,6 +28,7 @@ import { pixelToPercent } from './ButtonHandleStyleUtils';
 import { HandleButton, HandleHoverBridge } from './HandleButton';
 import { HandleLabel, WrappedLabelLines } from './HandleLabel';
 import { HandleNotch, type HandleType } from './HandleNotch';
+import { NodeDropZone } from './NodeDropZone';
 import { useButtonHandleSizeAndPosition } from './useButtonHandleSizeAndPosition';
 
 export interface HandleActionEvent {
@@ -59,6 +65,12 @@ type ButtonHandleProps = {
   // Defaults to `position`. Loop/container handles can render on one side while
   // React Flow anchors the edge on another side.
   connectionPosition?: Position;
+  /**
+   * On a container, whether this handle is on its outside or inside (connecting to its children).
+   * With `connectAnywhere`, an outer handle ignores lines dragged from a node inside the container.
+   * When omitted, a handle whose `connectionPosition` differs from `position` counts as inner.
+   */
+  boundary?: 'outer' | 'inner';
   handleType: HandleType;
   label?: string;
   labelIcon?: React.ReactNode;
@@ -81,6 +93,13 @@ type ButtonHandleProps = {
    * Defaults to `false`.
    */
   incomingAddButton?: boolean;
+  /** A drop anywhere on the node connects to this handle; see `handleManifestSchema`. */
+  connectAnywhere?: boolean;
+  /**
+   * The handle's group is hidden (`visible: false`), so it is drawn only to anchor its edges. With
+   * `connectAnywhere`, the node then takes no drops for it. Set by `ButtonHandles` from its config.
+   */
+  inHiddenGroup?: boolean;
   isLocked?: boolean;
   selected?: boolean;
   /** Fills the notch as hover does, for a handle a connection is about to end on. */
@@ -187,6 +206,7 @@ const ButtonHandleBase = ({
   labelWrap = false,
   showButton = true,
   incomingAddButton = false,
+  connectAnywhere = false,
   isLocked = false,
   selected = false,
   highlighted = false,
@@ -409,7 +429,7 @@ const ButtonHandleBase = ({
           isVertical={isVertical}
           selected={selected}
           hovered={isHovered || highlighted}
-          showNotch={showNotches}
+          showNotch={showNotches && !connectAnywhere}
           label={label}
           labelIcon={labelIcon}
           labelBackgroundColor={labelBackgroundColor}
@@ -474,7 +494,9 @@ const ButtonHandleBase = ({
   // The button stands in for the notch. Also hidden while the handle is, or the notch would fade
   // out visibly as the handle appears.
   const notchShown =
-    showNotches && !(buttonIsHandle && showActionButton && (showButton || !visible));
+    showNotches &&
+    !connectAnywhere &&
+    !(buttonIsHandle && showActionButton && (showButton || !visible));
   const notchElement = (
     <HandleNotch
       handleType={handleType}
@@ -632,7 +654,53 @@ const ButtonHandleBase = ({
   );
 };
 
-export const ButtonHandle = memo(ButtonHandleBase);
+/**
+ * A `connectAnywhere` handle, drawn without its dot. Click-to-connect ends on a click, which the
+ * node's drop area doesn't take, so the dot comes back while a click-connection started on another
+ * node waits for its end. An `expand-on-hover` "+" then goes back beside the dot instead of standing
+ * in for it, as a click on the "+" adds a node. Only these handles read the store for it.
+ */
+const ConnectAnywhereHandle = (props: ButtonHandleProps) => {
+  const { nodeId } = props;
+  const clickConnectingFromElsewhere = useStore(
+    (state) =>
+      !!state.connectionClickStartHandle && state.connectionClickStartHandle.nodeId !== nodeId
+  );
+  return (
+    <ButtonHandleBase
+      {...props}
+      connectAnywhere={!clickConnectingFromElsewhere}
+      buttonReveal={clickConnectingFromElsewhere ? 'always' : props.buttonReveal}
+    />
+  );
+};
+
+// The zone comes after the handle, so if xyflow measures it mid-drag, lookups by id still find
+// the real handle first.
+const ButtonHandleWithDropZone = (props: ButtonHandleProps) => {
+  const { connectAnywhere, handleProps, nodeId, id, type, visible = true, position } = props;
+  // An inner handle connects to the container's children. Without a boundary, one that connects
+  // on the opposite side is inner, as ContainerNode lays them out.
+  const inner = props.boundary
+    ? props.boundary === 'inner'
+    : props.anchor !== 'node' && (props.connectionPosition ?? position) !== position;
+  const dropsAnywhere =
+    connectAnywhere &&
+    visible &&
+    !props.inHiddenGroup &&
+    handleProps?.isConnectable !== false &&
+    handleProps?.isConnectableEnd !== false;
+  return (
+    <>
+      {connectAnywhere ? <ConnectAnywhereHandle {...props} /> : <ButtonHandleBase {...props} />}
+      {dropsAnywhere && (
+        <NodeDropZone nodeId={nodeId} handleId={id} type={type} takesDropsFromInside={inner} />
+      )}
+    </>
+  );
+};
+
+export const ButtonHandle = memo(ButtonHandleWithDropZone);
 
 function InwardHandleContent({
   handleType,
@@ -708,6 +776,10 @@ export interface ButtonHandleConfig {
   showButton?: boolean;
   /** Draws the add button on a `target` handle; see `ButtonHandle`'s `incomingAddButton`. */
   incomingAddButton?: boolean;
+  /** A drop anywhere on the node connects to this handle; see `handleManifestSchema`. */
+  connectAnywhere?: boolean;
+  /** Set by the node for a handle whose group is hidden; see `ButtonHandle`'s `inHiddenGroup`. */
+  inHiddenGroup?: boolean;
   labelBackgroundColor?: string;
   /** When the handle's label is shown. Defaults to `always`. */
   labelVisibility?: HandleLabelVisibility;
@@ -735,6 +807,7 @@ const ButtonHandlesBase = ({
   handles,
   position,
   connectionPosition = position,
+  boundary,
   selected = false,
   hovered = false,
   visible = true,
@@ -753,6 +826,8 @@ const ButtonHandlesBase = ({
   handles: ButtonHandleConfig[];
   position: Position;
   connectionPosition?: Position;
+  /** On a container, whether these handles are on its outside or inside; see `ButtonHandle`. */
+  boundary?: 'outer' | 'inner';
   selected?: boolean;
   hovered?: boolean;
   visible?: boolean;
@@ -817,6 +892,7 @@ const ButtonHandlesBase = ({
             type={handle.type}
             position={position}
             connectionPosition={connectionPosition}
+            boundary={boundary}
             handleType={handle.handleType}
             label={handle.label}
             labelIcon={handle.labelIcon}
@@ -832,6 +908,8 @@ const ButtonHandlesBase = ({
             showButton={finalSelected && handleVisible && handle.showButton !== false}
             // Off with `showButton: false`, so the label is drawn as a plain target label again.
             incomingAddButton={handle.type === 'target' && drawsAddButton(handle)}
+            connectAnywhere={handle.connectAnywhere}
+            inHiddenGroup={handle.inHiddenGroup}
             isLocked={isLocked || handle.showButton === false}
             onAction={handle.onAction}
             onMouseEnter={handle.onMouseEnter}

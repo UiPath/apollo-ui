@@ -316,12 +316,15 @@ function HandleGroup({
           groupVisible;
         // A hidden group keeps its handles hidden, whatever their `handleVisibility`.
         const handleVisibility = (group.visible ?? true) ? handle.handleVisibility : undefined;
+        // Still drawn to anchor its edges, but with connectAnywhere takes no drops on the node.
+        const inHiddenGroup = !(group.visible ?? true);
 
         if (group.boundary === 'inner') {
           return {
             ...handle,
             showHandle,
             handleVisibility,
+            inHiddenGroup,
             showButton: false,
             onAction: undefined,
           };
@@ -331,6 +334,7 @@ function HandleGroup({
           ...handle,
           showHandle,
           handleVisibility,
+          inHiddenGroup,
           showButton: handle.showButton,
           onAction: handle.onAction ?? onHandleAction,
         };
@@ -352,6 +356,7 @@ function HandleGroup({
       handles={enhancedHandles}
       position={position}
       connectionPosition={group.connectionPosition}
+      boundary={group.boundary}
       selected={selected}
       hovered={hovered}
       showAddButton={showAddButton}

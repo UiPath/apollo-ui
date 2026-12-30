@@ -839,14 +839,22 @@ describe('BaseNode', () => {
       expect(opts.handleConfigurations[0]?.handles[0]?.labelWrap).toBe(true);
     });
 
-    it("keeps a manifest handle's incomingAddButton through to the handles", () => {
+    it("keeps a manifest handle's incomingAddButton and connectAnywhere through to the handles", () => {
       mockHandleConfigs.current = undefined;
       mockManifest.current = {
         ...DEFAULT_MANIFEST,
         handleConfiguration: [
           {
             position: Position.Bottom,
-            handles: [{ id: 'in', type: 'target', handleType: 'input', incomingAddButton: true }],
+            handles: [
+              {
+                id: 'in',
+                type: 'target',
+                handleType: 'input',
+                incomingAddButton: true,
+                connectAnywhere: true,
+              },
+            ],
           },
         ],
       };
@@ -856,6 +864,7 @@ describe('BaseNode', () => {
         handleConfigurations: HandleGroupManifest[];
       };
       expect(opts.handleConfigurations[0]?.handles[0]?.incomingAddButton).toBe(true);
+      expect(opts.handleConfigurations[0]?.handles[0]?.connectAnywhere).toBe(true);
     });
 
     const targetWithButton: Handle = {

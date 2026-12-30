@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Position } from '@uipath/apollo-react/canvas/xyflow/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HandleGroupManifest } from '../../schema/node-definition';
 import type { ResolvedHandleGroup } from '../../utils/manifest-resolver';
 import { useButtonHandles } from './useButtonHandles';
@@ -18,6 +18,9 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@uipath/apollo-react/canvas/xyflow/react')>();
   return {
     ...actual,
+    // A connectAnywhere handle reads whether a click-connection is waiting; there is no store here.
+    useStore: (selector: (state: { connectionClickStartHandle: null }) => unknown) =>
+      selector({ connectionClickStartHandle: null }),
     // biome-ignore lint/suspicious/noExplicitAny: lightweight Handle stub for tests
     Handle: ({ children, ...props }: any) => {
       const domProps = Object.keys(props).reduce((acc: Record<string, unknown>, key) => {
@@ -33,8 +36,17 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', async (importOriginal) => {
   };
 });
 
+const mockConnectedHandleIds = vi.hoisted(() => ({ current: new Set<string>() }));
+
 vi.mock('../BaseCanvas/ConnectedHandlesContext', () => ({
-  useConnectedHandles: () => new Set<string>(),
+  useConnectedHandles: () => mockConnectedHandleIds.current,
+}));
+
+// The zone itself waits for a drag from another node; here it only matters whether it is mounted.
+vi.mock('./NodeDropZone', () => ({
+  NodeDropZone: ({ handleId }: { handleId: string }) => (
+    <div data-testid="node-drop-zone" data-handleid={handleId} />
+  ),
 }));
 
 // Pass the manifest groups straight through as ResolvedHandle-shaped objects so
@@ -168,5 +180,35 @@ describe('useButtonHandles — handler precedence', () => {
 
     expect(perHandleOnMouseLeave).toHaveBeenCalledOnce();
     expect(globalOnMouseLeave).not.toHaveBeenCalled();
+  });
+});
+
+describe('useButtonHandles: connectAnywhere', () => {
+  afterEach(() => {
+    mockConnectedHandleIds.current = new Set();
+  });
+
+  const groupWith = (visible: boolean): HandleGroupManifest[] =>
+    [
+      {
+        position: Position.Top,
+        visible,
+        handles: [{ id: 'in', type: 'target', handleType: 'input', connectAnywhere: true }],
+      },
+    ] as HandleGroupManifest[];
+
+  it('covers the node for a handle in a visible group', () => {
+    render(<TestHost handleConfigurations={groupWith(true)} />);
+
+    expect(screen.getByTestId('node-drop-zone').dataset.handleid).toBe('in');
+  });
+
+  it('keeps a hidden group off the node, even once its handle has an edge', () => {
+    mockConnectedHandleIds.current = new Set(['in']);
+    render(<TestHost handleConfigurations={groupWith(false)} />);
+
+    expect(screen.queryByTestId('node-drop-zone')).toBeNull();
+    // The handle stays, to anchor its edge.
+    expect(screen.getByTestId('handle').id).toBe('in');
   });
 });

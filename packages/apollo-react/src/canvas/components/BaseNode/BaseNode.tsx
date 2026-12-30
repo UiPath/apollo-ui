@@ -245,6 +245,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         visible: h.visible,
         showButton: h.showButton,
         incomingAddButton: h.incomingAddButton,
+        connectAnywhere: h.connectAnywhere,
         labelVisibility: h.labelVisibility,
         labelWrap: h.labelWrap,
         notch: h.notch,

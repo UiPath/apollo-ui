@@ -485,7 +485,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           visible={resizeControlsVisible}
         />
       )}
-      {resizeControlsMounted ? (
+      {/* Off during a line drag, so the corners don't block a drop on the container. */}
+      {resizeControlsMounted && !isConnecting ? (
         <ResizeControls
           minimums={resizeMinimums}
           onResize={handleResize}
