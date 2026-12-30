@@ -20,6 +20,8 @@ export const COLLAPSED_CONTAINER_LAYOUT = {
   bracketWidth: 8,
   /** Collapsed width, whatever the expanded width: a case stage's width in the case editor. */
   width: 304,
+  /** What the header's second line (`headerDetails`, such as StageNode's chips) adds to its height. */
+  headerDetailsHeight: 40,
 } as const;
 
 /** Where a collapsed container's side handles sit: the middle of its header. */
@@ -78,12 +80,19 @@ export interface CollapseContainerOptions {
    * the host's data, then call `relayoutCollapsedContainer` to snap the rows back into a list.
    */
   rowsDraggable?: boolean;
+  /**
+   * Set when the card shows `headerDetails`, a second header line: the rows start below it.
+   * Saved in `data.collapsedDecorations` for the card to draw.
+   */
+  headerDetails?: boolean;
 }
 
 /** Section titles and group brackets that a collapsed container draws, in node coordinates. */
 export interface CollapsedDecorations {
   sections: { id: string; label: string; top: number }[];
   groups: { top: number; height: number; label?: string }[];
+  /** The header has a second line, `headerDetails`. */
+  headerDetails?: boolean;
 }
 
 /** One child, already in list order, as `layoutCollapsedRows` reads it. */
@@ -111,10 +120,20 @@ type NodeData = Record<string, unknown>;
 const numeric = (value: unknown): number | undefined =>
   typeof value === 'number' ? value : undefined;
 
+const hasCollapsedDecorations = (decorations: CollapsedDecorations): boolean =>
+  decorations.sections.length > 0 ||
+  decorations.groups.length > 0 ||
+  decorations.headerDetails === true;
+
+/** Height of a collapsed container's header, with or without its `headerDetails` line. */
+export const getCollapsedHeaderHeight = (headerDetails = false): number =>
+  COLLAPSED_CONTAINER_LAYOUT.headerHeight +
+  (headerDetails ? COLLAPSED_CONTAINER_LAYOUT.headerDetailsHeight : 0);
+
 /** Height of a collapsed container that lists `rowCount` children. */
-export function getCollapsedContainerHeight(rowCount: number): number {
+export function getCollapsedContainerHeight(rowCount: number, headerDetails = false): number {
   const l = COLLAPSED_CONTAINER_LAYOUT;
-  const frame = l.border * 2 + l.headerHeight;
+  const frame = l.border * 2 + getCollapsedHeaderHeight(headerDetails);
   if (rowCount === 0) return frame;
   return (
     frame + l.paddingTop + rowCount * l.rowHeight + (rowCount - 1) * l.rowGap + l.paddingBottom
@@ -128,9 +147,10 @@ export function getCollapsedContainerHeight(rowCount: number): number {
  */
 export function layoutCollapsedRows(
   items: CollapsedRowItem[],
-  options: Pick<CollapseContainerOptions, 'sections' | 'groupLabel'> = {}
+  options: Pick<CollapseContainerOptions, 'sections' | 'groupLabel' | 'headerDetails'> = {}
 ): CollapsedRowsLayout {
   const l = COLLAPSED_CONTAINER_LAYOUT;
+  const headerHeight = getCollapsedHeaderHeight(options.headerDetails);
   const sections = options.sections ?? [];
   const known = new Set(sections.map((section) => section.id));
   const buckets: { section?: CollapsedSection; items: CollapsedRowItem[] }[] = [
@@ -145,8 +165,12 @@ export function layoutCollapsedRows(
   const rowWidth = l.width - left * 2;
   // No prototype, so ids like `__proto__` or `constructor` are plain keys.
   const rows: CollapsedRowsLayout['rows'] = Object.create(null);
-  const decorations: CollapsedDecorations = { sections: [], groups: [] };
-  let cursor = l.border + l.headerHeight + l.paddingTop;
+  const decorations: CollapsedDecorations = {
+    sections: [],
+    groups: [],
+    ...(options.headerDetails && { headerDetails: true }),
+  };
+  let cursor = l.border + headerHeight + l.paddingTop;
   let placed = false;
 
   for (const bucket of buckets) {
@@ -195,7 +219,7 @@ export function layoutCollapsedRows(
 
   const height = placed
     ? cursor - l.rowGap + l.paddingBottom + l.border
-    : l.border * 2 + l.headerHeight;
+    : l.border * 2 + headerHeight;
   return { rows, decorations, height };
 }
 
@@ -288,8 +312,7 @@ export function collapseContainer(
     options
   );
   const { height } = layout;
-  const hasDecorations =
-    layout.decorations.sections.length > 0 || layout.decorations.groups.length > 0;
+  const hasDecorations = hasCollapsedDecorations(layout.decorations);
 
   const expandedLayout: ContainerExpandedLayout = {
     // A size set only through `style` is saved too, so expanding never falls back to a default.
@@ -584,8 +607,7 @@ export function relayoutCollapsedContainer(
     items.map(({ node, section, group }) => ({ id: node.id, section, group })),
     options
   );
-  const hasDecorations =
-    layout.decorations.sections.length > 0 || layout.decorations.groups.length > 0;
+  const hasDecorations = hasCollapsedDecorations(layout.decorations);
   return {
     nodes: nodes.map((node) => {
       if (node.id === containerId) {

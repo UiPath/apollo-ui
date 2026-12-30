@@ -11,6 +11,7 @@ export type {
   StageNodeHandleIds,
   StageNodeProps,
   StageSlaAlert,
+  StageSlaIcon,
   StageStatus,
   StageTaskActivationEvent,
   StageTaskContextMenuArgs,
@@ -18,4 +19,10 @@ export type {
   StageTaskStatus,
 } from './StageNode.types';
 export { StageHeaderChipType } from './StageNode.types';
+export type { StageNodeAlertBadgeInnerProps as StageAlertBadgeProps } from './StageNodeAlertBadge';
+export { StageNodeAlertBadge as StageAlertBadge } from './StageNodeAlertBadge';
+export type { StageStatusButtonProps } from './StageStatusButton';
+export { StageStatusButton } from './StageStatusButton';
+export type { StageNodeHeaderChipsSectionInnerProps as StageHeaderDetailsProps } from './stage-header/header-chips/StageNodeHeaderChipsSection';
+export { StageNodeHeaderChipsSection as StageHeaderDetails } from './stage-header/header-chips/StageNodeHeaderChipsSection';
 export { getStageTaskHandleId } from './tasks/shared/StageTaskHandles';

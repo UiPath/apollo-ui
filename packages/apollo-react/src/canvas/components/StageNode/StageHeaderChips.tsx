@@ -204,7 +204,12 @@ const StageHeaderChipsInner = ({ id, chips, className }: StageHeaderChipsProps) 
         );
         if (chip.tooltip) {
           return (
-            <CanvasTooltip key={chip.type} placement="bottom" content={chip.tooltip}>
+            <CanvasTooltip
+              key={chip.type}
+              placement="bottom"
+              content={chip.tooltip}
+              stopEscapePropagation
+            >
               {button}
             </CanvasTooltip>
           );

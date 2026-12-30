@@ -111,6 +111,16 @@ export interface ContainerNodeConfig {
   collapsed?: boolean;
   /** Adds an expand or collapse button to the header that calls this. The host flips `collapsed`. */
   onToggleCollapsed?: () => void;
+  /**
+   * A second line in the collapsed header, under the title, such as StageNode's chips, SLA and
+   * duration (`StageHeaderDetails`). Collapse with `headerDetails: true` so the rows start below it.
+   */
+  headerDetails?: ReactNode;
+  /**
+   * Drawn on top of the card and positioned against it, such as StageNode's SLA alert badge
+   * (`StageAlertBadge`) on the top edge.
+   */
+  overlay?: ReactNode;
 
   /** Added to the root element. */
   className?: string;

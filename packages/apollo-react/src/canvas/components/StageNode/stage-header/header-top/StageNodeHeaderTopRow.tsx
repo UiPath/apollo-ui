@@ -4,11 +4,9 @@ import { Button } from '@uipath/apollo-wind';
 import { memo } from 'react';
 import { CanvasIcon } from '../../../../utils/icon-registry';
 import { CanvasTooltip } from '../../../CanvasTooltip';
-import { getExecutionStatusColor } from '../../../ExecutionStatusIcon/ExecutionStatusIcon';
-import { StageExecutionStatusIcon } from '../../StageExecutionStatusIcon';
 import type { StageNodeBaseProps, StageStatus } from '../../StageNode.types';
+import { StageStatusButton } from '../../StageStatusButton';
 import { StageTitleInput } from '../../StageTitleInput';
-import { useExecutionStatusLabel } from '../../useExecutionStatusLabel';
 import { useStageNodeLabels } from '../../useStageNodeLabels';
 
 interface StageNodeHeaderTopRowInnerProps {
@@ -41,13 +39,10 @@ const StageNodeHeaderTopRowInner = ({
   handleTaskAddClick,
 }: StageNodeHeaderTopRowInnerProps) => {
   const labels = useStageNodeLabels();
-  const getStatusName = useExecutionStatusLabel();
 
   const isAddTaskDisabled = (loadingTaskIds?.size ?? 0) > 0;
 
   const icon = stageIcon;
-  const statusFallbackName = status ? getStatusName(status, 'stage') : '';
-  const statusTooltip = statusLabel || statusFallbackName;
 
   return (
     <div className="flex items-start justify-between gap-1">
@@ -62,33 +57,12 @@ const StageNodeHeaderTopRowInner = ({
       </Row>
       <Row gap={Spacing.SpacingMicro} align="start" py={Padding.PadS}>
         {status && (
-          <CanvasTooltip content={statusTooltip} placement="top">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              aria-label={statusTooltip}
-              data-testid={`stage-status-${id}`}
-              onClick={
-                onStatusClick
-                  ? (e) => {
-                      e.stopPropagation();
-                      onStatusClick();
-                    }
-                  : undefined
-              }
-            >
-              {status === 'NotExecuted' ? (
-                <CanvasIcon
-                  icon="hourglass"
-                  size={20}
-                  color={getExecutionStatusColor('NotExecuted')}
-                />
-              ) : (
-                <StageExecutionStatusIcon status={status} size={20} />
-              )}
-            </Button>
-          </CanvasTooltip>
+          <StageStatusButton
+            id={id}
+            status={status}
+            statusLabel={statusLabel}
+            onStatusClick={onStatusClick}
+          />
         )}
         {(onTaskAdd || onAddTaskFromToolbox) && !isReadOnly && (
           <CanvasTooltip content={labels.addTask} placement="top">

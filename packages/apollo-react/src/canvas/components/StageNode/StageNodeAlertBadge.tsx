@@ -5,7 +5,7 @@ import { CanvasIcon } from '../../utils/icon-registry';
 import { CanvasTooltip } from '../CanvasTooltip';
 import type { StageSlaAlert } from './StageNode.types';
 
-interface StageNodeAlertBadgeInnerProps {
+export interface StageNodeAlertBadgeInnerProps {
   id: string;
   slaAlert?: StageSlaAlert;
   actionRequired?: boolean;

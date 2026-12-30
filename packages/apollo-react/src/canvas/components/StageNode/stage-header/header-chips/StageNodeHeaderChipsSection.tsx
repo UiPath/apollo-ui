@@ -17,7 +17,7 @@ const SLA_ICON_CONFIG: Record<StageSlaIcon, { icon: string; iconColor: string }>
   },
 };
 
-interface StageNodeHeaderChipsSectionInnerProps {
+export interface StageNodeHeaderChipsSectionInnerProps {
   id: string;
   headerChips?: StageHeaderChip[];
   slaText?: string;

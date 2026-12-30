@@ -27,6 +27,12 @@ import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
 import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
+import {
+  StageAlertBadge,
+  StageHeaderChipType,
+  StageHeaderDetails,
+  StageStatusButton,
+} from '../StageNode';
 import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
 import {
@@ -231,6 +237,7 @@ const editableManifest: NodeManifest = {
 };
 
 const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+const STAGE_HEADER_TYPE = 'story.container.stage-header';
 
 // Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
 const collapsibleManifest: NodeManifest = {
@@ -256,6 +263,7 @@ const storyManifest = {
     ...slotManifests,
     editableManifest,
     collapsibleManifest,
+    { ...collapsibleManifest, nodeType: STAGE_HEADER_TYPE, sortOrder: 113 },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -1039,4 +1047,68 @@ export const CollapsedRunStatus: Story = {
     ),
   ],
   render: () => <CollapsedRunStatusStory />,
+};
+
+/**
+ * A host showing a stage's run details on a collapsed container: the status button sits with the
+ * header's buttons, the chips and duration on the second header line, and the SLA alert on the
+ * card's top edge.
+ */
+function StageHeaderContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
+  const { id } = props;
+  return (
+    <ContainerNode
+      {...props}
+      collapsed
+      headerEnd={<StageStatusButton id={id} status="InProgress" />}
+      headerDetails={
+        <StageHeaderDetails
+          id={id}
+          status="InProgress"
+          durationMs={5_400_000}
+          durationLabel="Running for"
+          headerChips={[{ type: StageHeaderChipType.Milestone, count: 1 }]}
+        />
+      }
+      overlay={<StageAlertBadge id={id} slaAlert="atRisk" />}
+    />
+  );
+}
+
+function CollapsedStageHeaderStory() {
+  const initialNodes = useMemo<Node[]>(
+    () =>
+      collapseContainer(
+        {
+          nodes: [
+            createContainer(
+              'stage',
+              STAGE_HEADER_TYPE,
+              { x: 160, y: 224 },
+              { width: 400, height: 352 },
+              { display: { label: 'Underwriting' } }
+            ),
+            ...createTasks('stage'),
+          ],
+          edges: [],
+        },
+        'stage',
+        { headerDetails: true }
+      ).nodes,
+    []
+  );
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={{ [STAGE_HEADER_TYPE]: StageHeaderContainerNode }}
+      title="Collapsed stage header"
+      description="A collapsed container can show a stage's run details: the status button in the header, chips and duration on a second header line, and the SLA alert on the top edge. Collapse with the taller header height so the rows start below it."
+    />
+  );
+}
+
+export const CollapsedStageHeader: Story = {
+  name: 'Collapsed stage header',
+  render: () => <CollapsedStageHeaderStory />,
 };

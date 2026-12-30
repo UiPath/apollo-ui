@@ -42,6 +42,7 @@ import {
   COLLAPSED_CONTAINER_LAYOUT,
   COLLAPSED_HEADER_CENTER_Y,
   type CollapsedDecorations,
+  getCollapsedHeaderHeight,
 } from './ContainerNode.collapse';
 import { resolveContainerNodeConfig } from './ContainerNode.config';
 import {
@@ -97,6 +98,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     renderEmptyState,
     collapsed: collapsedProp,
     onToggleCollapsed,
+    headerDetails,
+    overlay,
     className,
     defaults,
   } = props;
@@ -444,6 +447,13 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
             ) : undefined
           }
           collapsed={isCollapsed}
+          details={headerDetails}
+          collapsedHeight={
+            collapsedDecorations?.headerDetails ||
+            (headerDetails != null && headerDetails !== false)
+              ? getCollapsedHeaderHeight(true)
+              : undefined
+          }
           renderHeader={renderHeader}
           loading={isLoading}
           editable={config.labelEditable && canEditNode && !isLoading}
@@ -479,6 +489,7 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           </BaseBadgeSlot>
         ) : null
       )}
+      {overlay}
       {isCollapsed ? null : (
         <ResizeCornerIndicators
           testIdPrefix={isLoop ? 'loop' : 'container'}
