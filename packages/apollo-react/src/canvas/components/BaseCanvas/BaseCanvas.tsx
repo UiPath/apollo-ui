@@ -4,7 +4,7 @@ import type {
   Node,
   ReactFlowInstance,
 } from '@uipath/apollo-react/canvas/xyflow/react';
-import { ConnectionMode, ReactFlow } from '@uipath/apollo-react/canvas/xyflow/react';
+import { ConnectionMode, ReactFlow, useKeyPress } from '@uipath/apollo-react/canvas/xyflow/react';
 import {
   type CSSProperties,
   forwardRef,
@@ -30,6 +30,9 @@ import { CanvasProviders } from './CanvasProviders';
 import { PanShortcutTeachingUI } from './PanShortcutTeachingUI';
 import { useStableNodeIdSet } from './ReadOnlyNodesContext';
 import { useReadOnlyConnectionCallbacks } from './useReadOnlyConnectionCallbacks';
+
+// Same target React Flow uses for its own pan-key tracking, so the two stay in step.
+const PAN_KEY_PRESS_OPTIONS = { target: typeof window === 'undefined' ? null : window };
 
 const BaseCanvasInnerComponent = <NodeType extends Node = Node, EdgeType extends Edge = Edge>(
   props: BaseCanvasProps<NodeType, EdgeType> & {
@@ -124,6 +127,23 @@ const BaseCanvasInnerComponent = <NodeType extends Node = Node, EdgeType extends
   const isInteractive = mode !== 'readonly';
   const isDesignMode = mode === 'design';
 
+  // React Flow marks draggable nodes `nopan`, so a pan-key drag over a node moves the
+  // node. Turn node dragging off while the pan key is held so the drag pans instead.
+  const panKeyPressed = useKeyPress(
+    reactFlowProps.panActivationKeyCode === undefined
+      ? 'Space'
+      : reactFlowProps.panActivationKeyCode,
+    PAN_KEY_PRESS_OPTIONS
+  );
+  // A node's own `draggable: true` beats `nodesDraggable`, so unset it while panning too.
+  const reactFlowNodes = useMemo(
+    () =>
+      panKeyPressed && nodes.some((node) => node.draggable)
+        ? nodes.map((node) => (node.draggable ? { ...node, draggable: undefined } : node))
+        : nodes,
+    [nodes, panKeyPressed]
+  );
+
   // Per-node read-only: stabilize the set by content, then apply React Flow's
   // flags. Only edges with both endpoints locked are frozen.
   const stableReadOnlyNodeIds = useStableNodeIdSet(readOnlyNodeIds);
@@ -134,17 +154,24 @@ const BaseCanvasInnerComponent = <NodeType extends Node = Node, EdgeType extends
   // safety net for a consumer calling the change handler directly. `replace`
   // and layout changes pass through on purpose: React Flow emits `replace` for
   // layout writes such as BaseNode's height sync, and position and size are
-  // layout rather than content.
+  // layout rather than content. A `replace` built from a pan-key copy (`draggable`
+  // unset) gets the node's own `draggable` back; a deliberate `false` is kept.
   const handleNodesChange = useMemo(() => {
-    if (!onNodesChange || stableReadOnlyNodeIds.size === 0) return onNodesChange;
+    const copied = reactFlowNodes !== nodes;
+    if (!onNodesChange || (!copied && stableReadOnlyNodeIds.size === 0)) return onNodesChange;
+    const authored = copied ? new Map(nodes.map((node) => [node.id, node])) : undefined;
     const guarded: typeof onNodesChange = (changes) => {
-      const allowed = changes.filter(
-        (change) => !(change.type === 'remove' && stableReadOnlyNodeIds.has(change.id))
-      );
+      const allowed = changes
+        .filter((change) => !(change.type === 'remove' && stableReadOnlyNodeIds.has(change.id)))
+        .map((change) => {
+          if (change.type !== 'replace' || change.item.draggable !== undefined) return change;
+          const draggable = authored?.get(change.id)?.draggable;
+          return draggable ? { ...change, item: { ...change.item, draggable } } : change;
+        });
       if (allowed.length > 0) onNodesChange(allowed);
     };
     return guarded;
-  }, [onNodesChange, stableReadOnlyNodeIds]);
+  }, [nodes, reactFlowNodes, onNodesChange, stableReadOnlyNodeIds]);
 
   const handleEdgesChange = useMemo(() => {
     if (!onEdgesChange || readOnlyEdgeIds.size === 0) return onEdgesChange;
@@ -224,7 +251,7 @@ const BaseCanvasInnerComponent = <NodeType extends Node = Node, EdgeType extends
         {...reactFlowProps}
         // Purposely removing the reactFlow colorMode to prevent conflicts with custom theming implementation.
         colorMode={'' as unknown as ColorMode}
-        nodes={nodes}
+        nodes={reactFlowNodes}
         edges={edges}
         isValidConnection={guardedIsValidConnection}
         nodeTypes={nodeTypes}
@@ -238,7 +265,7 @@ const BaseCanvasInnerComponent = <NodeType extends Node = Node, EdgeType extends
         connectionLineStyle={connectionLineStyle}
         deleteKeyCode={isDesignMode ? deleteKeyCode : null}
         selectNodesOnDrag={isInteractive && selectNodesOnDrag}
-        nodesDraggable={isDesignMode && nodesDraggable}
+        nodesDraggable={isDesignMode && nodesDraggable && !panKeyPressed}
         nodesConnectable={isDesignMode && nodesConnectable}
         elementsSelectable={isInteractive && elementsSelectable}
         onlyRenderVisibleElements={onlyRenderVisibleElements}

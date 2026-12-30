@@ -73,6 +73,7 @@ vi.mock('@uipath/apollo-react/canvas/xyflow/react', () => ({
   useConnection: () => ({
     inProgress: false,
   }),
+  useKeyPress: vi.fn(() => false),
   useUpdateNodeInternals: () => vi.fn((_nodeId: string) => {}),
   useNodes: vi.fn(() => []),
   useOnSelectionChange: vi.fn(),
