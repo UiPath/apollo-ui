@@ -1,3 +1,10 @@
+## [@uipath/apollo-wind-v2.106.1](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.106.0...@uipath/apollo-wind@2.106.1) (2026-12-30)
+
+### Bug Fixes
+
+* **apollo-wind:** scroll date pickers inside a Sheet and on short viewports ([e138980](https://github.com/UiPath/apollo-ui/commit/e1389805069221f445da3dd518a967a1b2557c4f))
+* **apollo-wind:** scroll the date and time picker on short viewports ([ba0ff71](https://github.com/UiPath/apollo-ui/commit/ba0ff71743162cb7161d33553632e722ca572cab))
+
 ## [@uipath/apollo-wind-v2.106.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.105.0...@uipath/apollo-wind@2.106.0) (2026-12-30)
 
 ### Features
