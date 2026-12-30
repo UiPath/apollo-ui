@@ -18,4 +18,7 @@ export type {
   StageTaskStatus,
 } from './StageNode.types';
 export { StageHeaderChipType } from './StageNode.types';
+export { StageEntryConditionIcon } from './shared/StageEntryConditionIcon';
 export { getStageTaskHandleId } from './tasks/shared/StageTaskHandles';
+export type { TaskMockedChipProps as StageMockedChipProps } from './tasks/shared/TaskMockedChip';
+export { TaskMockedChip as StageMockedChip } from './tasks/shared/TaskMockedChip';

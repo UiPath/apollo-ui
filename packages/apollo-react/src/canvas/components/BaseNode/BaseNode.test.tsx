@@ -257,6 +257,67 @@ describe('BaseNode', () => {
       expect(screen.getByTestId('row-menu')).toBeTruthy();
     });
 
+    it('draws the bottom adornments as a marker before the icon and a corner chip', () => {
+      mockOverrideConfig.current = {
+        adornments: { bottomLeft: <i>entry</i>, bottomRight: <i>mocked</i> },
+      };
+      render(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      const marker = screen.getByTestId('row-marker');
+      expect(marker.textContent).toBe('entry');
+      // The marker sits immediately before the task icon.
+      expect(marker.nextElementSibling).toContainElement(screen.getByTestId('node-icon'));
+      expect(screen.getByTestId('row-corner')).toHaveClass('absolute', '-right-1.5', '-top-1.5');
+      expect(screen.getByTestId('row-corner').textContent).toBe('mocked');
+    });
+
+    it.each([
+      'row',
+      undefined,
+    ] as const)('dashes the border for borderStyle="dashed" in layout=%s', (layout) => {
+      const { container, rerender } = render(
+        <BaseNode {...defaultProps} data={{ layout, borderStyle: 'dashed' }} />
+      );
+      const node = () =>
+        layout === 'row'
+          ? (container.querySelector('[data-node-layout="row"]') as HTMLElement)
+          : screen.getByTestId('base-container');
+      expect(node()).toHaveClass('border-dashed');
+      rerender(<BaseNode {...defaultProps} data={{ layout }} />);
+      expect(node()).not.toHaveClass('border-dashed');
+    });
+
+    it('shows a skeleton for the icon and hides the menu while loading', () => {
+      mockResolvedToolbar.current = {
+        actions: [{ id: 'delete', icon: 'trash', label: 'Delete', onAction: vi.fn() }],
+      };
+      const { container, rerender } = render(
+        <BaseNode {...defaultProps} data={{ layout: 'row', loading: true }} />
+      );
+      const row = () => container.querySelector('[data-node-layout="row"]');
+      expect(row()).toHaveAttribute('aria-busy', 'true');
+      expect(screen.getByTestId('skeleton-icon')).toBeTruthy();
+      expect(screen.queryByTestId('node-icon')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('row-menu')).toBeNull();
+      rerender(<BaseNode {...defaultProps} data={{ layout: 'row' }} />);
+      expect(row()).not.toHaveAttribute('aria-busy');
+      expect(screen.queryByTestId('skeleton-icon')).toBeNull();
+      expect(screen.getByTestId('node-icon')).toBeInTheDocument();
+      expect(screen.getByTestId('row-menu')).toBeTruthy();
+    });
+
+    it('draws a pending suggestion on the row border, over run status', () => {
+      const { container } = render(
+        <BaseNode
+          {...defaultProps}
+          data={{ layout: 'row', suggestionType: 'add', executionStatus: 'Failed' } as never}
+        />
+      );
+      const row = container.querySelector('[data-node-layout="row"]') as HTMLElement;
+      expect(row).toHaveClass('border-success');
+      expect(row).toHaveAttribute('data-suggestion-type', 'add');
+      expect(row.style.borderColor).toBe('');
+    });
+
     it('renames in place on double-click', () => {
       render(
         <BaseNode {...defaultProps} selected data={{ layout: 'row', display: { label: 'Old' } }} />

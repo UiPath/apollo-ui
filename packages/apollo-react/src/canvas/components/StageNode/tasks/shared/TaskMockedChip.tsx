@@ -1,4 +1,4 @@
-import { Badge } from '@uipath/apollo-wind';
+import { Badge, cn } from '@uipath/apollo-wind';
 import { FlaskConical } from 'lucide-react';
 import { memo } from 'react';
 import { useSafeLingui } from '../../../../../i18n';
@@ -9,9 +9,15 @@ export interface TaskMockedChipProps {
   mocked: boolean;
   /** Task id, used for a stable test id. */
   taskId: string;
+  /**
+   * Pins the chip to the task card's top-right corner. Pass `false` where the host already
+   * places it, such as a collapsed container row's bottom-right adornment.
+   * @default true
+   */
+  positioned?: boolean;
 }
 
-function TaskMockedChipInner({ mocked, taskId }: TaskMockedChipProps) {
+function TaskMockedChipInner({ mocked, taskId, positioned = true }: TaskMockedChipProps) {
   const { _ } = useSafeLingui();
 
   if (!mocked) {
@@ -23,7 +29,7 @@ function TaskMockedChipInner({ mocked, taskId }: TaskMockedChipProps) {
   return (
     <CanvasTooltip content={label} placement="top">
       {/* The positioned wrapper is the tooltip trigger: the tooltip needs a ref-forwarding anchor element. */}
-      <div className="absolute -top-1.5 -right-1.5 z-10 flex">
+      <div className={cn('flex', positioned && 'absolute -top-1.5 -right-1.5 z-10')}>
         <Badge
           variant="outline"
           role="img"

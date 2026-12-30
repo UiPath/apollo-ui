@@ -25,8 +25,12 @@ import { removePreviewFromReactFlow } from '../../utils/createPreviewNode';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
+import { BaseNode } from '../BaseNode';
+import type { BaseNodeData, NodeAdornments } from '../BaseNode/BaseNode.types';
+import { BaseNodeOverrideConfigProvider } from '../BaseNode/BaseNodeConfigContext';
 import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
+import { StageEntryConditionIcon, StageMockedChip } from '../StageNode';
 import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
 import {
@@ -231,6 +235,7 @@ const editableManifest: NodeManifest = {
 };
 
 const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+const MARKED_TASK_TYPE = 'story.container.marked-task';
 
 // Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
 const collapsibleManifest: NodeManifest = {
@@ -256,6 +261,13 @@ const storyManifest = {
     ...slotManifests,
     editableManifest,
     collapsibleManifest,
+    {
+      ...(defaultWorkflowManifest.nodes.find(
+        (node) => node.nodeType === ACTIVITY_TYPE
+      ) as NodeManifest),
+      nodeType: MARKED_TASK_TYPE,
+      sortOrder: 113,
+    },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -1039,4 +1051,113 @@ export const CollapsedRunStatus: Story = {
     ),
   ],
   render: () => <CollapsedRunStatusStory />,
+};
+
+type MarkedTaskData = BaseNodeData & { entryCondition?: boolean; mocked?: boolean };
+
+/** A host's task node: it turns its own flags into the row's bottom adornments. */
+function MarkedTaskNode(props: NodeProps<Node<MarkedTaskData>>) {
+  const { id, data } = props;
+  const adornments = useMemo<NodeAdornments>(
+    () => ({
+      bottomLeft: data.entryCondition ? (
+        <StageEntryConditionIcon dataTestId={`entry-condition-${id}`} small />
+      ) : undefined,
+      bottomRight: data.mocked ? (
+        <StageMockedChip taskId={id} mocked positioned={false} />
+      ) : undefined,
+    }),
+    [id, data.entryCondition, data.mocked]
+  );
+  return (
+    <BaseNodeOverrideConfigProvider value={{ adornments }}>
+      <BaseNode {...(props as NodeProps<Node<BaseNodeData>>)} />
+    </BaseNodeOverrideConfigProvider>
+  );
+}
+
+const markedNodeTypes: NodeTypes = {
+  ...collapsibleNodeTypes,
+  [MARKED_TASK_TYPE]: MarkedTaskNode,
+};
+
+const MARKED_TASKS: {
+  label: string;
+  icon: string;
+  color: string;
+  data: Partial<MarkedTaskData>;
+}[] = [
+  {
+    label: 'Review application',
+    icon: 'user',
+    color: 'var(--color-primary)',
+    data: { entryCondition: true },
+  },
+  {
+    label: 'Run credit check',
+    icon: 'bot',
+    color: 'var(--color-success-icon)',
+    data: { mocked: true },
+  },
+  {
+    label: 'Score risk',
+    icon: 'sparkles',
+    color: 'var(--color-warning-icon)',
+    data: { loading: true },
+  },
+  {
+    label: 'Pick a task',
+    icon: 'plus',
+    color: 'var(--color-foreground-de-emp)',
+    data: { borderStyle: 'dashed' },
+  },
+];
+
+function CollapsedRowMarkersStory() {
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks: Node[] = MARKED_TASKS.map(({ label, icon, color, data }, index) => {
+      const node = createNode({
+        id: `marked-task-${index}`,
+        type: MARKED_TASK_TYPE,
+        position: { x: 64, y: 96 + index * 96 },
+        display: { label, icon, color },
+      });
+      return {
+        ...node,
+        data: { ...node.data, ...data },
+        parentId: 'marked',
+        extent: 'parent' as const,
+      };
+    });
+    return collapseContainer(
+      {
+        nodes: [
+          createContainer(
+            'marked',
+            COLLAPSIBLE_TYPE,
+            { x: 160, y: 224 },
+            { width: 480, height: 480 },
+            { display: { label: 'Underwriting' } }
+          ),
+          ...tasks,
+        ],
+        edges: [],
+      },
+      'marked'
+    ).nodes;
+  }, []);
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={markedNodeTypes}
+      title="Collapsed row markers"
+      description="A row draws its node's bottom-left adornment before the icon and its bottom-right one on the top-right corner, such as a stage task's entry condition and mocked outputs. A loading node shows a skeleton icon and no menu, and borderStyle dashed marks a placeholder task."
+    />
+  );
+}
+
+export const CollapsedRowMarkers: Story = {
+  name: 'Collapsed row markers',
+  render: () => <CollapsedRowMarkersStory />,
 };
