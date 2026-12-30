@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1606,6 +1606,81 @@ describe('JsonTreeView copy announcements', () => {
 
     await user.click(screen.getByRole('button', { name: 'Copy value of name' }));
     await waitFor(() => expect(status).toHaveTextContent('Value copied'));
+  });
+
+  it('keeps the copy confirmation until focus or the pointer leaves the row', async () => {
+    const user = userEvent.setup();
+    render(<JsonTreeView nodes={buildJsonTree({ value: { name: 'Ada', age: 36 } })} readOnly />);
+    const status = screen.getByRole('status');
+
+    await user.click(screen.getByRole('button', { name: 'Copy path for name' }));
+    await waitFor(() => expect(status).toHaveTextContent('Path copied'));
+    // Longer than the 1.5 seconds the confirmation used to last.
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    expect(status).toHaveTextContent('Path copied');
+
+    // Moves inside the same row keep it.
+    // fireEvent: user-event sends mouseout with no relatedTarget.
+    const copyValue = screen.getByRole('button', { name: 'Copy value of name' });
+    fireEvent.mouseOut(screen.getByRole('button', { name: 'Copy path for name' }), {
+      relatedTarget: copyValue,
+    });
+    expect(status).toHaveTextContent('Path copied');
+    act(() => copyValue.focus());
+    expect(copyValue).toHaveFocus();
+    expect(status).toHaveTextContent('Path copied');
+
+    await user.hover(screen.getByRole('button', { name: 'Copy path for age' }));
+    expect(status).toBeEmptyDOMElement();
+
+    await user.click(screen.getByRole('button', { name: 'Copy path for name' }));
+    await waitFor(() => expect(status).toHaveTextContent('Path copied'));
+    fireEvent.blur(screen.getByRole('button', { name: 'Copy path for name' }));
+    expect(status).toBeEmptyDOMElement();
+  });
+
+  it('shows no confirmation when the pointer left the row before the copy ended', async () => {
+    const onCopy = vi.fn();
+    const user = userEvent.setup();
+    // After setup: user-event installs its own clipboard.
+    let finishCopy: () => void = () => {};
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishCopy = resolve;
+        })
+    );
+    render(
+      <JsonTreeView
+        nodes={buildJsonTree({ value: { name: 'Ada', age: 36 } })}
+        readOnly
+        onCopy={onCopy}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Copy path for name' }));
+    await user.hover(screen.getByRole('button', { name: 'Copy path for age' }));
+    expect(writeText).toHaveBeenCalledWith('name');
+    expect(onCopy).not.toHaveBeenCalled();
+    await act(async () => finishCopy());
+
+    await waitFor(() => expect(onCopy).toHaveBeenCalled());
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    writeText.mockRestore();
+  });
+
+  it('clears the confirmation when its row is removed', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <JsonTreeView nodes={buildJsonTree({ value: { name: 'Ada', age: 36 } })} readOnly />
+    );
+    const status = screen.getByRole('status');
+
+    await user.click(screen.getByRole('button', { name: 'Copy path for name' }));
+    await waitFor(() => expect(status).toHaveTextContent('Path copied'));
+
+    rerender(<JsonTreeView nodes={buildJsonTree({ value: { age: 36 } })} readOnly />);
+    expect(status).toBeEmptyDOMElement();
   });
 
   it('re-announces a repeated copy', async () => {
