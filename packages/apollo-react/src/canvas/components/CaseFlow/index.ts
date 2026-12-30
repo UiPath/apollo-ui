@@ -46,6 +46,7 @@ export type {
   RemappedStageInputs,
   RemappedStageTasks,
   RemapStageIdsOptions,
+  RemapStageTasksOptions,
   StageIdKind,
 } from './case-stage-remap';
 export { remapStageIds, remapStageTasks } from './case-stage-remap';
