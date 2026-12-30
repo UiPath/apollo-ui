@@ -1,3 +1,23 @@
+## [@uipath/apollo-react-v7.107.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.106.0...@uipath/apollo-react@7.107.0) (2026-12-30)
+
+### Features
+
+* **apollo-react:** add remapStageIds for pasting a case stage or its tasks ([aad1912](https://github.com/UiPath/apollo-ui/commit/aad1912af5775287f53bebcb78570d43fc2c622d))
+* **apollo-react:** run status, breakpoint, menu and rename on BaseNode rows ([4d1e3ae](https://github.com/UiPath/apollo-ui/commit/4d1e3ae8cde5c981d800d349329b698bf6119dcf))
+
+### Bug Fixes
+
+* **apollo-react:** cache payload and stage copies apart ([d5b16bd](https://github.com/UiPath/apollo-ui/commit/d5b16bde4e9c4d442d84c0495ddc45c25a956d2d))
+* **apollo-react:** copy cross-realm and self-referencing stage data once ([d16eac0](https://github.com/UiPath/apollo-ui/commit/d16eac0dc22d345390ed23d1709b89cafac018cc))
+* **apollo-react:** copy shared stage objects per place and keep __proto__ keys as data ([341c654](https://github.com/UiPath/apollo-ui/commit/341c654ba4dbc5ebcfca16f850614e39d2bae89f))
+* **apollo-react:** drop __proto__ keys from a pasted stage outside payloads ([eebb4cc](https://github.com/UiPath/apollo-ui/commit/eebb4cc3272c1ba1b571e33d5860aaeb78ed8048))
+* **apollo-react:** keep shared id lists, array lengths and uncopied task elements on paste ([0d69043](https://github.com/UiPath/apollo-ui/commit/0d69043cb5f4f4a9a4f38c69d2291681f21a62e2))
+* **apollo-react:** remap SLA and entry point ids, deep-copy the pasted stage ([4e2e8ab](https://github.com/UiPath/apollo-ui/commit/4e2e8abec87ec7ef9d7fcaf95c8e8a7e85248e22))
+* **apollo-react:** remap stage references anywhere and copy without structuredClone ([83eafbf](https://github.com/UiPath/apollo-ui/commit/83eafbf91cfa7552341241eeb7718d688287eb3a))
+* **apollo-react:** renew each shared stage object once and drop __proto__ keys ([cd18943](https://github.com/UiPath/apollo-ui/commit/cd189431f753fa5a768ea9f7589f1140ad8d4293))
+* **apollo-react:** renew milestones and connector tasks, remap element and task refs on paste ([3837544](https://github.com/UiPath/apollo-ui/commit/3837544c62c138cee042136fc6f95d544dda29ea))
+* **apollo-react:** renew SLA and escalation ids per kind, keep __proto__ keys as data ([546a185](https://github.com/UiPath/apollo-ui/commit/546a185de069012d476d2bcd3096ddedd6b5cea3))
+
 ## [@uipath/apollo-react-v7.106.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.105.0...@uipath/apollo-react@7.106.0) (2026-12-30)
 
 ### Features
