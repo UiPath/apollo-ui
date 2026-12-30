@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { type InlineLabelValues, useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
 import { HEADER_ADORNMENT_PADDING } from './ContainerNode.constants';
-import type { ContainerHeaderParts } from './ContainerNode.types';
+import type { ContainerHeaderColor, ContainerHeaderParts } from './ContainerNode.types';
 
 export interface HeaderLabelEditingStrings {
   titlePlaceholder: string;
@@ -28,6 +28,7 @@ export function Header({
   end,
   collapseToggle,
   collapsed,
+  headerColor,
   renderHeader,
   loading,
   radiusClassName,
@@ -51,6 +52,8 @@ export function Header({
   end?: ReactNode;
   collapseToggle?: ReactNode;
   collapsed: boolean;
+  /** Collapsed, the header's background preset. */
+  headerColor?: ContainerHeaderColor;
   renderHeader?: (parts: ContainerHeaderParts) => ReactNode;
   loading: boolean;
   radiusClassName: string;
@@ -177,7 +180,10 @@ export function Header({
         // Expanded, the header tucks under the body frame's top edge. Collapsed, it is StageNode's
         // header: a fixed height and a divider above the list.
         collapsed
-          ? 'h-14 border-b border-(--canvas-border-de-emp) px-4'
+          ? cn(
+              'h-14 border-b border-(--canvas-border-de-emp) px-4',
+              headerColor === 'secondary' && 'bg-(--color-background-secondary)'
+            )
           : '-mb-2.5 bg-surface-overlay px-3.5 pb-2.5 pt-2.5',
         'text-foreground',
         'active:cursor-grabbing'

@@ -5,6 +5,7 @@ import type {
   ContainerAccent,
   ContainerBodyFrame,
   ContainerBorderStyle,
+  ContainerHeaderColor,
   ContainerNodeConfig,
   ContainerRadius,
 } from './ContainerNode.types';
@@ -21,6 +22,7 @@ export interface ResolvedContainerNodeConfig {
   borderStyle: ContainerBorderStyle;
   accent: ContainerAccent;
   radius: ContainerRadius;
+  headerColor: ContainerHeaderColor;
   labelEditable: boolean;
 }
 
@@ -77,6 +79,7 @@ export function resolveContainerNodeConfig(
       'solid',
     accent: props.appearance?.accent ?? manifest.accent ?? defaults.appearance?.accent ?? 'default',
     radius: props.appearance?.radius ?? manifest.radius ?? defaults.appearance?.radius ?? 'default',
+    headerColor: props.appearance?.headerColor ?? defaults.appearance?.headerColor ?? 'default',
     labelEditable: props.labelEditable ?? manifest.labelEditable ?? defaults.labelEditable ?? false,
   };
 }

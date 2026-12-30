@@ -203,7 +203,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     [id, resolvedData.display, updateNodeData]
   );
   const radiusClasses = RADIUS_CLASSES[config.radius];
-  const hasAccent = config.accent !== 'default';
+  // Collapsed, the card draws no accent border, so the hover border still applies.
+  const hasAccent = !isCollapsed && config.accent !== 'default';
   const isDropTarget = resolvedData.isDropTarget === true;
   const containerWidth = width || DEFAULT_CONTAINER_WIDTH;
   const containerHeight = height || DEFAULT_CONTAINER_HEIGHT;
@@ -444,6 +445,7 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
             ) : undefined
           }
           collapsed={isCollapsed}
+          headerColor={config.headerColor}
           renderHeader={renderHeader}
           loading={isLoading}
           editable={config.labelEditable && canEditNode && !isLoading}

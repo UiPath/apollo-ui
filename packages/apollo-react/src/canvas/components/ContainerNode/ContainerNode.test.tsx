@@ -943,6 +943,39 @@ describe('ContainerNode collapsed', () => {
     expect(getRoot().style.height).toBe('96px');
   });
 
+  it('shows the hover border on a collapsed card with an accent, which it does not draw', () => {
+    const collapsed = renderContainer({ collapsed: true, appearance: { accent: 'warning' } });
+    fireEvent.mouseEnter(collapsed);
+    expect(collapsed).toHaveClass('border-border-hover');
+    cleanup();
+    const expanded = renderContainer({ appearance: { accent: 'warning' } });
+    fireEvent.mouseEnter(expanded);
+    expect(expanded).not.toHaveClass('border-border-hover');
+  });
+
+  it('colors the collapsed header with headerColor secondary, and only collapsed', () => {
+    const secondary = 'bg-(--color-background-secondary)';
+    renderContainer({ collapsed: true, appearance: { headerColor: 'secondary' } });
+    expect(getHeader()).toHaveClass(secondary);
+    cleanup();
+    renderContainer({ appearance: { headerColor: 'secondary' } });
+    expect(getHeader()).not.toHaveClass(secondary);
+    cleanup();
+    renderContainer({ collapsed: true });
+    expect(getHeader()).not.toHaveClass(secondary);
+    cleanup();
+    // A preset's default applies, and an explicit appearance wins over it.
+    renderContainer({ collapsed: true, defaults: { appearance: { headerColor: 'secondary' } } });
+    expect(getHeader()).toHaveClass(secondary);
+    cleanup();
+    renderContainer({
+      collapsed: true,
+      defaults: { appearance: { headerColor: 'secondary' } },
+      appearance: { headerColor: 'default' },
+    });
+    expect(getHeader()).not.toHaveClass(secondary);
+  });
+
   it('reads data.collapsed when no prop is passed, and the prop wins over it', () => {
     renderContainer({ data: { collapsed: true } });
     expect(screen.queryByTestId('container-body-frame')).toBeNull();

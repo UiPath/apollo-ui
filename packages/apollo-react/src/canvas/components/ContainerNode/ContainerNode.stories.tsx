@@ -231,6 +231,7 @@ const editableManifest: NodeManifest = {
 };
 
 const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+const SECONDARY_HEADER_TYPE = 'story.container.secondary-header';
 
 // Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
 const collapsibleManifest: NodeManifest = {
@@ -256,6 +257,13 @@ const storyManifest = {
     ...slotManifests,
     editableManifest,
     collapsibleManifest,
+    // No handles: a container that nothing connects to by an edge.
+    {
+      ...collapsibleManifest,
+      nodeType: SECONDARY_HEADER_TYPE,
+      sortOrder: 113,
+      handleConfiguration: [],
+    },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -1039,4 +1047,66 @@ export const CollapsedRunStatus: Story = {
     ),
   ],
   render: () => <CollapsedRunStatusStory />,
+};
+
+/** A collapsed container with the secondary header background. */
+function SecondaryHeaderContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
+  return <ContainerNode {...props} collapsed appearance={{ headerColor: 'secondary' }} />;
+}
+
+const secondaryHeaderNodeTypes: NodeTypes = {
+  ...collapsibleNodeTypes,
+  [SECONDARY_HEADER_TYPE]: SecondaryHeaderContainerNode,
+};
+
+function CollapsedSecondaryHeaderStory() {
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks = (parentId: string, from: number): Node[] =>
+      COLLAPSIBLE_TASKS.slice(from, from + 2).map(({ label, icon, color, x, y }, index) => ({
+        ...createNode({
+          id: `${parentId}-task-${index}`,
+          type: ACTIVITY_TYPE,
+          position: { x, y },
+          display: { label, icon, color },
+        }),
+        parentId,
+        extent: 'parent' as const,
+      }));
+    let nodes: Node[] = [
+      createContainer(
+        'default-header',
+        COLLAPSIBLE_TYPE,
+        { x: 96, y: 224 },
+        { width: 480, height: 256 },
+        { display: { label: 'Default header' } }
+      ),
+      ...tasks('default-header', 0),
+      createContainer(
+        'secondary-header',
+        SECONDARY_HEADER_TYPE,
+        { x: 496, y: 224 },
+        { width: 480, height: 256 },
+        { display: { label: 'Secondary header', icon: 'shield-alert' } }
+      ),
+      ...tasks('secondary-header', 2),
+    ];
+    for (const id of ['default-header', 'secondary-header']) {
+      nodes = collapseContainer({ nodes, edges: [] }, id).nodes;
+    }
+    return nodes;
+  }, []);
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={secondaryHeaderNodeTypes}
+      title="Collapsed header color"
+      description="appearance headerColor secondary draws the collapsed header on the secondary background; the default keeps the card's own. The expanded header does not change. The second container's manifest also has no handles, for a container that no edge connects to."
+    />
+  );
+}
+
+export const CollapsedHeaderColor: Story = {
+  name: 'Collapsed header color',
+  render: () => <CollapsedSecondaryHeaderStory />,
 };
