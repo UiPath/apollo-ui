@@ -74,11 +74,12 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
     },
     ref
   ) {
+    // Inside an InputGroup the trigger is the group's control: the group draws the box, and the
+    // panel anchors to it.
+    const group = useInputGroup();
+    const grouped = group.inGroup;
+    const isDisabled = disabled || group.disabled;
     const [open, setOpenState] = React.useState(false);
-    const setOpen = (next: boolean) => {
-      setOpenState(next);
-      onOpenChange?.(next);
-    };
     const generatedId = React.useId();
     const baseId = id ?? `datetime-picker-${generatedId.replace(/:/g, '')}`;
     const validationId = errorId ?? `${baseId}-error`;
@@ -96,11 +97,39 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
     // same instant (or our own change echoed back) is not a change.
     const valueTime = date?.getTime();
     const [seededTime, setSeededTime] = React.useState(valueTime);
+    const [emittedTime, setEmittedTime] = React.useState<number>();
     if (!Object.is(valueTime, seededTime)) {
       setSeededTime(valueTime);
-      setSelectedDate(date);
-      setTime(timeOf(date));
+      setEmittedTime(undefined);
+      // Our own change echoed back keeps the time field as typed until focus leaves it.
+      if (valueTime === undefined || valueTime !== emittedTime) {
+        setSelectedDate(date);
+        setTime(timeOf(date));
+      }
     }
+
+    const commit = (next: Date) => {
+      setSelectedDate(next);
+      setEmittedTime(next.getTime());
+      onValueChange?.(next);
+    };
+
+    // The clock change skips an hour, so a time in it is saved as a later one.
+    const showSavedTime = () => {
+      if (selectedDate) setTime(timeOf(selectedDate));
+    };
+
+    const setOpen = (next: boolean) => {
+      // Closing can remove the focused time field without a blur.
+      if (!next) showSavedTime();
+      setOpenState(next);
+      onOpenChange?.(next);
+    };
+
+    // Reports the close, so enabling the picker again doesn't reopen the panel.
+    React.useEffect(() => {
+      if (isDisabled && open) setOpen(false);
+    });
 
     const handleDateSelect = (date: Date | undefined) => {
       if (!date) return;
@@ -115,8 +144,8 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
         date.setHours(time.hours, time.minutes);
       }
 
-      setSelectedDate(date);
-      onValueChange?.(date);
+      setTime(timeOf(date));
+      commit(date);
     };
 
     const handleTimeChange = (next: TimeValue) => {
@@ -128,8 +157,7 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
       newDate.setHours(next.hours);
       newDate.setMinutes(next.minutes);
 
-      setSelectedDate(newDate);
-      onValueChange?.(newDate);
+      commit(newDate);
     };
 
     const formatDisplayValue = () => {
@@ -138,10 +166,6 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
       return formatDateTime(selectedDate, locale, use12HourProp);
     };
 
-    // Inside an InputGroup the trigger is the group's control: the group draws the box, and the
-    // panel anchors to it.
-    const group = useInputGroup();
-    const grouped = group.inGroup;
     const validation = useControlValidation(group, {
       error,
       errorId: validationId,
@@ -153,12 +177,12 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
       id,
       'aria-labelledby': ariaLabelledBy,
       ...validation.aria,
-      disabled: disabled || group.disabled,
+      disabled: isDisabled,
     } as const;
 
     return (
       <>
-        <Popover data-slot="datetime-picker" open={open} onOpenChange={setOpen}>
+        <Popover data-slot="datetime-picker" open={open && !isDisabled} onOpenChange={setOpen}>
           {grouped ? (
             <InputGroupPopoverTrigger
               ref={ref}
@@ -214,9 +238,8 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
                   aria-labelledby={timeLabelId}
                   value={time}
                   onValueChange={handleTimeChange}
-                  // The clock change skips an hour, so a time in it is saved as a later one. Shown
-                  // once focus leaves, so the field doesn't change while typing.
-                  onBlur={() => selectedDate && setTime(timeOf(selectedDate))}
+                  // Only once focus leaves, so the field doesn't change while typing.
+                  onBlur={showSavedTime}
                   use12Hour={resolveUse12Hour(use12HourProp, locale)}
                   locale={locale}
                   strings={strings}

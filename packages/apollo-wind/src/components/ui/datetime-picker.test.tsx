@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
-import { createRef } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { createRef, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DateTimePicker } from './datetime-picker';
 import { InputGroup } from './input-group';
 import { Sheet, SheetContent, SheetTitle } from './sheet';
@@ -147,19 +147,30 @@ describe('DateTimePicker', () => {
       expect(lastCall.getMinutes()).toBe(45);
     });
 
-    it('shows the saved time once a time that the clock change skips is entered', async () => {
-      const user = userEvent.setup();
-      const onValueChange = vi.fn();
-      // Stands in for a time zone whose clock goes from 02:00 to 03:00, whatever zone the test runs in.
-      const setHours = Date.prototype.setHours;
-      const skipped = vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (
-        this: Date,
-        ...[hours, ...rest]: Parameters<Date['setHours']>
-      ) {
-        return setHours.call(this, hours === 2 ? 3 : hours, ...rest);
+    describe('when the clock change skips the entered time', () => {
+      beforeEach(() => {
+        // Stands in for a time zone whose clock goes from 02:00 to 03:00, whatever zone the test runs in.
+        const setHours = Date.prototype.setHours;
+        vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (
+          this: Date,
+          ...[hours, ...rest]: Parameters<Date['setHours']>
+        ) {
+          return setHours.call(this, hours === 2 ? 3 : hours, ...rest);
+        });
       });
 
-      try {
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      function Controlled({ initial }: { initial?: Date }) {
+        const [value, setValue] = useState(initial);
+        return <DateTimePicker value={value} onValueChange={setValue} />;
+      }
+
+      it('shows the saved time once focus leaves the field', async () => {
+        const user = userEvent.setup();
+        const onValueChange = vi.fn();
         render(
           <DateTimePicker value={new Date(2024, 2, 10, 5, 0)} onValueChange={onValueChange} />
         );
@@ -173,9 +184,78 @@ describe('DateTimePicker', () => {
         expect(getTimeSegments().hours).toHaveValue('03');
         expect(getTimeSegments().minutes).toHaveValue('30');
         expect(onValueChange.mock.lastCall?.[0]).toEqual(new Date(2024, 2, 10, 3, 30));
-      } finally {
-        skipped.mockRestore();
-      }
+      });
+
+      it('keeps the typed hour until focus leaves when the parent echoes the value', async () => {
+        const user = userEvent.setup();
+        render(<Controlled initial={new Date(2024, 2, 10, 5, 0)} />);
+        await user.click(screen.getByRole('button'));
+        await user.click(getTimeSegments().hours);
+        await user.keyboard('0230');
+        expect(getTimeSegments().hours).toHaveValue('02');
+
+        await user.click(screen.getByText('Time'));
+
+        expect(getTimeSegments().hours).toHaveValue('03');
+      });
+
+      it('shows the saved time when the date is picked after the time', async () => {
+        const user = userEvent.setup();
+        const onValueChange = vi.fn();
+        render(<DateTimePicker onValueChange={onValueChange} />);
+        await user.click(screen.getByRole('button'));
+        await user.click(getTimeSegments().hours);
+        await user.keyboard('0230');
+
+        await user.click(screen.getByRole('button', { name: /15th/ }));
+
+        const saved = onValueChange.mock.lastCall?.[0] as Date;
+        expect([saved.getHours(), saved.getMinutes()]).toEqual([3, 30]);
+        expect(getTimeSegments().hours).toHaveValue('03');
+        expect(getTimeSegments().minutes).toHaveValue('30');
+      });
+
+      it('shows the saved time after closing with Escape and reopening', async () => {
+        const user = userEvent.setup();
+        render(<Controlled initial={new Date(2024, 2, 10, 5, 0)} />);
+        await user.click(screen.getByRole('button'));
+        await user.click(getTimeSegments().hours);
+        await user.keyboard('0230{Escape}');
+        await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+
+        await user.click(screen.getByRole('button'));
+
+        expect(getTimeSegments().hours).toHaveValue('03');
+      });
+    });
+
+    it('shows a value the parent sets again after its own change', async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(<DateTimePicker value={new Date(2024, 5, 15, 9, 0)} />);
+      await user.click(screen.getByRole('button'));
+      await user.click(getTimeSegments().hours);
+      await user.keyboard('10');
+
+      rerender(<DateTimePicker value={new Date(2024, 5, 15, 12, 0)} />);
+      expect(getTimeSegments().hours).toHaveValue('12');
+      rerender(<DateTimePicker value={new Date(2024, 5, 15, 10, 0)} />);
+      expect(getTimeSegments().hours).toHaveValue('10');
+    });
+
+    it('closes when disabled while open, and stays closed once enabled', async () => {
+      const user = userEvent.setup();
+      const onOpenChange = vi.fn();
+      const { rerender } = render(<DateTimePicker onOpenChange={onOpenChange} />);
+      await user.click(screen.getByRole('button'));
+      expect(await screen.findByRole('grid')).toBeInTheDocument();
+
+      rerender(<DateTimePicker onOpenChange={onOpenChange} disabled />);
+      await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+      expect(onOpenChange).toHaveBeenLastCalledWith(false);
+
+      rerender(<DateTimePicker onOpenChange={onOpenChange} />);
+      expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+      expect(onOpenChange).toHaveBeenCalledTimes(2);
     });
 
     it('resets the value and closes when Clear is clicked', async () => {
