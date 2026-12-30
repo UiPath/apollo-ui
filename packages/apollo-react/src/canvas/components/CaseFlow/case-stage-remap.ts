@@ -52,6 +52,14 @@ export interface RemapStageIdsOptions {
   copiedSlaIds?: Readonly<Record<'sla' | 'escalation', Readonly<Record<string, string>>>>;
 }
 
+/**
+ * Options of a task paste. With `stageId`, `stageTaskIds` is required: every task id of the stage
+ * the tasks come from. An element of a task that was not pasted (`<stage>-<task>`, or built on it)
+ * then keeps its id even when a pasted task's id is a prefix of that task's.
+ */
+export type RemapStageTasksOptions = RemapStageIdsOptions &
+  ({ stageId?: undefined } | { stageId: StageMove; stageTaskIds: readonly string[] });
+
 export interface RemappedStageTasks {
   tasks: CaseStageTask[][];
   /** Old task id → new task id. */
@@ -109,7 +117,10 @@ function clone<T>(
   if (!Array.isArray(value) && !isPlainObject(value)) return value;
   const cache = copies[opaque ? 1 : 0];
   if (cache.has(value)) return cache.get(value) as T;
-  const copy: Record<string, unknown> | unknown[] = Array.isArray(value) ? [] : {};
+  // An array keeps its length, holes at the end included.
+  const copy: Record<string, unknown> | unknown[] = Array.isArray(value)
+    ? new Array<unknown>(value.length)
+    : {};
   cache.set(value, copy);
   for (const [key, item] of Object.entries(value)) {
     if (key === '__proto__' && !opaque) continue;
@@ -157,6 +168,8 @@ interface StageIdMaps {
   escalation: IdMap;
   /** Entry points renewed so far: each old id gets one new id. */
   entryPoints: IdMap;
+  /** The source stage's tasks that were not pasted. */
+  uncopied: ReadonlySet<string>;
 }
 
 /**
@@ -173,14 +186,19 @@ function remapElementId(id: string, maps: StageIdMaps): string {
   if (exact) return exact;
   // `<stage>-<copied task>`, and what is built on it: for ids that hold a dash themselves, and a
   // task whose element was not stored.
-  for (const [stage, newStage] of maps.stage) {
+  // The longest stage id first: `review-followup-check` is under `review-followup`, not `review`.
+  for (const [stage, newStage] of [...maps.stage].sort(([a], [b]) => b.length - a.length)) {
     if (!id.startsWith(`${stage}-`)) continue;
     const rest = id.slice(stage.length + 1);
     const task = maps.tasks.get(rest);
     if (task) return `${newStage}-${task}`;
-    const start = [...maps.tasks.keys()]
-      .sort((a, b) => b.length - a.length)
-      .find((old) => rest.startsWith(`${old}-`));
+    // An element of a task that was not pasted stays as stored.
+    if (maps.uncopied.has(rest)) return id;
+    const longestIn = (ids: Iterable<string>) =>
+      [...ids].sort((a, b) => b.length - a.length).find((old) => rest.startsWith(`${old}-`));
+    const start = longestIn(maps.tasks.keys());
+    const other = longestIn(maps.uncopied);
+    if (other && (!start || other.length > start.length)) return id;
     if (start) return `${newStage}-${maps.tasks.get(start)}${rest.slice(start.length)}`;
   }
   const longest = (ids: IdMap) => {
@@ -200,8 +218,21 @@ function remapElementId(id: string, maps: StageIdMaps): string {
   return longest(maps.stageRefs) ?? id;
 }
 
-const mapIds = (item: unknown[], map: IdMap) =>
-  item.map((id) => (typeof id === 'string' ? (map.get(id) ?? id) : id));
+/**
+ * Maps a copied id list in place, so a list several rules share stays shared; once per list and
+ * map, so a list met again is not mapped twice.
+ */
+const mapIds = (item: unknown[], map: IdMap, mapped: WeakMap<unknown[], Set<IdMap>>) => {
+  const done = mapped.get(item) ?? new Set<IdMap>();
+  if (done.has(map)) return item;
+  done.add(map);
+  mapped.set(item, done);
+  for (let index = 0; index < item.length; index += 1) {
+    const id = item[index];
+    if (typeof id === 'string') item[index] = map.get(id) ?? id;
+  }
+  return item;
+};
 
 /**
  * Points references at the copies, anywhere in the stage as PO.Frontend does, and makes every
@@ -211,13 +242,14 @@ function remapReferences(
   value: unknown,
   maps: StageIdMaps,
   newId: NewId,
-  seen = new WeakSet<object>()
+  seen = new WeakSet<object>(),
+  mapped = new WeakMap<unknown[], Set<IdMap>>()
 ): void {
   if (!Array.isArray(value) && !isPlainObject(value)) return;
   if (seen.has(value)) return;
   seen.add(value);
   if (Array.isArray(value)) {
-    for (const item of value) remapReferences(item, maps, newId, seen);
+    for (const item of value) remapReferences(item, maps, newId, seen, mapped);
     return;
   }
   // A context entry of an Update or Delete record task names the task it acts on.
@@ -233,7 +265,7 @@ function remapReferences(
     } else if (key === 'elementId' && typeof item === 'string')
       value[key] = remapElementId(item, maps);
     else if (key === 'selectedTasksIds' && Array.isArray(item))
-      value[key] = mapIds(item, maps.tasks);
+      value[key] = mapIds(item, maps.tasks, mapped);
     else if (key === 'edgeIds' && Array.isArray(item)) {
       const edges = item.flatMap((edge) =>
         typeof edge === 'string' && maps.others.has(edge)
@@ -247,14 +279,14 @@ function remapReferences(
     } else if (STAGE_REFERENCE_KEYS.has(key) && typeof item === 'string') {
       value[key] = maps.stageRefs.get(item) ?? item;
     } else if (key === 'selectedStageIds' && Array.isArray(item)) {
-      value[key] = mapIds(item, maps.stageRefs);
+      value[key] = mapIds(item, maps.stageRefs, mapped);
     } else if (key === 'selectedMilestoneIds' && Array.isArray(item)) {
-      value[key] = mapIds(item, maps.milestones);
+      value[key] = mapIds(item, maps.milestones, mapped);
     } else if (key === 'slaId' && typeof item === 'string') {
       value[key] = maps.sla.get(item) ?? item;
     } else if (key === 'escalationId' && typeof item === 'string') {
       value[key] = maps.escalation.get(item) ?? item;
-    } else remapReferences(item, maps, newId, seen);
+    } else remapReferences(item, maps, newId, seen, mapped);
   }
 }
 
@@ -319,7 +351,7 @@ function remapTasks(sets: CaseStageTask[][], ids: IdMap, renew: Renewer) {
 function addElements(sets: CaseStageTask[][], stageId: StageMove | undefined) {
   if (!stageId) return;
   for (const task of sets.flat()) {
-    if (isPlainObject(task) && task.elementId === undefined && typeof task.id === 'string') {
+    if (isPlainObject(task) && task.elementId == null && typeof task.id === 'string') {
       task.elementId = `${stageId.to}-${task.id}`;
     }
   }
@@ -350,7 +382,7 @@ function referenceMaps(
   ids: { tasks: IdMap; elements: IdMap },
   { stageId, copiedIds }: RemapStageIdsOptions,
   stageRefs: boolean
-): Omit<StageIdMaps, 'milestones' | 'sla' | 'escalation' | 'entryPoints'> {
+): Omit<StageIdMaps, 'milestones' | 'sla' | 'escalation' | 'entryPoints' | 'uncopied'> {
   const others: IdMap = new Map(Object.entries(copiedIds ?? {}));
   // This stage's own id is `stageId`, not something else pasted with it.
   if (stageId) others.delete(stageId.from);
@@ -377,9 +409,13 @@ function referenceMaps(
  */
 export function remapStageTasks(
   sets: CaseStageTask[][],
-  options: RemapStageIdsOptions
+  options: RemapStageTasksOptions
 ): RemappedStageTasks {
   const { newId, stageId } = options;
+  const stageTaskIds = stageId ? options.stageTaskIds : [];
+  if (!Array.isArray(stageTaskIds)) {
+    throw new Error('stageTaskIds is required for a task paste with stageId.');
+  }
   const tasks = clone(sets);
   const ids = mapTaskIds(sets, newId, stageId);
   remapTasks(tasks, ids.tasks, new Renewer(newId));
@@ -393,6 +429,7 @@ export function remapStageTasks(
       sla: new Map(Object.entries(options.copiedSlaIds?.sla ?? {})),
       escalation: new Map(Object.entries(options.copiedSlaIds?.escalation ?? {})),
       entryPoints,
+      uncopied: new Set(stageTaskIds.filter((id) => !ids.tasks.has(id))),
     },
     newId
   );
@@ -423,7 +460,10 @@ export function remapStageIds(
   options: RemapStageIdsOptions
 ): RemappedStageInputs {
   const { newId, stageId } = options;
-  const copy = clone(inputs);
+  // A stage that is not a plain object (a class instance) is not copied by clone: copy its fields.
+  const copy = clone(
+    isPlainObject(inputs) ? inputs : ({ ...(inputs as object) } as CaseStageInputs)
+  );
   const ids = mapTaskIds([...(inputs.tasks ?? []), embeddedTasks(inputs)], newId, stageId);
   const renew = new Renewer(newId);
   // Milestones first: a condition object held there too gets its milestone id.
@@ -445,6 +485,7 @@ export function remapStageIds(
       sla: withOthers(slaIds.sla, options.copiedSlaIds?.sla),
       escalation: withOthers(slaIds.escalation, options.copiedSlaIds?.escalation),
       entryPoints,
+      uncopied: new Set(),
     },
     newId
   );
