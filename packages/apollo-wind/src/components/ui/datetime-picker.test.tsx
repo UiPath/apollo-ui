@@ -147,6 +147,37 @@ describe('DateTimePicker', () => {
       expect(lastCall.getMinutes()).toBe(45);
     });
 
+    it('shows the saved time once a time that the clock change skips is entered', async () => {
+      const user = userEvent.setup();
+      const onValueChange = vi.fn();
+      // Stands in for a time zone whose clock goes from 02:00 to 03:00, whatever zone the test runs in.
+      const setHours = Date.prototype.setHours;
+      const skipped = vi.spyOn(Date.prototype, 'setHours').mockImplementation(function (
+        this: Date,
+        ...[hours, ...rest]: Parameters<Date['setHours']>
+      ) {
+        return setHours.call(this, hours === 2 ? 3 : hours, ...rest);
+      });
+
+      try {
+        render(
+          <DateTimePicker value={new Date(2024, 2, 10, 5, 0)} onValueChange={onValueChange} />
+        );
+        await user.click(screen.getByRole('button'));
+        await user.click(getTimeSegments().hours);
+        await user.keyboard('0230');
+        expect(getTimeSegments().hours).toHaveValue('02');
+
+        await user.click(screen.getByText('Time'));
+
+        expect(getTimeSegments().hours).toHaveValue('03');
+        expect(getTimeSegments().minutes).toHaveValue('30');
+        expect(onValueChange.mock.lastCall?.[0]).toEqual(new Date(2024, 2, 10, 3, 30));
+      } finally {
+        skipped.mockRestore();
+      }
+    });
+
     it('resets the value and closes when Clear is clicked', async () => {
       const user = userEvent.setup();
       const handleChange = vi.fn();

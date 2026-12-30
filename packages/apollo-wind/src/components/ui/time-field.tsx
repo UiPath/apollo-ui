@@ -98,6 +98,8 @@ const TimeSegment = React.forwardRef<HTMLInputElement, TimeSegmentProps>(functio
 export interface TimeFieldProps {
   value: TimeValue | undefined;
   onValueChange: (value: TimeValue) => void;
+  /** Called when focus leaves the whole field, not when it moves between its parts. */
+  onBlur?: () => void;
   use12Hour: boolean;
   /** Supplies the AM/PM words and the segment order. English when unset. */
   locale?: DateLocale;
@@ -115,6 +117,7 @@ export interface TimeFieldProps {
 export function TimeField({
   value,
   onValueChange,
+  onBlur,
   use12Hour,
   locale,
   strings,
@@ -163,6 +166,9 @@ export function TimeField({
     <fieldset
       aria-labelledby={ariaLabelledBy}
       data-slot="time-field"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.();
+      }}
       className={cn('m-0 flex min-w-0 items-center gap-2 border-0 p-0', className)}
     >
       {periodFirst && period}

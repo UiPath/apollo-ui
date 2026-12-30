@@ -214,6 +214,9 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
                   aria-labelledby={timeLabelId}
                   value={time}
                   onValueChange={handleTimeChange}
+                  // The clock change skips an hour, so a time in it is saved as a later one. Shown
+                  // once focus leaves, so the field doesn't change while typing.
+                  onBlur={() => selectedDate && setTime(timeOf(selectedDate))}
                   use12Hour={resolveUse12Hour(use12HourProp, locale)}
                   locale={locale}
                   strings={strings}
