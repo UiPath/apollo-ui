@@ -1,6 +1,7 @@
 import type { Edge, Node, XYPosition } from '@uipath/apollo-react/canvas/xyflow/react';
 import type { CSSProperties } from 'react';
 import { NODE_ROW_HEIGHT, PREVIEW_NODE_ID } from '../../constants';
+import { DEFAULT_CONTAINER_WIDTH, getNodeDimensions } from '../../utils/container';
 
 /** Measurements of the collapsed list, matching StageNode's card. */
 export const COLLAPSED_CONTAINER_LAYOUT = {
@@ -32,6 +33,8 @@ export interface CollapsedChildSnapshot {
   width?: number;
   height?: number;
   style?: CSSProperties;
+  /** Its size as React Flow measured it; read for placement only, never restored. */
+  measured?: Node['measured'];
   draggable?: boolean;
   layout?: unknown;
   /**
@@ -110,6 +113,51 @@ type NodeData = Record<string, unknown>;
 
 const numeric = (value: unknown): number | undefined =>
   typeof value === 'number' ? value : undefined;
+
+/** What `expandContainer` restores a child to. */
+function snapshotChild(child: Node, options: CollapseContainerOptions): CollapsedChildSnapshot {
+  return {
+    position: child.position,
+    width: child.width,
+    height: child.height,
+    style: child.style,
+    measured: child.measured,
+    draggable: child.draggable,
+    layout: (child.data as NodeData).layout,
+    ...(options.rowsDraggable && {
+      rowDrag: {
+        ...(child.extent !== undefined && { extent: child.extent }),
+        ...(child.dragHandle !== undefined && { dragHandle: child.dragHandle }),
+        ...(child.expandParent !== undefined && { expandParent: child.expandParent }),
+      },
+    }),
+  };
+}
+
+/** A child drawn as a row of the collapsed list, at `row`. */
+function toCollapsedRow(
+  node: Node,
+  row: { position: XYPosition; width: number },
+  options: CollapseContainerOptions
+): Node {
+  const l = COLLAPSED_CONTAINER_LAYOUT;
+  return {
+    ...node,
+    position: row.position,
+    width: row.width,
+    height: l.rowHeight,
+    style: { ...node.style, width: row.width, height: l.rowHeight },
+    measured: undefined,
+    draggable: options.rowsDraggable === true,
+    // A dragged row stays on the card, at its size, and drags from anywhere on it.
+    ...(options.rowsDraggable && {
+      extent: 'parent' as const,
+      expandParent: false,
+      dragHandle: undefined,
+    }),
+    data: { ...node.data, layout: 'row' },
+  };
+}
 
 /** Height of a collapsed container that lists `rowCount` children. */
 export function getCollapsedContainerHeight(rowCount: number): number {
@@ -297,24 +345,7 @@ export function collapseContainer(
     height: container.height ?? numeric(container.style?.height),
     style: container.style,
     children: Object.fromEntries(
-      children.map((child) => [
-        child.id,
-        {
-          position: child.position,
-          width: child.width,
-          height: child.height,
-          style: child.style,
-          draggable: child.draggable,
-          layout: (child.data as NodeData).layout,
-          ...(options.rowsDraggable && {
-            rowDrag: {
-              ...(child.extent !== undefined && { extent: child.extent }),
-              ...(child.dragHandle !== undefined && { dragHandle: child.dragHandle }),
-              ...(child.expandParent !== undefined && { expandParent: child.expandParent }),
-            },
-          }),
-        },
-      ])
+      children.map((child) => [child.id, snapshotChild(child, options)])
     ),
     hidden,
     hiddenEdges,
@@ -344,24 +375,7 @@ export function collapseContainer(
       };
     }
     const row = layout.rows[node.id];
-    if (row && childIds.has(node.id)) {
-      return {
-        ...node,
-        position: row.position,
-        width: row.width,
-        height: l.rowHeight,
-        style: { ...node.style, width: row.width, height: l.rowHeight },
-        measured: undefined,
-        draggable: options.rowsDraggable === true,
-        // A dragged row stays on the card, at its size, and drags from anywhere on it.
-        ...(options.rowsDraggable && {
-          extent: 'parent' as const,
-          expandParent: false,
-          dragHandle: undefined,
-        }),
-        data: { ...node.data, layout: 'row' },
-      };
-    }
+    if (row && childIds.has(node.id)) return toCollapsedRow(node, row, options);
     if (hiddenIds.has(node.id)) return { ...node, hidden: true };
     return node;
   });
@@ -610,5 +624,212 @@ export function relayoutCollapsedContainer(
       };
     }),
     edges: graph.edges,
+  };
+}
+
+/** Where `addCollapsedRow` puts the new row. */
+export interface AddCollapsedRowOptions extends CollapseContainerOptions {
+  /** A row of the same section that the new row goes right after. At the section's end when unset. */
+  after?: string;
+}
+
+/** Room left between the new child and the ones above it, and below it, once expanded. */
+const EXPANDED_ADD_GAP = 48;
+
+/**
+ * Adds `node` to a collapsed container as a row, such as a task picked from an "Add task"
+ * toolbox in the card's header. It lands at the end of its section (`options.sectionOf`), or
+ * right after `options.after`, and the list closes up around it. Expanded, it sits below the
+ * other children, and the container grows to fit it. Pass the options the container was
+ * collapsed with. Returns the graph unchanged when the container is not collapsed by
+ * `collapseContainer` (no saved `expandedLayout` to put the new child in), or already has a node
+ * with that id.
+ */
+export function addCollapsedRow(
+  graph: ContainerGraph,
+  containerId: string,
+  node: Node,
+  options: AddCollapsedRowOptions = {}
+): ContainerGraph {
+  const { nodes } = graph;
+  const container = nodes.find((candidate) => candidate.id === containerId);
+  if (!container || (container.data as NodeData).collapsed !== true) return graph;
+  if (nodes.some((candidate) => candidate.id === node.id)) return graph;
+  const { after, ...collapseOptions } = options;
+
+  const child: Node = { ...node, parentId: containerId };
+  const saved = (container.data as NodeData).expandedLayout as ContainerExpandedLayout | undefined;
+  // Without a saved layout, expanding could not give the new child back a node's look.
+  if (!saved) return graph;
+  // Only rows still in the container: a row deleted or hidden since collapsing keeps its old spot.
+  const rowIds = new Set(
+    nodes
+      .filter((candidate) => candidate.parentId === containerId && !candidate.hidden)
+      .map((candidate) => candidate.id)
+  );
+  const spots = Object.entries(saved.children)
+    .filter(([id]) => rowIds.has(id))
+    .map(([, spot]) => spot);
+  const { width, height } = getNodeDimensions(node);
+  const position = {
+    x: spots.length > 0 ? Math.min(...spots.map((spot) => spot.position.x)) : EXPANDED_ADD_GAP,
+    y:
+      spots.length > 0
+        ? Math.max(...spots.map((spot) => spot.position.y + getNodeDimensions(spot).height)) +
+          EXPANDED_ADD_GAP
+        : EXPANDED_ADD_GAP,
+  };
+  const bottom = position.y + height + EXPANDED_ADD_GAP;
+  const right = position.x + width + EXPANDED_ADD_GAP;
+  // The container only grows to fit the new child; one with no saved height gets one.
+  const savedSize = getNodeDimensions(saved, { width: DEFAULT_CONTAINER_WIDTH, height: 0 });
+  const growHeight = savedSize.height < bottom;
+  const growWidth = savedSize.width < right;
+  const nextContainer: Node = {
+    ...container,
+    data: {
+      ...container.data,
+      expandedLayout: {
+        ...saved,
+        ...(growWidth && { width: right }),
+        ...(growHeight && { height: bottom }),
+        ...((growHeight || growWidth) && {
+          style: saved.style && {
+            ...saved.style,
+            ...(growWidth && { width: right }),
+            ...(growHeight && { height: bottom }),
+          },
+        }),
+        children: {
+          ...saved.children,
+          [node.id]: snapshotChild({ ...child, position }, collapseOptions),
+        },
+      },
+    },
+  };
+
+  // The new row takes its place in its section's order; the other sections keep theirs.
+  const section = collapseOptions.sectionOf?.(child);
+  const order = nodes
+    .filter(
+      (candidate) =>
+        candidate.parentId === containerId &&
+        !candidate.hidden &&
+        (candidate.data as NodeData).layout === 'row' &&
+        collapseOptions.sectionOf?.(candidate) === section
+    )
+    .sort((a, b) => a.position.y - b.position.y)
+    .map((candidate) => candidate.id);
+  const at = after === undefined ? -1 : order.indexOf(after);
+  order.splice(at < 0 ? order.length : at + 1, 0, node.id);
+
+  // Below every row, so a relayout that keeps rows' current spots keeps the others' order.
+  const rowY =
+    Math.max(
+      0,
+      ...collapsedRowItems(nodes, containerId, collapseOptions).map(({ node }) => node.position.y)
+    ) +
+    COLLAPSED_CONTAINER_LAYOUT.rowHeight +
+    COLLAPSED_CONTAINER_LAYOUT.rowGap;
+  const row = toCollapsedRow(child, { position: { x: 0, y: rowY }, width: 0 }, collapseOptions);
+  return relayoutCollapsedContainer(
+    {
+      nodes: [
+        ...nodes.map((candidate) => (candidate.id === containerId ? nextContainer : candidate)),
+        row,
+      ],
+      edges: graph.edges,
+    },
+    containerId,
+    collapseOptions,
+    order
+  );
+}
+
+/**
+ * Puts `replacement` in the place of a collapsed container's row, such as a task picked from a
+ * "Replace task" toolbox: it takes the row's slot, its look, and its saved spot for when the
+ * container expands. When its id differs, the row's edges move to it, handles kept. Returns the
+ * graph unchanged when `rowId` is not a row of that collapsed container, or another node already
+ * has the replacement's id.
+ */
+export function replaceCollapsedRow(
+  graph: ContainerGraph,
+  containerId: string,
+  rowId: string,
+  replacement: Node
+): ContainerGraph {
+  const { nodes, edges } = graph;
+  const container = nodes.find((node) => node.id === containerId);
+  const old = nodes.find((node) => node.id === rowId);
+  if (
+    !container ||
+    (container.data as NodeData).collapsed !== true ||
+    !old ||
+    old.parentId !== containerId ||
+    (old.data as NodeData).layout !== 'row'
+  ) {
+    return graph;
+  }
+  const id = replacement.id;
+  if (id !== rowId && nodes.some((node) => node.id === id)) return graph;
+
+  const row: Node = {
+    ...replacement,
+    parentId: containerId,
+    position: old.position,
+    width: old.width,
+    height: old.height,
+    style: { ...replacement.style, width: old.style?.width, height: old.style?.height },
+    measured: undefined,
+    draggable: old.draggable,
+    extent: old.extent,
+    expandParent: old.expandParent,
+    dragHandle: old.dragHandle,
+    data: { ...replacement.data, layout: 'row' },
+  };
+  if (old.extent === undefined) delete row.extent;
+  if (old.expandParent === undefined) delete row.expandParent;
+  if (old.dragHandle === undefined) delete row.dragHandle;
+
+  const saved = (container.data as NodeData).expandedLayout as ContainerExpandedLayout | undefined;
+  const nextContainer =
+    saved && id !== rowId && Object.hasOwn(saved.children, rowId)
+      ? {
+          ...container,
+          data: {
+            ...container.data,
+            expandedLayout: {
+              ...saved,
+              // A spot left by a deleted row that had the replacement's id gives way.
+              children: Object.fromEntries(
+                Object.entries(saved.children)
+                  .filter(([childId]) => childId !== id)
+                  .map(([childId, spot]) => [childId === rowId ? id : childId, spot])
+              ),
+            },
+          },
+        }
+      : container;
+
+  return {
+    nodes: nodes.map((node) => {
+      if (node.id === rowId) return row;
+      if (node.id === containerId) return nextContainer;
+      // The row's own children move to the replacement with its edges.
+      return id !== rowId && node.parentId === rowId ? { ...node, parentId: id } : node;
+    }),
+    edges:
+      id === rowId
+        ? edges
+        : edges.map((edge) =>
+            edge.source === rowId || edge.target === rowId
+              ? {
+                  ...edge,
+                  source: edge.source === rowId ? id : edge.source,
+                  target: edge.target === rowId ? id : edge.target,
+                }
+              : edge
+          ),
   };
 }

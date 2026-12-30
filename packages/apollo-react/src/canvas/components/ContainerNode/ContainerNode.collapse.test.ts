@@ -2,12 +2,14 @@ import type { Edge, Node } from '@uipath/apollo-react/canvas/xyflow/react';
 import { describe, expect, it } from 'vitest';
 import { PREVIEW_NODE_ID } from '../../constants';
 import {
+  addCollapsedRow,
   collapseContainer,
   expandContainer,
   getCollapsedContainerHeight,
   COLLAPSED_CONTAINER_LAYOUT as L,
   layoutCollapsedRows,
   relayoutCollapsedContainer,
+  replaceCollapsedRow,
   resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
 
@@ -733,5 +735,275 @@ describe('dragging collapsed rows', () => {
   it('does nothing to a container that is not collapsed', () => {
     const graph = { nodes: [{ id: 'stage', position: { x: 0, y: 0 }, data: {} }], edges: [] };
     expect(relayoutCollapsedContainer(graph, 'stage', options)).toBe(graph);
+  });
+});
+
+describe('adding and replacing collapsed rows', () => {
+  const sectionOf = (node: Node) => (node.data as { section?: string }).section;
+  const options = {
+    sections: [
+      { id: 'seq', label: 'Sequential tasks' },
+      { id: 'adhoc', label: 'Manually triggered tasks' },
+    ],
+    sectionOf,
+    rowsDraggable: true,
+  };
+  const collapsed = () =>
+    collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 300, data: {} },
+          {
+            id: 'a',
+            parentId: 'stage',
+            position: { x: 40, y: 40 },
+            height: 96,
+            data: { section: 'seq' },
+          },
+          {
+            id: 'b',
+            parentId: 'stage',
+            position: { x: 160, y: 120 },
+            height: 96,
+            data: { section: 'seq' },
+          },
+          {
+            id: 'x',
+            parentId: 'stage',
+            position: { x: 80, y: 160 },
+            height: 96,
+            data: { section: 'adhoc' },
+          },
+        ],
+        edges: [{ id: 'a-x', source: 'a', sourceHandle: 'output', target: 'x' }],
+      },
+      'stage',
+      options
+    );
+  const find = (graph: { nodes: Node[] }, id: string) =>
+    graph.nodes.find((node) => node.id === id) as Node;
+  const ys = (graph: { nodes: Node[] }, ids: string[]) =>
+    ids.map((id) => find(graph, id).position.y);
+  const task = (id: string, section = 'seq'): Node => ({
+    id,
+    type: 'task',
+    position: { x: 0, y: 0 },
+    data: { section },
+  });
+
+  it('adds a row at the end of its section and grows the card', () => {
+    const before = collapsed();
+    const after = addCollapsedRow(before, 'stage', task('n'), options);
+    const row = find(after, 'n');
+    expect(row).toMatchObject({ parentId: 'stage', draggable: true, extent: 'parent' });
+    expect(row.data.layout).toBe('row');
+    const [a, b, n, x] = ys(after, ['a', 'b', 'n', 'x']);
+    expect(a).toBeLessThan(b);
+    expect(b).toBeLessThan(n);
+    expect(n).toBeLessThan(x);
+    expect(find(after, 'stage').height).toBe(
+      (find(before, 'stage').height as number) + L.rowHeight + L.rowGap
+    );
+  });
+
+  it('adds a row right after the given row', () => {
+    const after = addCollapsedRow(collapsed(), 'stage', task('n'), { ...options, after: 'a' });
+    const [a, n, b] = ys(after, ['a', 'n', 'b']);
+    expect(a).toBeLessThan(n);
+    expect(n).toBeLessThan(b);
+  });
+
+  it('puts the new child below the others on expand, growing the container to fit', () => {
+    const expanded = expandContainer(
+      addCollapsedRow(collapsed(), 'stage', task('n'), options),
+      'stage'
+    );
+    const child = find(expanded, 'n');
+    // The lowest child ends at 160 + 96; the new one starts 48 below, at the leftmost x.
+    expect(child.position).toEqual({ x: 40, y: 304 });
+    expect(child.data.layout).toBeUndefined();
+    expect(child.draggable).toBeUndefined();
+    expect(find(expanded, 'stage').height).toBe(304 + 96 + 48);
+  });
+
+  it.each([
+    { measured: { height: 240 } },
+    { style: { height: '240px' } },
+  ])('reads measured and CSS string heights to place the new child: %j', (size) => {
+    const before = collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 300, data: {} },
+          { id: 'a', parentId: 'stage', position: { x: 40, y: 40 }, data: {}, ...size },
+        ],
+        edges: [],
+      },
+      'stage'
+    );
+    const expanded = expandContainer(
+      addCollapsedRow(before, 'stage', { ...task('n'), ...size }),
+      'stage'
+    );
+    expect(find(expanded, 'n').position).toEqual({ x: 40, y: 328 });
+    expect(find(expanded, 'stage').height).toBe(328 + 240 + 48);
+  });
+
+  it('keeps existing unlisted sections in order when a row is added', () => {
+    const unlistedOptions = { sectionOf, sections: options.sections.slice(0, 1) };
+    const before = collapseContainer(
+      {
+        nodes: [
+          { id: 'stage', position: { x: 0, y: 0 }, width: 400, height: 400, data: {} },
+          { ...task('b', 'u2'), parentId: 'stage', position: { x: 0, y: 0 } },
+          { ...task('a', 'u1'), parentId: 'stage', position: { x: 0, y: 50 } },
+          { ...task('k'), parentId: 'stage', position: { x: 0, y: 100 } },
+        ],
+        edges: [],
+      },
+      'stage',
+      unlistedOptions
+    );
+    const after = addCollapsedRow(before, 'stage', task('n', 'u1'), unlistedOptions);
+    const order = after.nodes
+      .filter((node) => node.parentId === 'stage')
+      .sort((a, b) => a.position.y - b.position.y)
+      .map((node) => node.id);
+    expect(order).toEqual(['b', 'a', 'n', 'k']);
+  });
+
+  it('keeps a larger expanded height set through a CSS string', () => {
+    const before = collapseContainer(
+      {
+        nodes: [
+          {
+            id: 'stage',
+            position: { x: 0, y: 0 },
+            style: { width: 400, height: '800px' },
+            data: {},
+          },
+          { ...task('a'), parentId: 'stage', position: { x: 40, y: 40 }, height: 96 },
+        ],
+        edges: [],
+      },
+      'stage'
+    );
+    const expanded = expandContainer(addCollapsedRow(before, 'stage', task('n')), 'stage');
+    expect(find(expanded, 'stage').style?.height).toBe('800px');
+    expect(find(expanded, 'stage').height).toBeUndefined();
+  });
+
+  it('ignores the saved spot of a row deleted while collapsed', () => {
+    const before = collapsed();
+    const withoutX = { ...before, nodes: before.nodes.filter((node) => node.id !== 'x') };
+    const expanded = expandContainer(
+      addCollapsedRow(withoutX, 'stage', task('n'), options),
+      'stage'
+    );
+    const lowest = Math.max(
+      ...['a', 'b'].map((id) => {
+        const node = find(expanded, id);
+        return node.position.y + (node.height ?? 96);
+      })
+    );
+    expect(find(expanded, 'n').position.y).toBe(lowest + 48);
+  });
+
+  it('grows the expanded width to fit a wide added child', () => {
+    const expanded = expandContainer(
+      addCollapsedRow(collapsed(), 'stage', { ...task('n'), width: 600 }, options),
+      'stage'
+    );
+    const child = find(expanded, 'n');
+    expect(child.position.x).toBe(40);
+    expect(child.width).toBe(600);
+    expect(find(expanded, 'stage').width).toBe(40 + 600 + 48);
+  });
+
+  it('gives a container with no saved height one that fits the new child', () => {
+    const before = collapsed();
+    const unsized = {
+      ...before,
+      nodes: before.nodes.map((node) => {
+        if (node.id !== 'stage') return node;
+        const data = node.data as { expandedLayout: Record<string, unknown> };
+        const { height: _height, style: _style, ...layout } = data.expandedLayout;
+        return { ...node, data: { ...node.data, expandedLayout: layout } };
+      }),
+    };
+    const stage = find(
+      expandContainer(addCollapsedRow(unsized, 'stage', task('n'), options), 'stage'),
+      'stage'
+    );
+    expect(stage.height).toBe(304 + 96 + 48);
+    expect(stage.style).toBeUndefined();
+  });
+
+  it('adds nothing to an expanded container or over an existing id', () => {
+    const before = collapsed();
+    expect(addCollapsedRow(before, 'stage', task('a'), options)).toBe(before);
+    const open = expandContainer(before, 'stage');
+    expect(addCollapsedRow(open, 'stage', task('n'), options)).toBe(open);
+    // Collapsed by the host, with no saved layout for the new child.
+    const hostCollapsed = {
+      nodes: open.nodes.map((node) =>
+        node.id === 'stage' ? { ...node, data: { ...node.data, collapsed: true } } : node
+      ),
+      edges: open.edges,
+    };
+    expect(addCollapsedRow(hostCollapsed, 'stage', task('n'), options)).toBe(hostCollapsed);
+  });
+
+  it('puts the replacement in the row slot and moves its edges and saved spot', () => {
+    const before = collapsed();
+    const after = replaceCollapsedRow(before, 'stage', 'a', task('z'));
+    expect(after.nodes.some((node) => node.id === 'a')).toBe(false);
+    const row = find(after, 'z');
+    const old = find(before, 'a');
+    expect(row).toMatchObject({
+      type: 'task',
+      parentId: 'stage',
+      position: old.position,
+      width: old.width,
+      height: old.height,
+      draggable: true,
+      extent: 'parent',
+    });
+    expect(row.data.layout).toBe('row');
+    expect(after.edges[0]).toMatchObject({ source: 'z', sourceHandle: 'output', target: 'x' });
+    expect(find(expandContainer(after, 'stage'), 'z').position).toEqual({ x: 40, y: 40 });
+  });
+
+  it('gives the replacement the replaced row spot over a deleted row with its id', () => {
+    const before = collapsed();
+    const withoutB = { ...before, nodes: before.nodes.filter((node) => node.id !== 'b') };
+    const after = replaceCollapsedRow(withoutB, 'stage', 'a', task('b'));
+    expect(find(expandContainer(after, 'stage'), 'b').position).toEqual({ x: 40, y: 40 });
+  });
+
+  it('keeps the id, edges and saved spot when the replacement keeps the id', () => {
+    const before = collapsed();
+    const after = replaceCollapsedRow(before, 'stage', 'a', { ...task('a'), type: 'other' });
+    expect(find(after, 'a').type).toBe('other');
+    expect(after.edges).toBe(before.edges);
+    expect(find(after, 'stage')).toBe(find(before, 'stage'));
+  });
+
+  it('moves the row children to a replacement with a new id', () => {
+    const after = replaceCollapsedRow(collapseContainer(graph(), 'stage'), 'stage', 'c', task('z'));
+    expect(find(after, 'inner').parentId).toBe('z');
+    expect(find(after, 'gone').parentId).toBe('z');
+    expect(after.edges.find((edge) => edge.id === 'c-inner')).toMatchObject({
+      source: 'z',
+      target: 'inner',
+    });
+    const expanded = expandContainer(after, 'stage');
+    expect(find(expanded, 'inner')).toMatchObject({ parentId: 'z', hidden: false });
+    expect(find(expanded, 'gone')).toMatchObject({ parentId: 'z', hidden: true });
+  });
+
+  it('replaces nothing that is not a row there, or over another node', () => {
+    const before = collapsed();
+    expect(replaceCollapsedRow(before, 'stage', 'nope', task('z'))).toBe(before);
+    expect(replaceCollapsedRow(before, 'stage', 'a', task('b'))).toBe(before);
   });
 });
