@@ -1,3 +1,14 @@
+## [@uipath/apollo-react-v7.106.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.105.0...@uipath/apollo-react@7.106.0) (2026-12-30)
+
+### Features
+
+* **apollo-react,apollo-wind:** add --apollo-icon-stroke-width ([ebcfa5e](https://github.com/UiPath/apollo-ui/commit/ebcfa5ec86849b260b066ab6f7717f63b593ed40))
+* **apollo-react:** build a Case edge a host can drive [MST-17835] ([d2e01b9](https://github.com/UiPath/apollo-ui/commit/d2e01b9e31c4e19775b3185837dcb459a72f58fd))
+
+### Bug Fixes
+
+* **apollo-react:** resolve lucide icons by name on 0.x and 1.x ([f194a75](https://github.com/UiPath/apollo-ui/commit/f194a75a9fb3f20b55d06ea0467ae3692c348a8d))
+
 ## [@uipath/apollo-react-v7.105.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.104.0...@uipath/apollo-react@7.105.0) (2026-12-29)
 
 ### Features

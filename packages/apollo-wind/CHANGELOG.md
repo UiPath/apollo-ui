@@ -1,3 +1,9 @@
+## [@uipath/apollo-wind-v2.106.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.105.0...@uipath/apollo-wind@2.106.0) (2026-12-30)
+
+### Features
+
+* **apollo-react,apollo-wind:** add --apollo-icon-stroke-width ([ebcfa5e](https://github.com/UiPath/apollo-ui/commit/ebcfa5ec86849b260b066ab6f7717f63b593ed40))
+
 ## [@uipath/apollo-wind-v2.105.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-wind@2.104.1...@uipath/apollo-wind@2.105.0) (2026-12-19)
 
 ### Features
