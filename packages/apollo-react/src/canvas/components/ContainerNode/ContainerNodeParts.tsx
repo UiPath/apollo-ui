@@ -23,15 +23,28 @@ import {
 import type { ContainerHandleGroup } from './ContainerNode.helpers';
 import type { ContainerBodyFrame, ContainerEmptyStateContext } from './ContainerNode.types';
 
+export interface CollapseToggleProps {
+  collapsed: boolean;
+  label: string;
+  onToggle: () => void;
+  /** Shows the expand or collapse icon in place of `icon`: the node is hovered or selected. */
+  revealed: boolean;
+  /** The header's own icon, shown until the toggle is revealed. */
+  icon?: ReactNode;
+}
+
+/**
+ * The expand or collapse button, in the header icon's place. It shows the header icon at rest and
+ * the expand or collapse icon when the node is hovered or selected, when the button has keyboard
+ * focus, and always on a device without hover.
+ */
 export function CollapseToggle({
   collapsed,
   label,
   onToggle,
-}: {
-  collapsed: boolean;
-  label: string;
-  onToggle: () => void;
-}) {
+  revealed,
+  icon,
+}: CollapseToggleProps) {
   return (
     <CanvasTooltip content={label} placement="top" stopEscapePropagation>
       <button
@@ -39,19 +52,38 @@ export function CollapseToggle({
         aria-label={label}
         aria-expanded={!collapsed}
         data-testid="container-node-collapse-toggle"
+        data-revealed={revealed || undefined}
         onClick={(event) => {
           // The click toggles the node; it should not also reach the canvas as a node click.
           event.stopPropagation();
           onToggle();
         }}
         className={cn(
-          'nodrag nopan',
-          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-muted',
+          'group/toggle nodrag nopan',
+          '-m-1 flex size-6 shrink-0 items-center justify-center rounded-md text-foreground-muted',
           'transition-colors hover:bg-surface-hover hover:text-foreground',
           'focus-visible:outline-2 focus-visible:outline-brand'
         )}
       >
-        <CanvasIcon icon={collapsed ? 'maximize-2' : 'minimize-2'} size={16} />
+        {icon != null && (
+          <span
+            data-testid="container-node-collapse-toggle-icon"
+            className={cn(
+              'items-center group-focus-visible/toggle:hidden [@media(hover:none)]:hidden',
+              revealed ? 'hidden' : 'flex'
+            )}
+          >
+            {icon}
+          </span>
+        )}
+        <span
+          className={cn(
+            'items-center group-focus-visible/toggle:flex [@media(hover:none)]:flex',
+            revealed || icon == null ? 'flex' : 'hidden'
+          )}
+        >
+          <CanvasIcon icon={collapsed ? 'maximize' : 'minimize'} size={16} />
+        </span>
       </button>
     </CanvasTooltip>
   );

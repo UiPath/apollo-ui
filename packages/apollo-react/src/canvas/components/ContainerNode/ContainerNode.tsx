@@ -68,7 +68,6 @@ import { Header, type HeaderLabelEditingStrings } from './ContainerNodeHeader';
 import {
   BodyFrame,
   CollapsedDecorationsLayer,
-  CollapseToggle,
   EmptyState,
   EmptyStateRender,
   HandleGroups,
@@ -435,13 +434,14 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
           badges={config.headerBadges}
           end={config.headerEnd}
           collapseToggle={
-            onToggleCollapsed ? (
-              <CollapseToggle
-                collapsed={isCollapsed}
-                label={collapseToggleLabel}
-                onToggle={onToggleCollapsed}
-              />
-            ) : undefined
+            onToggleCollapsed
+              ? {
+                  collapsed: isCollapsed,
+                  label: collapseToggleLabel,
+                  onToggle: onToggleCollapsed,
+                  revealed: !!selected || isHovered,
+                }
+              : undefined
           }
           collapsed={isCollapsed}
           renderHeader={renderHeader}
