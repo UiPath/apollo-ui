@@ -93,7 +93,9 @@ export const CollapsedDecorationsLayer = memo(function CollapsedDecorationsLayer
             height: group.height,
           }}
         >
-          <div className="absolute inset-0 border-[1.5px] border-r-0 border-(--canvas-border-de-emp)" />
+          {/* Only the three sides it draws: a later stylesheet that also has `border-[1.5px]`
+              would win over a `border-r-0` override and close the bracket on the right. */}
+          <div className="absolute inset-0 border-y-[1.5px] border-l-[1.5px] border-(--canvas-border-de-emp)" />
           {group.label ? (
             <span
               // Rotated, its width runs along the bracket: keep it within the group's height.
