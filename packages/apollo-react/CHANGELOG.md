@@ -1,3 +1,13 @@
+## [@uipath/apollo-react-v7.108.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.107.0...@uipath/apollo-react@7.108.0) (2026-12-31)
+
+### Features
+
+* **apollo-react:** show a stage's run details on a collapsed container header ([253a092](https://github.com/UiPath/apollo-ui/commit/253a09263832af51f99f10af9a50b0eecb5a6a5a))
+
+### Bug Fixes
+
+* **apollo-react:** open parallel bracket on collapsed container ([34fbc76](https://github.com/UiPath/apollo-ui/commit/34fbc76e6802cf6f20ddac9f976ef7302bc48dec))
+
 ## [@uipath/apollo-react-v7.107.0](https://github.com/UiPath/apollo-ui/compare/@uipath/apollo-react@7.106.0...@uipath/apollo-react@7.107.0) (2026-12-30)
 
 ### Features
