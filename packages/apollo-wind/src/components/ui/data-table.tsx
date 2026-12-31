@@ -36,6 +36,7 @@ import {
   ColumnFiltersState,
   ColumnResizeMode,
   ColumnSizingState,
+  defaultColumnSizing,
   FilterFn,
   flexRender,
   getCoreRowModel,
@@ -318,6 +319,40 @@ const INTERACTIVE_SELECTOR =
 const RESIZE_STEP = 10;
 const RESIZE_STEP_LARGE = 50;
 const RESIZE_FALLBACK_MIN = 20;
+
+/** Width a header cell needs to show its content on one line, uncut. */
+function measureTitleWidth(cell: HTMLTableCellElement): number {
+  const clone = cell.cloneNode(true) as HTMLTableCellElement;
+  Object.assign(clone.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    width: 'max-content',
+    minWidth: '0',
+    maxWidth: 'none',
+    whiteSpace: 'nowrap',
+  });
+  // Beside the real cell, so it gets the same styles. It is gone before the browser paints.
+  cell.after(clone);
+  // Layout pixels, so a scaled ancestor does not matter. It is rounded, hence 1 more to never cut.
+  let width = clone.offsetWidth + 1;
+  const cutOf = (el: Element) => el.scrollWidth - el.clientWidth;
+  // Text that is still cut with room to spare has its own limit, so a wider column cannot help it.
+  const roomy = 9999;
+  clone.style.width = `${roomy}px`;
+  const fittable = [...clone.querySelectorAll('*')].filter(
+    (el) => getComputedStyle(el).textOverflow === 'ellipsis' && cutOf(el) <= 0
+  );
+  // `max-w-full` content with a negative margin, like DataTableColumnHeader, is still cut at `width`.
+  // Items that share a row also share each widening, so repeat until none is cut.
+  while (width < roomy) {
+    clone.style.width = `${width}px`;
+    const cut = Math.max(0, ...fittable.map(cutOf));
+    if (cut === 0) break;
+    width += cut;
+  }
+  clone.remove();
+  return width;
+}
 
 export function DataTable<TData, TValue>({
   columns,
@@ -686,6 +721,22 @@ export function DataTable<TData, TValue>({
     }
   };
 
+  // Back to the default width, or wider when the column needs more to show its whole title.
+  const fitColumnToTitle = (header: Header<TData, unknown>, handle: HTMLElement) => {
+    const { column } = header;
+    const cell = handle.closest('th');
+    // A group header spans several columns, so its title has no single width to set.
+    const titleWidth = cell && header.subHeaders.length === 0 ? measureTitleWidth(cell) : 0;
+    if (titleWidth <= (column.columnDef.size ?? defaultColumnSizing.size)) {
+      column.resetSize();
+      return;
+    }
+    const min = column.columnDef.minSize ?? RESIZE_FALLBACK_MIN;
+    const max = column.columnDef.maxSize ?? Number.MAX_SAFE_INTEGER;
+    const width = Math.min(Math.max(titleWidth, min), max);
+    table.setColumnSizing((prev) => ({ ...prev, [column.id]: width }));
+  };
+
   const handleResizeKeyDown = (
     event: React.KeyboardEvent<HTMLDivElement>,
     header: Header<TData, unknown>
@@ -707,7 +758,7 @@ export function DataTable<TData, TValue>({
         resizeColumnBy(header, 'max');
         break;
       case 'Enter':
-        header.column.resetSize();
+        fitColumnToTitle(header, event.currentTarget);
         break;
       default:
         return;
@@ -833,7 +884,7 @@ export function DataTable<TData, TValue>({
                           tabIndex={0}
                           onMouseDown={header.getResizeHandler()}
                           onTouchStart={header.getResizeHandler()}
-                          onDoubleClick={() => column.resetSize()}
+                          onDoubleClick={(event) => fitColumnToTitle(header, event.currentTarget)}
                           onKeyDown={(event) => handleResizeKeyDown(event, header)}
                           className={cn(
                             'group absolute top-0 z-10 h-full w-2 cursor-col-resize touch-none select-none outline-none',

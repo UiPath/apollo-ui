@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { axe } from 'jest-axe';
 import { ColumnDef } from '@tanstack/react-table';
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DataTable, DataTableColumnHeader, DataTableSelectColumn } from './data-table';
 
 interface TestData {
@@ -1067,6 +1067,138 @@ describe('resize keyboard', () => {
     expect(width()).toBe('210px');
     fireEvent.doubleClick(sep);
     expect(width()).toBe('200px');
+  });
+
+  describe('when the title needs more room than the default width', () => {
+    // Drawn at half size, as in a zoomed-out canvas: only layout pixels give the right width.
+    const titleNeeds = (px: number) => {
+      const layoutWidth = (cell: HTMLElement) =>
+        cell.style.width === 'max-content' ? px : Number.parseFloat(cell.style.width) || 0;
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        return layoutWidth(this);
+      });
+      vi.spyOn(HTMLTableCellElement.prototype, 'getBoundingClientRect').mockImplementation(
+        function (this: HTMLTableCellElement) {
+          return new DOMRect(0, 0, layoutWidth(this) / 2, 24);
+        }
+      );
+    };
+    afterEach(() => vi.restoreAllMocks());
+
+    it.each([
+      ['double-click', (sep: HTMLElement) => fireEvent.doubleClick(sep)],
+      ['Enter', (sep: HTMLElement) => fireEvent.keyDown(sep, { key: 'Enter' })],
+    ])('%s widens the column to show the whole title', (_name, act) => {
+      titleNeeds(250);
+      const onColumnSizingChange = vi.fn();
+      render(
+        <DataTable
+          columns={sized}
+          data={people(1)}
+          resizable
+          onColumnSizingChange={onColumnSizingChange}
+        />
+      );
+      act(screen.getByRole('separator', { name: 'Resize Name column' }));
+      expect(width()).toBe('251px');
+      expect(onColumnSizingChange).toHaveBeenCalledTimes(1);
+      expect(screen.getAllByRole('columnheader')).toHaveLength(2);
+    });
+
+    it('does not report a width below the minimum size', () => {
+      titleNeeds(250);
+      const onColumnSizingChange = vi.fn();
+      const c = [{ ...sized[0], minSize: 280 }] as ColumnDef<Person, unknown>[];
+      render(
+        <DataTable
+          columns={c}
+          data={people(1)}
+          resizable
+          columnSizing={{}}
+          onColumnSizingChange={onColumnSizingChange}
+        />
+      );
+      fireEvent.doubleClick(screen.getByRole('separator', { name: 'Resize Name column' }));
+      const update = onColumnSizingChange.mock.calls[0][0];
+      expect(typeof update === 'function' ? update({}) : update).toEqual({ name: 280 });
+    });
+
+    // `data-needs` is the column width at which the element is no longer cut, `data-shares` how many
+    // items split each widening, and `data-always-cut` marks one with a limit of its own.
+    const mockCuts = () =>
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: HTMLElement
+      ) {
+        const { needs, shares = '1', alwaysCut } = this.dataset;
+        if (alwaysCut) return Number(alwaysCut);
+        if (!needs) return 0;
+        const column = Number.parseFloat(this.closest('th')?.style.width ?? '');
+        return Math.max(0, Math.ceil((Number(needs) - column) / Number(shares)));
+      });
+    const fitHeader = (header: () => React.ReactNode) => {
+      titleNeeds(249);
+      mockCuts();
+      const c = [{ ...sized[0], header } as ColumnDef<Person, unknown>];
+      render(<DataTable columns={c} data={people(1)} resizable />);
+      fireEvent.doubleClick(screen.getByRole('separator', { name: /Resize/ }));
+      return Number.parseFloat(width());
+    };
+
+    it('adds what an ellipsis in the header still cuts, but not visually hidden text', () => {
+      const fitted = fitHeader(() => (
+        <>
+          <span data-needs="262" style={{ textOverflow: 'ellipsis' }}>
+            Name
+          </span>
+          <span data-needs="650">Sorted ascending</span>
+        </>
+      ));
+      expect(fitted).toBe(262);
+    });
+
+    it('fits truncated header fragments that share a row, wrapped or not', () => {
+      const fitted = fitHeader(() => (
+        <div style={{ display: 'flex' }}>
+          <div>
+            <span data-needs="274" data-shares="2" style={{ textOverflow: 'ellipsis' }}>
+              Name
+            </span>
+          </div>
+          <span data-needs="274" data-shares="2" style={{ textOverflow: 'ellipsis' }}>
+            Units
+          </span>
+        </div>
+      ));
+      expect(fitted).toBeGreaterThanOrEqual(274);
+      expect(fitted).toBeLessThanOrEqual(276);
+    });
+
+    it('keeps going until none of many fragments in a row is cut', () => {
+      const fitted = fitHeader(() => (
+        <span data-needs="290" data-shares="30" style={{ textOverflow: 'ellipsis' }}>
+          Name
+        </span>
+      ));
+      expect(fitted).toBe(290);
+    });
+
+    it('does not widen for text that a wider column would still cut', () => {
+      const fitted = fitHeader(() => (
+        <span data-always-cut="40" style={{ textOverflow: 'ellipsis' }}>
+          Name
+        </span>
+      ));
+      expect(fitted).toBe(250);
+    });
+
+    it('stops at the maximum width', () => {
+      titleNeeds(900);
+      render(<DataTable columns={sized} data={people(1)} resizable />);
+      fireEvent.doubleClick(screen.getByRole('separator', { name: 'Resize Name column' }));
+      expect(width()).toBe('300px');
+    });
   });
 
   it('the select column is narrow and not resizable', () => {

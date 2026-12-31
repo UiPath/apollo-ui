@@ -1228,7 +1228,7 @@ function ResizableNarrowColumnsExample() {
       <p className="text-sm text-muted-foreground">
         Ten columns sized to fill a typical canvas. Long titles start narrower than their text so
         the ellipsis is visible immediately. Drag any column divider to resize, or focus a divider
-        and use the arrow keys (Enter or double-click resets the width). The handle brightens and
+        and use the arrow keys (Enter or double-click fits the full title). The handle brightens and
         thickens on hover, focus and during drag, and narrowing further keeps each label cleanly
         truncated without bleeding into the next column.
       </p>
