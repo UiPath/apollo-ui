@@ -150,6 +150,7 @@ vi.mock('../Toolbar', () => ({
 import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerCanvasNode } from './ContainerCanvasNode';
 import { ContainerNode } from './ContainerNode';
+import { AddChildButton } from './ContainerNodeParts';
 
 const defaultProps: NodeProps<Node<ContainerNodeData>> = {
   id: 'container-1',
@@ -1011,6 +1012,54 @@ describe('ContainerNode collapsed', () => {
 
     expect(renderHeader).toHaveBeenCalledWith(
       expect.objectContaining({ collapseToggle: expect.anything() })
+    );
+  });
+});
+
+describe('ContainerNode header add button', () => {
+  it.each([
+    false,
+    true,
+  ])('calls onAddChild without selecting the node (collapsed: %s)', (collapsed) => {
+    const onAddChild = vi.fn();
+    const onClick = vi.fn();
+    render(
+      <div onClick={onClick}>
+        <ContainerNode {...defaultProps} collapsed={collapsed} onAddChild={onAddChild} />
+      </div>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add node' }));
+
+    expect(onAddChild).toHaveBeenCalledTimes(1);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('uses addChildLabel as its name', () => {
+    renderContainer({ onAddChild: vi.fn(), addChildLabel: 'Add task' });
+    expect(screen.getByRole('button', { name: 'Add task' })).toBeTruthy();
+  });
+
+  it('is absent without onAddChild, on a read-only node and while loading', () => {
+    renderContainer();
+    expect(screen.queryByTestId('container-node-add-child')).toBeNull();
+    cleanup();
+
+    mockReadOnlyNodeIds.current = new Set([defaultProps.id]);
+    renderContainer({ onAddChild: vi.fn() });
+    expect(screen.queryByTestId('container-node-add-child')).toBeNull();
+    cleanup();
+
+    mockReadOnlyNodeIds.current = new Set();
+    renderContainer({ onAddChild: vi.fn(), data: { loading: true } });
+    expect(screen.queryByTestId('container-node-add-child')).toBeNull();
+  });
+
+  it('passes the button to renderHeader as addChild', () => {
+    const renderHeader = vi.fn(() => null);
+    renderContainer({ onAddChild: vi.fn(), renderHeader });
+    expect(renderHeader).toHaveBeenCalledWith(
+      expect.objectContaining({ addChild: expect.objectContaining({ type: AddChildButton }) })
     );
   });
 });

@@ -159,6 +159,7 @@
   "canvas.toolbar.more_options": "More options",
   "canvas.toolbar.selection_actions": "Actions for the selected nodes",
   "canvas.zoom.add_callout": "Add a callout",
+  "container-node.add-child": "Add node",
   "container-node.add-node": "Add node to container",
   "container-node.collapse": "Collapse",
   "container-node.edit.subtitle": "Edit container description",

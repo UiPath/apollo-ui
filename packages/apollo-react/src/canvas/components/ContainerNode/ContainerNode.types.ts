@@ -36,6 +36,8 @@ export interface ContainerHeaderParts {
   end?: ReactNode;
   /** The expand or collapse button, when the node has `onToggleCollapsed`. */
   collapseToggle?: ReactNode;
+  /** The add button, when the node has `onAddChild` and can be edited. */
+  addChild?: ReactNode;
 }
 
 export interface ContainerEmptyStateContext {
@@ -111,6 +113,15 @@ export interface ContainerNodeConfig {
   collapsed?: boolean;
   /** Adds an expand or collapse button to the header that calls this. The host flips `collapsed`. */
   onToggleCollapsed?: () => void;
+  /**
+   * Adds a "+" button to the header, expanded and collapsed, in design mode when the node is not
+   * read-only or loading. The host opens its own picker and adds the picked node to the container.
+   * Unlike `onAddFirstChild`, which links the new node between the inner handles, this is for
+   * children outside that sequence.
+   */
+  onAddChild?: () => void;
+  /** Tooltip and accessible name of the header add button. */
+  addChildLabel?: string;
 
   /** Added to the root element. */
   className?: string;
