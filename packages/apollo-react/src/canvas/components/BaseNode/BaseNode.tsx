@@ -1,6 +1,6 @@
 import type { Node, NodeProps } from '@uipath/apollo-react/canvas/xyflow/react';
 import { Position, useReactFlow, useStore } from '@uipath/apollo-react/canvas/xyflow/react';
-import { cn } from '@uipath/apollo-wind';
+import { cn, Skeleton } from '@uipath/apollo-wind';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_NODE_SIZE,
@@ -61,7 +61,7 @@ import type {
 import { BaseBadgeSlot } from './BaseNodeBadgeSlot';
 import { getNodeBadgeInset } from './BaseNodeBadgeSlot.utils';
 import { useBaseNodeOverrideConfig } from './BaseNodeConfigContext';
-import { BaseContainer } from './BaseNodeContainer';
+import { BaseContainer, getStatusBorder } from './BaseNodeContainer';
 import { BaseInnerShape } from './BaseNodeInnerShape';
 import { MissingManifestNode } from './BaseNodeMissingManifest';
 import { NodeLabel } from './NodeLabel';
@@ -467,13 +467,15 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
     // incoming "+" is left to the check below, which knows when that "+" is really drawn.
     if (
       selected &&
-      bottomGroups.some(
-        (config) =>
-          config.visible !== false &&
-          config.handles.some(
-            (h) =>
-              h.type === 'source' || (h.showButton && !(h.type === 'target' && h.incomingAddButton))
-          )
+      bottomGroups.some((config) =>
+        config.handles.some(
+          (h) =>
+            // Smart handles draw a connected handle even in a hidden group, so it needs
+            // clearance too. Button handles never draw a `visible: false` handle.
+            ((config.visible !== false && h.visible !== false) ||
+              (!!data?.useSmartHandles && connectedHandleIds.has(h.id))) &&
+            (h.type === 'source' || (h.showButton && !(h.type === 'target' && h.incomingAddButton)))
+        )
       )
     ) {
       return true;
@@ -496,6 +498,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
   }, [
     handleConfigurations,
     selected,
+    data?.useSmartHandles,
     displayShape,
     incomingAddButtonShown,
     shouldShowHandles,
@@ -704,7 +707,8 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
 
         // Determine if the handle visuals should be visible
         // Always render the handle for registration, but control visibility of visual elements
-        const isVisible = hasConnection || (shouldShowHandle && configVisible);
+        const isVisible =
+          hasConnection || (handle.visible !== false && shouldShowHandle && configVisible);
 
         // Determine if add button should be shown (hide when multiple nodes selected)
         const shouldShowButton =
@@ -783,21 +787,26 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
 
   // A row shows a validation problem, else a run's status, in its border: the full node's order.
   const rowValidationStatus = validationState?.validationStatus;
-  const rowStatusColor = !isRow
-    ? undefined
-    : rowValidationStatus === 'ERROR' || rowValidationStatus === 'CRITICAL'
-      ? 'var(--color-error-icon)'
-      : rowValidationStatus === 'WARNING'
-        ? 'var(--color-warning-icon)'
-        : executionStatus && executionStatus !== 'None'
-          ? getExecutionStatusColor(executionStatus)
-          : undefined;
+  // A pending suggestion wins over validation and run status, as on the full node.
+  const rowSuggestionBorder = isRow && suggestionType ? getStatusBorder(suggestionType) : '';
+  const rowStatusColor =
+    !isRow || rowSuggestionBorder
+      ? undefined
+      : rowValidationStatus === 'ERROR' || rowValidationStatus === 'CRITICAL'
+        ? 'var(--color-error-icon)'
+        : rowValidationStatus === 'WARNING'
+          ? 'var(--color-warning-icon)'
+          : executionStatus && executionStatus !== 'None'
+            ? getExecutionStatusColor(executionStatus)
+            : undefined;
 
   const nodeContent = isRow ? (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas node interaction
     <div
       ref={containerRef}
       data-node-layout="row"
+      data-suggestion-type={suggestionType}
+      aria-busy={data.loading || undefined}
       className={cn(
         'relative box-border flex items-center gap-2 rounded-lg border px-1.5 py-1',
         'border-(--canvas-border-de-emp) bg-(--canvas-background) text-(--canvas-foreground)',
@@ -805,7 +814,12 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         // A row's own `draggable` beats the canvas setting, so a non-design canvas stops the drag
         // here. A locked node (readOnlyNodeIds) stays draggable, like any other locked node.
         mode !== 'design' && 'nodrag',
-        (selected || isHovered) && !rowStatusColor && 'border-(--canvas-primary)',
+        data.borderStyle === 'dashed' && 'border-dashed',
+        rowSuggestionBorder,
+        (selected || isHovered) &&
+          !rowStatusColor &&
+          !rowSuggestionBorder &&
+          'border-(--canvas-primary)',
         selected && 'outline-4 outline-(--canvas-secondary-pressed)'
       )}
       style={{
@@ -827,12 +841,26 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
           {adornments.topLeft}
         </span>
       )}
+      {adornments?.bottomRight && (
+        <span data-testid="row-corner" className="absolute -right-1.5 -top-1.5 z-10 flex">
+          {adornments.bottomRight}
+        </span>
+      )}
+      {adornments?.bottomLeft && (
+        <span data-testid="row-marker" className="flex shrink-0 items-center">
+          {adornments.bottomLeft}
+        </span>
+      )}
       <span
         className="flex size-6 shrink-0 items-center justify-center [&_svg]:size-4"
         style={displayColor ? { color: displayColor } : undefined}
         aria-hidden
       >
-        {Icon}
+        {data.loading ? (
+          <Skeleton data-testid="skeleton-icon" className="size-4 rounded-sm" />
+        ) : (
+          Icon
+        )}
       </span>
       <RowLabel
         label={displayLabel ?? ''}
@@ -866,7 +894,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         )
       )}
       {handleElements}
-      {effectiveToolbarConfig && !multipleNodesSelected && (
+      {effectiveToolbarConfig && !multipleNodesSelected && !data.loading && (
         <RowMenu nodeId={id} config={effectiveToolbarConfig} />
       )}
     </div>
@@ -893,6 +921,7 @@ const BaseNodeComponent = (props: NodeProps<Node<BaseNodeData>>) => {
         hasFooter={hasFooter}
         background={displayBackground}
         loading={data.loading}
+        borderStyle={data.borderStyle}
         shadow={displayShadow}
         shadowType={display.shadowType}
       >

@@ -53,4 +53,14 @@ describe('TaskMockedChip', () => {
 
     expect(screen.getByRole('img', { name: "This task's outputs are mocked" })).toBeInTheDocument();
   });
+
+  it('leaves the placement to the host when not positioned', () => {
+    const { rerender } = render(<TaskMockedChip taskId="t1" mocked={true} />);
+    const wrapper = () =>
+      screen.getByTestId('stage-task-mocked-t1').closest('[data-testid="canvas-tooltip"]')
+        ?.firstElementChild;
+    expect(wrapper()).toHaveClass('absolute');
+    rerender(<TaskMockedChip taskId="t1" mocked={true} positioned={false} />);
+    expect(wrapper()).not.toHaveClass('absolute');
+  });
 });

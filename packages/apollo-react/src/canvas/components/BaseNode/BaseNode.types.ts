@@ -59,8 +59,17 @@ export interface BaseNodeData extends Record<string, unknown> {
    * `collapseContainer` sets it on a collapsed container's children. The row shows the run status
    * in its border, the top-left (breakpoint) and top-right (status) adornments, and the toolbar's
    * actions in a "more" menu, and renames in place. No floating toolbar or add buttons.
+   * The bottom-left adornment (the run's start point, or a StageNode task's entry condition) sits
+   * before the icon, and the bottom-right one (pinned output, or a mocked task) on the top-right
+   * corner. While `loading`, the icon is a skeleton and the menu is hidden.
    */
   layout?: 'row';
+
+  /**
+   * `dashed` draws the border dashed, such as a StageNode placeholder task that is not set up yet.
+   * @default 'solid'
+   */
+  borderStyle?: 'solid' | 'dashed';
 
   /**
    * When true, the icon area displays a skeleton shimmer placeholder.
