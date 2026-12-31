@@ -27,6 +27,7 @@ export function Header({
   badges,
   end,
   collapseToggle,
+  addChild,
   collapsed,
   renderHeader,
   loading,
@@ -50,6 +51,7 @@ export function Header({
   badges?: ReactNode;
   end?: ReactNode;
   collapseToggle?: ReactNode;
+  addChild?: ReactNode;
   collapsed: boolean;
   renderHeader?: (parts: ContainerHeaderParts) => ReactNode;
   loading: boolean;
@@ -167,7 +169,7 @@ export function Header({
         {subtitle}
       </span>
     ) : null;
-  const hasTrailing = badges != null || end != null || collapseToggle != null;
+  const hasTrailing = badges != null || end != null || collapseToggle != null || addChild != null;
 
   return (
     <div
@@ -194,6 +196,7 @@ export function Header({
           badges: badges ?? undefined,
           end,
           collapseToggle: collapseToggle ?? undefined,
+          addChild: addChild ?? undefined,
         })
       ) : (
         <>
@@ -212,6 +215,7 @@ export function Header({
             <div className="flex shrink-0 items-center gap-2">
               {end}
               {badges}
+              {addChild}
               {collapseToggle}
             </div>
           ) : null}

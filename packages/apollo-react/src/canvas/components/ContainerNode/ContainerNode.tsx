@@ -66,6 +66,7 @@ import {
 import type { ContainerNodeProps } from './ContainerNode.types';
 import { Header, type HeaderLabelEditingStrings } from './ContainerNodeHeader';
 import {
+  AddChildButton,
   BodyFrame,
   CollapsedDecorationsLayer,
   CollapseToggle,
@@ -97,6 +98,8 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
     renderEmptyState,
     collapsed: collapsedProp,
     onToggleCollapsed,
+    onAddChild,
+    addChildLabel,
     className,
     defaults,
   } = props;
@@ -440,6 +443,14 @@ function ContainerNodeComponent(props: ContainerNodeProps) {
                 collapsed={isCollapsed}
                 label={collapseToggleLabel}
                 onToggle={onToggleCollapsed}
+              />
+            ) : undefined
+          }
+          addChild={
+            onAddChild && canEditNode && !isLoading ? (
+              <AddChildButton
+                label={addChildLabel ?? _({ id: 'container-node.add-child', message: 'Add node' })}
+                onAdd={onAddChild}
               />
             ) : undefined
           }
