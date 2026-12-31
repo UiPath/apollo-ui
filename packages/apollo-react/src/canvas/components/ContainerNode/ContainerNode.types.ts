@@ -34,7 +34,10 @@ export interface ContainerHeaderParts {
   subtitle?: ReactNode;
   badges?: ReactNode;
   end?: ReactNode;
-  /** The expand or collapse button, when the node has `onToggleCollapsed`. */
+  /**
+   * @deprecated The expand or collapse button is now `icon`, when the node has
+   * `onToggleCollapsed`. Always `undefined`.
+   */
   collapseToggle?: ReactNode;
 }
 

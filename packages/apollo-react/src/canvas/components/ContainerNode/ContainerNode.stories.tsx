@@ -767,7 +767,7 @@ function CollapsedStory() {
       additionalNodeTypes={collapsibleNodeTypes}
       onNodeDragStop={handleNodeDragStop}
       title="Collapsed"
-      description="Click the button in the header to collapse or expand. Collapsed, a container is a list card like a stage: its children become rows, top to bottom. Expanding puts them back where they were."
+      description="Hover or select a container: its header icon turns into the expand or collapse button. Collapsed, a container is a list card like a stage: its children become rows, top to bottom. Expanding puts them back where they were."
     />
   );
 }

@@ -4,6 +4,7 @@ import { CanvasIcon } from '../../utils/icon-registry';
 import { type InlineLabelValues, useInlineLabelEditing } from '../BaseNode/useInlineLabelEditing';
 import { HEADER_ADORNMENT_PADDING } from './ContainerNode.constants';
 import type { ContainerHeaderParts } from './ContainerNode.types';
+import { CollapseToggle, type CollapseToggleProps } from './ContainerNodeParts';
 
 export interface HeaderLabelEditingStrings {
   titlePlaceholder: string;
@@ -49,7 +50,8 @@ export function Header({
   subtitle?: ReactNode;
   badges?: ReactNode;
   end?: ReactNode;
-  collapseToggle?: ReactNode;
+  /** Turns the header icon into the expand or collapse button. */
+  collapseToggle?: Omit<CollapseToggleProps, 'icon'>;
   collapsed: boolean;
   renderHeader?: (parts: ContainerHeaderParts) => ReactNode;
   loading: boolean;
@@ -122,13 +124,18 @@ export function Header({
     </span>
   );
 
-  const iconContent = loading ? (
+  const baseIcon = loading ? (
     <div className="h-4 w-4 shrink-0 animate-pulse rounded bg-(--canvas-background-overlay)" />
   ) : icon ? (
     <span className={cn('shrink-0', iconClassName)} aria-hidden>
       <CanvasIcon icon={icon} size={16} />
     </span>
   ) : null;
+  const iconContent = collapseToggle ? (
+    <CollapseToggle {...collapseToggle} icon={baseIcon} />
+  ) : (
+    baseIcon
+  );
 
   const headerStyle =
     hasTopLeftAdornment || hasTopRightAdornment
@@ -167,7 +174,7 @@ export function Header({
         {subtitle}
       </span>
     ) : null;
-  const hasTrailing = badges != null || end != null || collapseToggle != null;
+  const hasTrailing = badges != null || end != null;
 
   return (
     <div
@@ -193,7 +200,6 @@ export function Header({
           subtitle: subtitleContent ?? undefined,
           badges: badges ?? undefined,
           end,
-          collapseToggle: collapseToggle ?? undefined,
         })
       ) : (
         <>
@@ -212,7 +218,6 @@ export function Header({
             <div className="flex shrink-0 items-center gap-2">
               {end}
               {badges}
-              {collapseToggle}
             </div>
           ) : null}
         </>

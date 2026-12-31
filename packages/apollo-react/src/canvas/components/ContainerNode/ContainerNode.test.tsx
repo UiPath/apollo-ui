@@ -150,6 +150,7 @@ vi.mock('../Toolbar', () => ({
 import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerCanvasNode } from './ContainerCanvasNode';
 import { ContainerNode } from './ContainerNode';
+import { CollapseToggle } from './ContainerNodeParts';
 
 const defaultProps: NodeProps<Node<ContainerNodeData>> = {
   id: 'container-1',
@@ -988,13 +989,16 @@ describe('ContainerNode collapsed', () => {
     expect(label.classList.contains('truncate')).toBe(true);
   });
 
-  it('shows a button that calls onToggleCollapsed and reports its state', () => {
+  it('turns the header icon into a button that calls onToggleCollapsed', () => {
     const onToggleCollapsed = vi.fn();
     renderContainer({ onToggleCollapsed });
 
     const toggle = screen.getByRole('button', { name: 'Collapse' });
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByTestId('canvas-icon-minimize-2')).toBeTruthy();
+    expect(toggle).toContainElement(screen.getByTestId('canvas-icon-minimize'));
+    // The header icon sits inside the button, shown until the node is hovered or selected.
+    expect(toggle).toContainElement(screen.getByTestId('container-node-collapse-toggle-icon'));
+    expect(screen.getByTestId('container-node-collapse-toggle-icon')).toHaveClass('flex');
     fireEvent.click(toggle);
     expect(onToggleCollapsed).toHaveBeenCalledTimes(1);
     cleanup();
@@ -1002,15 +1006,33 @@ describe('ContainerNode collapsed', () => {
     renderContainer({ collapsed: true, onToggleCollapsed });
     const expand = screen.getByRole('button', { name: 'Expand' });
     expect(expand.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByTestId('canvas-icon-maximize-2')).toBeTruthy();
+    expect(screen.getByTestId('canvas-icon-maximize')).toBeTruthy();
   });
 
-  it('passes the toggle to renderHeader', () => {
+  it('reveals the expand or collapse icon when the node is selected or hovered', () => {
+    renderContainer({ onToggleCollapsed: vi.fn(), selected: true });
+    const toggle = screen.getByTestId('container-node-collapse-toggle');
+    expect(toggle).toHaveAttribute('data-revealed', 'true');
+    expect(screen.getByTestId('container-node-collapse-toggle-icon')).toHaveClass('hidden');
+    cleanup();
+
+    renderContainer({ onToggleCollapsed: vi.fn() });
+    expect(screen.getByTestId('container-node-collapse-toggle')).not.toHaveAttribute(
+      'data-revealed'
+    );
+    fireEvent.mouseEnter(getRoot());
+    expect(screen.getByTestId('container-node-collapse-toggle')).toHaveAttribute(
+      'data-revealed',
+      'true'
+    );
+  });
+
+  it('passes the toggle to renderHeader as the icon', () => {
     const renderHeader = vi.fn(() => null);
     renderContainer({ onToggleCollapsed: vi.fn(), renderHeader });
 
     expect(renderHeader).toHaveBeenCalledWith(
-      expect.objectContaining({ collapseToggle: expect.anything() })
+      expect.objectContaining({ icon: expect.objectContaining({ type: CollapseToggle }) })
     );
   });
 });
