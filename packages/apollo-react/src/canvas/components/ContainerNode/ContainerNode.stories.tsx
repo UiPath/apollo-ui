@@ -7,6 +7,7 @@ import {
   Panel,
   type Position,
   useReactFlow,
+  useStore,
 } from '@uipath/apollo-react/canvas/xyflow/react';
 import { useCallback, useMemo } from 'react';
 import { NodeRegistryProvider } from '../../core';
@@ -25,6 +26,9 @@ import { removePreviewFromReactFlow } from '../../utils/createPreviewNode';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
+import { BaseNode } from '../BaseNode';
+import type { BaseNodeData } from '../BaseNode/BaseNode.types';
+import { BaseNodeOverrideConfigProvider } from '../BaseNode/BaseNodeConfigContext';
 import { CanvasPositionControls } from '../CanvasPositionControls';
 import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerBadge } from './ContainerBadge';
@@ -37,7 +41,12 @@ import {
   relayoutCollapsedContainer,
   resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
+import {
+  type CollapsedRowGroupChange,
+  getCollapsedRowGroupActions,
+} from './ContainerNode.collapseGroups';
 import type { ContainerNodeData } from './ContainerNode.types';
+import { useCollapsedRowGroupLabels } from './useCollapsedRowGroupLabels';
 
 const LOOP_TYPE = 'uipath.control-flow.foreach';
 const ERROR_HANDLER_TYPE = 'story.container.error-handler';
@@ -231,6 +240,7 @@ const editableManifest: NodeManifest = {
 };
 
 const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+const GROUP_MENU_TASK_TYPE = 'story.container.group-menu-task';
 
 // Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
 const collapsibleManifest: NodeManifest = {
@@ -256,6 +266,13 @@ const storyManifest = {
     ...slotManifests,
     editableManifest,
     collapsibleManifest,
+    {
+      ...(defaultWorkflowManifest.nodes.find(
+        (node) => node.nodeType === ACTIVITY_TYPE
+      ) as NodeManifest),
+      nodeType: GROUP_MENU_TASK_TYPE,
+      sortOrder: 113,
+    },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -1039,4 +1056,134 @@ export const CollapsedRunStatus: Story = {
     ),
   ],
   render: () => <CollapsedRunStatusStory />,
+};
+
+/**
+ * The host's task: its row menu lists StageNode's group actions, and the host applies each
+ * change to its data (here, `data.group`) before snapping the rows back into a list.
+ */
+function GroupMenuTaskNode(props: NodeProps<Node<BaseNodeData>>) {
+  const { id, parentId } = props;
+  const { getNodes, getEdges, setNodes, deleteElements } = useReactFlow();
+  const labels = useCollapsedRowGroupLabels();
+  // Re-read when any row moves or regroups, so the menu offers what applies now.
+  const rowsKey = useStore((state) =>
+    state.nodes
+      .filter((node) => node.parentId === parentId)
+      .map((node) => `${node.id}:${node.position.y}:${(node.data as { group?: string }).group}`)
+      .join('|')
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: rowsKey stands for the rows read here.
+  const config = useMemo(() => {
+    if (!parentId) return {};
+    const graph = { nodes: getNodes(), edges: getEdges() };
+    const onChange = (change: CollapsedRowGroupChange) => {
+      const current = { nodes: getNodes(), edges: getEdges() };
+      const nodes = current.nodes.map((node) =>
+        Object.hasOwn(change.groups, node.id)
+          ? { ...node, data: { ...node.data, group: change.groups[node.id] } }
+          : node.id === parentId
+            ? reorderExpandedLayout(node, change.order)
+            : node
+      );
+      setNodes(
+        relayoutCollapsedContainer(
+          { nodes, edges: current.edges },
+          parentId,
+          SECTION_OPTIONS,
+          change.order
+        ).nodes
+      );
+      if (change.removed.length > 0) {
+        deleteElements({ nodes: change.removed.map((removedId) => ({ id: removedId })) });
+      }
+    };
+    return {
+      toolbarConfig: {
+        actions: [
+          ...getCollapsedRowGroupActions(graph, parentId, id, SECTION_OPTIONS, {
+            onChange,
+            labels,
+          }),
+          { id: 'separator' as const },
+          // Removing stays the host's own action.
+          {
+            id: 'delete',
+            icon: 'trash-2',
+            label: 'Delete task',
+            onAction: (nodeId: string) => {
+              deleteElements({ nodes: [{ id: nodeId }] }).then(() => {
+                const current = { nodes: getNodes(), edges: getEdges() };
+                setNodes(relayoutCollapsedContainer(current, parentId, SECTION_OPTIONS).nodes);
+              });
+            },
+          },
+        ],
+      },
+    };
+  }, [id, parentId, rowsKey, labels, getNodes, getEdges, setNodes, deleteElements]);
+  return (
+    <BaseNodeOverrideConfigProvider value={config}>
+      <BaseNode {...props} />
+    </BaseNodeOverrideConfigProvider>
+  );
+}
+
+const groupMenuNodeTypes: NodeTypes = {
+  ...collapsibleNodeTypes,
+  [GROUP_MENU_TASK_TYPE]: GroupMenuTaskNode,
+};
+
+function CollapsedGroupMenuStory() {
+  const handleNodeDragStop = useCollapsedRowDrop();
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks: Node[] = SECTIONED_TASKS.map(
+      ({ label, icon, color, x, y, section, group }, index) => {
+        const node = createNode({
+          id: `menu-task-${index}`,
+          type: GROUP_MENU_TASK_TYPE,
+          position: { x, y },
+          display: { label, icon, color },
+        });
+        return {
+          ...node,
+          data: { ...node.data, section, group },
+          parentId: 'menu',
+          extent: 'parent' as const,
+        };
+      }
+    );
+    return collapseContainer(
+      {
+        nodes: [
+          createContainer(
+            'menu',
+            COLLAPSIBLE_TYPE,
+            { x: 160, y: 176 },
+            { width: 480, height: 352 },
+            { display: { label: 'Loan review' } }
+          ),
+          ...tasks,
+        ],
+        edges: [],
+      },
+      'menu',
+      SECTION_OPTIONS
+    ).nodes;
+  }, []);
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={groupMenuNodeTypes}
+      onNodeDragStop={handleNodeDragStop}
+      title="Collapsed row group menu"
+      description="Each row's menu lists StageNode's task actions from getCollapsedRowGroupActions: move up or down, create or join a parallel group with the task above or below, ungroup, or take the task out of its group. The host applies the change and relayouts the card."
+    />
+  );
+}
+
+export const CollapsedGroupMenu: Story = {
+  name: 'Collapsed row group menu',
+  render: () => <CollapsedGroupMenuStory />,
 };
