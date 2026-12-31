@@ -100,7 +100,11 @@ export interface ContainerPlacement {
   containerId: string;
   sourceNodeId?: string;
   targetNodeId?: string;
-  mode: 'first-child' | 'sequence';
+  /**
+   * `unconnected` adds a child with no edges, outside the inner sequence, such as from the
+   * container header's "+". In a collapsed container it becomes the last row.
+   */
+  mode: 'first-child' | 'sequence' | 'unconnected';
 }
 
 interface PreviewPlacement {

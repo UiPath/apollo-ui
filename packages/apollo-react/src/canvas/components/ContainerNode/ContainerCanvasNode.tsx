@@ -7,7 +7,7 @@ import { LoopNode } from '../LoopNode/LoopNode';
 import { ContainerNode } from './ContainerNode';
 import { resolveContainerPreviewConnectionHandles } from './ContainerNode.helpers';
 import type { ContainerNodeData } from './ContainerNode.types';
-import { showCenteredContainerPreview } from './ContainerNodePreview';
+import { showCenteredContainerPreview, showContainerChildPreview } from './ContainerNodePreview';
 
 /**
  * Canvas wrapper for any `shape: 'container'` manifest. It wires the
@@ -43,14 +43,25 @@ function ContainerCanvasNodeComponent(props: NodeProps<Node<ContainerNodeData>>)
     });
   }, [containerPreviewHandles, props.id, reactFlow]);
 
+  const handleAddChild = useCallback(() => {
+    showContainerChildPreview({ containerId: props.id, reactFlowInstance: reactFlow });
+  }, [props.id, reactFlow]);
+
   const onAddFirstChild = containerPreviewHandles ? handleAddFirstChild : undefined;
   const containerDisplay = nodeManifest?.display?.container;
+  const onAddChild = containerDisplay?.addChild ? handleAddChild : undefined;
+  const addChildLabel = containerDisplay?.addChildLabel;
   const usesLoopPreset = !containerDisplay || containerDisplay.kind === 'loop';
 
   return usesLoopPreset ? (
     <LoopNode {...props} onAddFirstChild={onAddFirstChild} />
   ) : (
-    <ContainerNode {...props} onAddFirstChild={onAddFirstChild} />
+    <ContainerNode
+      {...props}
+      onAddFirstChild={onAddFirstChild}
+      onAddChild={onAddChild}
+      addChildLabel={addChildLabel}
+    />
   );
 }
 

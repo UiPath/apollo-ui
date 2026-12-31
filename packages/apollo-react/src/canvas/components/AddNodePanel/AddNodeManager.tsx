@@ -6,6 +6,7 @@ import { FLOATING_CANVAS_PANEL_OFFSET, PREVIEW_NODE_ID } from '../../constants';
 import { useOptionalNodeTypeRegistry } from '../../core';
 import { useCanvasNodeLayout } from '../../hooks/useCanvasNodeLayout';
 import { usePreviewNode } from '../../hooks/usePreviewNode';
+import { getContainerPlacement } from '../../utils/container';
 import { isPreviewEdge } from '../../utils/createPreviewNode';
 import type { BaseNodeData } from '../BaseNode';
 import { FloatingCanvasPanel } from '../FloatingCanvasPanel';
@@ -60,6 +61,11 @@ export interface AddNodeManagerProps {
  * When a preview node is selected, it automatically shows a node selector panel.
  * When a node type is selected, it replaces the preview with the actual node.
  */
+/** A preview for a container child with no edges, such as from the container header's "+". */
+function isUnconnectedPreview(previewNode: Node): boolean {
+  return getContainerPlacement(previewNode)?.mode === 'unconnected';
+}
+
 export const AddNodeManager: React.FC<AddNodeManagerProps> = ({
   initializing,
   customPanel: CustomPanel,
@@ -117,7 +123,7 @@ export const AddNodeManager: React.FC<AddNodeManagerProps> = ({
       if (
         !currentPreviewNode ||
         !previewNodeConnectionInfo ||
-        previewNodeConnectionInfo.length === 0
+        (previewNodeConnectionInfo.length === 0 && !isUnconnectedPreview(currentPreviewNode))
       ) {
         return;
       }
@@ -257,7 +263,11 @@ export const AddNodeManager: React.FC<AddNodeManagerProps> = ({
     ]
   );
 
-  if (!previewNode || !previewNodeConnectionInfo || previewNodeConnectionInfo.length === 0) {
+  if (
+    !previewNode ||
+    !previewNodeConnectionInfo ||
+    (previewNodeConnectionInfo.length === 0 && !isUnconnectedPreview(previewNode))
+  ) {
     return null;
   }
 

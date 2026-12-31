@@ -57,6 +57,31 @@ export function CollapseToggle({
   );
 }
 
+export function AddChildButton({ label, onAdd }: { label: string; onAdd: () => void }) {
+  return (
+    <CanvasTooltip content={label} placement="top" stopEscapePropagation>
+      <button
+        type="button"
+        aria-label={label}
+        data-testid="container-node-add-child"
+        onClick={(event) => {
+          // The click opens the host's picker; it should not also reach the canvas as a node click.
+          event.stopPropagation();
+          onAdd();
+        }}
+        className={cn(
+          'nodrag nopan',
+          'flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground-muted',
+          'transition-colors hover:bg-surface-hover hover:text-foreground',
+          'focus-visible:outline-2 focus-visible:outline-brand'
+        )}
+      >
+        <CanvasIcon icon="plus" size={16} />
+      </button>
+    </CanvasTooltip>
+  );
+}
+
 /**
  * Section titles and group brackets of a collapsed container, as StageNode draws them. Positions
  * come in node coordinates; this layer sits inside the border, so it shifts them by the border.
