@@ -56,6 +56,15 @@ export const nodeContainerDisplayManifestSchema = z.object({
 
   /** Lets users rename the title and subtitle inline, like BaseNode. Defaults to `false`. */
   labelEditable: z.boolean().optional(),
+
+  /**
+   * Shows a "+" in the header, expanded and collapsed, that opens the add-node panel for a child
+   * with no edges. Collapsed, the picked node becomes the last row. Defaults to `false`.
+   */
+  addChild: z.boolean().optional(),
+
+  /** Tooltip and accessible name of the header "+". */
+  addChildLabel: z.string().min(1).optional(),
 });
 
 /**

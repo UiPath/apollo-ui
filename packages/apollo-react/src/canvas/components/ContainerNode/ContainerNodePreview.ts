@@ -1,6 +1,7 @@
-import type { ReactFlowInstance } from '@uipath/apollo-react/canvas/xyflow/react';
+import type { Node, ReactFlowInstance } from '@uipath/apollo-react/canvas/xyflow/react';
+import { DEFAULT_NODE_SIZE, PREVIEW_NODE_ID } from '../../constants';
 import { type ContainerPlacement, getNodeDimensions } from '../../utils/container';
-import { showPreviewGraph } from '../../utils/createPreviewGraph';
+import { applyPreviewGraphToReactFlow, showPreviewGraph } from '../../utils/createPreviewGraph';
 import { getAbsolutePosition, snapToGrid } from '../../utils/NodeUtils';
 import {
   type ContainerPreviewConnectionHandles,
@@ -58,4 +59,76 @@ export function showCenteredContainerPreview({
     containerId,
     trailingEdgeId,
   });
+}
+
+/** Room between the add preview and the children above it, or the collapsed card. */
+const CHILD_PREVIEW_GAP = 48;
+
+/**
+ * Shows the add-node preview for a child with no edges, such as from the container header's "+".
+ * Expanded, it sits below the other children, inside the container. Collapsed, it sits below the
+ * card, and the picked node becomes the card's last row. Picking a node from the panel adds it
+ * with placement mode `unconnected`.
+ */
+export function showContainerChildPreview({
+  containerId,
+  reactFlowInstance,
+}: {
+  containerId: string;
+  reactFlowInstance: ReactFlowInstance;
+}) {
+  const containerNode = reactFlowInstance.getNode(containerId);
+  if (!containerNode) return;
+
+  const allNodes = reactFlowInstance.getNodes();
+  const size = getNodeDimensions(containerNode);
+  const preview = DEFAULT_NODE_SIZE;
+  const collapsed = (containerNode.data as { collapsed?: unknown }).collapsed === true;
+  const placement: ContainerPlacement = { containerId, mode: 'unconnected' };
+
+  let scope: Pick<Node, 'parentId' | 'extent'> = {};
+  let position: { x: number; y: number };
+  if (collapsed) {
+    const absolute = getAbsolutePosition(containerNode, allNodes);
+    position = {
+      x: snapToGrid(absolute.x + (size.width - preview) / 2),
+      y: snapToGrid(absolute.y + size.height + CHILD_PREVIEW_GAP),
+    };
+  } else {
+    const children = allNodes.filter(
+      (node) => node.parentId === containerId && node.id !== PREVIEW_NODE_ID
+    );
+    const bottom = Math.max(
+      CHILD_PREVIEW_GAP,
+      ...children.map(
+        (child) => child.position.y + getNodeDimensions(child).height + CHILD_PREVIEW_GAP
+      )
+    );
+    position = {
+      x: snapToGrid(
+        children.length > 0
+          ? Math.min(...children.map((child) => child.position.x))
+          : (size.width - preview) / 2
+      ),
+      y: snapToGrid(bottom),
+    };
+    scope = { parentId: containerId, extent: 'parent' };
+  }
+
+  applyPreviewGraphToReactFlow(
+    {
+      node: {
+        id: PREVIEW_NODE_ID,
+        type: 'preview',
+        position,
+        width: preview,
+        height: preview,
+        selected: true,
+        data: { placement },
+        ...scope,
+      },
+      edges: [],
+    },
+    reactFlowInstance
+  );
 }

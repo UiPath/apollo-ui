@@ -17,6 +17,7 @@ import {
 } from '../../utils/container';
 import { snapUpToGrid } from '../../utils/NodeUtils';
 import { getNodeFallbackSize } from '../../utils/node-size';
+import { addCollapsedRow } from '../ContainerNode/ContainerNode.collapse';
 
 /**
  * Gap (px) used when shifting nodes around an Add Node insertion at the
@@ -270,7 +271,21 @@ export function placeAddedNode({
   const { getNodeDimensions, isContainerNode, getContainerFitGeometry } = layout;
   const placement = getContainerPlacement(previewNode);
 
-  if (placement) {
+  if (placement?.mode === 'unconnected') {
+    const containerNode = nodes.find((node) => node.id === placement.containerId);
+    if ((containerNode?.data as { collapsed?: unknown } | undefined)?.collapsed === true) {
+      const others = nodes.filter((node) => node.id !== insertedNode.id);
+      const { nodes: rowNodes } = addCollapsedRow(
+        { nodes: others, edges },
+        placement.containerId,
+        insertedNode
+      );
+      const row = rowNodes.find((node) => node.id === insertedNode.id);
+      if (row) return { nodes: rowNodes, insertedNode: row };
+    }
+  }
+
+  if (placement && placement.mode !== 'unconnected') {
     const containerNode = nodes.find((node) => node.id === placement.containerId);
 
     if (!containerNode) {

@@ -8,7 +8,6 @@ import {
   type Position,
   useReactFlow,
 } from '@uipath/apollo-react/canvas/xyflow/react';
-import { Button } from '@uipath/apollo-wind';
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { ExecutionStatusContext, useAddNodeOnConnectEnd, useCanvasEvent } from '../../hooks';
@@ -30,7 +29,6 @@ import { BaseNode } from '../BaseNode';
 import type { BaseNodeData } from '../BaseNode/BaseNode.types';
 import { BaseNodeOverrideConfigProvider } from '../BaseNode/BaseNodeConfigContext';
 import { CanvasPositionControls } from '../CanvasPositionControls';
-import { CanvasTooltip } from '../CanvasTooltip';
 import { FloatingCanvasPanel } from '../FloatingCanvasPanel';
 import { LoopNode } from '../LoopNode/LoopNode';
 import { type ListItem, Toolbox } from '../Toolbox';
@@ -260,6 +258,25 @@ const collapsibleManifest: NodeManifest = {
 };
 
 const ADD_CHILD_TYPE = 'story.container.add-child';
+const PANEL_ADD_TYPE = 'story.container.panel-add';
+
+// No custom node component: ContainerCanvasNode reads `addChild` and opens the add-node panel.
+const panelAddManifest: NodeManifest = {
+  ...collapsibleManifest,
+  nodeType: PANEL_ADD_TYPE,
+  sortOrder: 116,
+  display: {
+    ...collapsibleManifest.display,
+    label: 'Add from panel',
+    container: {
+      kind: 'group',
+      badge: false,
+      bodyFrame: 'none',
+      addChild: true,
+      addChildLabel: 'Add task',
+    },
+  },
+};
 
 const storyManifest = {
   ...defaultWorkflowManifest,
@@ -278,6 +295,7 @@ const storyManifest = {
       sortOrder: 114,
     },
     { ...collapsibleManifest, nodeType: ADD_CHILD_TYPE, sortOrder: 115 },
+    panelAddManifest,
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -1075,6 +1093,50 @@ export const HeaderAddButton: Story = {
   render: () => <HeaderAddButtonStory />,
 };
 
+function AddFromPanelStory() {
+  const initialNodes = useMemo<Node[]>(
+    () =>
+      collapseContainer(
+        {
+          nodes: [
+            createContainer(
+              'panel-expanded',
+              PANEL_ADD_TYPE,
+              { x: 96, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Expanded' } }
+            ),
+            ...createTasks('panel-expanded').slice(0, 2),
+            createContainer(
+              'panel-collapsed',
+              PANEL_ADD_TYPE,
+              { x: 592, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Collapsed' } }
+            ),
+            ...createTasks('panel-collapsed').slice(0, 2),
+          ],
+          edges: [],
+        },
+        'panel-collapsed'
+      ).nodes,
+    []
+  );
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      title="Add from the panel"
+      description="With addChild in the manifest's container display, the header + opens the add-node panel. The picked node is added with no edges: expanded, below the other children, and collapsed, as the last row."
+    />
+  );
+}
+
+export const AddFromPanel: Story = {
+  name: 'Add from the panel',
+  render: () => <AddFromPanelStory />,
+};
+
 export const CollapsedWithSections: Story = {
   name: 'Collapsed with sections',
   render: () => <CollapsedSectionsStory />,
@@ -1185,30 +1247,15 @@ function AddableContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
     setNodes(next.nodes);
     setEdges(next.edges);
   }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
-  const addButton = collapsed ? (
-    <CanvasTooltip content="Add task" placement="top">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="nodrag h-6 w-6"
-        aria-label="Add task"
-        data-testid={`add-task-button-${id}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          openToolbox({ containerId: id });
-        }}
-      >
-        <CanvasIcon icon="plus" size={20} />
-      </Button>
-    </CanvasTooltip>
-  ) : undefined;
+  const handleAddChild = useCallback(() => openToolbox({ containerId: id }), [id, openToolbox]);
 
   return (
     <ContainerNode
       {...props}
       collapsed={collapsed}
       onToggleCollapsed={handleToggle}
-      headerEnd={addButton}
+      onAddChild={collapsed ? handleAddChild : undefined}
+      addChildLabel="Add task"
     />
   );
 }
@@ -1332,7 +1379,7 @@ function CollapsedAddReplaceStory() {
         initialNodes={initialNodes}
         additionalNodeTypes={addableNodeTypes}
         title="Collapsed add and replace"
-        description="The host puts an add button in the collapsed header and a Replace action in each row's menu, both opening its toolbox. addCollapsedRow lists the picked task at the end, and replaceCollapsedRow swaps it into a row's place. Expand to see the added task below the others."
+        description="The host passes onAddChild while collapsed, so the header shows a +, and puts a Replace action in each row's menu. Both open its toolbox. addCollapsedRow lists the picked task at the end, and replaceCollapsedRow swaps it into a row's place. Expand to see the added task below the others."
       >
         {target && (
           <TaskToolbox key={target.replaceRowId ?? 'add'} target={target} onClose={close} />

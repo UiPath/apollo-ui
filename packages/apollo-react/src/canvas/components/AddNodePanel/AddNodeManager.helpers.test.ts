@@ -7,6 +7,7 @@ import type { NodeManifest } from '../../schema';
 import type { NodeShape } from '../../schema/node-definition';
 import { getContainerFitGeometry, getNodeDimensions } from '../../utils/container';
 import { getExpandedSize } from '../../utils/node-size';
+import { addCollapsedRow, collapseContainer } from '../ContainerNode/ContainerNode.collapse';
 import { alignNodeToPreview, placeAddedNode } from './AddNodeManager.helpers';
 
 function buildLayout(manifestsByType: Record<string, { shape?: NodeShape }>): NodeLayout {
@@ -699,5 +700,90 @@ describe('alignNodeToPreview', () => {
       manifestOf({ shape: 'rectangle', height: 64 })
     );
     expect(aligned.position).toEqual({ x: 48 - 144, y: 96 - 64 });
+  });
+});
+
+describe('placeAddedNode with an unconnected container child', () => {
+  const layout = buildLayout({ group: { shape: 'container' }, task: { shape: 'square' } });
+  const unconnectedPreview = (parentId?: string): Node => ({
+    id: PREVIEW_NODE_ID,
+    type: 'preview',
+    position: { x: 48, y: 240 },
+    width: 96,
+    height: 96,
+    data: { placement: { containerId: 'group', mode: 'unconnected' } },
+    ...(parentId && { parentId, extent: 'parent' as const }),
+  });
+  const child = (id: string, y: number): Node => ({
+    id,
+    type: 'task',
+    position: { x: 48, y },
+    measured: { width: 96, height: 96 },
+    parentId: 'group',
+    extent: 'parent',
+    data: {},
+  });
+
+  it('adds it in an expanded container with no edges and grows the container to fit', () => {
+    const group: Node = {
+      id: 'group',
+      type: 'group',
+      position: { x: 0, y: 0 },
+      width: 400,
+      height: 200,
+      data: {},
+    };
+    const inserted: Node = { ...child('new', 240), id: 'new' };
+
+    const { nodes, insertedNode } = placeAddedNode({
+      nodes: [group, child('a', 48), inserted],
+      edges: [],
+      previewNode: unconnectedPreview('group'),
+      insertedNode: inserted,
+      layout,
+    });
+
+    expect(insertedNode.parentId).toBe('group');
+    expect(insertedNode.position.y).toBeGreaterThanOrEqual(144);
+    const grown = nodes.find((node) => node.id === 'group');
+    expect(Number(grown?.height ?? grown?.style?.height)).toBeGreaterThanOrEqual(
+      insertedNode.position.y + 96
+    );
+  });
+
+  it('lists it as the last row of a collapsed container', () => {
+    const graph = collapseContainer(
+      {
+        nodes: [
+          {
+            id: 'group',
+            type: 'group',
+            position: { x: 0, y: 0 },
+            width: 400,
+            height: 352,
+            data: {},
+          },
+          child('a', 48),
+          child('b', 176),
+        ],
+        edges: [],
+      },
+      'group'
+    );
+    const inserted: Node = { id: 'new', type: 'task', position: { x: 0, y: 0 }, data: {} };
+
+    const { nodes, insertedNode } = placeAddedNode({
+      nodes: [...graph.nodes, inserted],
+      edges: [],
+      previewNode: unconnectedPreview(),
+      insertedNode: inserted,
+      layout,
+    });
+
+    const expected = addCollapsedRow(graph, 'group', inserted);
+    expect(nodes).toEqual(expected.nodes);
+    expect(insertedNode.parentId).toBe('group');
+    const rowsTop = (id: string) => nodes.find((node) => node.id === id)?.position.y ?? 0;
+    expect(rowsTop('new')).toBeGreaterThan(rowsTop('b'));
   });
 });
