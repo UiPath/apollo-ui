@@ -125,6 +125,33 @@ export const useToolbarState = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isDropdownOpen]);
 
+  // Escape closes the dropdown and returns focus to its button. Captured, so that the first Escape
+  // reaches the open menu and not the canvas, which would deselect the node and drop the toolbar.
+  useEffect(() => {
+    if (!isDropdownOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      // Prevented: another open toolbar menu already took this Escape.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      const owner = event
+        .composedPath()
+        .find(
+          (target): target is Element =>
+            target instanceof Element &&
+            target.matches(
+              '[role="menu"], [aria-haspopup="menu"][aria-expanded="true"], [role="dialog"], [role="alertdialog"], dialog[open]'
+            )
+        );
+      // The dialog that this toolbar itself sits in does not own the key.
+      if (owner && !owner.contains(dropdownRef.current) && owner !== buttonRef.current) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setIsDropdownOpen(false);
+      buttonRef.current?.focus();
+    };
+    window.addEventListener('keydown', handleEscape, true);
+    return () => window.removeEventListener('keydown', handleEscape, true);
+  }, [isDropdownOpen]);
+
   // Reset dropdown when toolbar is hidden
   useEffect(() => {
     if (!shouldShowOverflow && isDropdownOpen) {

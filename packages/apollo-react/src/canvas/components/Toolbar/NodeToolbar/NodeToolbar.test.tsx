@@ -1,5 +1,13 @@
 import { setupI18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@uipath/apollo-wind';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   fireEvent,
@@ -342,6 +350,247 @@ describe('NodeToolbar', () => {
       await waitFor(() => {
         expect(screen.queryByRole('menu')).not.toBeInTheDocument();
       });
+    });
+
+    it('closes on the first Escape from a menu item and returns focus to the button', async () => {
+      const onKeyDown = vi.fn();
+      document.addEventListener('keydown', onKeyDown);
+      render(
+        <NodeToolbar
+          {...defaultProps}
+          config={{ ...defaultConfig, overflowActions: [overflowAction1, overflowAction2] }}
+        />
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      overflowButton.focus();
+      await user.keyboard('{Enter}');
+      await user.tab();
+      expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+      onKeyDown.mockClear();
+
+      await user.keyboard('{Escape}');
+
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'false');
+      expect(overflowButton).toHaveFocus();
+      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+      // The canvas must not see this Escape: it would deselect the node.
+      expect(onKeyDown).not.toHaveBeenCalled();
+
+      // With the menu closed, Escape goes to the canvas again.
+      await user.keyboard('{Escape}');
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+      document.removeEventListener('keydown', onKeyDown);
+    });
+
+    it('keeps Escape scoped to the menu that owns focus', async () => {
+      render(
+        <>
+          <NodeToolbar
+            {...defaultProps}
+            config={{
+              ...defaultConfig,
+              overflowLabel: 'First options',
+              overflowActions: [overflowAction1],
+            }}
+          />
+          <NodeToolbar
+            {...defaultProps}
+            nodeId="second-node"
+            config={{
+              ...defaultConfig,
+              overflowLabel: 'Second options',
+              overflowActions: [overflowAction2],
+            }}
+          />
+        </>
+      );
+      const firstButton = screen.getByLabelText('First options');
+      const secondButton = screen.getByLabelText('Second options');
+      firstButton.focus();
+      await user.keyboard('{Enter}');
+      secondButton.focus();
+      await user.keyboard('{Enter}');
+      screen.getByRole('menuitem', { name: 'Settings' }).focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(firstButton).toHaveAttribute('aria-expanded', 'false');
+      expect(firstButton).toHaveFocus();
+      expect(secondButton).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('menu', { name: 'Second options' })).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryByRole('menu', { name: 'First options' })).not.toBeInTheDocument()
+      );
+    });
+
+    it('closes only one of two open menus when focus is outside both', async () => {
+      const labels = ['First options', 'Second options'];
+      render(
+        <>
+          {labels.map((overflowLabel) => (
+            <NodeToolbar
+              key={overflowLabel}
+              {...defaultProps}
+              nodeId={overflowLabel}
+              config={{ ...defaultConfig, overflowLabel, overflowActions: [overflowAction1] }}
+            />
+          ))}
+        </>
+      );
+      const [first, second] = labels.map((label) => screen.getByLabelText(label));
+      first?.focus();
+      await user.keyboard('{Enter}');
+      second?.focus();
+      await user.keyboard('{Enter}');
+      second?.blur();
+
+      await user.keyboard('{Escape}');
+
+      expect(first).toHaveAttribute('aria-expanded', 'false');
+      expect(first).toHaveFocus();
+      expect(second).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it.each([
+      'dialog',
+      'alertdialog',
+    ])('leaves Escape to another open %s that has focus', async (role) => {
+      const onDialogKeyDown = vi.fn();
+      render(
+        <>
+          <NodeToolbar
+            {...defaultProps}
+            config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+          />
+          <div role={role} onKeyDown={onDialogKeyDown}>
+            <button type="button">Confirm</button>
+          </div>
+        </>
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      screen.getByRole('button', { name: 'Confirm' }).focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(onDialogKeyDown).toHaveBeenCalledTimes(1);
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('leaves Escape to a native dialog that has focus', async () => {
+      const onDialogKeyDown = vi.fn();
+      render(
+        <>
+          <NodeToolbar
+            {...defaultProps}
+            config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+          />
+          <dialog open onKeyDown={onDialogKeyDown}>
+            <button type="button">Confirm</button>
+          </dialog>
+        </>
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      screen.getByText('Confirm').focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(onDialogKeyDown).toHaveBeenCalledTimes(1);
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('closes on Escape when focus is on the button of a closed menu', async () => {
+      render(
+        <>
+          <NodeToolbar
+            {...defaultProps}
+            config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+          />
+          <button type="button" aria-haspopup="menu" aria-expanded="false">
+            Closed menu
+          </button>
+        </>
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      screen.getByText('Closed menu').focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('closes before the dialog that the toolbar is in', async () => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent>
+            <DialogTitle>Settings</DialogTitle>
+            <NodeToolbar
+              {...defaultProps}
+              config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+            />
+            <button type="button">Elsewhere</button>
+          </DialogContent>
+        </Dialog>
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      screen.getByRole('button', { name: 'Elsewhere' }).focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByRole('dialog', { name: 'Settings' })).toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
+    });
+
+    it('closes before a popover that was open first', async () => {
+      const onKeyDown = vi.fn();
+      document.addEventListener('keydown', onKeyDown);
+      render(
+        <>
+          <Popover defaultOpen>
+            <PopoverTrigger>Details</PopoverTrigger>
+            <PopoverContent onInteractOutside={(event) => event.preventDefault()}>
+              Popover text
+            </PopoverContent>
+          </Popover>
+          <NodeToolbar
+            {...defaultProps}
+            config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+          />
+        </>
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      overflowButton.focus();
+
+      await user.keyboard('{Escape}');
+
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByText('Popover text')).toBeInTheDocument();
+      expect(onKeyDown).not.toHaveBeenCalled();
+      document.removeEventListener('keydown', onKeyDown);
+    });
+
+    it('closes on Escape when focus is outside the menu', async () => {
+      render(
+        <NodeToolbar
+          {...defaultProps}
+          config={{ ...defaultConfig, overflowActions: [overflowAction1] }}
+        />
+      );
+      const overflowButton = screen.getByLabelText('More options');
+      await user.click(overflowButton);
+      overflowButton.blur();
+
+      await user.keyboard('{Escape}');
+
+      expect(overflowButton).toHaveAttribute('aria-expanded', 'false');
+      expect(overflowButton).toHaveFocus();
     });
 
     it('should call overflow action onAction when clicked', async () => {
