@@ -8,7 +8,8 @@ import {
   type Position,
   useReactFlow,
 } from '@uipath/apollo-react/canvas/xyflow/react';
-import { useCallback, useMemo } from 'react';
+import { Button } from '@uipath/apollo-wind';
+import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
 import { NodeRegistryProvider } from '../../core';
 import { ExecutionStatusContext, useAddNodeOnConnectEnd, useCanvasEvent } from '../../hooks';
 import type { HandleNotchStyle, NodeManifest } from '../../schema/node-definition';
@@ -25,16 +26,24 @@ import { removePreviewFromReactFlow } from '../../utils/createPreviewNode';
 import { CanvasIcon } from '../../utils/icon-registry';
 import { AddNodeManager, createAddNodePreview } from '../AddNodePanel';
 import { BaseCanvas } from '../BaseCanvas';
+import { BaseNode } from '../BaseNode';
+import type { BaseNodeData } from '../BaseNode/BaseNode.types';
+import { BaseNodeOverrideConfigProvider } from '../BaseNode/BaseNodeConfigContext';
 import { CanvasPositionControls } from '../CanvasPositionControls';
+import { CanvasTooltip } from '../CanvasTooltip';
+import { FloatingCanvasPanel } from '../FloatingCanvasPanel';
 import { LoopNode } from '../LoopNode/LoopNode';
+import { type ListItem, Toolbox } from '../Toolbox';
 import { ContainerBadge } from './ContainerBadge';
 import { ContainerNode } from './ContainerNode';
 import {
+  addCollapsedRow,
   type CollapseContainerOptions,
   type ContainerExpandedLayout,
   collapseContainer,
   expandContainer,
   relayoutCollapsedContainer,
+  replaceCollapsedRow,
   resolveCollapsedRowDrop,
 } from './ContainerNode.collapse';
 import type { ContainerNodeData } from './ContainerNode.types';
@@ -231,6 +240,8 @@ const editableManifest: NodeManifest = {
 };
 
 const COLLAPSIBLE_TYPE = 'story.container.collapsible';
+const ADDABLE_TYPE = 'story.container.addable';
+const REPLACEABLE_TASK_TYPE = 'story.container.replaceable-task';
 
 // Same handles as "Custom handles": collapsing keeps the outer ones and hides the inner ones.
 const collapsibleManifest: NodeManifest = {
@@ -256,6 +267,14 @@ const storyManifest = {
     ...slotManifests,
     editableManifest,
     collapsibleManifest,
+    { ...collapsibleManifest, nodeType: ADDABLE_TYPE, sortOrder: 113 },
+    {
+      ...(defaultWorkflowManifest.nodes.find(
+        (node) => node.nodeType === ACTIVITY_TYPE
+      ) as NodeManifest),
+      nodeType: REPLACEABLE_TASK_TYPE,
+      sortOrder: 114,
+    },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -318,6 +337,8 @@ interface ContainerCanvasStoryProps {
   title: string;
   description: string;
   onNodeDragStop?: (event: React.MouseEvent, node: Node, nodes: Node[]) => void;
+  /** Drawn inside the canvas, such as a host's floating panel. */
+  children?: ReactNode;
 }
 
 function ContainerCanvasStory({
@@ -327,6 +348,7 @@ function ContainerCanvasStory({
   title,
   description,
   onNodeDragStop,
+  children,
 }: ContainerCanvasStoryProps) {
   const reactFlow = useReactFlow();
   const handleAddNodeOnConnectEnd = useAddNodeOnConnectEnd();
@@ -367,6 +389,7 @@ function ContainerCanvasStory({
         <CanvasPositionControls translations={DefaultCanvasTranslations} />
       </Panel>
       <StoryInfoPanel title={title} description={description} />
+      {children}
     </BaseCanvas>
   );
 }
@@ -1039,4 +1062,197 @@ export const CollapsedRunStatus: Story = {
     ),
   ],
   render: () => <CollapsedRunStatusStory />,
+};
+
+// Rows stay put: this story has no drop handler to reorder them.
+const ADD_OPTIONS: CollapseContainerOptions = {};
+
+const TASK_OPTIONS: ListItem<{ icon: string; color: string }>[] = [
+  { id: 'human', name: 'Human task', data: { icon: 'user', color: 'var(--color-primary)' } },
+  { id: 'robot', name: 'Robot task', data: { icon: 'bot', color: 'var(--color-success-icon)' } },
+  {
+    id: 'agent',
+    name: 'Agent task',
+    data: { icon: 'sparkles', color: 'var(--color-warning-icon)' },
+  },
+  { id: 'email', name: 'Send email', data: { icon: 'mail', color: 'var(--color-info-icon)' } },
+];
+
+type TaskToolboxTarget = { containerId: string; replaceRowId?: string };
+
+/** Opens the host's task toolbox, to add a row or to replace one. */
+const TaskToolboxContext = createContext<(target: TaskToolboxTarget) => void>(() => {});
+
+/** The host's container: collapses, and adds a task from the toolbox with the header's "+". */
+function AddableContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
+  const { id, data } = props;
+  const openToolbox = useContext(TaskToolboxContext);
+  const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
+  const collapsed = (data as { collapsed?: boolean }).collapsed === true;
+  const handleToggle = useCallback(() => {
+    const graph = { nodes: getNodes(), edges: getEdges() };
+    const next = collapsed ? expandContainer(graph, id) : collapseContainer(graph, id, ADD_OPTIONS);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+  }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
+  const addButton = collapsed ? (
+    <CanvasTooltip content="Add task" placement="top">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="nodrag h-6 w-6"
+        aria-label="Add task"
+        data-testid={`add-task-button-${id}`}
+        onClick={(event) => {
+          event.stopPropagation();
+          openToolbox({ containerId: id });
+        }}
+      >
+        <CanvasIcon icon="plus" size={20} />
+      </Button>
+    </CanvasTooltip>
+  ) : undefined;
+
+  return (
+    <ContainerNode
+      {...props}
+      collapsed={collapsed}
+      onToggleCollapsed={handleToggle}
+      headerEnd={addButton}
+    />
+  );
+}
+
+/**
+ * The host's task: while it is a row, its menu offers "Replace", which opens the toolbox for that
+ * row. replaceCollapsedRow only replaces rows, so an expanded task has no menu.
+ */
+function ReplaceableTaskNode(props: NodeProps<Node<BaseNodeData>>) {
+  const { parentId } = props;
+  const isRow = (props.data as { layout?: unknown }).layout === 'row';
+  const openToolbox = useContext(TaskToolboxContext);
+  const config = useMemo(
+    () => ({
+      toolbarConfig: isRow
+        ? {
+            actions: [
+              {
+                id: 'replace',
+                icon: 'replace',
+                label: 'Replace task',
+                onAction: (nodeId: string) =>
+                  parentId && openToolbox({ containerId: parentId, replaceRowId: nodeId }),
+              },
+            ],
+          }
+        : null,
+    }),
+    [isRow, openToolbox, parentId]
+  );
+  return (
+    <BaseNodeOverrideConfigProvider value={config}>
+      <BaseNode {...props} />
+    </BaseNodeOverrideConfigProvider>
+  );
+}
+
+const addableNodeTypes: NodeTypes = {
+  [ADDABLE_TYPE]: AddableContainerNode,
+  [REPLACEABLE_TASK_TYPE]: ReplaceableTaskNode,
+};
+
+function TaskToolbox({ target, onClose }: { target: TaskToolboxTarget; onClose: () => void }) {
+  const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
+  const handleSelect = useCallback(
+    (item: ListItem<{ icon: string; color: string }>) => {
+      const graph = { nodes: getNodes(), edges: getEdges() };
+      const display = { label: item.name, icon: item.data.icon, color: item.data.color };
+      const next = target.replaceRowId
+        ? replaceCollapsedRow(graph, target.containerId, target.replaceRowId, {
+            ...(graph.nodes.find((node) => node.id === target.replaceRowId) as Node),
+            data: { display },
+          })
+        : addCollapsedRow(
+            graph,
+            target.containerId,
+            createNode({
+              id: `task-${Date.now()}`,
+              type: REPLACEABLE_TASK_TYPE,
+              position: { x: 0, y: 0 },
+              display,
+            }),
+            ADD_OPTIONS
+          );
+      setNodes(next.nodes);
+      setEdges(next.edges);
+      onClose();
+    },
+    [target, getNodes, getEdges, setNodes, setEdges, onClose]
+  );
+  return (
+    <FloatingCanvasPanel nodeId={target.containerId} offset={15}>
+      <Toolbox
+        title={target.replaceRowId ? 'Replace task' : 'Add task'}
+        initialItems={TASK_OPTIONS}
+        onClose={onClose}
+        onItemSelect={handleSelect}
+      />
+    </FloatingCanvasPanel>
+  );
+}
+
+function CollapsedAddReplaceStory() {
+  const [target, setTarget] = useState<TaskToolboxTarget>();
+  const close = useCallback(() => setTarget(undefined), []);
+  const initialNodes = useMemo<Node[]>(() => {
+    const tasks: Node[] = COLLAPSIBLE_TASKS.slice(0, 2).map(
+      ({ label, icon, color, x, y }, index) => ({
+        ...createNode({
+          id: `addable-task-${index}`,
+          type: REPLACEABLE_TASK_TYPE,
+          position: { x, y },
+          display: { label, icon, color },
+        }),
+        parentId: 'addable',
+        extent: 'parent' as const,
+      })
+    );
+    return collapseContainer(
+      {
+        nodes: [
+          createContainer(
+            'addable',
+            ADDABLE_TYPE,
+            { x: 160, y: 224 },
+            { width: 480, height: 256 },
+            { display: { label: 'Underwriting' } }
+          ),
+          ...tasks,
+        ],
+        edges: [],
+      },
+      'addable',
+      ADD_OPTIONS
+    ).nodes;
+  }, []);
+
+  return (
+    <TaskToolboxContext.Provider value={setTarget}>
+      <ContainerCanvasStory
+        initialNodes={initialNodes}
+        additionalNodeTypes={addableNodeTypes}
+        title="Collapsed add and replace"
+        description="The host puts an add button in the collapsed header and a Replace action in each row's menu, both opening its toolbox. addCollapsedRow lists the picked task at the end, and replaceCollapsedRow swaps it into a row's place. Expand to see the added task below the others."
+      >
+        {target && (
+          <TaskToolbox key={target.replaceRowId ?? 'add'} target={target} onClose={close} />
+        )}
+      </ContainerCanvasStory>
+    </TaskToolboxContext.Provider>
+  );
+}
+
+export const CollapsedAddReplace: Story = {
+  name: 'Collapsed add and replace',
+  render: () => <CollapsedAddReplaceStory />,
 };
