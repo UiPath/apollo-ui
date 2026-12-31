@@ -259,6 +259,8 @@ const collapsibleManifest: NodeManifest = {
   handleConfiguration: customHandles,
 };
 
+const ADD_CHILD_TYPE = 'story.container.add-child';
+
 const storyManifest = {
   ...defaultWorkflowManifest,
   nodes: [
@@ -275,6 +277,7 @@ const storyManifest = {
       nodeType: REPLACEABLE_TASK_TYPE,
       sortOrder: 114,
     },
+    { ...collapsibleManifest, nodeType: ADD_CHILD_TYPE, sortOrder: 115 },
     {
       ...(defaultWorkflowManifest.nodes.find(
         (node) => node.nodeType === LOOP_TYPE
@@ -984,6 +987,93 @@ function CollapsedSectionsStory() {
     />
   );
 }
+
+/**
+ * The host's side of the header "+": it would open its own picker; here it adds a blank task with no
+ * edges. Expanded, the task goes in the next free cell. Collapsed, the host expands, adds and
+ * collapses again, so the new task is listed as the last row.
+ */
+function AddChildContainerNode(props: NodeProps<Node<ContainerNodeData>>) {
+  const { id, data } = props;
+  const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
+  const collapsed = (data as { collapsed?: boolean }).collapsed === true;
+  const handleToggle = useCallback(() => {
+    const graph = { nodes: getNodes(), edges: getEdges() };
+    const next = collapsed ? expandContainer(graph, id) : collapseContainer(graph, id);
+    setNodes(next.nodes);
+    setEdges(next.edges);
+  }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
+
+  const handleAddChild = useCallback(() => {
+    const graph = collapsed
+      ? expandContainer({ nodes: getNodes(), edges: getEdges() }, id)
+      : { nodes: getNodes(), edges: getEdges() };
+    const index = graph.nodes.filter((node) => node.parentId === id).length;
+    const position = { x: 64 + (index % 2) * 160, y: 96 + Math.floor(index / 2) * 128 };
+    const child = createChild(`${id}-added-${Date.now()}`, `Task ${index + 1}`, position, id);
+    const next = { nodes: [...graph.nodes, child], edges: graph.edges };
+    const result = collapsed ? collapseContainer(next, id) : next;
+    setNodes(result.nodes);
+    setEdges(result.edges);
+  }, [collapsed, id, getNodes, getEdges, setNodes, setEdges]);
+
+  return (
+    <ContainerNode
+      {...props}
+      collapsed={collapsed}
+      onToggleCollapsed={handleToggle}
+      onAddChild={handleAddChild}
+      addChildLabel="Add task"
+    />
+  );
+}
+
+const addChildNodeTypes: NodeTypes = { [ADD_CHILD_TYPE]: AddChildContainerNode };
+
+function HeaderAddButtonStory() {
+  const initialNodes = useMemo<Node[]>(
+    () =>
+      collapseContainer(
+        {
+          nodes: [
+            createContainer(
+              'add-expanded',
+              ADD_CHILD_TYPE,
+              { x: 96, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Expanded' } }
+            ),
+            ...createTasks('add-expanded').slice(0, 2),
+            createContainer(
+              'add-collapsed',
+              ADD_CHILD_TYPE,
+              { x: 592, y: 128 },
+              { width: 400, height: 352 },
+              { display: { label: 'Collapsed' } }
+            ),
+            ...createTasks('add-collapsed').slice(0, 2),
+          ],
+          edges: [],
+        },
+        'add-collapsed'
+      ).nodes,
+    []
+  );
+
+  return (
+    <ContainerCanvasStory
+      initialNodes={initialNodes}
+      additionalNodeTypes={addChildNodeTypes}
+      title="Header add button"
+      description="With onAddChild, the header shows a + in both states. The host opens its own picker and adds the picked node to the container with no edges, so it is not part of a sequence. Here the host adds a blank task."
+    />
+  );
+}
+
+export const HeaderAddButton: Story = {
+  name: 'Header add button',
+  render: () => <HeaderAddButtonStory />,
+};
 
 export const CollapsedWithSections: Story = {
   name: 'Collapsed with sections',
