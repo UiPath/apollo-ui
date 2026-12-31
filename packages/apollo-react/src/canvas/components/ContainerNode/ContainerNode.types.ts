@@ -18,6 +18,9 @@ export type ContainerAccent = 'default' | 'info' | 'warning' | 'error' | 'succes
 export type ContainerRadius = 'default' | 'lg' | 'xl';
 export type ContainerBodyFrame = 'dashed' | 'solid' | 'none';
 
+/** Background presets for the collapsed header, named after the background tokens. */
+export type ContainerHeaderColor = 'default' | 'secondary';
+
 export interface ContainerNodeAppearance {
   /** Outer frame border style. `dashed` is the BPMN event sub-process look. */
   borderStyle?: ContainerBorderStyle;
@@ -25,6 +28,11 @@ export interface ContainerNodeAppearance {
   accent?: ContainerAccent;
   /** Outer frame corner radius. */
   radius?: ContainerRadius;
+  /**
+   * The collapsed header's background. `secondary` matches StageNode's `isException` header.
+   * The expanded header is unchanged.
+   */
+  headerColor?: ContainerHeaderColor;
 }
 
 /** The default header pieces, passed to `renderHeader` so callers can recompose them. */
