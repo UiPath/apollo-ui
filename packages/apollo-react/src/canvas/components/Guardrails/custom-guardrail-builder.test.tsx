@@ -519,6 +519,99 @@ describe('CustomGuardrailBuilder', () => {
       ]);
     });
 
+    describe('fail & retry', () => {
+      const attempts = () =>
+        screen.getByRole('spinbutton', { name: 'Block after failed attempts' });
+      const actionType = () => screen.getByRole('combobox', { name: /action type/i });
+
+      it('is offered only with showFailAndRetry, and saves its number', async () => {
+        const onSave = vi.fn();
+        const props = { open: true, inline: true, hideHeader: true, onSave, onCancel: vi.fn() };
+        const guardrail = makeGuardrail();
+        const { unmount } = render(<CustomGuardrailBuilder {...props} guardrail={guardrail} />);
+        fireEvent.click(actionType());
+        await screen.findByRole('option', { name: 'Block' });
+        expect(screen.queryByRole('option', { name: 'Fail & retry' })).not.toBeInTheDocument();
+        unmount();
+
+        render(<CustomGuardrailBuilder {...props} guardrail={guardrail} showFailAndRetry />);
+        fireEvent.click(actionType());
+        fireEvent.click(await screen.findByRole('option', { name: 'Fail & retry' }));
+        expect(attempts()).toHaveValue(3);
+        fireEvent.change(attempts(), { target: { value: '4' } });
+        save();
+
+        expect(savedBy(onSave).action).toEqual({
+          $actionType: 'failAndRetry',
+          maxFailedAttempts: 4,
+        });
+      });
+
+      it('is not offered for a guardrail that covers no tool', async () => {
+        render(
+          <CustomGuardrailBuilder
+            open
+            inline
+            hideHeader
+            showFailAndRetry
+            guardrail={makeGuardrail({ selector: { scopes: ['Agent'] } })}
+            onSave={vi.fn()}
+            onCancel={vi.fn()}
+          />
+        );
+
+        fireEvent.click(actionType());
+        await screen.findByRole('option', { name: 'Block' });
+        expect(screen.queryByRole('option', { name: 'Fail & retry' })).not.toBeInTheDocument();
+      });
+
+      it('blocks Save on a number out of range', () => {
+        const onSave = vi.fn();
+        render(
+          <CustomGuardrailBuilder
+            open
+            inline
+            hideHeader
+            guardrail={makeGuardrail({
+              action: { $actionType: 'failAndRetry', maxFailedAttempts: 1 },
+            })}
+            onSave={onSave}
+            onCancel={vi.fn()}
+          />
+        );
+
+        save();
+        expect(onSave).not.toHaveBeenCalled();
+        expect(screen.getByText('Enter a whole number from 2 to 10')).toBeInTheDocument();
+      });
+
+      it('saves only the tools of a guardrail that covers more, after a warning', async () => {
+        const onSave = vi.fn();
+        render(
+          <CustomGuardrailBuilder
+            open
+            inline
+            hideHeader
+            showFailAndRetry
+            guardrail={makeGuardrail({
+              selector: { scopes: ['Agent', 'Tool'], matchNames: ['A'] },
+            })}
+            onSave={onSave}
+            onCancel={vi.fn()}
+          />
+        );
+
+        fireEvent.click(actionType());
+        fireEvent.click(await screen.findByRole('option', { name: 'Fail & retry' }));
+        expect(
+          screen.getByText(/Saving removes this guardrail's protection from: Agent\./)
+        ).toBeInTheDocument();
+        save();
+
+        expect(savedBy(onSave).selector).toEqual({ scopes: ['Tool'], matchNames: ['A'] });
+      });
+    });
+
     it('saves a recipient type it does not model unchanged', () => {
       const onSave = vi.fn();
       // Agents' Workload assignment criteria, passed in with a cast as the host does.

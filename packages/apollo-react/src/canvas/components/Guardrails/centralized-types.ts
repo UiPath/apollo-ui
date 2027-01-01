@@ -46,8 +46,8 @@ export type GuardrailDetailsGuardrail = Pick<
   'validator' | 'name' | 'isByo' | 'scopes' | 'entities' | 'entityThresholds' | 'parameters'
 > & { executionStage?: string; action: GuardrailDetailsActionType };
 
-/** A policy's actions, and `mask`, which only a guardrail configured in the builder can take. */
-export type GuardrailDetailsActionType = CentralizedGuardrailActionType | 'mask';
+/** A policy's actions, and the two only a guardrail configured in the builder can take. */
+export type GuardrailDetailsActionType = CentralizedGuardrailActionType | 'mask' | 'failAndRetry';
 
 /** The parameter definition fields this component reads, so any host's shape satisfies it. */
 export interface CentralizedGuardrailParameterDefinition {

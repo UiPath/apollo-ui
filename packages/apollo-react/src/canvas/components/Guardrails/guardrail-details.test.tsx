@@ -32,10 +32,13 @@ describe('GuardrailDetails', () => {
     expect(valueFor('Execution stage')).toBe('Post-execution');
   });
 
-  it('names a builder guardrail’s mask action', () => {
-    render(<GuardrailDetails guardrail={{ ...agentGuardrail, action: 'mask' }} />);
+  it.each([
+    ['mask', 'Mask'],
+    ['failAndRetry', 'Fail & retry'],
+  ] as const)('names a builder guardrail’s %s action', (action, name) => {
+    render(<GuardrailDetails guardrail={{ ...agentGuardrail, action }} />);
 
-    expect(valueFor('Action')).toBe('Mask');
+    expect(valueFor('Action')).toBe(name);
   });
 
   it('takes the caller’s notice, its action, chip, names and fields', () => {

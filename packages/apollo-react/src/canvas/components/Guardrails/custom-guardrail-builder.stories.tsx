@@ -222,6 +222,20 @@ export const FilterAction: Story = {
   },
 };
 
+/** showFailAndRetry offers the fail & retry action, here saved with a limit of 5 attempts. */
+export const FailAndRetryAction: Story = {
+  args: {
+    ...baseArgs,
+    inline: true,
+    hideHeader: true,
+    showFailAndRetry: true,
+    guardrail: {
+      ...existingGuardrail,
+      action: { $actionType: 'failAndRetry', maxFailedAttempts: 5 },
+    },
+  },
+};
+
 /**
  * The escalation recipient search and app picker are host capabilities. This story injects
  * demo implementations: a static user list and a fake picker button.

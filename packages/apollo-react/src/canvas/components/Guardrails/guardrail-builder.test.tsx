@@ -53,6 +53,41 @@ function makeGuardrail(overrides?: Partial<GuardrailBuilderValue>): GuardrailBui
   };
 }
 
+const llmChip = () => screen.getByRole('button', { name: 'LLM calls' });
+const actionType = () => screen.getByRole('combobox', { name: /action type/i });
+
+function renderBuilder(props?: Partial<GuardrailBuilderProps>) {
+  return render(
+    <GuardrailBuilder
+      open
+      inline
+      hideHeader
+      definition={makeDef()}
+      scope="Agent"
+      onSave={vi.fn()}
+      onCancel={vi.fn()}
+      {...props}
+    />
+  );
+}
+
+async function actionOptions() {
+  fireEvent.click(actionType());
+  await screen.findAllByRole('option');
+  return screen.getAllByRole('option').map((option) => option.textContent);
+}
+
+async function pickAction(name: string) {
+  fireEvent.click(actionType());
+  fireEvent.click(await screen.findByRole('option', { name }));
+}
+
+function save(onSave: ReturnType<typeof vi.fn>) {
+  fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+  expect(onSave).toHaveBeenCalledTimes(1);
+  return onSave.mock.calls[0]?.[0] as GuardrailBuilderValue;
+}
+
 describe('GuardrailBuilder', () => {
   it('shows the guardrail type as a read-only field when editing', () => {
     render(
@@ -689,41 +724,6 @@ describe('GuardrailBuilder', () => {
   describe('mask action', () => {
     const HINT =
       'LLM calls can be masked through the AI Trust Layer policy, not agent-level guardrails.';
-    const llmChip = () => screen.getByRole('button', { name: 'LLM calls' });
-    const actionType = () => screen.getByRole('combobox', { name: /action type/i });
-
-    function renderBuilder(props?: Partial<GuardrailBuilderProps>) {
-      return render(
-        <GuardrailBuilder
-          open
-          inline
-          hideHeader
-          definition={makeDef()}
-          scope="Agent"
-          onSave={vi.fn()}
-          onCancel={vi.fn()}
-          {...props}
-        />
-      );
-    }
-
-    async function actionOptions() {
-      fireEvent.click(actionType());
-      await screen.findAllByRole('option');
-      return screen.getAllByRole('option').map((option) => option.textContent);
-    }
-
-    async function pickAction(name: string) {
-      fireEvent.click(actionType());
-      fireEvent.click(await screen.findByRole('option', { name }));
-    }
-
-    function save(onSave: ReturnType<typeof vi.fn>) {
-      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
-      expect(onSave).toHaveBeenCalledTimes(1);
-      return onSave.mock.calls[0]?.[0] as GuardrailBuilderValue;
-    }
-
     it('is not offered without showMask', async () => {
       renderBuilder();
       expect(await actionOptions()).toEqual(['Log', 'Block', 'Escalate']);
@@ -960,6 +960,149 @@ describe('GuardrailBuilder', () => {
       });
 
       expect(screen.getByText(HINT)).toBeInTheDocument();
+      expect(await axe(container)).toHaveNoViolations();
+    });
+  });
+
+  describe('fail & retry action', () => {
+    const HINT = 'Fail & retry works only on tools.';
+    const WARNING = /Saving removes this guardrail's protection from: Agent, LLM calls\./;
+    const ERROR = 'Enter a whole number from 2 to 10';
+    const agentChip = () => screen.getByRole('button', { name: 'Agent' });
+    const attempts = () => screen.getByRole('spinbutton', { name: 'Block after failed attempts' });
+    const everyScope = () =>
+      makeGuardrail({
+        selector: { scopes: ['Agent', 'Llm', 'Tool'], matchNames: ['search'] },
+      });
+    const savedAction = (maxFailedAttempts = 5) =>
+      makeGuardrail({
+        action: { $actionType: 'failAndRetry', maxFailedAttempts },
+        selector: { scopes: ['Tool'], matchNames: ['search'] },
+      });
+
+    it('is offered only with showFailAndRetry', async () => {
+      const { unmount } = renderBuilder({ availableToolNames: ['search'] });
+      expect(await actionOptions()).toEqual(['Log', 'Block', 'Escalate']);
+      unmount();
+
+      renderBuilder({ availableToolNames: ['search'], showFailAndRetry: true });
+      expect(await actionOptions()).toEqual(['Log', 'Block', 'Fail & retry', 'Escalate']);
+    });
+
+    it.each<[string, Partial<GuardrailBuilderProps>]>([
+      ['opened from an LLM call', { scope: 'Llm', availableToolNames: ['search'] }],
+      ['on an agent without tools', { availableToolNames: [] }],
+      [
+        'for a validator that does not check tools',
+        {
+          availableToolNames: ['search'],
+          definition: makeDef({ allowedScopes: ['Agent', 'Llm'] }),
+        },
+      ],
+      [
+        'from a tool, for a validator that does not check tools',
+        { scope: 'Tool', definition: makeDef({ allowedScopes: ['Agent', 'Llm'] }) },
+      ],
+    ])('is not offered %s', async (_, props) => {
+      renderBuilder({
+        showFailAndRetry: true,
+        allowedActionTypes: ['failAndRetry', 'block'],
+        ...props,
+      });
+
+      // A new guardrail skips it when picking its first allowed action.
+      expect(actionType()).toHaveTextContent('Block');
+      expect(await actionOptions()).toEqual(['Block']);
+    });
+
+    it('leaves only tools once selected, warning that the other scopes lose protection', async () => {
+      const onSave = vi.fn();
+      renderBuilder({
+        showFailAndRetry: true,
+        availableToolNames: ['search'],
+        guardrail: everyScope(),
+        onSave,
+      });
+      expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+
+      await pickAction('Fail & retry');
+
+      for (const chip of [agentChip(), llmChip()]) {
+        expect(chip).toHaveAttribute('aria-pressed', 'false');
+        expect(chip).toBeDisabled();
+      }
+      expect(screen.getByText(HINT)).toBeInTheDocument();
+      expect(screen.getByText(WARNING)).toBeInTheDocument();
+      const saved = save(onSave);
+      expect(saved.action).toEqual({ $actionType: 'failAndRetry', maxFailedAttempts: 3 });
+      expect(saved.selector).toEqual({ scopes: ['Tool'], matchNames: ['search'] });
+    });
+
+    // A tool node shows no scope chips, so scopes that stayed dropped would go unnoticed.
+    it('brings the scopes back when another action replaces it, from a tool node too', async () => {
+      const onSave = vi.fn();
+      const guardrail = everyScope();
+      renderBuilder({ showFailAndRetry: true, scope: 'Tool', guardrail, onSave });
+
+      await pickAction('Fail & retry');
+      expect(screen.getByText(WARNING)).toBeInTheDocument();
+      await pickAction('Log');
+
+      expect(screen.queryByText(WARNING)).not.toBeInTheDocument();
+      expect(save(onSave).selector).toEqual(guardrail.selector);
+    });
+
+    it('blocks Save until a tool is picked when Agent was the only scope', async () => {
+      const onSave = vi.fn();
+      renderBuilder({ showFailAndRetry: true, availableToolNames: ['search'], onSave });
+
+      await pickAction('Fail & retry');
+      expect(screen.queryByText(/removes this guardrail's protection/)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText('At least one scope is required')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+      expect(save(onSave).selector).toEqual({ scopes: ['Tool'], matchNames: ['search'] });
+
+      await pickAction('Log');
+      expect(agentChip()).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    it('opens a saved action without showFailAndRetry and saves the edited number', () => {
+      const onSave = vi.fn();
+      renderBuilder({ availableToolNames: ['search'], guardrail: savedAction(), onSave });
+
+      expect(actionType()).toHaveTextContent('Fail & retry');
+      expect(attempts()).toHaveValue(5);
+      fireEvent.change(attempts(), { target: { value: '4' } });
+
+      expect(save(onSave).action).toEqual({ $actionType: 'failAndRetry', maxFailedAttempts: 4 });
+    });
+
+    it.each(['', '1', '11', '2.5'])('blocks Save on "%s" failed attempts', (value) => {
+      const onSave = vi.fn();
+      renderBuilder({ availableToolNames: ['search'], guardrail: savedAction(), onSave });
+
+      fireEvent.change(attempts(), { target: { value } });
+      expect(screen.queryByText(ERROR)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+      expect(onSave).not.toHaveBeenCalled();
+      expect(screen.getByText(ERROR)).toBeInTheDocument();
+      fireEvent.change(attempts(), { target: { value: '10' } });
+      expect(screen.queryByText(ERROR)).not.toBeInTheDocument();
+    });
+
+    it('has no accessibility violations with its warning and error on screen', async () => {
+      const { container } = renderBuilder({
+        availableToolNames: ['search'],
+        guardrail: { ...everyScope(), action: savedAction(1).action },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
+
+      expect(screen.getByText(WARNING)).toBeInTheDocument();
+      expect(screen.getByText(ERROR)).toBeInTheDocument();
       expect(await axe(container)).toHaveNoViolations();
     });
   });
@@ -1949,7 +2092,7 @@ describe('GuardrailBuilder', () => {
       // Type-level: a new guardrail would otherwise start on a filter action nobody can edit.
       expectTypeOf<
         NonNullable<GuardrailBuilderProps['allowedActionTypes']>[number]
-      >().toEqualTypeOf<'log' | 'block' | 'escalate' | 'mask'>();
+      >().toEqualTypeOf<'log' | 'block' | 'failAndRetry' | 'escalate' | 'mask'>();
     });
 
     it('keeps an edited guardrail on its stored action whatever is allowed', () => {

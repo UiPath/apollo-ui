@@ -33,6 +33,6 @@ export interface CustomGuardrailBuilderValue {
  */
 export type CustomGuardrailBuilderErrors = Pick<
   GuardrailBuilderErrors,
-  'name' | 'blockReason' | 'filterFields' | 'recipient' | 'actionApp'
+  'name' | 'blockReason' | 'maxFailedAttempts' | 'filterFields' | 'recipient' | 'actionApp'
 > &
   GuardrailRulesErrors;

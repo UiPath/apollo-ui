@@ -87,6 +87,8 @@ const HOST_COPY: Record<Label, HostCopy> = {
     agents: 'Block reason is required',
     flow: 'Block reason is required',
   },
+  // Neither product had fail & retry before this screen.
+  maxFailedAttemptsError: {},
   filterFieldsRequiredError: {
     agents: 'Fields selection is required',
     flow: 'Fields selection is required',

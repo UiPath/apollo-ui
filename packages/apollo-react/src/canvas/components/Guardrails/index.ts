@@ -24,6 +24,7 @@ export type {
 } from './builder-types';
 export {
   GUARDRAIL_BYO_VALIDATOR_TYPE,
+  GUARDRAIL_MAX_FAILED_ATTEMPTS,
   GuardrailRecipientType,
 } from './builder-types';
 export type {
@@ -37,6 +38,7 @@ export {
   getGuardrailActionErrorFields,
   getGuardrailSelectorErrorFields,
   initGuardrailBuilderFormData,
+  isGuardrailScopeSupported,
 } from './builder-utils';
 export type { CentralizedGuardrailDetailsProps } from './centralized-guardrail-details';
 export { CentralizedGuardrailDetails } from './centralized-guardrail-details';

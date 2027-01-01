@@ -441,6 +441,8 @@ export function formatCentralizedAction(
       return labels.actionLog;
     case 'mask':
       return labels.actionMask ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionMask;
+    case 'failAndRetry':
+      return labels.actionFailAndRetry ?? CENTRALIZED_GUARDRAILS_EN_LABELS.actionFailAndRetry;
     default:
       return action;
   }

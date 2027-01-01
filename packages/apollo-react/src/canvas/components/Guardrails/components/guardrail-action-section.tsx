@@ -1,6 +1,7 @@
 import {
   cn,
   FormField,
+  FormFieldDescription,
   FormFieldError,
   Input,
   Label,
@@ -12,12 +13,13 @@ import {
   SelectValue,
 } from '@uipath/apollo-wind';
 import { type ReactNode, useId } from 'react';
-import type {
-  GuardrailAction,
-  GuardrailActionErrors,
-  GuardrailAppPickerContext,
-  GuardrailRecipientSearchContext,
-  GuardrailStaticRecipientContext,
+import {
+  GUARDRAIL_MAX_FAILED_ATTEMPTS,
+  type GuardrailAction,
+  type GuardrailActionErrors,
+  type GuardrailAppPickerContext,
+  type GuardrailRecipientSearchContext,
+  type GuardrailStaticRecipientContext,
 } from '../builder-types';
 import { createDefaultGuardrailAction } from '../builder-utils';
 import { type GuardrailActionLabels, useGuardrailActionLabels } from '../i18n';
@@ -25,7 +27,14 @@ import { EscalateActionFields } from './escalate-action-fields';
 
 type GuardrailActionType = GuardrailAction['$actionType'];
 
-const ACTION_TYPES: readonly GuardrailActionType[] = ['log', 'block', 'filter', 'escalate', 'mask'];
+const ACTION_TYPES: readonly GuardrailActionType[] = [
+  'log',
+  'block',
+  'failAndRetry',
+  'filter',
+  'escalate',
+  'mask',
+];
 
 export interface GuardrailActionSectionProps {
   action: GuardrailAction;
@@ -39,8 +48,13 @@ export interface GuardrailActionSectionProps {
    */
   showMask?: boolean;
   /**
+   * Whether to include 'failAndRetry' as an option, for a guardrail on a tool and a host whose
+   * runtime supports it. A stored action stays listed without it.
+   */
+  showFailAndRetry?: boolean;
+  /**
    * The action types to offer (e.g. log and block only, for a host with no escalation). Default:
-   * all of them, filter and mask still gated on `showFilter` and `showMask`. The current type
+   * all of them, filter, mask and fail & retry still gated on their own props. The current type
    * stays listed, so a stored action outside the list never blanks the select.
    */
   allowedActionTypes?: readonly GuardrailActionType[];
@@ -82,6 +96,7 @@ export function GuardrailActionSection({
   onActionChange,
   showFilter = false,
   showMask = false,
+  showFailAndRetry = false,
   allowedActionTypes,
   hideLogSeverity = false,
   filterContent,
@@ -101,19 +116,27 @@ export function GuardrailActionSection({
   const actionTypeLabels: Record<GuardrailActionType, string> = {
     log: labels.actionLogLabel,
     block: labels.actionBlockLabel,
+    failAndRetry: labels.actionFailAndRetryLabel,
     filter: labels.actionFilterLabel,
     escalate: labels.actionEscalateLabel,
     mask: labels.actionMaskLabel,
   };
-  // The current type is kept against `allowedActionTypes` and `showMask`; `showFilter` alone
-  // still drops a stored filter action from the list, as it always has.
+  const optIns: Partial<Record<GuardrailActionType, boolean>> = {
+    filter: showFilter,
+    mask: showMask,
+    failAndRetry: showFailAndRetry,
+  };
+  // The current type is always kept, except that `showFilter` alone still drops a stored filter
+  // action from the list, as it always has.
   const offeredActionTypes = ACTION_TYPES.filter((type) => {
-    if (type === action.$actionType && (allowedActionTypes !== undefined || type === 'mask')) {
+    if (type === action.$actionType && (allowedActionTypes !== undefined || type !== 'filter')) {
       return true;
     }
-    if ((type === 'filter' && !showFilter) || (type === 'mask' && !showMask)) return false;
-    return allowedActionTypes?.includes(type) ?? true;
+    return optIns[type] !== false && (allowedActionTypes?.includes(type) ?? true);
   });
+  const isFailAndRetry = action.$actionType === 'failAndRetry';
+  // The input sits inside its label. A translation that drops the token puts it at the end.
+  const [attemptsBefore, attemptsAfter] = labels.maxFailedAttemptsLabel.split('{{count}}');
 
   const actionTypeSelect = (
     <FormField>
@@ -127,7 +150,10 @@ export function GuardrailActionSection({
           onActionChange(createDefaultGuardrailAction(type as GuardrailActionType))
         }
       >
-        <SelectTrigger id={`${uid}-action-type`}>
+        <SelectTrigger
+          id={`${uid}-action-type`}
+          aria-describedby={isFailAndRetry ? `${uid}-output-hint` : undefined}
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -138,6 +164,11 @@ export function GuardrailActionSection({
           ))}
         </SelectContent>
       </Select>
+      {isFailAndRetry && (
+        <FormFieldDescription id={`${uid}-output-hint`}>
+          {labels.failAndRetryOutputHint}
+        </FormFieldDescription>
+      )}
     </FormField>
   );
 
@@ -204,6 +235,45 @@ export function GuardrailActionSection({
               placeholder={labels.blockReasonPlaceholder}
               error={errors?.blockReason}
             />
+          </FormField>
+        )}
+
+        {action.$actionType === 'failAndRetry' && (
+          // Side by side, the top margin is the height of the select's label.
+          <FormField className="@sm:mt-5.5">
+            <Label className="flex flex-wrap items-center gap-2">
+              {attemptsBefore}
+              <Input
+                type="number"
+                min={GUARDRAIL_MAX_FAILED_ATTEMPTS.min}
+                max={GUARDRAIL_MAX_FAILED_ATTEMPTS.max}
+                step={1}
+                value={Number.isFinite(action.maxFailedAttempts) ? action.maxFailedAttempts : ''}
+                onChange={(e) =>
+                  onActionChange({
+                    ...action,
+                    maxFailedAttempts: Number.parseFloat(e.target.value),
+                  })
+                }
+                aria-invalid={errors?.maxFailedAttempts ? true : undefined}
+                aria-describedby={
+                  errors?.maxFailedAttempts
+                    ? `${uid}-attempts-hint ${uid}-attempts-error`
+                    : `${uid}-attempts-hint`
+                }
+                className="w-16"
+              />
+              <span>
+                {attemptsAfter}
+                <RequiredIndicator />
+              </span>
+            </Label>
+            <FormFieldDescription id={`${uid}-attempts-hint`}>
+              {labels.maxFailedAttemptsHint}
+            </FormFieldDescription>
+            <FormFieldError id={`${uid}-attempts-error`}>
+              {errors?.maxFailedAttempts}
+            </FormFieldError>
           </FormField>
         )}
 

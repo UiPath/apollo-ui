@@ -1,12 +1,18 @@
 import { cn, Separator } from '@uipath/apollo-wind';
 import { type ReactNode, useCallback, useId, useMemo, useRef, useState } from 'react';
-import type {
-  GuardrailAction,
-  GuardrailAppPickerContext,
-  GuardrailRecipientSearchContext,
-  GuardrailStaticRecipientContext,
+import {
+  GUARDRAIL_MAX_FAILED_ATTEMPTS,
+  type GuardrailAction,
+  type GuardrailAppPickerContext,
+  type GuardrailRecipientSearchContext,
+  type GuardrailStaticRecipientContext,
 } from './builder-types';
-import { createDefaultGuardrailAction, generateGuardrailId } from './builder-utils';
+import {
+  createDefaultGuardrailAction,
+  generateGuardrailId,
+  withSupportedScopes,
+} from './builder-utils';
+import { FailAndRetryScopesBanner } from './components/fail-and-retry-scopes-banner';
 import { GuardrailActionSection } from './components/guardrail-action-section';
 import { GuardrailEvalsToggle } from './components/guardrail-evals-toggle';
 import { GuardrailNameFields } from './components/guardrail-name-fields';
@@ -24,7 +30,11 @@ import {
 import { GuardrailFilterFieldSelector } from './guardrail-filter-field-selector';
 import { GuardrailFormLayout } from './guardrail-form-layout';
 import { GuardrailRulesSection } from './guardrail-rules-section';
-import { type CustomGuardrailBuilderLabels, useCustomGuardrailBuilderLabels } from './i18n';
+import {
+  type CustomGuardrailBuilderLabels,
+  formatGuardrailFormMessage,
+  useCustomGuardrailBuilderLabels,
+} from './i18n';
 import type {
   GuardrailFieldGroup,
   GuardrailRule,
@@ -114,9 +124,14 @@ export interface CustomGuardrailBuilderProps {
   /**
    * The action types to offer (e.g. log and block only, for a host with no escalation). A new
    * guardrail starts on the first of them when log is not among them. Mask is not one: it is the
-   * built-in PII validator's.
+   * built-in PII validator's. Fail & retry is offered only with `showFailAndRetry`.
    */
   allowedActionTypes?: ReadonlyArray<Exclude<GuardrailAction['$actionType'], 'mask'>>;
+  /**
+   * Offer the fail & retry action, for a host whose runtime supports it. It saves the Tool scope
+   * alone, with a warning when the edited guardrail covered others.
+   */
+  showFailAndRetry?: boolean;
   renderRecipientSearch?: (ctx: GuardrailRecipientSearchContext) => ReactNode;
   /**
    * Replace the editor for static/asset recipients (types 3/4/5/6). Return `undefined` to
@@ -183,6 +198,7 @@ export function CustomGuardrailBuilder({
   title,
   evalsTogglePlacement = 'form',
   allowedActionTypes,
+  showFailAndRetry = false,
   renderRecipientSearch,
   renderStaticRecipient,
   renderAppPicker,
@@ -205,7 +221,8 @@ export function CustomGuardrailBuilder({
   const [formData, setFormData] = useState<CustomGuardrailBuilderFormData>(() => {
     const data = initCustomGuardrailBuilderFormData(guardrail, toolName);
     if (!guardrail && defaultName) data.name = defaultName;
-    const [firstAllowed] = allowedActionTypes ?? [];
+    const [firstAllowed] =
+      allowedActionTypes?.filter((type) => type !== 'failAndRetry' || showFailAndRetry) ?? [];
     if (!guardrail && firstAllowed && !allowedActionTypes?.includes(data.action.$actionType)) {
       data.action = toCustomGuardrailAction(createDefaultGuardrailAction(firstAllowed));
     }
@@ -254,7 +271,7 @@ export function CustomGuardrailBuilder({
       $guardrailType: 'custom',
       name: formData.name,
       description: formData.description || undefined,
-      selector: formData.selector,
+      selector: withSupportedScopes(formData.selector, formData.action.$actionType),
       action: formData.action,
       enabledForEvals: formData.enabledForEvals,
       rules: formData.rules,
@@ -291,6 +308,10 @@ export function CustomGuardrailBuilder({
     for (const field of failing.action) {
       e[field] = {
         blockReason: labels.blockReasonRequiredError,
+        maxFailedAttempts: formatGuardrailFormMessage(
+          labels.maxFailedAttemptsError,
+          GUARDRAIL_MAX_FAILED_ATTEMPTS
+        ),
         filterFields: labels.filterFieldsRequiredError,
         recipient: labels.recipientRequiredError,
         actionApp: labels.actionAppRequiredError,
@@ -391,6 +412,8 @@ export function CustomGuardrailBuilder({
           action={formData.action}
           onActionChange={handleActionChange}
           showFilter
+          // Without a tool to keep, it would save a guardrail with no scope at all.
+          showFailAndRetry={showFailAndRetry && formData.selector.scopes.includes('Tool')}
           allowedActionTypes={allowedActionTypes}
           filterContent={
             <GuardrailFilterFieldSelector
@@ -406,6 +429,7 @@ export function CustomGuardrailBuilder({
           // `filterFields` renders in the selector, tied to its trigger.
           errors={{
             blockReason: displayErrors.blockReason,
+            maxFailedAttempts: displayErrors.maxFailedAttempts,
             recipient: displayErrors.recipient,
             actionApp: displayErrors.actionApp,
           }}
@@ -415,6 +439,7 @@ export function CustomGuardrailBuilder({
           escalateHelp={escalateHelp}
           recipientTypeDisabled={recipientTypeDisabled}
         />
+        <FailAndRetryScopesBanner action={formData.action} savedSelector={guardrail?.selector} />
       </div>
 
       {/* Enable for evaluations */}
