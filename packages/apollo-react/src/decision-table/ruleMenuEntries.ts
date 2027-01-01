@@ -1,7 +1,7 @@
 import type { DecisionTableProps } from './DecisionTable';
 import type { GridMenuEntry } from './GridMenu';
 import { hasStop } from './sentenceParts';
-import type { SentenceBand, SentenceRule, SentenceValueId } from './sentenceTypes';
+import type { BandColumnView, SentenceBand, SentenceRule, SentenceValueId } from './sentenceTypes';
 
 /** The card menus' strings. */
 export interface RuleMenuLabels {
@@ -15,6 +15,10 @@ export interface RuleMenuLabels {
   moveRuleDown: string;
   /** The add-condition menu's last entry, e.g. "Add input". */
   addInput: string;
+  /** The add-condition menu's heading, e.g. "Add a condition on". */
+  addConditionOn: string;
+  /** The add-condition menu's heading when the rule reads every input, e.g. "Every input is already read". */
+  everyInputRead: string;
 }
 
 /** The host's actions the card menus offer; each one omitted leaves its entries out. */
@@ -87,6 +91,19 @@ export const ruleEntriesOf = (
   ]);
 };
 
+/** The input columns a rule has no condition on yet. */
+export const unusedInputsOf = (
+  actions: Pick<RuleMenuActions, 'inputIds'>,
+  rule: SentenceRule,
+  bands: readonly SentenceBand[]
+): BandColumnView[] => {
+  const columns = bands.flatMap((band) => band.columns);
+  return [...new Set(actions.inputIds)].flatMap((columnId) => {
+    const column = columns.find((candidate) => candidate.id === columnId);
+    return column && !hasStop(rule, columnId) ? [column] : [];
+  });
+};
+
 /** A rule's add-condition menu: the inputs it has no condition on, then Add input; each opens the rule's new condition. */
 export const conditionEntriesOf = (
   actions: RuleMenuActions,
@@ -97,19 +114,14 @@ export const conditionEntriesOf = (
 ): GridMenuEntry[] => {
   if (!rule) return [];
   const { rowId } = rule;
-  const columns = bands.flatMap((band) => band.columns);
-  const unused = [...new Set(actions.inputIds)].flatMap((columnId): GridMenuEntry[] => {
-    const column = columns.find((candidate) => candidate.id === columnId);
-    if (!column || hasStop(rule, columnId)) return [];
-    return [
-      {
-        label: column.name,
-        icon: column.icon,
-        focusesOwnSurface: true,
-        onClick: () => startEdit({ rowId, columnId, index: 0 }),
-      },
-    ];
-  });
+  const unused = unusedInputsOf(actions, rule, bands).map(
+    (column): GridMenuEntry => ({
+      label: column.name,
+      icon: column.icon,
+      focusesOwnSurface: true,
+      onClick: () => startEdit({ rowId, columnId: column.id, index: 0 }),
+    })
+  );
   const { onAddInput } = actions;
   const addInput = () => {
     const columnId = onAddInput?.(rowId);

@@ -49,6 +49,8 @@ export interface DecisionGraphMenuHandlers<Refusal, Logic> {
   confirmDelete: () => void;
   chooseLinks: (kind: DecisionGraphLinkKind) => void;
   changeLogic: Extract<DecisionGraphAction<Refusal, Logic>, { kind: 'changeLogic' }> | undefined;
+  /** The names of the decisions that use this one. */
+  usedBy: readonly string[];
 }
 
 const DIVIDER: GridMenuEntry = { divider: true };
@@ -286,6 +288,7 @@ export const decisionEntriesOf = <Refusal, Logic>(
         ? [
             {
               label: labels.usedByMenu,
+              description: handlers.usedBy.join(', ') || labels.usedByNothing,
               onClick: () => handlers.chooseLinks('chooseUsers'),
             },
           ]

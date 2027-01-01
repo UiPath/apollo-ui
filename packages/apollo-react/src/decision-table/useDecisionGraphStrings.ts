@@ -122,6 +122,7 @@ export const useDecisionGraphLabels = (): DecisionGraphLabels => {
       }),
       chooseInputs: _({ id: 'decision-graph.choose_inputs', message: 'Choose inputs' }),
       usedByMenu: _({ id: 'decision-graph.used_by_menu', message: 'Used by…' }),
+      usedByNothing: _({ id: 'decision-graph.used_by_nothing', message: 'Nothing uses it yet' }),
       stopUsingIn: (name) =>
         _({
           id: 'decision-graph.stop_using_in',

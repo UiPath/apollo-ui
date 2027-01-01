@@ -15,10 +15,10 @@ import {
 import {
   EDITABLE_TABLE,
   type EditableTable,
-  tableWithNamedInput,
-  tableWithNewInput,
   EMPTY_TABLE,
   manyRulesTable,
+  tableWithNamedInput,
+  tableWithNewInput,
   wordedRules,
 } from './__fixtures__/editableSentences.fixtures';
 import {
@@ -100,6 +100,8 @@ interface TableHostProps {
   marks?: TableMarks;
   headerMark?: FixtureTextProps['headerMark'];
   renderEditor?: FixtureEdit['renderEditor'];
+  /** Whether the host offers Add input in a rule's add-condition menu. */
+  addInput?: boolean;
   frameClassName?: string;
 }
 
@@ -112,6 +114,7 @@ const TableHost = ({
   marks: fixedMarks,
   headerMark,
   renderEditor,
+  addInput = true,
   frameClassName = 'h-[600px]',
 }: TableHostProps) => {
   const {
@@ -205,7 +208,7 @@ const TableHost = ({
                   kind: 'edit',
                   selected,
                   onSelect: setSelected,
-                  edit,
+                  edit: addInput ? edit : { ...edit, onAddInput: undefined },
                   onPolicyChange,
                   onAddRule: () => {
                     setAddPending(true);
@@ -401,10 +404,11 @@ interface RulesArgs {
   table: keyof typeof TABLES;
   validate: boolean;
   editor: 'popover' | 'host';
+  addInput: boolean;
 }
 
 export const Default: StoryObj<RulesArgs> = {
-  args: { mode: 'edit', table: 'rules', validate: false, editor: 'popover' },
+  args: { mode: 'edit', table: 'rules', validate: false, editor: 'popover', addInput: true },
   argTypes: {
     mode: {
       control: 'inline-radio',
@@ -419,14 +423,20 @@ export const Default: StoryObj<RulesArgs> = {
       description:
         "Under Edit expression: the popover's text field, or the host's editor in a shadow root.",
     },
+    addInput: {
+      control: 'boolean',
+      description:
+        "Offer Add input in a rule's + menu. Off, a rule that reads every input says so in the menu.",
+    },
   },
-  render: ({ mode, table, validate, editor }) => (
+  render: ({ mode, table, validate, editor, addInput }) => (
     <TableHost
       key={table}
       initialTable={TABLES[table]}
       mode={mode}
       validate={validate}
       renderEditor={editor === 'host' ? renderExpressionEditor : undefined}
+      addInput={addInput}
       caption={MODE_CAPTIONS[mode]}
     />
   ),

@@ -268,6 +268,7 @@ export const useDecisionGraphActions = <Refusal, Logic>({
         setSurface({ kind: 'delete', decisionId, neighbour: neighbourOf(position), refusal: null }),
       chooseLinks: (links) => setSurface({ kind: 'links', links, decisionId, refusal: null }),
       changeLogic: actionOf(actions, 'changeLogic'),
+      usedBy: (users.get(decisionId) ?? []).map((user) => user.label),
     };
   };
 

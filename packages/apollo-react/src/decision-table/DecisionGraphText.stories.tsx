@@ -313,7 +313,7 @@ const GRAPHS = {
   },
   'single decision': {
     graph: SINGLE_DECISION,
-    caption: 'One decision, folded: open it to read its rules.',
+    caption: 'One decision, open: its rules show at once.',
   },
   cycle: {
     graph: CYCLE,

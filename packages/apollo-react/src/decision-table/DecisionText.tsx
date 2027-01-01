@@ -491,7 +491,12 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
           />
         )}
         {listed.length === 0 ? (
-          <EmptyRules title={labels.emptyRules} addRule={addRuleAction} dataTestId={dataTestId} />
+          <EmptyRules
+            title={labels.emptyRules}
+            addRule={addRuleAction}
+            addFirstRule={labels.addFirstRule}
+            dataTestId={dataTestId}
+          />
         ) : (
           <RuleList
             ref={ruleWindow.attachList}
@@ -572,6 +577,7 @@ export const DecisionTextView = <Op, Policy, Total, Type, Refusal>({
         dataTestId={dataTestId}
         state={ruleMenus.state}
         entries={ruleMenus.entries}
+        heading={ruleMenus.heading}
         onClose={ruleMenus.onClose}
         className={POPOVER_SURFACE_CLASS}
       />

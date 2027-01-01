@@ -226,6 +226,22 @@ describe('DecisionText rule drag', () => {
     expect(indicator()).toBeNull();
   });
 
+  it.each<[string, () => void]>([
+    ['a drop', () => pointer('pointerup', 280)],
+    ['Escape', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['pointercancel', () => pointer('pointercancel', 280)],
+  ])('dims only the dragged rule, until %s ends the drag', (_, end) => {
+    renderDrag(vi.fn());
+    const row = (rowId: string) => screen.getByTestId(`nl-row-${rowId}`);
+    expect(row('r1')).toHaveClass('data-[dragging=true]:opacity-45');
+    grab('r1', 50);
+    pointer('pointermove', 280);
+    expect(row('r1')).toHaveAttribute('data-dragging', 'true');
+    expect(row('r2')).not.toHaveAttribute('data-dragging');
+    end();
+    expect(row('r1')).not.toHaveAttribute('data-dragging');
+  });
+
   it('cancels when the rules change under it', () => {
     const onMoveRule = vi.fn();
     const { rerender } = renderDrag(onMoveRule);

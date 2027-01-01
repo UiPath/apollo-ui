@@ -40,8 +40,10 @@ describe('decision table compact density', () => {
   });
 
   it('writes the density twin next to each plain size', () => {
-    expect(classes(GRAPH_HEADER_CLASS)).toEqual(expect.arrayContaining(['h-12', 'h-header-12']));
-    expect(classes(GRAPH_REFERENCE_CLASS)).toEqual(expect.arrayContaining(['h-12', 'h-header-12']));
+    expect(classes(GRAPH_HEADER_CLASS)).toEqual(
+      expect.arrayContaining(['h-11.5', 'h-header-11.5'])
+    );
+    expect(classes(GRAPH_REFERENCE_CLASS)).toEqual(expect.arrayContaining(['h-11', 'h-header-11']));
     expect(classes(MINIMAP_TRIGGER_CLASS)).toEqual(
       expect.arrayContaining(['h-8', 'h-control-8', 'px-3', 'px-button-3'])
     );
