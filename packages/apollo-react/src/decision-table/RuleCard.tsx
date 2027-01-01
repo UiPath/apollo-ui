@@ -82,6 +82,8 @@ export type RuleCardProps = RuleCardBase &
     selectedColumnId: string | null | undefined;
     /** The table's citations; this card shows its rule's. */
     citations: DecisionTextCitations;
+    /** The view's one Tab stop while no rule is selected. */
+    entry?: boolean;
     dataTestId: string;
   };
 
@@ -97,6 +99,7 @@ export const RuleCard = memo<RuleCardProps>(
     selectable,
     decisionLinks,
     citations,
+    entry = false,
     idPrefix,
     dataTestId,
     labels,
@@ -118,6 +121,7 @@ export const RuleCard = memo<RuleCardProps>(
       labels,
       ...mode,
     });
+    const rowSelected = selectedColumnId !== undefined;
     const lineProps = {
       cells: card.cells,
       selectedColumnId,
@@ -126,14 +130,13 @@ export const RuleCard = memo<RuleCardProps>(
       diffOf: card.diffOf,
       badColumnIds: card.badColumnIds,
       removalOf: (columnId: string) =>
-        columnId === pendingColumnId ? null : card.removalOf(columnId),
+        !rowSelected || columnId === pendingColumnId ? null : card.removalOf(columnId),
       labels,
     };
     const removedLines = diff?.removedLines ?? [];
     const hasNumberSlot =
       card.number !== null || card.changeStatus !== '' || edit?.draggable === true;
     const ruleSelected = selectedColumnId === null;
-    const rowSelected = selectedColumnId !== undefined;
     const cited = citations.kind === 'cited' ? (citations.rules.get(rule.rowId) ?? []) : [];
     const lined = rule.lines.length + removedLines.length > 0;
     const title = ruleTitleOf(rule);
@@ -152,7 +155,7 @@ export const RuleCard = memo<RuleCardProps>(
 
     return (
       <li
-        tabIndex={selectable ? (ruleSelected ? 0 : -1) : undefined}
+        tabIndex={selectable ? (ruleSelected || entry ? 0 : -1) : undefined}
         aria-posinset={position}
         aria-setsize={setSize}
         aria-label={card.ariaLabel}

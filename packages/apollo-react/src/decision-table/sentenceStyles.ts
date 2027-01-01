@@ -214,9 +214,9 @@ export const TOKEN_KIND_CLASS = {
 export const EDITABLE_VALUE_CLASS =
   'data-[tone=warning]:underline data-[tone=warning]:decoration-wavy data-[tone=warning]:decoration-1 data-[tone=warning]:underline-offset-[3px] data-[tone=warning]:decoration-[var(--color-warning-icon)]';
 
-/** A selected or focused condition is ringed whole; its values drop their own ring. */
+/** A condition is ringed whole while one of its values has keyboard focus; its values drop their own ring. */
 export const CONDITION_CLASS =
-  'group/condition rounded [box-decoration-break:clone] outline-offset-1 outline-primary group-data-[editable=true]/row:cursor-pointer group-data-[editable=true]/row:hover:bg-background-hover has-[[data-selected=true]]:outline-2 [&_[data-selected=true]]:outline-none!';
+  'group/condition rounded [box-decoration-break:clone] outline-offset-1 outline-primary group-data-[editable=true]/row:cursor-pointer in-data-[row-selected=true]:hover:bg-background-hover has-[[data-stop]:focus-visible]:outline-2 [&_[data-stop]]:outline-none!';
 
 export const OUTPUT_VALUE_CLASS =
   'rounded font-semibold text-foreground-link hover:bg-background-hover group-data-[dim=true]/row:text-foreground-de-emp';
@@ -347,7 +347,9 @@ export const REMOVE_CONDITION_CLASS = cn(
   'align-top text-foreground-de-emp hover:text-foreground'
 );
 
-export const REMOVE_CONDITION_ON_HOVER_CLASS = 'hidden group-hover/condition:inline-flex';
+/** Zero width, not `display: none` or `sr-only`, so Tab still reaches it and it keeps its line height. */
+export const REMOVE_CONDITION_ON_HOVER_CLASS =
+  'max-w-0 overflow-hidden opacity-0 group-hover/condition:max-w-none group-hover/condition:opacity-100 group-focus-within/condition:max-w-none group-focus-within/condition:opacity-100';
 
 export const ADD_RULE_LINK_CLASS =
   'h-auto w-fit gap-1 rounded-md px-2 py-[calc(var(--spacing)*1.5_-_var(--apollo-control-trim,0px))] text-foreground-de-emp future:text-foreground-de-emp hover:text-foreground [&_svg]:size-3.5';

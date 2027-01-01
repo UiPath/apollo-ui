@@ -1,6 +1,8 @@
 import type React from 'react';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FALLBACK_ROW_VIEWPORT_PX, NEAREST } from './constants';
+import { activeElementOf } from './gridEvents';
+import { isElement, isNode } from './renderedTree';
 import {
   READ_RULE_ROWS,
   type RuleRows,
@@ -284,6 +286,53 @@ export const useRuleWindow = (
     pendingRevealRef.current = null;
     card.scrollIntoView?.(NEAREST);
   });
+
+  // Focus the keyboard moves near unmeasured rules (Shift+Tab onto Add rule at the end) is scrolled to
+  // before their heights are known; once measured they can push it out of view, so it is revealed again
+  // until the user scrolls, points or presses another key.
+  const revealedRef = useRef<Element | null>(null);
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const page = section.ownerDocument;
+    let byKey = false;
+    const onKeyDown = () => {
+      byKey = true;
+      revealedRef.current = null;
+    };
+    const onPointer = () => {
+      byKey = false;
+      revealedRef.current = null;
+    };
+    const onFocusIn = (event: FocusEvent) => {
+      const { target } = event;
+      revealedRef.current = byKey && isNode(target) && isElement(target) ? target : null;
+    };
+    const stop = () => {
+      revealedRef.current = null;
+    };
+    page.addEventListener('keydown', onKeyDown, true);
+    page.addEventListener('pointerdown', onPointer, true);
+    section.addEventListener('focusin', onFocusIn);
+    section.addEventListener('focusout', stop);
+    section.addEventListener('wheel', stop, { passive: true });
+    section.addEventListener('touchstart', stop, { passive: true });
+    return () => {
+      page.removeEventListener('keydown', onKeyDown, true);
+      page.removeEventListener('pointerdown', onPointer, true);
+      section.removeEventListener('focusin', onFocusIn);
+      section.removeEventListener('focusout', stop);
+      section.removeEventListener('wheel', stop);
+      section.removeEventListener('touchstart', stop);
+    };
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when measured heights move the rules
+  useLayoutEffect(() => {
+    const focused = revealedRef.current;
+    if (focused?.isConnected && focused === activeElementOf(focused)) {
+      focused.scrollIntoView?.(NEAREST);
+    }
+  }, [currentHeights]);
 
   const firstVisibleRow = () => {
     const top = (scrollerOf()?.scrollTop ?? 0) + headerHeight() - listStart();

@@ -53,8 +53,8 @@ export interface DecisionLink {
   editing: boolean;
 }
 
-const linkTabIndex = (link: DecisionLink, stop: CellStop | undefined, selected: boolean) => {
-  if (stop) return selected ? 0 : -1;
+const linkTabIndex = (link: DecisionLink, stop: CellStop | undefined, tabbable: boolean) => {
+  if (stop) return tabbable ? 0 : -1;
   return link.tabbable ? 0 : -1;
 };
 
@@ -65,6 +65,8 @@ export interface TokenChipProps {
   /** An empty output value's text. */
   emptyText: string;
   selected: boolean;
+  /** In the selected rule, whose stops are all Tab stops. */
+  inSelectedRule?: boolean;
   stop: CellStop | undefined;
   link: DecisionLink | undefined;
   /** The value's change in a diff. */
@@ -88,6 +90,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
   output,
   emptyText,
   selected,
+  inSelectedRule = false,
   stop,
   link,
   change,
@@ -100,11 +103,12 @@ export const TokenChip: React.FC<TokenChipProps> = ({
       // biome-ignore lint/a11y/useSemanticElements: a button box cannot wrap across lines inside a sentence
       <span
         role="button"
-        tabIndex={linkTabIndex(link, stop, selected)}
+        tabIndex={linkTabIndex(link, stop, selected || inSelectedRule)}
         onKeyDown={(event) => onLinkKeyDown(event, stop?.editable === true)}
         aria-label={link.label}
         aria-describedby={stop?.labelId}
         aria-current={(stop && selected) || undefined}
+        data-stop={stop && ''}
         className={cn(
           tokenClass(token, output),
           DECISION_LINK_CLASS,
@@ -135,7 +139,7 @@ export const TokenChip: React.FC<TokenChipProps> = ({
         isValue && BAD_PART_CLASS
       )}
       role={stop && (stop.editable ? 'button' : 'group')}
-      tabIndex={stop && (selected ? 0 : -1)}
+      tabIndex={stop && (selected || inSelectedRule ? 0 : -1)}
       aria-labelledby={stop?.labelId}
       aria-current={(stop && selected) || undefined}
       data-selected={selected || undefined}

@@ -134,6 +134,7 @@ export const LineText: React.FC<LineTextProps> = ({
             (part.kind === 'value' || stopOf(part) !== undefined) &&
             part.columnId === selectedColumnId
           }
+          inSelectedRule={selectedColumnId !== undefined}
           stop={stopOf(part)}
           link={linkOf(part)}
           change={diff?.change}
@@ -160,7 +161,11 @@ export const LineText: React.FC<LineTextProps> = ({
         <span className={CONDITION_CLASS} data-condition={group.columnId}>
           {group.parts.map((part, offset) => piece(part, key + offset))}
           {removal && (
-            <RemoveConditionButton {...removal} shown={group.columnId === selectedColumnId} />
+            <RemoveConditionButton
+              {...removal}
+              shown={group.columnId === selectedColumnId}
+              tabbable={selectedColumnId !== undefined}
+            />
           )}
         </span>
       </Fragment>
