@@ -124,8 +124,10 @@ interface PendingWrite extends FieldActionConfirm {
 // Field types not yet fitted to a group draw an outline box rather than blend into one.
 function unfittedGeometry(field: FieldMetadata): FieldControlGeometry {
   const labelledBy = ['radio', 'slider', 'datetime', 'string-list'].includes(field.type);
+  // Cards and wrapping chips are taller than a row, so they size to content like multiselect.
+  const tall = field.type === 'radio' && (field.variant === 'cards' || field.variant === 'chips');
   return {
-    layout: 'row',
+    layout: tall ? 'grow' : 'row',
     variant: 'outline',
     labelTarget: labelledBy ? 'labelledby' : 'control',
     insertable: false,
@@ -418,9 +420,10 @@ function FieldAnatomy({
       <FormFieldHeader
         label={field.label}
         labelId={labelId}
+        labelClassName={field.type === 'radio' && field.labelHidden ? 'sr-only' : undefined}
         htmlFor={resolved.geometry.labelTarget === 'control' ? controlId : undefined}
         required={required}
-        tooltip={field.tooltip}
+        tooltip={field.type === 'radio' && field.labelHidden ? undefined : field.tooltip}
         tooltipAriaLabel={field.tooltipAriaLabel}
         badge={field.badge ? <Badge variant="secondary">{field.badge}</Badge> : undefined}
         actions={headerActions.length > 0 ? headerActions : undefined}

@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import type { BooleanRadioGroupStrings } from '@/components/ui/boolean-radio-group';
+import { DisplayValue } from '@/components/ui/display-value';
 import {
   FormField,
   FormFieldDescription,
   FormFieldError,
   FormFieldLabel,
 } from '@/components/ui/form-field';
-import { deepEqual } from '@/lib';
+import { cn, deepEqual } from '@/lib';
 import { joinIds, useFieldIds } from './aria-ids';
 import { DataFetcher } from './data-fetcher';
 import {
@@ -18,6 +19,7 @@ import {
 } from './field-control';
 import type {
   CustomComponents,
+  DisplayFieldMetadata,
   FieldMetadata,
   FieldOption,
   FormContext,
@@ -28,6 +30,32 @@ import { ModeAwareField } from './mode-aware-field';
 import { RulesEngine } from './rules-engine';
 import { StringListField } from './string-list-field';
 import { isFieldControlRegistration, literalValues } from './value-modes';
+
+/** Choice fields and display fields keep their options in field state. */
+function carriesOptions(field: FieldMetadata): boolean {
+  return hasOptions(field) || field.type === 'display';
+}
+
+function inlineOptionsOf(field: FieldMetadata): FieldOption[] | undefined {
+  return hasOptions(field) || field.type === 'display' ? field.options : undefined;
+}
+
+/** A display field's value as text: option labels for matching values, else `emptyText`. */
+function displayTextOf(
+  field: DisplayFieldMetadata,
+  value: unknown,
+  options: FieldOption[]
+): string {
+  const label = (item: unknown) =>
+    options.find((option) => String(option.value) === String(item))?.label ?? String(item);
+  const raw =
+    value === undefined || value === null
+      ? ''
+      : Array.isArray(value)
+        ? value.map(label).join(', ')
+        : label(value);
+  return raw.trim() === '' ? (field.emptyText ?? '') : raw;
+}
 
 /**
  * Field Renderer - Connects metadata to actual UI components
@@ -110,7 +138,7 @@ export function FormFieldRenderer({
     visible: getInitialVisibility(),
     disabled: false,
     required: getInitialRequired(),
-    options: hasOptions(field) ? field.options || [] : [],
+    options: inlineOptionsOf(field) || [],
   });
 
   // Extract fields that this field's rules depend on
@@ -212,8 +240,8 @@ export function FormFieldRenderer({
   }, [field.rules, field.validation?.required, readValues, watchedRuleDependentValues]);
 
   // Tracked apart from inlineOptions so a field whose options go away clears to [].
-  const isOptionsField = hasOptions(field);
-  const inlineOptions = isOptionsField ? field.options : undefined;
+  const isOptionsField = carriesOptions(field);
+  const inlineOptions = inlineOptionsOf(field);
 
   // Sync inline options when field.options changes (for fields without dataSource)
   useEffect(() => {
@@ -273,9 +301,12 @@ export function FormFieldRenderer({
   const isChanged = context.changedFields?.has(field.name) ?? false;
   const wrapperProps = {
     style: gridStyle,
-    className: isChanged
-      ? '-ml-2 rounded-md border-l-2 border-warning bg-warning-background/30 pl-1.5'
-      : undefined,
+    className:
+      cn(
+        // An empty display field leaves a marker, so its cell leaves the grid too.
+        field.type === 'display' && 'has-[[data-display-empty]]:hidden',
+        isChanged && '-ml-2 rounded-md border-l-2 border-warning bg-warning-background/30 pl-1.5'
+      ) || undefined,
     'data-field-name': field.name,
     'data-changed': isChanged || undefined,
   };
@@ -287,7 +318,10 @@ export function FormFieldRenderer({
   ) : null;
 
   // Value modes or field actions: the field anatomy, custom fields included.
-  if (field.valueModes || field.headerActions || field.menuActions || field.badge) {
+  if (
+    field.type !== 'display' &&
+    (field.valueModes || field.headerActions || field.menuActions || field.badge)
+  ) {
     return (
       <div {...wrapperProps}>
         {changedNote}
@@ -482,6 +516,48 @@ function BuiltInField({
         />
       );
 
+    case 'display': {
+      const text = displayTextOf(field, formField.value, options);
+      // An empty value renders nothing, label included, in both modes.
+      if (text.trim() === '') return <span data-display-empty hidden />;
+      const display = (
+        <DisplayValue
+          text={text}
+          labelId={ids.labelId}
+          label={field.label}
+          tooltip={field.tooltip}
+          tooltipAriaLabel={field.tooltipAriaLabel}
+          badge={field.badge}
+          callout={field.callout}
+          format={field.format}
+          emphasis={field.emphasis}
+          trailingHint={field.trailingHint}
+        />
+      );
+      if (field.callout) {
+        return (
+          <FormField>
+            {display}
+            <FormFieldDescription>{field.description}</FormFieldDescription>
+          </FormField>
+        );
+      }
+      return (
+        <FormField>
+          <FormFieldLabel
+            id={ids.labelId}
+            tooltip={field.tooltip}
+            tooltipAriaLabel={field.tooltipAriaLabel}
+            className="text-xs font-semibold uppercase tracking-wide text-foreground-muted"
+          >
+            {field.label}
+          </FormFieldLabel>
+          {display}
+          <FormFieldDescription>{field.description}</FormFieldDescription>
+        </FormField>
+      );
+    }
+
     case 'custom':
       return null;
 
@@ -492,12 +568,16 @@ function BuiltInField({
               name themselves from the label's id instead. The option labels name individual radios;
               without this the group itself has no accessible name. */}
           <FormFieldLabel
-            {...(field.type === 'radio' || field.type === 'boolean' || field.type === 'datetime'
+            {...(field.type === 'radio' ||
+            field.type === 'boolean' ||
+            field.type === 'datetime' ||
+            (field.type === 'multiselect' && field.variant === 'chips')
               ? { id: ids.labelId }
               : { htmlFor: ids.controlId })}
             required={required}
-            tooltip={field.tooltip}
+            tooltip={field.type === 'radio' && field.labelHidden ? undefined : field.tooltip}
             tooltipAriaLabel={field.tooltipAriaLabel}
+            className={field.type === 'radio' && field.labelHidden ? 'sr-only' : undefined}
           >
             {field.label}
           </FormFieldLabel>

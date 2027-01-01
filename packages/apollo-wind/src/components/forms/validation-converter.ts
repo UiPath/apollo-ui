@@ -37,6 +37,7 @@ export function validationConfigToZod(
    */
   customValueType?: CustomValueType
 ): z.ZodTypeAny {
+  if (fieldType === 'display') return z.any();
   // Get base schema for field type
   let schema = getBaseSchemaForType(fieldType, customValueType);
 
@@ -198,6 +199,9 @@ function getBaseSchemaForType(
     case 'datetime':
       // Parsed by `withDateParsing`; coercion would turn numbers and locale strings into dates.
       return z.date();
+
+    case 'display':
+      return z.any();
 
     case 'file':
       // File validation is typically handled separately by the file input

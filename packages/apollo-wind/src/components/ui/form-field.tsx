@@ -157,6 +157,8 @@ export interface FormFieldHeaderProps
   label?: React.ReactNode;
   /** The label element's id, for a control that names itself with `aria-labelledby`. */
   labelId?: string;
+  /** Class of the label element, such as `sr-only` for a screen-reader-only label. */
+  labelClassName?: string;
   /** Ahead of the label, such as a type glyph. Never opens the row on its own. */
   leading?: React.ReactNode;
   /** After the label, such as a spelled-out type chip. Never opens the row on its own. */
@@ -180,6 +182,7 @@ const FormFieldHeader = React.forwardRef<HTMLDivElement, FormFieldHeaderProps>(
     {
       label,
       labelId,
+      labelClassName,
       htmlFor,
       required,
       tooltip,
@@ -217,6 +220,7 @@ const FormFieldHeader = React.forwardRef<HTMLDivElement, FormFieldHeaderProps>(
               tooltip={tooltip}
               tooltipAriaLabel={tooltipAriaLabel}
               variant={variant}
+              className={labelClassName}
             >
               {label}
             </FormFieldLabel>
